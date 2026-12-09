@@ -137,6 +137,22 @@ internal int uc_kind(ee_unit *c) {
     return cat == KIND_RESOURCE || cat == KIND_FISH ? 0 : model_kind(unit_type_get_model(td));
 }
 
+// THE WALKS BY TYPE (the player 2026-12-09: "the simulation slows down noticably at 1000+ units"; his save of 217
+// minutes: the collision's walks two thirds of the unit grid's visits, 44 million in 23 game seconds): a unit whose
+// type moves otherwise than `kind` (a building, a tree, a resource, a ship among land units) is left out as the walk
+// meets it - by its type alone, before its place and size are read. uc_kind would refuse it a few tests later, and
+// nothing between does anything: the same units met in the same order, the same game.
+internal int uc_type_kind(ee_unit_type *td, int kind) {
+    int cat = unit_type_get_family(td);
+    return cat != KIND_RESOURCE && cat != KIND_FISH && model_kind(unit_type_get_model(td)) == kind;
+}
+internal struct grid_it uc_walk(ee_unit *u, int reach, int kind) {
+    struct grid_it it = grid_it_box(unit_get_x(u), unit_get_y(u), reach, 1);
+    it.keep = uc_type_kind;
+    it.keep_arg = kind;
+    return it;
+}
+
 // u's work (a kind 6 or 4 goal it is at: gathering, building), else 0 - the flag alone stays set on an idle citizen
 internal int uc_work(ee_unit *u) {
     ee_goal *g = unit_get_goal_object(u);
@@ -172,7 +188,7 @@ internal int uc_moves(ee_unit *u) { return unit_get_speed(u) > 0.05f || unit_get
 internal float uc_weight_against(int kind, ee_unit *c, float len, vec2 dir) {
     vec3 p = unit_get_pos(c);
     int n = 0, reach = (int)((len + g_uc_biggest[kind]) * 0.5f + UC_TOUCH) + 1;
-    for (struct grid_it it = grid_it_box(unit_get_x(c), unit_get_y(c), reach, 1); grid_it_next(&it); ) {
+    for (struct grid_it it = uc_walk(c, reach, kind); grid_it_next(&it); ) {   // THE WALKS BY TYPE
         ee_unit *b = it.u;
         if (b == c) continue;
         vec3 q = unit_get_pos(b);
@@ -197,7 +213,7 @@ internal int uc_separate(int kind, ee_unit *u, int resting) {
     vec3 p = unit_get_pos(u);
     if (h.len > g_uc_biggest[kind]) g_uc_biggest[kind] = h.len;
     int reach = (int)((h.len + g_uc_biggest[kind]) * 0.5f) + 1;   // the farthest centre an overlap can have
-    for (struct grid_it it = grid_it_box(unit_get_x(u), unit_get_y(u), reach, 1); grid_it_next(&it); ) {
+    for (struct grid_it it = uc_walk(u, reach, kind); grid_it_next(&it); ) {   // THE WALKS BY TYPE
         ee_unit *c = it.u;
         if (c == u) continue;
         vec3 q = unit_get_pos(c);   // the near test first: most units in the box are far, and uc_kind costs

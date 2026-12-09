@@ -93,6 +93,7 @@ internal void ap_targets(ee_resource_mgr *rm);   // army.c
 internal void citizens_safety(ee_resource_mgr *rm, int game);
 internal ee_player *g_grid_viewer;   // game/grid.c: whose turn it is (the others' foundations unseen)
 internal int honest_vision_on(void);   // ai/attack.c: [ai_base] honest_vision
+internal void raid_list_turn(ee_player *pl);   // ai/attack.c: an AI's turn begins (pl) and ends (NULL)
 internal void attack_tick(ee_player *pl, uint32_t now);
 internal void vanilla_tick(ee_player *pl, uint32_t now);
 internal void ecolog_tick(ee_player *pl, uint32_t now);   // ecolog.c: the economy log (autotest)
@@ -295,6 +296,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
             log_state(rm, "tick", now);
         }
     }
+    raid_list_turn(pl);   // attack.c THE TURN'S SOLDIERS: from here nothing of the others' changes until its end
     if (game) resource_mgr_update(rm, now);
     if (pl) armies_resolve();
     if (pl && !is_vanilla(pl)) ai_selection_clear(pl);   // game/api/messages.c A COMPUTER PLAYER'S SELECTION EMPTIED (a save's too)
@@ -342,6 +344,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl) ai_overlay_tick(pl, now);
     if (pl) territory_tick(now, g_set.territories_log);
     g_grid_viewer = NULL;
+    raid_list_turn(NULL);
     g_rm_seen = 1;
     autotest_tick(now);
 }

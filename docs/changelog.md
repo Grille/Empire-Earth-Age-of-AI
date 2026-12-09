@@ -217,6 +217,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 - Trees kept on the graphics card in chunks (also in the editor and with tens of thousands in view); cheaper drawing
   zoomed out, also on Titanic maps; no lag spikes from stranded citizens; faster map generation.
+- Late games with thousands of units run faster (a 217-minute game of 6 AIs: about 7%): the AIs' checks for enemy
+  soldiers, their citizens' search for trees and the units' collisions do less work. The games play as before.
 
 ### Settings
 

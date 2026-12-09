@@ -901,6 +901,79 @@ internal void cmd_behind(char *out, const char *args) {
     g_bw_out[p] = before;
     REPLY(" - seen %d, walled out %d\n", seen, out_n);
 }
+// a soldier type raiders_scan looks at: on land or water, not a citizen, with an attack
+internal int raid_type(ee_unit_type *td) {
+    int fam = unit_type_get_class_id(td);
+    return (fam == CLS_LAND || fam == CLS_NAVAL || fam == CLS_SUBMERGED_NAVAL) && !is_citizen_type(unit_type_get_id(td)) &&
+           unit_type_get_attack(td) > 0;
+}
+// raiders_scan's look at one unit in its box of r: 1 a raider at p (its kind into *kinds)
+internal int raid_one(ee_player *pl, ivec2 p, int r0, int r, ee_unit *u, ee_unit_type *td, int *kinds) {
+    int rmax = RAID_FAR;
+    if (!td || !unit_alive(u) || abs(unit_get_x(u) - p.x) > r || abs(unit_get_y(u) - p.y) > r || !raid_type(td)) return 0;
+    ee_unit_stats *st = unit_get_stats(u);
+    float rng = st ? unit_stats_get_range(st) : unit_type_get_range(td);
+    int reach = rng > 0.0f && rng < 30.0f ? (int)(rng + 0.5f) + RAID_MARGIN : 0;
+    if (reach > rmax) reach = rmax;
+    if (reach < r0) reach = r0;
+    if (abs(unit_get_x(u) - p.x) > reach || abs(unit_get_y(u) - p.y) > reach) return 0;
+    if (ship_out_of_reach(td, rng, unit_get_x(u) - p.x, unit_get_y(u) - p.y)) return 0;
+    ee_player *o = unit_get_owner(u);   // not nature (player 0: wild animals)
+    if (!o || player_get_index(o) <= 0 || !is_enemy(pl, o) || !seen_by(u, pl) || walled_out(pl, unit_get_tile(u), td, st, player_get_index(o), p))
+        return 0;
+    if (kinds) *kinds |= unit_type_get_class_id(td) == CLS_LAND ? 1 : 2;
+    return 1;
+}
+// THE TURN'S SOLDIERS (the player 2026-12-09: "the simulation slows down noticably at 1000+ units"): in his save of
+// 217 minutes (6 AIs, some 7800 objects) the simulation ran at 5x in turbo, over half of it the mod's, a fifth the
+// unit grid's walks - and raiders_scan's (raiders_known, site_danger_res, citizens_safety: thousands of looks a turn,
+// each over every unit within 27 tiles - trees, buildings, citizens) the most after the collisions'. Within an AI's
+// turn (rm_tick: raid_list_turn) nothing of anyone else moves, dies or is made, so the grid's soldiers of the other
+// players are taken once, at its first look, in the grid's own order with the cell each stands listed in; a look
+// then goes over those of its box's cells only, by the very tests the walk made (raid_one, the own-cell rule of
+// grid_it_next): the same raiders found in the same order - the same game, and the same counts of g_bw_out. Only
+// for the turn's player (its own units it may take up meanwhile are not in the list); else, and outside a turn, the
+// walk.
+struct raid_cand { ee_unit *u; ee_unit_type *td; int lx, ly; };   // a soldier and the cell it is listed in
+internal struct {
+    ee_player *pl;            // whose turn: NULL outside one
+    int built, n, cap, nx, cs;
+    struct raid_cand *c;      // in the grid's order: columns, rows, each cell's vector
+    int *col;                 // column cx's soldiers: c[col[cx]] .. c[col[cx + 1] - 1], their rows ascending
+    int colcap;
+} g_rl;
+// rm_tick: counted up as an AI's turn begins and as it ends - odd within one, while nothing of the others' moves, is made
+// or goes, nor any tree (THE TURN'S SOLDIERS, work.c THE TURN'S TREES)
+internal uint32_t g_ai_turn;
+internal void raid_list_turn(ee_player *pl) { g_rl.pl = pl; g_rl.built = 0; g_ai_turn++; }   // eeaimod.c rm_tick: a turn begins (pl), ends (NULL)
+internal int raid_list_build(void) {
+    ee_map *map = game_map();
+    ee_grid *grid = map ? map_get_grid(map) : NULL;
+    int nx = grid ? grid_get_nx(grid) : 0, cs = grid ? grid_get_cell_size(grid) : 0;
+    if (nx <= 0 || cs <= 0) return 0;
+    if (g_rl.colcap < nx + 1) {
+        int *c = realloc(g_rl.col, sizeof(int) * (size_t)(nx + 1));
+        if (!c) return 0;
+        g_rl.col = c; g_rl.colcap = nx + 1;
+    }
+    int n = 0, at = 0;
+    for (struct grid_it it = grid_it_all(0); grid_it_next(&it); ) {
+        ee_unit *u = it.u;
+        ee_player *o = unit_get_owner(u);
+        if (!o || o == g_rl.pl || player_get_index(o) <= 0 || !raid_type(it.td)) continue;
+        if (n == g_rl.cap) {
+            int cap = g_rl.cap ? g_rl.cap * 2 : 1024;
+            struct raid_cand *c = realloc(g_rl.c, sizeof *c * (size_t)cap);
+            if (!c) return 0;
+            g_rl.c = c; g_rl.cap = cap;
+        }
+        while (at <= it.cx) g_rl.col[at++] = n;
+        g_rl.c[n++] = (struct raid_cand){ u, it.td, it.cx, it.cy };
+    }
+    while (at <= nx) g_rl.col[at++] = n;
+    g_rl.n = n; g_rl.nx = nx; g_rl.cs = cs; g_rl.built = 1;
+    return 1;
+}
 // kinds: NULL - the first raider found answers; else every one looked at, *kinds bit 1 one on land, bit 2 a ship (the
 // # citizens log's reasons)
 internal int raiders_scan(ee_player *pl, ivec2 p, int r0, int *kinds) {
@@ -909,25 +982,23 @@ internal int raiders_scan(ee_player *pl, ivec2 p, int r0, int *kinds) {
     ee_map *map = game_map();
     ee_grid *grid = map ? map_get_grid(map) : NULL;
     if (!grid || !pl) return 0;
-    for (struct grid_it it = grid_it_box(p.x, p.y, r, 1); grid_it_next(&it); ) {
-        ee_unit *u = it.u;
-        ee_unit_type *td = it.td;
-        if (!td || !unit_alive(u) || abs(unit_get_x(u) - p.x) > r || abs(unit_get_y(u) - p.y) > r) continue;
-        int fam = unit_type_get_class_id(td), t = unit_type_get_id(td);
-        if ((fam != CLS_LAND && fam != CLS_NAVAL && !(fam == CLS_SUBMERGED_NAVAL)) || is_citizen_type(t) || unit_type_get_attack(td) <= 0) continue;
-        ee_unit_stats *st = unit_get_stats(u);
-        float rng = st ? unit_stats_get_range(st) : unit_type_get_range(td);
-        int reach = rng > 0.0f && rng < 30.0f ? (int)(rng + 0.5f) + RAID_MARGIN : 0;
-        if (reach > rmax) reach = rmax;
-        if (reach < r0) reach = r0;
-        if (abs(unit_get_x(u) - p.x) > reach || abs(unit_get_y(u) - p.y) > reach) continue;
-        if (ship_out_of_reach(td, rng, unit_get_x(u) - p.x, unit_get_y(u) - p.y)) continue;
-        ee_player *o = unit_get_owner(u);   // not nature (player 0: wild animals)
-        if (o && player_get_index(o) > 0 && is_enemy(pl, o) && seen_by(u, pl) && !walled_out(pl, unit_get_tile(u), td, st, player_get_index(o), p)) {
-            if (!kinds) return 1;
-            *kinds |= fam == CLS_LAND ? 1 : 2;
-        }
+    if (pl == g_rl.pl && (g_rl.built || raid_list_build())) {   // the turn's soldiers, as the walk below meets them
+        struct grid_it a = grid_it_box(p.x, p.y, r, 1);   // its cells (gx > x1: none)
+        for (int cx = a.gx; cx <= a.x1 && cx < g_rl.nx; cx++)
+            for (int k = g_rl.col[cx]; k < g_rl.col[cx + 1]; k++) {
+                struct raid_cand *c = &g_rl.c[k];
+                if (c->ly < a.y0) continue;
+                if (c->ly > a.y1) break;
+                int ox = unit_get_x(c->u) / g_rl.cs, oy = unit_get_y(c->u) / g_rl.cs;   // grid_it_next's once
+                ox = ox < a.x0 ? a.x0 : ox > a.x1 ? a.x1 : ox;
+                oy = oy < a.y0 ? a.y0 : oy > a.y1 ? a.y1 : oy;
+                if (ox != cx || oy != c->ly) continue;
+                if (raid_one(pl, p, r0, r, c->u, c->td, kinds) && !kinds) return 1;
+            }
+        return kinds && *kinds;
     }
+    for (struct grid_it it = grid_it_box(p.x, p.y, r, 1); grid_it_next(&it); )
+        if (raid_one(pl, p, r0, r, it.u, it.td, kinds) && !kinds) return 1;
     return kinds && *kinds;
 }
 internal int raiders_near(ee_player *pl, ivec2 p, int r0) { return raiders_scan(pl, p, r0, NULL); }

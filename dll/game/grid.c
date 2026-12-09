@@ -36,6 +36,8 @@ struct grid_it {
     int cs, ny, once;
     int cx, cy;                   // the current cell
     int gx, gy, x0, x1, y0, y1;   // the next cell, the area's columns and rows
+    int (*keep)(ee_unit_type *td, int arg);   // set: only units whose type it keeps (before anything else of the unit is read)
+    int keep_arg;
 };
 internal struct grid_it grid_it_area(int x0, int y0, int x1, int y1, int once) {   // cells x0..x1, y0..y1 (clamped)
     struct grid_it it = { 0 };
@@ -71,7 +73,7 @@ internal int grid_it_next(struct grid_it *it) {
         while (it->b && it->b < grid_cell_get_units_end(it->cell)) {
             ee_unit *u = *it->b++;
             ee_unit_type *td = u ? unit_get_type_data(u) : NULL;
-            if (!td || (g_grid_viewer && foundation_unseen(u, td, g_grid_viewer))) continue;
+            if (!td || (it->keep && !it->keep(td, it->keep_arg)) || (g_grid_viewer && foundation_unseen(u, td, g_grid_viewer))) continue;
             if (it->once) {   // only in its own cell, or the area's cell nearest to it
                 int ox = unit_get_x(u) / it->cs, oy = unit_get_y(u) / it->cs;
                 ox = ox < it->x0 ? it->x0 : ox > it->x1 ? it->x1 : ox;
