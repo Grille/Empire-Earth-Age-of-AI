@@ -78,7 +78,8 @@ internal struct rsr_st {
     int due, miss;           // the epoch: due now; its requirements still missing
 } g_rsr[16];
 internal uint8_t g_rs_lost[16][RS_IDS / 8 + 1];   // marked queued, in no building at the last look
-struct rs_bld { ee_unit *u; int type, load, tech; };
+struct rs_bld { ee_unit *u; int type, load, tech, stuck; };   // stuck: it can't place its unit (exits.c)
+internal int exits_stuck(ee_unit *b);   // exits.c THE EXITS
 struct rs_cand { int id, rank, score, cost[7], counts; ee_tech *t; short ut, attr; };   // ut: an improvement's type + 1 (0: a tech)
 #define RS_IMP_IDS (RS_IDS + 1)   // an improvement's id in the log: RS_IMP_IDS + type x 16 + attribute
 // a line upgrade's line: 0 no line (no effect of kind 0x13), 1 soldiers or ships, 2 walls and towers, 3 a hero;
@@ -105,13 +106,15 @@ internal int rs_line(unsigned idx, ee_tech_data *d, const short *cnt, int *units
     }
     return kind;
 }
-// the building of its that would research d now: a finished one of the tech's makers, the least in its queue
+// the building of its that would research d now: a finished one of the tech's makers, the least in its queue - none that
+// can't place the unit it made (exits.c THE EXITS: the player's P5 had an upgrade wait 90 minutes behind such a one
+// while three Docks of its stood idle)
 internal struct rs_bld *rs_maker(ee_tech_data *d, struct rs_bld *bl, int nb) {
     int *mb = tech_data_get_makers_begin(d), *me = tech_data_get_makers_end(d);
     struct rs_bld *best = NULL;
     for (int *m = mb; mb && me > mb && me - mb < 64 && m < me; m++)
         for (int k = 0; k < nb; k++)
-            if (bl[k].type == *m && !bl[k].tech && bl[k].load <= RS_QUEUE && (!best || bl[k].load < best->load)) best = &bl[k];
+            if (bl[k].type == *m && !bl[k].tech && !bl[k].stuck && bl[k].load <= RS_QUEUE && (!best || bl[k].load < best->load)) best = &bl[k];
     return best;
 }
 internal int rs_has_maker(ee_tech_data *d, const struct rs_bld *bl, int nb) {
@@ -237,7 +240,7 @@ internal void research_tick(ee_player *pl, uint32_t now) {
             ee_tech_data *qd = q ? tech_get_data(q) : NULL;
             if (qd && !tech_data_get_is_object(qd)) tech = 1;
         }
-        if (nb < RS_BLD) { bl[nb].u = u; bl[nb].type = t; bl[nb].load = load + nq; bl[nb++].tech = tech; }
+        if (nb < RS_BLD) { bl[nb].u = u; bl[nb].type = t; bl[nb].load = load + nq; bl[nb].stuck = exits_stuck(u); bl[nb++].tech = tech; }
     }
     ap_owned(pl, idx);   // army.c: g_apo - the types it has or has on order
     g_rs_econ_first[idx] = ep >= FARM_EPOCH && ncit < g_min_workforce;   // econ.c follow_held: no epoch due or saved for yet (before the farms the copper plan has its own rule)

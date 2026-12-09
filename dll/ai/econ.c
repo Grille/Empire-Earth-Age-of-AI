@@ -2596,6 +2596,7 @@ internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg
 // plain epoch 5: soldiers -3.3 (5.7), workers -10.6 (14.1), the same way within noise. On (3).
 internal int g_train_queue = 3, g_v_train_queue = -1;
 #define TRAIN_QUEUE(idx) PV(idx, g_v_train_queue, g_train_queue)
+#define TRAIN_SAME 2   // transports, fishing boats: so many of their kind a building (train_call THE SAME KIND ONLY)
 internal unsigned g_queue_cut[16];   // units cut off requests by it
 internal unsigned g_train_leak[16];  // units a training counted and never queued (train_call THE COUNTER'S LEAK)
 // TRAINED WHERE WANTED (the player 2026-12-08: "training units where they are actualy wanted is a general point", and
@@ -2625,9 +2626,11 @@ internal ee_town *__thiscall hook_train_town(ee_unit *u) {
     return u && ta_takes(u) ? (ee_town *)g_ta_town : NULL;
 }
 // the units pl's finished producers of type in region (0: anywhere; while a pin is on, the pinned ones) take before
-// each holds depth; -1: none known (the game decides). *roomiest: the region of the producer with the most room (0:
+// each holds depth - same: counting only that type's in their queues -, none at one that can't place what it made
+// (exits.c THE EXITS); -1: none known (the game decides). *roomiest: the region of the producer with the most room (0:
 // none has any)
-internal int queue_room(ee_player *pl, void *um, int type, int depth, unsigned region, unsigned *roomiest) {
+internal int exits_stuck(ee_unit *b);   // exits.c
+internal int queue_room_of(ee_player *pl, void *um, int type, int depth, unsigned region, unsigned *roomiest, int same) {
     ee_unit_type *td = type_data(type);
     ee_tech_tree *tt = player_get_tech_tree(pl);
     ee_tech *t = td && tt ? tech_tree_lookup(tt, unit_type_get_tech(td)) : NULL;
@@ -2642,14 +2645,19 @@ internal int queue_room(ee_player *pl, void *um, int type, int depth, unsigned r
             if (!b || !unit_alive(b) || !unit_is_built(b) || (g_ta.on && !ta_takes(b))) continue;
             unsigned reg = region || roomiest ? unit_region(b) : 0;
             if (region && reg != region) continue;
-            int cur = unit_get_producing(b), *qb = unit_get_queue_begin(b), *qe = unit_get_queue_end(b);
+            int cur = unit_get_producing(b), *qb = unit_get_queue_begin(b), *qe = unit_get_queue_end(b), tech = same && td ? unit_type_get_tech(td) : 0;
             int n = (cur > 13 && cur != 100000) + (qb && qe > qb ? (int)(qe - qb) : 0);
+            if (same) { n = cur == tech; for (int *e = qb; qb && qe > qb && qe - qb < 4096 && e < qe; e++) n += *e == tech; }
             any = 1;
+            if (exits_stuck(b)) continue;
             if (n < depth) room += depth - n;
             if (roomiest && reg && depth - n > most) { most = depth - n; *roomiest = reg; }
         }
     }
     return any ? room : -1;
+}
+internal int queue_room(ee_player *pl, void *um, int type, int depth, unsigned region, unsigned *roomiest) {
+    return queue_room_of(pl, um, type, depth, region, roomiest, 0);
 }
 // the request as the budget allows it (blocked: none) through the game's own training, cut to the room under the
 // population cap for the mod's own orders; ra = the call site (a game's or the mod's); the game's result
@@ -2677,10 +2685,14 @@ internal uintptr_t train_call(void *um, ee_player *pl, unsigned idx, int *req, u
             if (room0 - hold <= 0) { *(unsigned *)b = 0; req[1] = saved_count; req[0] = saved_type; g_am_noroom = 1; return 0; }
             req[1] = room0 - hold;
         }
-        // ... nor a transport or a fishing boat, the economy's as a citizen is: a Dock's queue full of the fleet's
-        // warships refused them for good (Small Islands, P2 with 340-680 wood: "can't train a transport" 24 times, the
-        // ferry given up; the player 2026-11-16: "no transports or fishing ships got orderd")
-        int depth = pl && !is_citizen_type(req[0]) && !is_transport(req[0]) && !is_fishing_boat(req[0]) && req[0] != UT(DOMESTIC_WOLF) ? TRAIN_QUEUE(idx) : 0;   // the Canine Scout too: a Town Center's queue is its citizens' (explore.c)
+        // ... and a transport or a fishing boat, the economy's as a citizen is, by THE SAME KIND ONLY: counted over the
+        // whole queue, a Dock's queue full of the fleet's warships refused them for good (Small Islands, P2 with 340-680
+        // wood: "can't train a transport" 24 times, the ferry given up; the player 2026-11-16: "no transports or fishing
+        // ships got orderd"), and not counted at all, a Dock of P5's held 25 transports behind a Fishing Boat it couldn't
+        // place (the player 2026-12-09: "so many orders shoudlnt be able to stack up" - the ferry orders one more each
+        // time those it ordered didn't come within FY_ORDER): TRAIN_SAME of their kind a building
+        int same = pl && (is_transport(req[0]) || is_fishing_boat(req[0]));
+        int depth = same ? TRAIN_SAME : pl && !is_citizen_type(req[0]) && req[0] != UT(DOMESTIC_WOLF) ? TRAIN_QUEUE(idx) : 0;   // the Canine Scout too: a Town Center's queue is its citizens' (explore.c)
         // ONE REGION: the game hands a request to the producers of one region only (ee_unit_mgr::train: the one its
         // fourth value names, else the one with the most producers), so the room is counted there - counted over every
         // producer, the idle ones elsewhere let a request through into one building already full (the player
@@ -2688,8 +2700,8 @@ internal uintptr_t train_call(void *um, ee_player *pl, unsigned idx, int *req, u
         // region of the producer with the most room: the orders spread over the buildings. Held to a territory
         // (train_at) the game reads no region: the room is the territory's producers' (queue_room)
         int saved_region = req[3];
-        if (depth > 0 && !req[3] && !g_ta.on) { unsigned r = 0; queue_room(pl, um, req[0], depth, 0, &r); if (r) req[3] = (int)r; }
-        int qroom = depth > 0 ? queue_room(pl, um, req[0], depth, (unsigned)req[3], NULL) : -1;
+        if (depth > 0 && !req[3] && !g_ta.on) { unsigned r = 0; queue_room_of(pl, um, req[0], depth, 0, &r, same); if (r) req[3] = (int)r; }
+        int qroom = depth > 0 ? queue_room_of(pl, um, req[0], depth, (unsigned)req[3], NULL, same) : -1;
         if (qroom >= 0 && qroom < (req[1] > 0 ? req[1] : 1)) {   // the queues are deep enough
             g_queue_cut[idx] += (unsigned)((req[1] > 0 ? req[1] : 1) - qroom);
             if (qroom <= 0) { *(unsigned *)b = 0; req[1] = saved_count; req[0] = saved_type; req[3] = saved_region; return 0; }

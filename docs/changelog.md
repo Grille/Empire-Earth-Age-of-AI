@@ -25,7 +25,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   its mines are on too.
 - **Economy:** farms are paid for before they are laid, builders are the citizens the economy misses least, no more
   than six citizens on one forage patch, citizens trained before an epoch while the workforce is short, a second
-  production building sooner, queues spread over more buildings instead of dozens of units in one.
+  production building sooner, queues spread over more buildings instead of dozens of units in one (transports and
+  fishing boats too: at most two of a kind in a Dock's queue). A building that can't place the unit it made gets its
+  way out cleared - the AI's idle units by it are sent off - and no research meanwhile.
 - **Building:** the AI lays its buildings itself (no longer through the game's build queue), keeps out of the reach
   of enemy defences, places buildings where they block the least ground, clears disposable ones when there is no room
   left, and repairs damaged buildings, walls, towers and docks. Temples against earthquakes, Hospitals where the
