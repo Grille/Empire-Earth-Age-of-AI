@@ -166,6 +166,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   It also stands behind its soldiers, out of the enemy's reach, instead of in the melee (on a test save it lost less
   than half the hit points and died 2 times instead of 7). A new one is trained at the Town Center or Capitol nearest
   the fight, not where the game picks (often home, the other end of the map).
+  It goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its whole sight,
+  instead of standing back and being sent on every few seconds: it heals about a third of the time instead of a fifth.
 - The AI's siege in an attack stays with the main body of its soldiers - it stood halfway between the fight and the
   soldiers still at home. An attack that has spread out gathers before it goes on, and the AI's soldiers stand on
   guard instead of aggressive: they no longer chase across the territory.
