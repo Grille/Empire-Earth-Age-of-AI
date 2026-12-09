@@ -3438,5 +3438,6 @@ internal void stations_install(const char *autotest_ini) {
     if (autotest_ini) g_v_sn_guard = ini_int("autotest", "v_guard_stance", -1, autotest_ini);   // ON GUARD
     if (autotest_ini) g_v_sn_nbj = ini_int("autotest", "v_push_neighbours", -1, autotest_ini);   // THE NEIGHBOURS JOIN
     if (autotest_ini) g_v_cl = ini_int("autotest", "v_claims", -1, autotest_ini);   // claims.c ORDERS BY PRIORITY
+    if (autotest_ini) g_v_fight_first = ini_int("autotest", "v_fight_first", -1, autotest_ini);   // claims.c A FIGHT FIRST
 }
 internal void stations_new_game(void) { memset(g_sns, 0, sizeof g_sns); memset(g_sn_rt, 0, sizeof g_sn_rt); memset(g_snc, 0, sizeof g_snc); memset(g_sn, 0, sizeof g_sn); memset(g_sn_seen, 0, sizeof g_sn_seen); memset(g_sn_look, 0, sizeof g_sn_look); memset(g_sn_dark_t, 0, sizeof g_sn_dark_t); memset(g_sn_sx, 0, sizeof g_sn_sx); memset(g_sn_rest, 0, sizeof g_sn_rest); }

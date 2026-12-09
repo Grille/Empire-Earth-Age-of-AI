@@ -49,9 +49,9 @@
 // unit the player ordered is refused to every claim, whatever its priority, the refusals counted as held by "the player".
 enum { CLP_SURVIVE = 1, CLP_REPAIR, CLP_CARRY, CLP_HOLD, CLP_TASK, CLP_ROUTINE };
 enum { CLW_NONE, CLW_STORM, CLW_FLEE, CLW_REPAIR, CLW_SQUADRON, CLW_FLEET, CLW_SAFETY, CLW_MILITIA, CLW_HOLD, CLW_WORK, CLW_BUILD,
-       CLW_STATION, CLW_HEAL, CLW_COVER, CLW_COUNTER, CLW_CSIEGE, CLW_FERRY, CLW_EXPLORE, CLW_MUSTER, CLW_BOMBERS, CLW_FIGHTERS, CLW_PLAYER, CLW_LAST, CLW_QUAR, CLW_WALL, CLW_GATE, CLW_TELEPORT, CLW_N };
+       CLW_STATION, CLW_HEAL, CLW_COVER, CLW_COUNTER, CLW_CSIEGE, CLW_FERRY, CLW_EXPLORE, CLW_MUSTER, CLW_BOMBERS, CLW_FIGHTERS, CLW_PLAYER, CLW_LAST, CLW_QUAR, CLW_WALL, CLW_GATE, CLW_TELEPORT, CLW_FIGHT, CLW_N };
 internal const char *const k_clw[CLW_N] = { "-", "storm", "danger zone", "repair", "squadron", "fleet", "citizens' safety", "militia", "holding the ground", "work", "builders",
-                                            "stations", "healing", "cover", "counter-fire", "counter-siege", "ferry", "exploring", "muster", "lone bomber runs", "fighter sweeps", "the player", "the last attack", "quarantine", "behind the wall", "fleeing in", "the Teleporter" };
+                                            "stations", "healing", "cover", "counter-fire", "counter-siege", "ferry", "exploring", "muster", "lone bomber runs", "fighter sweeps", "the player", "the last attack", "quarantine", "behind the wall", "fleeing in", "the Teleporter", "its own fight" };
 #define CL_N 4096
 #define CL_SWEEP 5000
 #define CL_REPAIR_T 120000   // a repair's claim, renewed each look while it goes
@@ -75,6 +75,44 @@ internal int cl_live(const struct cl_entry *e, uint32_t now) {
 }
 internal unsigned cl_owner(ee_unit *u) { ee_player *o = unit_get_owner(u); return o ? (unsigned)player_get_index(o) & 15 : 0; }
 internal int cl_on(ee_unit *u) { return (PV(cl_owner(u), g_v_cl, g_cl_on) & cl_bit(u)) != 0; }
+// A FIGHT FIRST (the player 2026-12-09: "the ai's units walk around a lot, getting direct orders, the micro managment
+// causes the units to walk past enemies, even if they rae attackig it. i think it dosnt show in tests ebcause both ai
+// have the same flaw?"): an order trace of his save zz_drip (minute 150 to 166, P2 and P3 at war with ~300 soldiers,
+// two runs) found 70 of their soldiers on a forced move at any time and 36% of those an enemy hit walking on so, and
+// half of all those hit on counter-fire's attack at a shooter further off (counterfire.c) - an attack on one unit
+// passes every other. The orders came from managers that never asked whether the soldier was fighting: counter-fire
+// took soldiers busy with an enemy more than 4 tiles off or hit by one, the stations reordered a territory's soldiers
+// each time its enemies' middle moved. Now a land soldier or siege weapon in a close fight - its attack's target
+// alive within its reach and CL_FIGHT_R more, or hit by an enemy it can hurt from as close - takes no order at
+// CLP_TASK or CLP_ROUTINE from a manager that doesn't hold it already: it finishes the fight, or turns on whoever hits
+// it (engine/unitsfirst.c ANSWERING FIRE), first. Survival, repair, carrying and holding go through, and so does the
+// manager that holds it (a wall post's soldier stays behind its wall). "# claims:" counts the refusals as held by "its
+// own fight". [autotest] v_fight_first=0 for the variant players: as before.
+// MEASURED 2026-12-09 on zz_drip, minute 150 to 171, one AI with it and the other without (the player's point: both
+// with the same flaw it cancels out - 3 games each of both and neither told nothing), P2 and P3 in turn, 12 games
+// each way: with the seat's own edge taken out (P2's: +29 kills) the AI with it killed +20.5 a game (se 10.6), lost
+// -21.0 (10.4), razed +1.0 (1.2) and had +19 soldiers at the end (9.7); ~20,000 orders an AI refused for its own
+// fight, 25-70 of counter-fire's soldiers turned on the one hitting them. On.
+#define CL_FIGHT_R 2.0f
+internal int g_v_fight_first = -1;
+#define FIGHT_FIRST(idx) PV(idx, g_v_fight_first, 1)
+internal int cl_close(ee_unit *u, ee_unit *e, float reach) {   // e an enemy u can hurt, within reach of it
+    if (!e || !unit_alive(e) || !unit_on_map(e)) return 0;
+    ee_player *o = unit_get_owner(u), *eo = unit_get_owner(e);
+    if (!o || !eo || player_get_index(eo) <= 0 || !is_enemy(o, eo)) return 0;
+    ee_unit_type *td = unit_get_type_data(u), *etd = unit_get_type_data(e);
+    if (!td || !etd || attack_bonus(td, etd, player_get_index(o), player_get_index(eo)) <= 0.0f) return 0;
+    vec3 a = unit_get_pos(u), b = unit_get_pos(e);
+    float dx = a.x - b.x, dy = a.y - b.y;
+    return dx * dx + dy * dy <= reach * reach;
+}
+internal int cl_in_fight(ee_unit *u) {
+    if (cl_bit(u) != 4 || !unit_on_map(u) || !FIGHT_FIRST(cl_owner(u))) return 0;
+    float reach = unit_range(u) + CL_FIGHT_R;
+    ee_goal *g = unit_get_goal(u);
+    if (g && goal_is_attack(g) && cl_close(u, goal_get_target(g), reach)) return 1;
+    return cl_close(u, unit_get_attacker(u), reach);
+}
 internal void cl_free(struct cl_entry *e) {
     if (e->stance0 >= 0 && unit_same(e->u, e->id) && unit_alive(e->u)) unit_set_stance(e->u, e->stance0);
     memset(e, 0, sizeof *e);
@@ -105,6 +143,7 @@ internal int cl_take(ee_unit *u, int prio, int who, uint32_t dur) {
     unsigned idx = u ? cl_owner(u) : 0;
     if (!u) return 0;
     if (pc_held(u)) { g_cls[idx].refused[who][CLW_PLAYER]++; return 0; }
+    if (prio >= CLP_TASK && !(e && cl_live(e, now) && e->who == who) && cl_in_fight(u)) { g_cls[idx].refused[who][CLW_FIGHT]++; return 0; }   // A FIGHT FIRST
     if (!cl_on(u)) return 1;
     if (e && !cl_live(e, now)) { cl_free(e); e = NULL; slot = NULL; cl_find(u, &slot); }
     if (e && e->who != who) {
@@ -121,6 +160,10 @@ internal int cl_take(ee_unit *u, int prio, int who, uint32_t dur) {
 internal int cl_may(ee_unit *u, int prio, int who) {   // asks only
     uint32_t now = game_time();
     if (u && pc_held(u)) { g_cls[cl_owner(u)].refused[who][CLW_PLAYER]++; return 0; }
+    if (u && prio >= CLP_TASK && cl_in_fight(u)) {   // A FIGHT FIRST
+        struct cl_entry *f = cl_find(u, NULL);
+        if (!(f && cl_live(f, now) && f->who == who)) { g_cls[cl_owner(u)].refused[who][CLW_FIGHT]++; return 0; }
+    }
     struct cl_entry *e = u && cl_on(u) ? cl_find(u, NULL) : NULL;
     if (!e || !cl_live(e, now) || e->who == who || prio < e->prio) return 1;
     g_cls[cl_owner(u)].refused[who][e->who]++;
@@ -141,7 +184,7 @@ internal void cl_end(ee_unit *u, int who) {
 internal void cl_log(unsigned idx, uint32_t now) {
     if (!g_log || (g_cls[idx].log_t && now >= g_cls[idx].log_t && now - g_cls[idx].log_t < 60000)) return;
     g_cls[idx].log_t = now ? now : 1;
-    char b[400] = "";
+    char b[1600] = "";
     for (int a = 0; a < CLW_N; a++)
         for (int h = 0; h < CLW_N; h++) {
             size_t l = strlen(b);

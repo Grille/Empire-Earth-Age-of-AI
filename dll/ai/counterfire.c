@@ -83,14 +83,33 @@ internal void cf_unit(ee_unit *u, void *ctx) {
 }
 
 internal struct st_side g_cf_own, g_cf_foe;
+// A FIGHT FIRST (claims.c): one sent hit on its way by an enemy it can hurt from close by, its shooter still out of its
+// reach, turns on that enemy - an attack on one unit walks past every other, and half the soldiers hit in the
+// player's zz_drip were on their way to a shooter so. Its commitment ends: the next look may send it again.
+internal unsigned g_cf_turned[16];
+internal int cf_turn(ee_unit *u) {
+    ee_goal *g = unit_get_goal(u);
+    ee_unit *t = g && goal_is_attack(g) ? goal_get_target(g) : NULL, *a = unit_get_attacker(u);
+    if (!a || a == t || !cl_in_fight(u)) return 0;
+    float reach = unit_range(u) + CL_FIGHT_R;
+    if (t && cl_close(u, t, reach)) return 0;   // at its shooter: that fight first
+    if (!cl_close(u, a, reach)) return 0;
+    ee_goal *at = goal_attack(u, a);
+    if (!at || !unit_goal(u, at, 0, 0x1F40)) return 0;
+    cl_end(u, CLW_COUNTER);
+    return 1;
+}
 internal void counter_fire(ee_player *pl, unsigned idx, uint32_t now) {
     static uint32_t last[16], logged[16];
     if (is_vanilla(pl) || (now >= last[idx] && now - last[idx] < CF_EVERY)) return;
     last[idx] = now;
     struct cf_list *l = &g_cf[idx];
     int keep = 0;   // the commitments still running
-    for (int k = 0; k < l->n; k++)
-        if (now < l->e[k].until && l->e[k].until - now <= CF_HOLD) l->e[keep++] = l->e[k];
+    for (int k = 0; k < l->n; k++) {
+        if (!(now < l->e[k].until && l->e[k].until - now <= CF_HOLD)) continue;
+        if (unit_same(l->e[k].u, l->e[k].id) && cf_turn(l->e[k].u)) { g_cf_turned[idx]++; continue; }
+        l->e[keep++] = l->e[k];
+    }
     l->n = keep;
     static struct cf_scan s;
     s.pl = pl; s.ns = s.no = s.nf = 0;
@@ -164,14 +183,14 @@ internal void counter_fire(ee_player *pl, unsigned idx, uint32_t now) {
     }
     if (g_log && (now < logged[idx] || now - logged[idx] >= 60000)) {
         logged[idx] = now;
-        fprintf(g_log, "# counter-fire: P%u at %.1f min: %u sorties, %u soldiers sent, %u times too weak to go\n", idx,
-                now / 60000.0, g_cf_sorties[idx], g_cf_sent[idx], g_cf_short[idx]);
+        fprintf(g_log, "# counter-fire: P%u at %.1f min: %u sorties, %u soldiers sent, %u times too weak to go, %u turned on an enemy hitting them on the way\n", idx,
+                now / 60000.0, g_cf_sorties[idx], g_cf_sent[idx], g_cf_short[idx], g_cf_turned[idx]);
     }
 }
 
 internal void counter_fire_new_game(void) {
     memset(g_cf, 0, sizeof g_cf);
-    memset(g_cf_sent, 0, sizeof g_cf_sent); memset(g_cf_sorties, 0, sizeof g_cf_sorties); memset(g_cf_short, 0, sizeof g_cf_short);
+    memset(g_cf_sent, 0, sizeof g_cf_sent); memset(g_cf_sorties, 0, sizeof g_cf_sorties); memset(g_cf_short, 0, sizeof g_cf_short); memset(g_cf_turned, 0, sizeof g_cf_turned);
 }
 internal void counter_fire_install(void) {
 }

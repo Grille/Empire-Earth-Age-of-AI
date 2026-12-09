@@ -45,6 +45,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Soldiers, coastal guns and the strategist hero are trained in the territory where they are wanted - one under
   attack, where a push gathers or its base across the water, a threatened coast, else one short of its soldiers -
   and citizens by the mines and fields nobody works, not where the game picks (often the far end of its land).
+  A soldier in a close fight finishes it first: the AI no longer pulls it away to a station, a push's point or a
+  far-off mortar while an enemy beside it hits it, and one sent at a mortar turns on whoever hits it on the way.
 - **Navy and space:** carriers with their planes, sea scouting like land scouting, ships that hold station and
   finish what they start (a carrier no longer sails off after each arrival to be called back), warships stuck in a
   pocket of water leave the fleet. Art of Conquest: space is a sea to the AI (Space Docks, transports, turrets, spaceships), the 15th epoch and its techs, Robotic Farms.
