@@ -156,6 +156,9 @@ internal int ws_skirted_before(ee_model *m) {
 }
 internal unsigned g_ws_skirted, g_ws_unskirted;
 internal int ws_skirt_make(ee_rasterizer *ras, ee_model *m, ee_model *tower, unsigned *edges_out);
+struct wx_model;
+internal const struct wx_model *wx_of(const ee_model *m);
+internal int wx_make(ee_rasterizer *ras, ee_model *m, uint32_t *made);
 internal void ws_gfx_loaded(ee_dmg_model *g, int t, ee_player *pl) {
     static const int anims[5] = { WS_STRAIGHT, WS_DIAG, WS_POST, WS_SLOPE, WS_SLOPE_DIAG };
     ee_model **am = (ee_model **)dmg_model_anim_model_at(g);
@@ -166,7 +169,7 @@ internal void ws_gfx_loaded(ee_dmg_model *g, int t, ee_player *pl) {
         int seen = 0;
         for (int b = 0; b < a; b++) seen |= am[anims[b]] == m;
         if (!m || seen) continue;
-        if (ws_skirted_before(m)) {
+        if (ws_skirted_before(m) || wx_of(m)) {
             log_locked("# walls: model %p of type %d skirted before (another wall's graphics hold it too)\n", (void *)m, t);
             continue;
         }
@@ -185,6 +188,13 @@ internal void ws_gfx_loaded(ee_dmg_model *g, int t, ee_player *pl) {
                    r == 2 ? "skirted with its tower's foundation" : r == 1 ? "skirted with its own bottom row (no material with its tower's texture)" :
                    r == 0 ? "has no bottom edge" : !ras ? "NOT skirted: no active rasterizer" : !tower ? "NOT skirted: no tower" : "CAN'T be skirted", edges,
                    model_get_vertex_count(m), model_get_material_count(m), model_get_lods(m), (void *)tower);
+        if (a > 1 || !ras) continue;   // HALVES: the straight and the diagonal piece's (the game's sloped ones are fitted as those)
+        uint32_t made = 0;
+        int h = wx_make(ras, m, &made);
+        for (int i = 0; h > 0 && i < g_ws_done_n; i++)   // its arrays anew: a second load of it is told by them
+            if (g_ws_done[i].m == m) { g_ws_done[i].va = model_get_vertices(m)[0]; g_ws_done[i].nv = model_get_vertex_count(m); }
+        log_locked("# walls: model %p of type %d %s (%u vertices of its halves)\n", (void *)m, t,
+                   h > 0 ? "has its halves" : h == 0 ? "has no halves: no length" : "CAN'T have its halves", made);
     }
 }
 
@@ -507,6 +517,190 @@ internal int ws_skirt_make(ee_rasterizer *ras, ee_model *m, ee_model *tower, uns
     return r;
 }
 
+// HALVES (the player, 2026-12-09: "what do you think on taking a wall piece, cutting it in half, and using the 2 half
+// models as extension where apropriate?" - "we need to keep both halfes from a split pices, used based on context, or
+// else battlements etc wont match"): a piece whose end reaches into a post, a tower or a gate (ws_end, a jog's ends)
+// was stretched over the reach - its battlements, windows and a laser wall's half posts with it, 1.6 times beside a
+// gate. So the straight and the diagonal model get both halves of themselves appended as they load (after the skirt:
+// theirs with them): the half from the middle to the high end, to go on past the low end - in a wall that runs on the
+// next piece's high half lies there -, and the half from the low end to the middle, past the high end. The pattern
+// carries on as if another piece stood there, and the half's cut end lies inside what the piece reaches into. The
+// halves' vertices are folded to one point in the model (a draw that doesn't unfold them draws nothing of them), their
+// places kept here; a piece's draw (END CUTS' bend, wc_bend_at) draws the piece at its own length over its span and
+// unfolds the half at each end that reaches in. A triangle across the middle is cut there: its corners on the cut
+// at the point between theirs (their texture coordinates and normals too)
+#define WX_MAX 256
+struct wx_model { ee_model *m; ee_vertices *va; uint32_t n; uint32_t *idx; float *pos; uint8_t *end; float lb; };   // end: 1 past the low end (the high half), 2 past the high end; lb: the model's length (the halves' shift)
+internal struct wx_model g_wx[WX_MAX];
+internal volatile LONG g_wx_n;
+internal const struct wx_model *wx_of(const ee_model *m) {
+    LONG n = g_wx_n;
+    for (LONG i = 0; m && i < n; i++)
+        if (g_wx[i].m == m && g_wx[i].va == model_get_vertices(m)[0]) return &g_wx[i];
+    return NULL;
+}
+struct wx_v { uint8_t side; uint16_t a, b; float s; };   // a new vertex: its half, between its run's a and b at s (a == b: a itself)
+struct wx_t { uint16_t l, k, i[3]; };                    // a new triangle: its lod, its material (sorted), its corners (the run's)
+// the new vertex of material k's half side at a (b, s): found or added; its place in the material's new ones
+internal int wx_vertex(struct wx_v **v, uint32_t *n, uint32_t *cap, int side, uint16_t a, uint16_t b, float s) {
+    if (s <= 1e-6f) b = a, s = 0;
+    else if (s >= 1 - 1e-6f) a = b, s = 0;
+    if (b < a) { uint16_t t = a; a = b; b = t; s = 1 - s; }
+    for (uint32_t i = 0; i < *n; i++)
+        if ((*v)[i].side == side && (*v)[i].a == a && (*v)[i].b == b && fabsf((*v)[i].s - s) < 1e-5f) return (int)i;
+    if (!WS_GROW(*v, *n, *cap)) return -1;
+    (*v)[*n] = (struct wx_v){ (uint8_t)side, a, b, s };
+    return (int)(*n)++;
+}
+// m's halves appended (the graphics thread, as it loads): 1 made, 0 none (no length), -1 a model it can't take; *made
+// their vertices
+internal int wx_make(ee_rasterizer *ras, ee_model *m, uint32_t *made) {
+    *made = 0;
+    if (g_wx_n >= WX_MAX || !ws_model_ok(m)) return -1;
+    uint32_t nf = model_get_frames(m), nl = model_get_lods(m), nm = model_get_material_count(m), nv = model_get_vertex_count(m);
+    ee_vertices **va = model_get_vertices(m);
+    ee_polygons **pa = model_get_polygons(m);
+    ee_material **mat = model_get_materials(m);
+    for (uint32_t f = 1; f < nf; f++) if (va[f] != va[0]) return -1;   // one shape (a wall's piece has no animation)
+    ee_material *ord[256];
+    for (uint32_t k = 0; k < nm; k++) { ord[k] = mat[k]; if (!ord[k]) return -1; }
+    qsort(ord, nm, sizeof *ord, ws_cmp_first);
+    uint32_t at = 0;
+    for (uint32_t k = 0; k < nm; k++) {
+        if (material_get_vertex_first(ord[k]) != at) return -1;
+        at += material_get_vertex_count(ord[k]);
+    }
+    if (at != nv) return -1;
+    for (uint32_t l = 0; l < nl; l++) {
+        uint32_t pat = 0;
+        for (uint32_t k = 0; k < nm; k++) {
+            uint32_t pc = material_lod_count(ord[k], l);
+            if (!pc) continue;
+            if (!pa[l] || material_lod_first(ord[k], l) != pat) return -1;
+            pat += pc;
+        }
+        if (pa[l] && pat > polygons_get_count(pa[l])) return -1;
+    }
+    ee_box *box = model_get_boxes(m);
+    float ylo = box ? box_get_min(box).y : 0, yhi = box ? box_get_max(box).y : 0, mid = (ylo + yhi) * 0.5f;
+    if (yhi - ylo < 0.1f) return 0;
+    ee_vertex *v0 = vertices_get_data(va[0]);
+    struct wx_v *nvx[256] = { 0 };
+    uint32_t nn[256] = { 0 }, ncap[256] = { 0 }, tn = 0, tcap = 0;
+    struct wx_t *tri = NULL;
+    int ok = 1;
+    for (uint32_t l = 0; ok && l < nl; l++)
+        for (uint32_t k = 0; ok && k < nm; k++) {
+            uint32_t vf = material_get_vertex_first(ord[k]), vc = material_get_vertex_count(ord[k]);
+            uint32_t pf = material_lod_first(ord[k], l), pc = material_lod_count(ord[k], l);
+            const uint16_t *ix = pc ? polygons_get_indices(pa[l]) : NULL;
+            for (uint32_t t = pf; ok && t < pf + pc; t++) {
+                uint16_t c[3] = { ix[t * 3], ix[t * 3 + 1], ix[t * 3 + 2] };
+                float y[3];
+                for (int j = 0; j < 3; j++) {
+                    if (c[j] >= vc) { ok = 0; break; }
+                    y[j] = vertex_point_at(vertex_at(v0, vf + c[j]))->y;
+                }
+                for (int side = 1; ok && side <= 2; side++) {   // 1 the high half, 2 the low half
+                    int poly[4], np = 0;
+                    for (int j = 0; ok && j < 3; j++) {
+                        int q = (j + 1) % 3;
+                        int pin = side == 1 ? y[j] >= mid : y[j] <= mid, qin = side == 1 ? y[q] >= mid : y[q] <= mid;
+                        if (pin && np < 4) poly[np++] = wx_vertex(&nvx[k], &nn[k], &ncap[k], side, c[j], c[j], 0);
+                        if (pin != qin && np < 4 && fabsf(y[q] - y[j]) > 1e-9f)
+                            poly[np++] = wx_vertex(&nvx[k], &nn[k], &ncap[k], side, c[j], c[q], (mid - y[j]) / (y[q] - y[j]));
+                        if (np && poly[np - 1] < 0) ok = 0;
+                    }
+                    for (int i = 1; ok && i + 1 < np; i++) {
+                        if (!WS_GROW(tri, tn, tcap)) { ok = 0; break; }
+                        tri[tn++] = (struct wx_t){ (uint16_t)l, (uint16_t)k, { (uint16_t)(vc + (uint32_t)poly[0]), (uint16_t)(vc + (uint32_t)poly[i]), (uint16_t)(vc + (uint32_t)poly[i + 1]) } };
+                    }
+                }
+            }
+        }
+    uint32_t total = 0;
+    for (uint32_t k = 0; ok && k < nm; k++) {
+        if (material_get_vertex_count(ord[k]) + nn[k] > display_vb_vertices() || material_get_vertex_count(ord[k]) + nn[k] > 0xFFFF) ok = 0;
+        total += nn[k];
+    }
+    struct wx_model *w = ok && total ? &g_wx[g_wx_n] : NULL;
+    if (w) {
+        *w = (struct wx_model){ m, NULL, total, malloc(total * sizeof *w->idx), malloc(total * 3 * sizeof *w->pos), malloc(total), yhi - ylo };
+        if (!w->idx || !w->pos || !w->end) ok = 0;
+    }
+    int r = !ok ? -1 : !w ? 0 : 1;
+    ee_vertices *nva = NULL;
+    ee_polygons *npa[16] = { 0 };
+    uint32_t start[256];   // [k]: its run's first in the new arrays
+    if (r > 0) {
+        for (uint32_t k = 0, s0 = 0; k < nm; k++) { start[k] = s0; s0 += material_get_vertex_count(ord[k]) + nn[k]; }
+        if (!(nva = rasterizer_create_vertex_array(ras, 0, nv + total))) r = -1;
+    }
+    if (r > 0) {
+        ee_vertex *dst = vertices_get_data(nva);
+        uint32_t wi = 0;
+        for (uint32_t k = 0; k < nm; k++) {
+            uint32_t vf = material_get_vertex_first(ord[k]), vc = material_get_vertex_count(ord[k]);
+            memcpy(vertex_at(dst, start[k]), vertex_at(v0, vf), (size_t)vc * vertex_size());
+            for (uint32_t i = 0; i < nn[k]; i++, wi++) {
+                const struct wx_v *x = &nvx[k][i];
+                const float *pa1 = (const float *)vertex_at(v0, vf + x->a), *pb1 = (const float *)vertex_at(v0, vf + x->b);
+                float *d = (float *)vertex_at(dst, start[k] + vc + i);
+                memcpy(d, pa1, vertex_size());
+                for (int e = 0; e < 8; e++) d[e] = pa1[e] + (pb1[e] - pa1[e]) * x->s;
+                w->idx[wi] = start[k] + vc + i;
+                w->pos[wi * 3] = d[0]; w->pos[wi * 3 + 1] = d[1]; w->pos[wi * 3 + 2] = d[2];
+                w->end[wi] = x->side;
+                d[0] = 0; d[1] = mid; d[2] = 0;   // folded: drawn as nothing until a piece's draw unfolds it
+            }
+        }
+    }
+    for (uint32_t l = 0; r > 0 && l < nl; l++) {
+        if (!pa[l]) continue;
+        uint32_t add = 0;
+        for (uint32_t i = 0; i < tn; i++) add += tri[i].l == l;
+        if (!(npa[l] = rasterizer_create_polygon_array(ras, polygons_get_count(pa[l]) + add))) { r = -1; break; }
+        const uint16_t *src = polygons_get_indices(pa[l]);
+        uint16_t *dst = polygons_get_indices(npa[l]);
+        uint32_t to = 0, own = 0;
+        for (uint32_t k = 0; k < nm; k++) {
+            uint32_t pf = material_lod_first(ord[k], l), pc = material_lod_count(ord[k], l);
+            memcpy(dst + to * 3, src + pf * 3, (size_t)pc * 3 * sizeof *dst);
+            to += pc; own += pc;
+            for (uint32_t i = 0; i < tn; i++)
+                if (tri[i].l == l && tri[i].k == k) { memcpy(dst + to * 3, tri[i].i, 3 * sizeof *dst); to++; }
+        }
+        memcpy(dst + to * 3, src + own * 3, (size_t)(polygons_get_count(pa[l]) - own) * 3 * sizeof *dst);
+    }
+    if (r > 0) {   // the model onto them
+        for (uint32_t f = 0; f < nf; f++) va[f] = nva;
+        for (uint32_t l = 0; l < nl; l++) if (npa[l]) pa[l] = npa[l];
+        uint32_t pto[16] = { 0 };
+        for (uint32_t k = 0; k < nm; k++) {
+            for (uint32_t l = 0; l < nl; l++) {
+                uint32_t add = 0, pc = material_lod_count(ord[k], l);
+                for (uint32_t i = 0; i < tn; i++) add += tri[i].l == l && tri[i].k == k;
+                if (!pc && !add) continue;
+                material_set_lod_first(ord[k], l, pto[l]);
+                material_set_lod_count(ord[k], l, pc + add);
+                pto[l] += pc + add;
+            }
+            material_set_vertex_first(ord[k], start[k]);
+            material_set_vertex_count(ord[k], material_get_vertex_count(ord[k]) + nn[k]);
+        }
+        model_set_vertex_count(m, nv + total);
+        if (npa[0]) model_set_polygon_count(m, polygons_get_count(npa[0]));
+        w->va = nva;
+        *made = total;
+        os_atomic_inc(&g_wx_n);   // after the entry: the draws read up to the count
+    } else if (w) {
+        free(w->idx); free(w->pos); free(w->end);
+    }
+    for (uint32_t k = 0; k < nm; k++) free(nvx[k]);
+    free(tri);
+    return r;
+}
+
 // BENT OBJECTS (building_lean): an ambient object's or a resource site's model bent onto the ground where it is drawn (bl_bend below)
 internal volatile LONG g_bl_n;
 #ifdef _WIN32   // the retail display DLLs' draw hooked: Linux and macOS have no such DLLs (OpenEE64 draws itself)
@@ -626,7 +820,7 @@ internal float ws_end(const ee_map *map, int x, int y, int sx, int sy, const ee_
 #define WC_SLOTS 65536      // the pieces' (a power of two; at most half full - more are drawn uncut)
 #define WC_PV_SLOTS 4096    // the preview's
 #define WC_PV_MS 500        // the preview's cuts are looked at this long after the ghosts' last fit
-struct wc_cut { int key; float px, py, ylo, yhi, ca, cb; };   // key: its tile (y * 65536 + x) + 1, 0 none; its place (the matrix's)
+struct wc_cut { int key; float px, py, ylo, yhi, ca, cb, s, off; int ext; };   // key: its tile (y * 65536 + x) + 1, 0 none; its place (the matrix's); s, off, ext: HALVES (its length over its span, its low end's place, the ends that reach in: 1 low, 2 high)
 internal struct wc_cut g_wc[WC_SLOTS], g_wc_pv[WC_PV_SLOTS];
 internal int g_wc_n;
 internal volatile LONG g_wc_gen;
@@ -651,11 +845,12 @@ internal void wc_put(int ghost, int tx, int ty, const struct wc_cut *c) {
     }
     struct wc_cut *e = wc_slot(g_wc, WC_SLOTS, key, 0);
     if (!e) {
-        if (g_wc_n >= WC_SLOTS / 2 || (!c->ca && !c->cb)) return;   // (nothing to cut: no entry needed)
+        if (g_wc_n >= WC_SLOTS / 2 || (!c->ca && !c->cb && !c->ext)) return;   // (nothing to cut or reach: no entry needed)
         e = wc_slot(g_wc, WC_SLOTS, key, 1);
         if (!e) return;
         g_wc_n++;
-    } else if (e->px == c->px && e->py == c->py && e->ylo == c->ylo && e->yhi == c->yhi && e->ca == c->ca && e->cb == c->cb) return;
+    } else if (e->px == c->px && e->py == c->py && e->ylo == c->ylo && e->yhi == c->yhi && e->ca == c->ca && e->cb == c->cb &&
+               e->s == c->s && e->off == c->off && e->ext == c->ext) return;
     *e = *c;
     e->key = key;
     os_atomic_inc(&g_wc_gen);   // after the entry: a copy made with a half-written one is made again
@@ -667,7 +862,7 @@ internal int wc_find(const float *t, int preview, struct wc_cut *out) {
         const struct wc_cut *e = pass ? wc_slot(g_wc, WC_SLOTS, key, 0) : wc_slot(g_wc_pv, WC_PV_SLOTS, key, 0);
         if (!e) continue;
         *out = *e;
-        if (out->key == key && fabsf(out->px - t[3]) < 0.01f && fabsf(out->py - t[7]) < 0.01f) return out->ca != 0 || out->cb != 0;
+        if (out->key == key && fabsf(out->px - t[3]) < 0.01f && fabsf(out->py - t[7]) < 0.01f) return out->ca != 0 || out->cb != 0 || out->ext;
     }
     return 0;
 }
@@ -805,7 +1000,9 @@ internal int ws_fit_piece(const struct ws_piece *p, float *m) {
     // its ends cut on the mitres with the pieces running on from them (END CUTS): a jog's at its links, a plain piece's
     // along its axis - none past a post or a tower it reaches into
     float w = len * grow * wide, gx, gy;
-    struct wc_cut cut = { 0, fit[3], fit[7], ylo, yhi, 0, 0 };
+    // HALVES: an end that reaches on (into a post, a tower, a gate) draws the model's half there instead of the stretch -
+    // the piece at its own length over its span (s of the matrix's), its low end at off
+    struct wc_cut cut = { 0, fit[3], fit[7], ylo, yhi, 0, 0, 2 * d / (2 * d + ea + eb), ea / k, (ea > 0) | (eb > 0) << 1 };
     int la = jog ? jf.la : -1, lb = jog ? jf.lb : -1;
     if (!ea && wc_next(map, tx, ty, jog ? k_wj_dir[la][0] : -sx, jog ? k_wj_dir[la][1] : -sy, pl, &gx, &gy)) cut.ca = wc_mitre(fx, fy, gx, gy, wx, wy, w, k);
     if (!eb && wc_next(map, tx, ty, jog ? k_wj_dir[lb][0] : sx, jog ? k_wj_dir[lb][1] : sy, pl, &gx, &gy)) cut.cb = wc_mitre(fx, fy, gx, gy, wx, wy, w, k);
@@ -1542,7 +1739,9 @@ internal int bl_noted_wall(const ee_model *m) {
 }
 internal LONG ws_cut_gen(void) { return g_wc_gen; }
 
-// frame f of a wall's piece with its ends cut (END CUTS) at its transformation t, as bl_bend_at; 0 when it has no cut
+// frame f of a wall's piece with its ends cut (END CUTS) and its halves unfolded where its ends reach on (HALVES) at
+// its transformation t, as bl_bend_at; 0 when it has neither. A model without halves keeps the matrix's stretch
+internal const struct wx_model *g_wx_bent;   // the halves unfolded by the last bend in place (bl_unbend folds them again)
 internal int wc_bend_at(ee_model *m, uint32_t f, const float *t, float *out) {
     ee_vertices **va = model_get_vertices(m);
     if (!va || f >= model_get_frames(m) || !va[f]) return 0;
@@ -1551,9 +1750,12 @@ internal int wc_bend_at(ee_model *m, uint32_t f, const float *t, float *out) {
     ee_vertex *data = vertices_get_data(a);
     struct wc_cut c;
     if (!data || cnt > BL_BEND_MAX || !wc_find(t, out == NULL, &c) || !(c.yhi - c.ylo > 1e-3f)) return 0;
-    float dc = (c.cb - c.ca) / (c.yhi - c.ylo);
+    const struct wx_model *x = c.ext ? wx_of(m) : NULL;
+    float l = c.yhi - c.ylo, s = x ? c.s : 1, off = x ? c.off : 0;
+    // a vertex at model y (v: where it stands in the wall running on - a half's moved by the model's length) and x
+    #define WC_Y(v, px) (s * ((v) - c.ylo) + off + c.ylo + (px) * (c.ca + (c.cb - c.ca) * fminf(fmaxf(((v) - c.ylo) / l, 0), 1)))
     for (uint32_t k = 0; k < cnt; k++) {
-        float *v = (float *)vertex_at(data, k), y = v[1] + v[0] * (c.ca + (v[1] - c.ylo) * dc);
+        float *v = (float *)vertex_at(data, k), y = WC_Y(v[1], v[0]);
         if (out) {
             memcpy(out + k * 8, v, 8 * sizeof(float));
             out[k * 8 + 1] = y;
@@ -1562,7 +1764,15 @@ internal int wc_bend_at(ee_model *m, uint32_t f, const float *t, float *out) {
         g_bl_z[k] = v[1];
         v[1] = y;
     }
-    if (!out) g_bl_axis = 1;
+    for (uint32_t i = 0; x && i < x->n; i++) {   // the halves at the ends that reach on unfolded
+        if (!(c.ext & x->end[i]) || x->idx[i] >= cnt) continue;
+        const float *p = x->pos + i * 3;
+        float y = WC_Y(p[1] + (x->end[i] == 1 ? -x->lb : x->lb), p[0]);
+        float *d = out ? out + x->idx[i] * 8 : (float *)vertex_at(data, x->idx[i]);
+        d[0] = p[0]; d[1] = y; d[2] = p[2];
+    }
+    #undef WC_Y
+    if (!out) { g_bl_axis = 1; g_wx_bent = x; }
     return 1;
 }
 // OWN TILES: the ground a bent vertex at x, y follows - on the object's tiles (half width h around t's middle) the
@@ -1637,6 +1847,10 @@ internal void bl_unbend(ee_vertices *a) {
     uint32_t cnt = vertices_get_count(a);
     ee_vertex *data = vertices_get_data(a);
     for (uint32_t k = 0; k < cnt && k < BL_BEND_MAX; k++) ((float *)vertex_at(data, k))[g_bl_axis] = g_bl_z[k];
+    const struct wx_model *x = g_bl_axis == 1 ? g_wx_bent : NULL;   // HALVES folded again (their y put back above)
+    for (uint32_t i = 0; x && i < x->n; i++)
+        if (x->idx[i] < cnt) { float *d = (float *)vertex_at(data, x->idx[i]); d[0] = 0; d[2] = 0; }
+    g_wx_bent = NULL;
 }
 #endif
 
