@@ -181,6 +181,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   13000 food and 8000 wood for 50 minutes with 20 soldiers, it now settled the next island and had 40 - 50.
 - An AI answering siege weapons sends the whole force it judged enough against their escort, not five at a time
   that ran into the escort one group after another.
+- An AI claims new territories faster: a claim's tower or Barracks no longer waits while the town ring saves its
+  stone, a claim refused for its price no longer starts the two minutes' wait for the next one, and a claim whose
+  Settlement isn't up yet no longer holds back the next. Its town rings are walled later for it (expansion first).
+  In 60-minute Continental games an AI held 4.2 territories instead of 2.8.
 
 ### Performance
 

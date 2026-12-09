@@ -23,6 +23,7 @@
 #define S_CIT        4096u  // a citizen (the row "research" leaves its food alone: the economy first)
 #define S_DEF        8192u  // ... a tower the defence code orders itself (the row "towers")
 #define S_RIVAL      16384u // a soldier while a rival's town stands at its base (econ.c A RIVAL AT HOME): every row but "air" and "laid" passed
+#define S_CLAIM      32768u // ... a claim's tower or Barracks (build.c A CLAIM, set by g_claim_ordering): the row "ring" passed
 // THE SAVINGS (savings.c): each pool's one saving - the soldiers', the warships'
 enum { SV_ARMY, SV_NAVY, SV_N };
 internal void sv_hold(ee_player *pl, unsigned spender, int r[7]);
@@ -75,6 +76,7 @@ internal int g_bd_com[16][7];
 internal int g_tw_hold[16][7];
 internal uint32_t g_tw_hold_t[16];    // when it was last asked for: held 60 s from then
 internal int g_def_ordering;          // set by defence.c around its own order: the spender is S_DEF
+internal int g_claim_ordering;        // set by build.c around a claim's lay: the spender is S_CLAIM
 internal unsigned g_tw_asked[16];     // the log's: asks (econ.c place_log)
 // THE ROW "ring" (ringfit.c COMMITTED): the price of the town ring's open pieces (and 100 stone
 // it keeps back) - none is ordered before all of it is there, so a line is laid at once and not overtaken by the town
@@ -184,8 +186,13 @@ internal const struct prio_row {
     { "outpost",   prio_outpost,  S_TR_ECON | S_PLAN | S_RIVAL,                  0,              0 },
     { "fortress",  prio_fortress, S_TR_ECON | S_BUILD | S_RIVAL,                 0,              0 },
     // the rows "research" and "temples" stand above the ring and the towers: what they save for passes those two (a Hospital
-    // or Temple in the bank was refused for minutes while the ring held every stone, seeds 1-3 of 2026-12-02)
-    { "ring",      prio_ring,     S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_RIVAL, 0,              0 },
+    // or Temple in the bank was refused for minutes while the ring held every stone, seeds 1-3 of 2026-12-02). A claim
+    // passes it too - the ground first, the wall round the town with the stone left (the player 2026-12-09, "the ai
+    // needs to expand more agressevly": his P5 held 5 of its continent's 20 territories at minute 65, its ring saving
+    // 1320 - 1370 stone from minute 44 with no piece of it laid, every claim's tower refused meanwhile; asked, he chose
+    // expansion over the ring - Continental large, 60 minutes: 4.2 territories an AI against 2.8, a fifth of the
+    // rings' pieces walled by then)
+    { "ring",      prio_ring,     S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_RIVAL | S_CLAIM, 0,    0 },
     { "towers",    prio_towers,   S_TR_ECON | S_BUILD_ECON | S_DEF | S_RESEARCH | S_RIVAL, 0,              0 },
     { "forest",    prio_forest,   S_TR_ECON | S_PLAN | S_BUILD | S_RIVAL,        0,              0 },
     { "upgrades",  prio_upgrades, S_BUILD | S_RIVAL,                             S_MIL | S_PLAN, 0 },
@@ -269,6 +276,7 @@ internal int prio_refuses(ee_player *pl, int type) {
     if (!g_farm_hold[idx] && !g_prio_cur[idx] && !g_bd_temple_want[idx] && !g_bd_hosp_want[idx] && !prio_hero_any(idx) && !g_aa_urgent[idx] && !g_shelter_urgent[idx] && !prio_research_any(idx) && !prio_towers_any(idx) && !prio_ring_any(idx) && !ferry[3] && !ferry[5] && !ferry[6]) return 0;
     if (type == g_prio_cur[idx] - 1) s |= S_WANTED;
     if (g_def_ordering) s |= S_DEF;
+    if (g_claim_ordering) s |= S_CLAIM;
     if (prio_air_type(idx, type)) s |= S_AIR;
     if (UT_IN(type, UT_TOWNS, UT_B_GRANARY, UT_B_GRANARY_IMPROVED, UT_B_FARM, UT_B_HOUSE, UT_B_DOCK)) s |= S_BUILD_ECON;
     // the food base passes the row "air": bombed, a town lost its silo and fields and what the row held (the fortress's

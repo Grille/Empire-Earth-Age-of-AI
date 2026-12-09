@@ -1490,7 +1490,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // min_workforce citizens. The tower makes the territory its own (territories.c TV_HOLDS): the
         // shares station soldiers there, its citizens may work there and beside it, and the next claim starts from it.
         // ... and a building (the player, the same day: "a building and a tower"): a Settlement beside the tower of a
-        // claim that has nothing else yet - before the next claim
+        // claim that has nothing else yet
         int lone = -1;
         for (int r = 0; r < s->n && lone < 0; r++)
             if (!g_ter.t[r].water && s->t[r].role != TVR_NONE && s->t[r].state == TV_QUIET && s->t[r].bld == 1 && s->t[r].hold >= 1) lone = r;   // its tower stands finished (territories.c TV_HOLDS)
@@ -1512,8 +1512,10 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // Settlements and towers, granaries, the morale's Houses first in most looks, 0-2 claims) - a claim that is
         // due takes the look, what else would have been laid waits for the next (BD_EVERY). No tower it can build or
         // pay (stone): a Barracks claims it instead - it holds (territories.c TV_HOLDS: it trains; a Fortress doesn't)
-        // and costs wood. A claim's Settlement still missing holds the next claim back BD_CLAIM_LONE at most (one
-        // that found no spot held them all for the rest of the game).
+        // and costs wood. A claim's Settlement still missing no longer holds the next claim back (BD_CLAIM_LONE at most
+        // before; the player 2026-12-09, "the ai needs to expand more agressevly": his P5 held back so in 28 of its looks
+        // to minute 65, mostly while a mine's Settlement went up - one Settlement at a time). The tower holds the
+        // territory; the Settlement comes in a look of its own (every BD_EVERY).
         // THE BARRACKS NOT HELD BACK BY THE SINK (the player's game of 2026-12-06, P2 at minute 134: 9,934 wood, 251 stone,
         // no claim for 15 minutes - "no tower or Barracks to build or pay" in most looks): the wood sink below laid a
         // production building every minute, and each one's BD_WAIT held the claim's Barracks back as the next of its
@@ -1521,7 +1523,6 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // wood that piles up claims ground first, the sink takes what is left.
         int ctype = !wait[2] && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, com) ? ttype :
                     ut_has(UT(B_BARRACKS)) && can_build(pl, UT(B_BARRACKS)) && bd_pays(pl, UT(B_BARRACKS), com) ? UT(B_BARRACKS) : 0;
-        if (lone >= 0 && b->claim_t && now >= b->claim_t && now - b->claim_t >= BD_CLAIM_LONE) lone = -1;
         // CLAIMS GOING UP: not every tower going up anywhere (a mine's, a watch tower - the rich test games: 50 of 70
         // looks held back so), only its own claims laid within BD_CLAIM_LONE whose territory it doesn't hold yet,
         // BD_CLAIM_OPEN of them at most
@@ -1536,7 +1537,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         }
         b->claim_why = placed ? "something else laid" : !ctype ? (wait[2] ? "a tower just laid" : "no tower or Barracks to build or pay") :
                        workforce(pl) < g_min_workforce ? "too few citizens" : held_r >= 0 ? NULL :
-                       lone >= 0 ? "a claim's Settlement still missing" : claims_going >= claim_open ? "claims still going up" :
+                       claims_going >= claim_open ? "claims still going up" :
                        b->claim_t && now >= b->claim_t && now - b->claim_t < claim_every ? "the last one too recent" : NULL;
         memset(b->claim_n, 0, sizeof b->claim_n);
         if (!b->claim_why) {
@@ -1597,7 +1598,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 else b->no_spot++;
             if (!nc) b->claim_why = "no territory to claim";
             else if (cb >= 0) {
-                at = cat; type = ctype; pick = 0; b->claim_t = now ? now : 1; b->claims++; b->claim_why = "claimed"; claim_r = cb;
+                at = cat; type = ctype; pick = 0; b->claim_why = "claimed"; claim_r = cb;   // its time and count once laid (CLAIMS GOING UP below)
                 what = ctype == ttype ? "a claim: a tower in a territory nobody holds" : "a claim: a Barracks in a territory nobody holds (no tower to build or pay)";
             }
             else b->claim_why = "no spot for the claim";
@@ -1757,13 +1758,17 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // water, and the sea start's citizens saw a Town Center laid at their old home's mine as it set out (start_sea.eeai)
         unsigned aland = area_id(at, 2);
         int first_any = 0;
+        g_claim_ordering = claim_r >= 0;   // priority.c S_CLAIM: a claim passes the ring's saving
         if (aland && !bd_citizen_on(pl, aland)) { ok = !prio_first_town(pl, type, &first_any) && lay_foundation(pl, type, at.x, at.y) != NULL; if (ok) b->across++; }
         else ok = hook_place(bm, type, at.x, at.y);
+        g_claim_ordering = 0;
         if (!ok) b->refused++;
         else {
             // CLAIMS GOING UP: a claim counts once its foundation is laid (one refused - its price not in the bank - held
-            // the next claims back and, with THE NEXT ONE's skip, its own territory for BD_CLAIM_LONE)
-            if (claim_r >= 0) { b->claim_open[b->nclaim_open++ & 7].r = claim_r; b->claim_open[(b->nclaim_open - 1) & 7].t = now ? now : 1; }
+            // the next claims back and, with THE NEXT ONE's skip, its own territory for BD_CLAIM_LONE) - and its time
+            // too: one refused started the wait for the next all the same (the player's game of 2026-12-09, P5 from
+            // minute 53.7 to 64: 7 claims picked, 1 laid, "the last one too recent" in between)
+            if (claim_r >= 0) { b->claim_open[b->nclaim_open++ & 7].r = claim_r; b->claim_open[(b->nclaim_open - 1) & 7].t = now ? now : 1; b->claim_t = now ? now : 1; b->claims++; }
             if (type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) bd_base_first(pl, bm, idx, at, now);   // THE BASE AT ITS FIRST TOWN
             int k = type == UT(B_GRANARY) || type == UT(B_GRANARY_IMPROVED) ? 0 : type == UT(B_SETTLEMENT) ? 1 : type == rb[0] || type == rb[1] || type == rb[2] ? 3 : pr_kind(type) >= 0 ? 4 : type == UT(B_AIRPORT) ? 5 : 2;
             if (type == UT(B_HOUSE)) b->houses++;
