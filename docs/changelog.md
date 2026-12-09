@@ -204,6 +204,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - An AI's transports are repaired: one that comes back from a trip below 3/4 of its hit points goes right beside
   the nearest safe dock on its sea and stays until it is nearly whole (the game repairs ships only within some 3
   tiles of a dock; the transports parked further off). A trip takes it only when no other transport is free.
+- An AI's empty transports no longer sail into enemy warships on their way to pick up their passengers: a trip
+  weighs that way's danger too and takes the free transport with the safest one (or waits), and transports park
+  and are repaired at docks out of the enemy's reach where there is one. On the player's save the AIs lost half as
+  many transports.
 
 ### Performance
 

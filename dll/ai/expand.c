@@ -360,6 +360,7 @@ internal struct fy_st {
     unsigned parked;                      // HOME TO A DOCK (ferry.c): empty transports sent to a dock's water
     struct { ee_unit *u; int id, hp; } rep[16]; int nrep;   // REPAIRS AFTER THE TRIP (ferry.c): the transports under repair, their hit points when sent
     unsigned rep_sent, rep_taken; int rep_hp;   // ... so far: sent, taken off it by a trip, hit points regained
+    unsigned app_risky, dock_guns;        // THE WAY TO THE PICK-UP (ferry.c): trips whose way there rated over CX_GO_LOW; DOCKS UNDER THE GUNS: docks passed over for a repair
     unsigned small, no_dock;              // THRIFT (ferry.c): citizens' trips not started for too few aboard; transports not ordered, no dock of its on the trip's sea
     unsigned reach_left, reach_none, reach_second;   // A PICK-UP BOTH REACH (ferry.c): candidates passed over (another walking area than the trip's), trips not started (no shore any passenger walks to), trips from a walking area other than the one with the most passengers
 } g_fy[16];

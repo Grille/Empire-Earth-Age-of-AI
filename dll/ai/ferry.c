@@ -88,7 +88,22 @@ internal int fy_free_ship(ee_player *pl, ee_unit *u, ee_unit_type *td) {
     return unit_get_owner(u) == pl && unit_alive(u) && unit_on_map(u) && is_transport(unit_type_get_id(td)) &&
            ex_cargo(u) <= 0 && !landing_has_unit(pl, u) && !expand_ship(u);
 }
+#define FY_APP_N 6   // THE WAY TO THE PICK-UP: the nearest free transports rated for a trip
 internal int fy_repairing(const struct fy_st *f, ee_unit *u);   // REPAIRS AFTER THE TRIP (below)
+// a free transport's type (DOCKS UNDER THE GUNS: what hits it - the threats are by the type's class), NULL: none free
+internal ee_unit_type *fy_free_type(ee_player *pl) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) if (fy_free_ship(pl, it.u, it.td)) return it.td;
+    return NULL;
+}
+// THE TRANSPORTS LOST (the player 2026-12-09: "Yes, look at the transport losses" - Small Islands large, 90 minutes: 3 to
+// 19 an AI, most 10 - 13): each one of its own sunk, by what it was doing - a trip to the pick-up, boarding, crossing,
+// at the drop (within FY_AT_DROP tiles of its unload's water), a landing's, an outpost ferry's, under repair, free (parked
+// or not) - and what sank it: a warship, a submarine, an aircraft, a tower or other building, a land unit, unknown; the
+// passengers lost with it. The ferry's log line every minute.
+enum { FYD_PICK, FYD_BOARD, FYD_CROSS, FYD_DROP, FYD_LANDING, FYD_OUTPOST, FYD_REPAIR, FYD_FREE, FYD_N };
+enum { FYK_SHIP, FYK_SUB, FYK_AIR, FYK_BUILDING, FYK_LAND, FYK_NONE, FYK_N };
+#define FY_AT_DROP 8
+internal unsigned g_fylost[16][FYD_N][FYK_N], g_fylost_pass[16];
 internal void fy_repair_end(struct fy_st *f, ee_unit *u);
 internal int sn_ferry_pick(ee_player *pl, int pool, unsigned land, ivec2 toward, ee_unit **out, int max);    // stations.c
 internal int wk_ferry_pick(ee_player *pl, unsigned land, ivec2 toward, ee_unit **out, int max);    // work.c
@@ -185,7 +200,7 @@ internal int fy_touches(unsigned land, unsigned oc) {
 // a new game or a load: the table is built again - the new map often takes the old one's address and size, and its
 // lands' and seas' ids are its own (the last game's bits under them: no trip between lands that touch the same sea)
 internal void fy_way_new_game(void);   // THE SEA FIRST (below)
-internal void ferry_new_game(void) { memset(&g_fy_touch, 0, sizeof g_fy_touch); fy_way_new_game(); }
+internal void ferry_new_game(void) { memset(&g_fy_touch, 0, sizeof g_fy_touch); memset(g_fylost, 0, sizeof g_fylost); memset(g_fylost_pass, 0, sizeof g_fylost_pass); fy_way_new_game(); }
 // the shore's search no farther than the land's farthest corner from p (the same tile found: none of it lies beyond -
 // the whole map's radius walked 640k tiles on a 400 map wherever the land's coast on that sea had no free tile); and
 // a land and sea with none is not searched again in the same look (fy_look clears g_fy_nosh: units don't move within
@@ -383,10 +398,16 @@ internal int fy_start(ee_player *pl, unsigned idx, struct fy_st *f, struct fy_tr
     struct { int oc, ok, area; ivec2 pick, pick_w, drop, drop_w; } seas[4];
     int ns = 0, frees = 0, rfail = 0;
     ee_unit *best = NULL;
-    int bd = 0x7FFFFFFF, bs = -1;
+    int bs = -1;
+    // THE WAY TO THE PICK-UP (crossing.c crossing_approach): of the FY_APP_N nearest free ones the one whose way to the
+    // pick-up is safest for the time it takes (a minute's sailing counts CX_TIME, as for the way over); that way's risk
+    // is the trip's too
+    struct { ee_unit *u; int s, d; } cand[FY_APP_N];
+    int ncand = 0;
+    float app = 0;
     // REPAIRS AFTER THE TRIP (fy_repair): a transport under repair only when no other free one serves the trip (pass 1)
     // - a new one would be trained for it otherwise
-    for (int rpass = 0; rpass < 2 && !best; rpass++)
+    for (int rpass = 0; rpass < 2 && !ncand; rpass++)
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         int rep = fy_repairing(f, it.u);
         if (rep != rpass || !fy_free_ship(pl, it.u, it.td) || (!rep && !fy_may(idx, it.u))) continue;   // ... nor one out of a storm
@@ -406,8 +427,17 @@ internal int fy_start(ee_player *pl, unsigned idx, struct fy_st *f, struct fy_tr
             ns++;
         }
         if (!seas[s].ok) continue;
-        int d = ivec2_dist2(unit_get_tile(it.u), seas[s].pick_w);
-        if (d < bd) { bd = d; best = it.u; bs = s; }
+        int d = ivec2_dist2(unit_get_tile(it.u), seas[s].pick_w), j;
+        for (j = ncand; j > 0 && cand[j - 1].d > d; j--) if (j < FY_APP_N) cand[j] = cand[j - 1];   // the nearest first
+        if (j < FY_APP_N) { cand[j].u = it.u; cand[j].s = s; cand[j].d = d; if (ncand < FY_APP_N) ncand++; }
+    }
+    {
+        float bsc = 1e9f;
+        for (int j = 0; j < ncand; j++) {
+            float v = unit_speed(cand[j].u), r = crossing_approach(pl, idx, cand[j].u, seas[cand[j].s].pick_w, (unsigned)seas[cand[j].s].oc);
+            float sc = r + sqrtf((float)cand[j].d) / (v > 0.3f ? v : 0.3f) / 60.0f * CX_TIME;
+            if (sc < bsc) { bsc = sc; best = cand[j].u; bs = cand[j].s; app = r; }
+        }
     }
     if (!best) {
         if (frees && rfail) { f->reach_none++; return 0; }   // A PICK-UP BOTH REACH: no shore they walk to - not a transport short
@@ -435,6 +465,7 @@ internal int fy_start(ee_player *pl, unsigned idx, struct fy_st *f, struct fy_tr
     {   // rated with the check off too: the log's risk against what came of the trip
         struct cx_st *c = &g_cx_st[idx & 15];
         risk = crossing_rate(pl, idx, best, seas[bs].pick_w, seas[bs].drop_w, (unsigned)seas[bs].oc, &via, &hv);
+        if (app > 0) { risk += app; f->app_risky += app > CX_GO_LOW; }   // THE WAY TO THE PICK-UP: the trip's whole way
         if (risk > fy_tolerance(f, kind, imp, now)) {
             if (!f->risky_t[kind]) f->risky_t[kind] = now ? now : 1;
             if (!(c->held++ % 10)) {   // every tenth: what holds it
@@ -671,6 +702,7 @@ internal void fy_repair_end(struct fy_st *f, ee_unit *u) {
         }
 }
 internal void fy_repair(ee_player *pl, unsigned idx, struct fy_st *f) {
+    ee_unit_type *ftd = fy_free_type(pl);
     for (int k = 0; k < f->nrep; k++) {   // those done, gone, or no longer free (a landing's, an outpost's, aboard a trip)
         ee_unit *u = f->rep[k].u;
         ee_unit_type *td = unit_same(u, f->rep[k].id) ? unit_get_type_data(u) : NULL;
@@ -687,9 +719,13 @@ internal void fy_repair(ee_player *pl, unsigned idx, struct fy_st *f) {
         ivec2 p = unit_get_tile(d), w;
         if (tv_unsafe(idx, p.x, p.y) || wk_danger(idx, p)) continue;
         unsigned oc = ocean_near(p, 3, &w);   // the water right beside it: within the repair's reach
+        if (oc && ftd && cx_dps_at(pl, idx, ftd, w, oc) > 0) { f->dock_guns++; continue; }   // DOCKS UNDER THE GUNS
         if (oc) { dk[nd].w = w; dk[nd++].oc = oc; }
     }
-    if (!nd) return;
+    if (!nd || !ftd) {   // no dock it may use: those under repair free again (they stood their ground where they were - sunk there)
+        while (f->nrep) fy_repair_end(f, f->rep[f->nrep - 1].u);
+        return;
+    }
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         if (!fy_free_ship(pl, it.u, it.td)) continue;
         int rep = fy_repairing(f, it.u), hp = unit_get_hp(it.u);
@@ -705,19 +741,45 @@ internal void fy_repair(ee_player *pl, unsigned idx, struct fy_st *f) {
             unit_goal(it.u, goal_move((float)dk[b].w.x + 0.5f, (float)dk[b].w.y + 0.5f), 0, 0x1F40);
     }
 }
+internal void fy_death(ee_unit *dead) {
+    ee_player *pl = unit_get_owner(dead);
+    ee_unit_type *td = unit_get_type_data(dead);
+    if (!pl || !td || !is_transport(unit_type_get_id(td))) return;
+    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    if (!mod_ai((int)idx) || GAME_AI(idx)) return;
+    struct fy_st *f = &g_fy[idx];
+    int what = FYD_FREE;
+    for (int i = 0; i < FY_TRIPS; i++) {
+        const struct fy_trip *t = &f->t[i];
+        if (!t->phase || t->ship.u != dead) continue;
+        what = t->phase == 1 ? FYD_PICK : t->phase == 2 ? FYD_BOARD : ivec2_dist2(unit_get_tile(dead), t->drop_w) <= FY_AT_DROP * FY_AT_DROP ? FYD_DROP : FYD_CROSS;
+    }
+    if (what == FYD_FREE) what = landing_has_unit(pl, dead) ? FYD_LANDING : expand_ship(dead) ? FYD_OUTPOST : fy_repairing(f, dead) ? FYD_REPAIR : FYD_FREE;
+    ee_unit *e = unit_get_attacker(dead);
+    ee_unit_type *etd = e && unit_get_owner(e) ? unit_get_type_data(e) : NULL;
+    int c = etd ? unit_type_get_class_id(etd) : -1, k = FYK_NONE;
+    if (etd) k = c == CLS_SUBMERGED_NAVAL ? FYK_SUB : kill_kind(etd) == K_AIR ? FYK_AIR : kill_kind(etd) == K_NAVY ? FYK_SHIP : class_is_building(c) ? FYK_BUILDING : FYK_LAND;
+    g_fylost[idx][what][k]++;
+    g_fylost_pass[idx] += (unsigned)ex_cargo(dead);
+}
 internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
     void *cm = player_get_civ_mgr(pl);
     ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
     uint8_t *dq = um && ut_has(UT(B_DOCK)) ? unit_mgr_type_list(um, UT(B_DOCK)) : NULL;
-    struct { ivec2 w; unsigned oc; int n; } dk[32];   // n: free ones parked there
+    struct { ivec2 w; unsigned oc; int n, hot; } dk[32];   // n: free ones parked there; hot: under the guns
     int nd = 0;
+    ee_unit_type *ftd = fy_free_type(pl);
+    if (!ftd) return;
     for (unsigned k = 0, first = dq ? deque_front(dq) : 0, cnt = dq ? deque_count(dq) : 0; k < cnt && nd < 32; k++) {
         ee_unit *d = deque_at(dq, first + k), *st = d ? unit_get_physics(d) : NULL;
         if (!st || !unit_alive(d) || !unit_is_built(d) || !unit_on_map(d)) continue;
         ivec2 p = unit_get_tile(d), w;
         if (tv_unsafe(idx, p.x, p.y) || wk_danger(idx, p)) continue;
         unsigned oc = ocean_near(p, 5, &w);
-        if (oc) { dk[nd].w = w; dk[nd].n = 0; dk[nd++].oc = oc; }
+        // DOCKS UNDER THE GUNS (fy_repair): one out of their reach first, the others only while its sea has none - left
+        // out altogether, the free transports stayed where their trips had ended (Small Islands, 6 seeds: 109 lost
+        // free against 13)
+        if (oc) { dk[nd].w = w; dk[nd].n = 0; dk[nd].hot = cx_dps_at(pl, idx, ftd, w, oc) > 0; dk[nd++].oc = oc; }
     }
     if (!nd) return;
     // its free transports with no order: the dock they lie by (-1 none) - and those on their way to one, counted there and
@@ -744,13 +806,15 @@ internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
     }
     for (int i = 0; i < nsh; i++) {
         if (sh[i].going) continue;
-        int b = -1, bd = 0, docks = 0, ships = 0;
-        for (int k = 0; k < nd; k++) if (dk[k].oc == sh[i].oc) { docks++; ships += dk[k].n; }
+        int b = -1, bd = 0, docks = 0, ships = 0, safe = 0;
+        for (int k = 0; k < nd; k++) safe |= dk[k].oc == sh[i].oc && !dk[k].hot;
+        for (int k = 0; k < nd; k++) if (dk[k].oc == sh[i].oc && !(safe && dk[k].hot)) { docks++; ships += dk[k].n; }
         for (int j = 0; j < nsh; j++) ships += sh[j].dock < 0 && sh[j].oc == sh[i].oc;
         int share = docks ? (ships + docks - 1) / docks : 0;   // SPREAD: even shares, rounded up
-        if (sh[i].dock >= 0 && dk[sh[i].dock].n <= share) continue;   // parked, and not one too many there
+        int away = sh[i].dock >= 0 && safe && dk[sh[i].dock].hot;   // DOCKS UNDER THE GUNS: off to a safe one
+        if (sh[i].dock >= 0 && !away && dk[sh[i].dock].n <= share) continue;   // parked, and not one too many there
         for (int k = 0; k < nd; k++) {
-            if (dk[k].oc != sh[i].oc || k == sh[i].dock || (sh[i].dock >= 0 && dk[k].n + 1 > share)) continue;
+            if (dk[k].oc != sh[i].oc || k == sh[i].dock || (safe && dk[k].hot) || (sh[i].dock >= 0 && !away && dk[k].n + 1 > share)) continue;
             int d = ivec2_dist2(sh[i].at, dk[k].w) + dk[k].n * 400;   // SPREAD: a ship there counts as 20 tiles further
             if (b < 0 || d < bd) { b = k; bd = d; }
         }
@@ -941,8 +1005,22 @@ internal void fy_minute(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t n
         ships++; free_ships += fy_free_ship(pl, it.u, it.td);
     }
     if (g_log) log_locked("# ferry: P%u at %.1f min: transports %d (%d free)\n", idx, now / 60000.0, ships, free_ships);
-    fy_say(idx, now, "%u trips (%u soldiers, %u citizens put off; %u given up, %u transports sunk, %u put off on a beach under fire), %u transports trained, looks without a free transport %u, with none between the lands %u; on now: %d to the pick-up, %d boarding, %d crossing; %u sent home to a dock, %u sent to one for repairs (%d under repair now, %u taken off it by a trip, %d hit points regained), %u citizens' trips not started for too few, %u transports not ordered for want of a dock on the sea | soldiers land:stationed/share%s",
-           f->trips, f->soldiers, f->citizens, f->failed, f->sunk, f->beached, f->trained, f->no_ship, f->no_shore, on[1], on[2], on[3], f->parked, f->rep_sent, f->nrep, f->rep_taken, f->rep_hp, f->small, f->no_dock, b);
+    fy_say(idx, now, "%u trips (%u soldiers, %u citizens put off; %u given up, %u transports sunk, %u put off on a beach under fire), %u transports trained, looks without a free transport %u, with none between the lands %u; on now: %d to the pick-up, %d boarding, %d crossing; %u sent home to a dock, %u sent to one for repairs (%d under repair now, %u taken off it by a trip, %d hit points regained, %u docks under the guns passed over), trips whose way to the pick-up was risky %u, %u citizens' trips not started for too few, %u transports not ordered for want of a dock on the sea | soldiers land:stationed/share%s",
+           f->trips, f->soldiers, f->citizens, f->failed, f->sunk, f->beached, f->trained, f->no_ship, f->no_shore, on[1], on[2], on[3], f->parked, f->rep_sent, f->nrep, f->rep_taken, f->rep_hp, f->dock_guns, f->app_risky, f->small, f->no_dock, b);
+    {   // THE TRANSPORTS LOST: by what it did, then by what sank it (ship/sub/air/building/land/unknown)
+        static const char *const dn[FYD_N] = { "to the pick-up", "boarding", "crossing", "at the drop", "a landing's", "an outpost's", "under repair", "free" };
+        char lb[600];
+        size_t ll = 0;
+        unsigned all = 0;
+        lb[0] = 0;
+        for (int d = 0; d < FYD_N; d++) {
+            unsigned nl = 0;
+            for (int k = 0; k < FYK_N; k++) nl += g_fylost[idx][d][k];
+            all += nl;
+            if (nl && ll < sizeof lb - 60) { snprintf(lb + ll, sizeof lb - ll, "%s%s %u (%u/%u/%u/%u/%u/%u)", ll ? ", " : "", dn[d], nl, g_fylost[idx][d][0], g_fylost[idx][d][1], g_fylost[idx][d][2], g_fylost[idx][d][3], g_fylost[idx][d][4], g_fylost[idx][d][5]); ll = strlen(lb); }
+        }
+        fy_say(idx, now, "transports lost %u, %u aboard them | %s - by (warship/submarine/aircraft/building/land unit/unknown)", all, g_fylost_pass[idx], all ? lb : "none");
+    }
     fy_say(idx, now, "pick-ups both reach (ferry_reach): %u candidates passed over in another walking area, %u trips from an area with fewer of them, %u not started for no shore they walk to",
            f->reach_left, f->reach_second, f->reach_none);
     {

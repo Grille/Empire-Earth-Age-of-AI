@@ -224,6 +224,38 @@ internal float crossing_rate(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 a, 
     g_cx_top = top; g_cx_top_dmg = tdmg;
     return best;
 }
+// THE WAY TO THE PICK-UP (ferry.c; the player 2026-12-09, "look at the transport losses" - Small Islands large, 90
+// minutes, 6 seeds: of 284 transports lost 107 were on their way to the pick-up, empty, 83 of them sunk by warships):
+// the damage expected on the transport's straight way from where it is to the water at the pick-up and the boarding
+// there (cx_way's unload time), as a share of its hit points - crossing_rate rates only the way over. MEASURED with DOCKS
+// UNDER THE GUNS (below; 2026-12-09, against the build before, the same seeds): Small Islands large to minute 90, 6
+// seeds - lost on the way to the pick-up 86 -> 41, transports lost 9.0 -> 9.7 an AI (the ones kept were sunk idle
+// later: the enemy's warships there hunt them wherever they wait), put off 118 -> 130, trained 13.8 -> 15.0; the
+// player's save zz_exp to minute 110, 4 seeds - lost 3.1 -> 1.6 an AI, put off 48 -> 49
+internal float crossing_approach(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 b, unsigned ocean) {
+    struct cx_st *c = &g_cx_st[idx & 15];
+    cx_scan(pl, idx, unit_get_type_data(sh), game_time());
+    float vt = unit_speed(sh), hp = (float)unit_get_hp(sh), secs;
+    if (vt < 0.3f) vt = 0.3f;
+    return cx_way(c, unit_get_tile(sh), NULL, b, vt, hp, ocean, &secs);
+}
+// DOCKS UNDER THE GUNS (ferry.c: the repair's and the parking's dock; the same game: 64 lost under repair, 27 free -
+// warships 63, buildings 26): the damage a second a transport of type trtd would take standing at w from what it knows
+// (as cx_meet: a ship's reach and its sight, a defence's or coast gun's reach, aircraft; one busy with its warships a
+// quarter). A repair only at a dock out of it; the parking at one out of it first, at the others while its sea has
+// none. Without the repairs (the same 20 games): lost 10.1 and 2.4 an AI, put off 117 and 37 - the repairs stay.
+internal float cx_dps_at(ee_player *pl, unsigned idx, ee_unit_type *trtd, ivec2 w, unsigned ocean) {
+    struct cx_st *c = &g_cx_st[idx & 15];
+    cx_scan(pl, idx, trtd, game_time());
+    float dps = 0;
+    for (int i = 0; i < c->n; i++) {
+        const struct cx_threat *e = &c->th[i];
+        if (e->v > 0 && !e->air && ocean && area_id(e->p, 1) != ocean) continue;   // a ship on another sea
+        float reach = e->r + (e->v > 0 ? CX_NOTICE : 0);
+        if ((float)ivec2_dist2(w, e->p) <= reach * reach) dps += e->dps * (e->busy ? 0.25f : 1.0f);
+    }
+    return dps;
+}
 // TOGETHER (ferry.c): where a push's transports wait for each other off the water b they unload at, coming from a - as
 // landing.c's staging: open water of the sea 10-18 tiles out towards a, 8 to either side too, the least damage a second
 // a transport waiting there would take of what it knows (a ship's reach and sight, a defence's or coast gun's reach;

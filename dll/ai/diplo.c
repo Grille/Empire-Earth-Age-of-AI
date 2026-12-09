@@ -445,6 +445,7 @@ internal void mt_death(ee_unit *dead);                   // metal.c: what killed
 internal void rt_death(ee_unit *dead, int k);            // returns.c: what each kind of force kills and loses
 internal void bd_fight_death(ee_unit *dead, int v);       // build.c: where a player loses its soldiers
 internal void sn_death(ee_unit *dead);                    // stations.c: a soldier of a push killed, by aircraft or not (WITH THE PUSH'S SKY)
+internal void fy_death(ee_unit *dead);                    // ferry.c: a transport lost - what it was doing, what sank it
 __attribute__((used)) void __thiscall hook_kill_stat(ee_player_stats *stats, int n, int d) {
     ee_player *owner = g_kill_unit ? unit_get_owner(g_kill_unit) : NULL;
     if (stats && owner && (n == 2 || n == 3)) {
@@ -466,6 +467,7 @@ __attribute__((used)) void __thiscall hook_kill_stat(ee_player_stats *stats, int
         if (n == 3) cover_death(g_kill_unit, k);
         if (n == 3) bd_fight_death(g_kill_unit, v);
         if (n == 3) sn_death(g_kill_unit);
+        if (n == 3) fy_death(g_kill_unit);
         if (n == 3) eco_death(g_kill_unit, k, v);
         if (n == 3) mt_death(g_kill_unit);
         rt_death(g_kill_unit, k);
