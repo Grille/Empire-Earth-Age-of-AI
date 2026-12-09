@@ -214,6 +214,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   pieces at once and leaves out silently what it can't place or finds no builder for) is laid again within seconds,
   not after 4 minutes. A clearing in a wood that the game takes for a land of its own (nobody walks in there, and
   no wall can be laid on it) is left as the trees around it close it, no longer ordered again and again.
+- An AI's soldiers at rest stand in their own territory, out of the reach of enemy towers and of an enemy army they
+  would lose to. Before, they could pick open ground across the border as their resting place - across a ford held
+  by the player's army - and march through it again and again, losing a dozen each time.
 
 ### Performance
 

@@ -108,7 +108,6 @@ internal int sn_stale(unsigned idx) { return creep_mode(idx) && !g_sn_alone[idx 
 #define SN_RESCOUT 600000       // A LOOK AGAIN: a territory it doesn't hold, this long after a unit of its last stood in it
 #define SN_EB 512
 #define SN_FORM_IN 16            // A STANDING FORMATION: a soldier within this of its patch is the formation's (farther: the march there)
-#define SN_FORM_FAR 18           // ... the patch searched within this of the station's point
 #define SN_FORM_LOOK 60000       // ... looked for again after this
 #define SN_FORM_AGAIN 20000      // ... laid out again at most this often
 #define SN_FORM_MAX 512          // ... soldiers at rest a look
@@ -1178,7 +1177,7 @@ internal int sn_box_free(ivec2 q, int rr, unsigned land) {   // a box of rr each
 // found: the point itself.
 // THE OPEN GROUND ([ai_base] rest_open_ground (gone 2026-11-27: always on); the player 2026-11-22, of his P2's soldiers wedged between its
 // factories: "it sounds quite bad"): a box for them all asks 2 + sqrt(n) tiles each way of open ground - 12 for 290
-// soldiers, which a built-up town has nowhere within SN_FORM_FAR, and the fallback, the point itself, sent the whole
+// soldiers, which a built-up town has nowhere within 18 tiles, and the fallback, the point itself, sent the whole
 // resting army to one spot between a Cyber Factory, a Tank Factory and a tower (25 soldiers on 2 tiles; the ferry's
 // passengers could not get out of the crowd: 42% of them aboard). With it the patch is looked for within
 // SN_FORM_FAR_OPEN in its own territory, not being lost, the full box first, then half of it, then SN_FORM_BOX_MIN
@@ -1187,10 +1186,23 @@ internal int sn_box_free(ivec2 q, int rr, unsigned land) {   // a box of rr each
 // (minute 204 -> 230, 5 game_seeds) the point itself 66 times against 126 (P2), 41 against 279 (P3), kills, losses,
 // buildings lost level - but P2's soldiers across by the ferry 232 (se 15) against 349 (50), its soldier trips 298
 // against 373.
+// ITS OWN GROUND (the player 2026-12-09, his game at minute 99, P2 at his ford: "i created a chokepoint again the ai cant
+// cope with, losing lots of units peeking at it" - "it comes and runs away again, wich means it forgets that it didnt
+// like what it saw in seconds"): within 18 tiles of the point the patch could lie anywhere on the land. P2's
+// territory by his ford is narrow and built up; its 34-39 soldiers wanted a box of 4 each way, the first one free lay
+// 14 tiles off in his iron territory across the ford (P2's own map: not its, being lost), the smaller box of 3 in its
+// own. Whenever its count came to the bigger box the whole guard marched through the ford under his tower and army
+// for the patch, lost a dozen, fell back to the smaller box with fewer soldiers, and went again with the next ones
+// trained - on a replay of his save 17 of its 56 gone in the first minute. Now the patch is in the station's own
+// territory at every distance, its middle in no lost fight (cover.c's zones: the enemy army it sees or remembers there
+// beats what it has near), and out of the reach of every enemy defence it has seen (work.c wk_danger) at its middle
+// and its corners. (Its own territory being lost - with enemies near its border - no longer rules it all out: before,
+// beyond 18 tiles, it did, and a station whose ground is all "being lost" by an enemy army at the border stood on its
+// point itself, one crowd.)
 #define SN_FORM_FAR_OPEN 40
 #define SN_FORM_BOX_MIN 3
 internal unsigned g_sn_rest[16][3];
-internal void sn_fc_spot(unsigned idx, const struct tv_st *s, struct sn_fc *c, ivec2 at, int open, int n, uint32_t now) {
+internal void sn_fc_spot(unsigned idx, struct sn_fc *c, ivec2 at, int open, int n, uint32_t now) {
     int rr = 2 + (int)sqrtf((float)(n > 0 ? n : 1));
     if (rr > 12) rr = 12;
     if (c->spot_t && now >= c->spot_t && now - c->spot_t < SN_FORM_LOOK && ivec2_eq(c->at, at) && rr <= c->want + 1) return;
@@ -1206,10 +1218,9 @@ internal void sn_fc_spot(unsigned idx, const struct tv_st *s, struct sn_fc *c, i
                 for (int dy = -d; dy <= d; dy += (abs(dx) == d || !d ? 2 : 2 * d)) {
                     ivec2 q = iv2(at.x + dx, at.y + dy);
                     if (open && abs(q.x - at.x) <= rr + 2 && abs(q.y - at.y) <= rr + 2) continue;   // the claim's foundation left free
-                    if (d > SN_FORM_FAR) {   // beyond the old reach: in its own territory only (in the next one its soldiers stood there for the stations and the ferry's pick: P2's soldier trips 373 -> 102), not being lost
-                        unsigned tr = ter_near(q.x, q.y);
-                        if (tr != (unsigned)c->r || tr >= (unsigned)s->n || s->t[tr].state == TV_UNSAFE) continue;
-                    }
+                    if (ter_near(q.x, q.y) != (unsigned)c->r) continue;   // ITS OWN GROUND: in its own territory only, at every distance (in the next one its soldiers stood there for the stations and the ferry's pick: P2's soldier trips 373 -> 102)
+                    if (cv_danger(idx, DANGER_LOST, q) || wk_danger(idx, q) || wk_danger(idx, iv2(q.x - b, q.y - b)) || wk_danger(idx, iv2(q.x + b, q.y - b)) ||
+                        wk_danger(idx, iv2(q.x - b, q.y + b)) || wk_danger(idx, iv2(q.x + b, q.y + b))) continue;   // ITS OWN GROUND: out of the enemy towers' reach
                     if (!sn_box_free(q, b, land)) continue;
                     c->spot = q; c->box = b;
                     g_sn_rest[idx & 15][k ? 1 : 0]++;
@@ -3216,7 +3227,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         }
         if (!pu && !(fn[r] > 0 && s->t[r].role != TVR_NONE) && (m->pool == SNP_MAIN || m->pool == SNP_SIEGE)) {   // A STANDING FORMATION: at rest
             struct sn_fc *fc = sn_fc_at(idx, r);
-            sn_fc_spot(idx, s, fc, d, !anc[r], ac[r] + acs[r], now);
+            sn_fc_spot(idx, fc, d, !anc[r], ac[r] + acs[r], now);
             d = fc->spot;
             if (ivec2_dist2(p, d) <= SN_FORM_IN * SN_FORM_IN) {   // there: the formation's (below)
                 m->wait_t = 0;
