@@ -88,6 +88,7 @@ internal void found_no_room(unsigned idx);   // founding.c NO ROOM
 #define BD_CLAIM_MINE 2         // a territory with a mine counts as this many times nearer to the base
 #define BD_CLAIM_OPEN 2         // its claims not holding yet that hold the next back
 #define BD_CLAIM_LONE 360000  // a claim's Settlement still missing holds the next claim back this long at most
+#define BD_MINES_SHORT 6        // MINES SHORT: citizens wanted at the mines beyond their places (a mine's) that open the claims
 #define BD_CLAIM_TRY 6          // territories to claim tried a look, the nearest first, until one has a spot (THE NEXT ONE)
 #define BD_WATCH_EVERY 120000   // A WATCH TOWER: between two
 #define BD_WATCH_NEAR 8         // ... none within this many tiles of a defence of its
@@ -140,6 +141,7 @@ internal int bd_citizen_on(ee_player *pl, unsigned land) {   // a citizen of its
 }
 internal struct bd_st {
     uint32_t claim_t; unsigned claims;   // A CLAIM: the last one, how many
+    unsigned mines_short_laid;   // MINES SHORT: buildings laid past the savings so
     const char *claim_why; int claim_n[4];   // ... the last look: what held it back; territories nobody holds, quiet, beside a guarded one of its, safe
     struct { int r; uint32_t t; } claim_open[8]; unsigned nclaim_open;   // ... the last claims: territory, when (CLAIMS GOING UP)
     uint32_t watch_t;                    // A WATCH TOWER: the last one
@@ -1228,6 +1230,11 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     // below - A CLAIM takes over a look's choice, and its Airport ask cleared, its herd's clock started, counted the
     // Settlement it never laid
     int pick = 0, claim_r = -1;   // claim_r: a claim's territory, its claim open once its foundation is laid
+    // MINES SHORT (work.c; the player 2026-12-09: "the ai is still starving for resoucess, so waiting on walls or
+    // soilders when it needs more mines is self defeating"): while its citizens want more places at the mines than all
+    // its mines have, a mine's Settlement, the tower a mine across the water gets first and a claim pass the savings
+    // for the ring, the towers due and the research (priority.c S_MINES), and the claims go on further below
+    int mshort = g_wk[idx & 15].mine_short >= BD_MINES_SHORT, mine_lay = 0;   // mine_lay: what is laid now opens a mine
     ivec2 at = iv2(0, 0);
     // THE GRANARY OF ITS LINE: the Granary, or the Improved Granary once that is the one it may build - in Art of
     // Conquest's Space Age the plain one is no longer to be had (Small Planets 2026-11-23: no granary, no field, every
@@ -1309,7 +1316,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     b->mines = b->mines_drop = b->mines_guard = 0;
     {   // A MINE'S SETTLEMENT, A MINE'S TOWER: the cheapest territory's first, then the nearest to the base
         ivec2 base = build_mgr_get_base(bm), sp = iv2(0, 0), tp = iv2(0, 0);
-        int sbest = 0x7FFFFFFF, tbest = 0x7FFFFFFF, ttype = tower_newest(pl), smetal = 0, snear = 0;
+        int sbest = 0x7FFFFFFF, tbest = 0x7FFFFFFF, ttype = tower_newest(pl), smetal = 0, snear = 0, tfirst = 0;   // tfirst: the tower is its mine's first (TOWER FIRST), no Settlement before it
         // A TOWER IN REACH: one the game lets it build now (its price in the bank: can_build), or stone coming in - the
         // game's towers are paid in stone alone. P2 of the player's game of 2026-12-08 had neither from minute 16 to 130
         // (no stone mine at home): every mine across the water waited for its tower, none got a Settlement.
@@ -1339,7 +1346,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             // imediatly start building a tower ... than a towncenter"): its mine gets its tower before its Settlement -
             // with a TOWER IN REACH: else the Settlement first, or the stone across the water that would pay for the tower
             // is never fetched
-            if ((c == 5 || c == 10) && !guard && treach) { if (score < tbest) { tbest = score; tp = p; } }
+            if ((c == 5 || c == 10) && !guard && treach) { if (score < tbest) { tbest = score; tp = p; tfirst = !has_drop; } }
             else if (!has_drop) {
                 if (score < sbest && !bd_noroom(idx, p, now)) {
                     sbest = score; sp = p; smetal = r >= 5;
@@ -1348,7 +1355,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     for (int j = 0; j < g_bd_dmem[idx].n && !snear; j++) snear = ivec2_dist2(g_bd_dmem[idx].p[j], p) <= BD_DROP * BD_DROP;
                 }
             }
-            else if (!guard && score < tbest && !ring_holds(idx, p.x, p.y)) { tbest = score; tp = p; }   // defence.c ONE RING AN AREA: a laid ring holds it
+            else if (!guard && score < tbest && !ring_holds(idx, p.x, p.y)) { tbest = score; tp = p; tfirst = 0; }   // defence.c ONE RING AN AREA: a laid ring holds it
         }
         // THE FIRST TOWN (priority.c; the player 2026-12-05, a nomad start at sea): with no Town Center or Capitol, standing
         // or laid, nothing trains a citizen - the drop site is a Town Center then, as cheap as a Settlement in the game's
@@ -1370,12 +1377,12 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         if (!type && !placed && sbest < 0x7FFFFFFF && !open_settle && !wait[1] && ut_has(UT(B_SETTLEMENT)) && can_build(pl, UT(B_SETTLEMENT)) && bd_pays(pl, UT(B_SETTLEMENT), com)) {
             // ... and gold or iron with no room beside it (NO ROOM BY THE MINE): one as near as BD_DROP, unless one stands
             // that near already - better a walk than no Settlement at all
-            if (bd_spot(pl, idx, UT(B_SETTLEMENT), sp, 2, smetal ? BD_DROP_METAL : 6, &at)) { type = UT(B_SETTLEMENT); what = "a Settlement by a mine"; }
-            else if (smetal && !snear && bd_spot(pl, idx, UT(B_SETTLEMENT), sp, BD_DROP_METAL + 1, BD_DROP, &at)) { type = UT(B_SETTLEMENT); what = "a Settlement by a mine, no room beside it"; }
+            if (bd_spot(pl, idx, UT(B_SETTLEMENT), sp, 2, smetal ? BD_DROP_METAL : 6, &at)) { type = UT(B_SETTLEMENT); what = "a Settlement by a mine"; mine_lay = 1; }
+            else if (smetal && !snear && bd_spot(pl, idx, UT(B_SETTLEMENT), sp, BD_DROP_METAL + 1, BD_DROP, &at)) { type = UT(B_SETTLEMENT); what = "a Settlement by a mine, no room beside it"; mine_lay = 1; }
             else { b->no_spot++; bd_noroom_add(idx, sp, now); }
         }
         if (!type && !placed && tbest < 0x7FFFFFFF && !open_tower && !wait[2] && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, com)) {
-            if (bd_spot(pl, idx, ttype, tp, 2, 5, &at)) { type = ttype; what = "a tower by a mine"; } else b->no_spot++;
+            if (bd_spot(pl, idx, ttype, tp, 2, 5, &at)) { type = ttype; what = "a tower by a mine"; mine_lay = tfirst; } else b->no_spot++;
         }
         // A HERD'S SETTLEMENT (the player 2026-11-18, a Stone Age game whose AIs had hunted bare the ground round their
         // drop sites while a herd of 8 grazed 50 tiles off: "yes, drop settlemts near heards"): before farms, while
@@ -1538,7 +1545,10 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         b->claim_why = placed ? "something else laid" : !ctype ? (wait[2] ? "a tower just laid" : "no tower or Barracks to build or pay") :
                        workforce(pl) < g_min_workforce ? "too few citizens" : held_r >= 0 ? NULL :
                        claims_going >= claim_open ? "claims still going up" :
-                       b->claim_t && now >= b->claim_t && now - b->claim_t < claim_every ? "the last one too recent" : NULL;
+                       b->claim_t && now >= b->claim_t && now - b->claim_t < claim_every && !mshort ? "the last one too recent" : NULL;
+        // MINES SHORT: no wait for the last claim for one whose territory has a mine - the claims for map control keep
+        // their pace (mine_only)
+        int mine_only = held_r < 0 && b->claim_t && now >= b->claim_t && now - b->claim_t < claim_every;
         memset(b->claim_n, 0, sizeof b->claim_n);
         if (!b->claim_why) {
             // a territory with a mine nobody works counts as BD_CLAIM_MINE times nearer: the claims grow towards the mines
@@ -1581,7 +1591,14 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     guarded = o < (unsigned)s->n && !g_ter.t[o].water && s->t[o].role != TVR_NONE && s->t[o].state != TV_UNSAFE &&
                               (s->t[o].sold >= BD_CLAIM_GUARD || (s->t[o].def > 0));
                 }
+                // MINES SHORT: beside one it holds is enough (wk_cost's WITHIN REASON: no enemy seen in it) - the claim's own
+                // tower guards it. His P5 at minute 108: 36 territories quiet, 2 of them beside a guarded one
+                for (int k = 0; k < g_ter.t[r].nbn && !guarded && mshort; k++) {
+                    unsigned o = g_ter.nb[g_ter.t[r].nb0 + k].to;
+                    guarded = o < (unsigned)s->n && !g_ter.t[o].water && s->t[o].role != TVR_NONE && s->t[o].state != TV_UNSAFE;
+                }
                 if (!guarded) continue;
+                if (mine_only && !(r < PR_T && mine_r[r])) continue;
                 b->claim_n[2]++;
                 ivec2 c = g_ter.t[r].c;
                 if (raiders_near(pl, c, 12) || wk_danger(idx, c)) continue;
@@ -1596,9 +1613,9 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             for (int j = 0; j < nc && cb < 0; j++)
                 if (bd_spot(pl, idx, ctype, cand[j].r == held_r ? held_at : g_ter.t[cand[j].r].c, 0, ctype == ttype ? 8 : 12, &cat)) cb = cand[j].r;
                 else b->no_spot++;
-            if (!nc) b->claim_why = "no territory to claim";
+            if (!nc) b->claim_why = mine_only ? "the last one too recent" : "no territory to claim";
             else if (cb >= 0) {
-                at = cat; type = ctype; pick = 0; b->claim_why = "claimed"; claim_r = cb;   // its time and count once laid (CLAIMS GOING UP below)
+                at = cat; type = ctype; pick = 0; b->claim_why = mine_only ? "claimed, a mine's territory with mines short" : "claimed"; claim_r = cb; mine_lay = mshort;   // its time and count once laid (CLAIMS GOING UP below)
                 what = ctype == ttype ? "a claim: a tower in a territory nobody holds" : "a claim: a Barracks in a territory nobody holds (no tower to build or pay)";
             }
             else b->claim_why = "no spot for the claim";
@@ -1759,15 +1776,17 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         unsigned aland = area_id(at, 2);
         int first_any = 0;
         g_claim_ordering = claim_r >= 0;   // priority.c S_CLAIM: a claim passes the ring's saving
+        g_mines_ordering = mshort && mine_lay;   // priority.c S_MINES: MINES SHORT
         if (aland && !bd_citizen_on(pl, aland)) { ok = !prio_first_town(pl, type, &first_any) && lay_foundation(pl, type, at.x, at.y) != NULL; if (ok) b->across++; }
         else ok = hook_place(bm, type, at.x, at.y);
-        g_claim_ordering = 0;
+        g_claim_ordering = g_mines_ordering = 0;
         if (!ok) b->refused++;
         else {
             // CLAIMS GOING UP: a claim counts once its foundation is laid (one refused - its price not in the bank - held
             // the next claims back and, with THE NEXT ONE's skip, its own territory for BD_CLAIM_LONE) - and its time
             // too: one refused started the wait for the next all the same (the player's game of 2026-12-09, P5 from
             // minute 53.7 to 64: 7 claims picked, 1 laid, "the last one too recent" in between)
+            b->mines_short_laid += mshort && mine_lay;
             if (claim_r >= 0) { b->claim_open[b->nclaim_open++ & 7].r = claim_r; b->claim_open[(b->nclaim_open - 1) & 7].t = now ? now : 1; b->claim_t = now ? now : 1; b->claims++; }
             if (type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) bd_base_first(pl, bm, idx, at, now);   // THE BASE AT ITS FIRST TOWN
             int k = type == UT(B_GRANARY) || type == UT(B_GRANARY_IMPROVED) ? 0 : type == UT(B_SETTLEMENT) ? 1 : type == rb[0] || type == rb[1] || type == rb[2] ? 3 : pr_kind(type) >= 0 ? 4 : type == UT(B_AIRPORT) ? 5 : 2;
@@ -1794,9 +1813,9 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         b->log_t = now ? now : 1;
         log_locked("# build: P%u at %.1f min: %d granaries, %d fields (%d going up, %d places still without one), %d unfinished buildings (%d left on lost ground) | mines in reach %d, with a drop site %d, with a defence %d | "
                    "so far %u builders sent (fields: %u waited for the wood, %u let go for it, %u let go as a second), %u fields, %u granaries, %u Settlements, %u towers, %u research and %u production buildings laid, %u not laid, %u without a spot | wall pieces going up %d, builders sent to them %u | "
-                   "claims %u, the last look: %s (territories nobody holds %d, quiet %d, beside a guarded one %d, safe %d) | Settlements by a herd %u, by trees across the water %u (the last look: %d territories on a land with no drop site of its, %d with a tree, %d out of danger; %u found no spot), fishing docks %u, laid across the water %u\n",
+                   "claims %u, the last look: %s (territories nobody holds %d, quiet %d, beside a guarded one %d, safe %d) | Settlements by a herd %u, by trees across the water %u (the last look: %d territories on a land with no drop site of its, %d with a tree, %d out of danger; %u found no spot), fishing docks %u, laid across the water %u | mines short by %d citizens, %u laid for mines so\n",
                    idx, now / 60000.0, ngran, nfld, open_fields, fields_due, no, b->lost_ground, b->mines, b->mines_drop, b->mines_guard, b->sent, b->farm_wait, b->farm_nowood, b->farm_extra, b->fields, b->granaries, b->settlements, b->towers, b->research, b->production, b->refused, b->no_spot, nw, b->walls,
-                   b->claims, b->claim_why ? b->claim_why : "-", b->claim_n[0], b->claim_n[1], b->claim_n[2], b->claim_n[3], b->herds, b->forests, b->forest_n[0], b->forest_n[1], b->forest_n[2], b->forest_nospot, b->fdocks, b->across);
+                   b->claims, b->claim_why ? b->claim_why : "-", b->claim_n[0], b->claim_n[1], b->claim_n[2], b->claim_n[3], b->herds, b->forests, b->forest_n[0], b->forest_n[1], b->forest_n[2], b->forest_nospot, b->fdocks, b->across, g_wk[idx & 15].mine_short, b->mines_short_laid);
     }
 }
 internal void build_new_game(void) { memset(g_bd, 0, sizeof g_bd); memset(g_bd_dmem, 0, sizeof g_bd_dmem); memset(g_bd_holds, 0, sizeof g_bd_holds); memset(g_bd_com, 0, sizeof g_bd_com); memset(g_bd_hf, 0, sizeof g_bd_hf); memset(g_bd_rep, 0, sizeof g_bd_rep); memset(g_bd_hosp_want, 0, sizeof g_bd_hosp_want); produce_new_game(); }

@@ -55,6 +55,7 @@ internal struct wk_st {
     uint32_t t, log_t;
     int need_c[7];   // THE POOL: the citizens each resource needs (wk_needs' count and a margin, a mine's no more than its places)
     int target, t_mines, t_fw; uint32_t target_t;   // THE CITIZENS WANTED: the target, its miners and its food and wood citizens, when
+    int mine_short;   // MINES SHORT: citizens the shares want at the mines beyond all their places (build.c: claims and mines before the savings)
     int have[7], want[7], places[7], idle, busy, n, food_short, by_need, crowd, crowd_bush;   // food_short: citizens wanted on food that found no site at the last look; crowd: of the idle, those beyond an animal's WK_HUNTERS; crowd_bush: those beyond a bush's WK_PATCH
     unsigned assigned, moved, pulled, none[7];   // none: no site found for a citizen wanted on that resource; pulled: looks a citizen's site lay under an enemy tower
     unsigned xfers, retreats;   // ITS TERRITORY: citizens given another territory for a site, given one it holds because theirs may not be worked
@@ -935,6 +936,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     }
     w->n = nc;
     w->food_short = 0;
+    w->mine_short = 0;
     if (!nc) return;
     {   // the shares: by what it needs - at first the plain rule, pushed towards what the bank lacks -, the mines' cut to their places
         float wt[7] = { 0 }, sum = 0, cut = 0;
@@ -974,7 +976,10 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             if (n > w->places[r]) { cut += (float)(n - w->places[r]); n = w->places[r]; }
             w->want[r] = n; left -= n;
         }
-        (void)cut;
+        // MINES SHORT (the player 2026-12-09: "the ai is still starving for resoucess, so waiting on walls or soilders when
+        // it needs more mines is self defeating" - his P5 at minute 106: 288 citizens, its 13 mines' 78 places all taken,
+        // no site for gold 376 times so far): what the shares wanted at the mines beyond their places
+        w->mine_short = (int)(cut + 0.5f);
         if (left < 0) left = 0;
         // THE MINES FIRST ([ai_base] mine_places_first (gone 2026-11-27: always on); the player 2026-11-22, his game at minute 157: both AIs short of gold
         // and iron, 26 and 34 thousand food in the bank, P3's gold mines worked by 0 to 4 of 6 - its iron needed 145

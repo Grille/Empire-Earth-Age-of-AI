@@ -24,6 +24,7 @@
 #define S_DEF        8192u  // ... a tower the defence code orders itself (the row "towers")
 #define S_RIVAL      16384u // a soldier while a rival's town stands at its base (econ.c A RIVAL AT HOME): every row but "air" and "laid" passed
 #define S_CLAIM      32768u // ... a claim's tower or Barracks (build.c A CLAIM, set by g_claim_ordering): the row "ring" passed
+#define S_MINES      65536u // ... one that opens a mine while its mines are short (build.c MINES SHORT, g_mines_ordering): the rows "research", "ring" and "towers" passed
 // THE SAVINGS (savings.c): each pool's one saving - the soldiers', the warships'
 enum { SV_ARMY, SV_NAVY, SV_N };
 internal void sv_hold(ee_player *pl, unsigned spender, int r[7]);
@@ -77,6 +78,7 @@ internal int g_tw_hold[16][7];
 internal uint32_t g_tw_hold_t[16];    // when it was last asked for: held 60 s from then
 internal int g_def_ordering;          // set by defence.c around its own order: the spender is S_DEF
 internal int g_claim_ordering;        // set by build.c around a claim's lay: the spender is S_CLAIM
+internal int g_mines_ordering;        // set by build.c around a lay that opens a mine while its mines are short: the spender is S_MINES
 internal unsigned g_tw_asked[16];     // the log's: asks (econ.c place_log)
 // THE ROW "ring" (ringfit.c COMMITTED): the price of the town ring's open pieces (and 100 stone
 // it keeps back) - none is ordered before all of it is there, so a line is laid at once and not overtaken by the town
@@ -173,7 +175,11 @@ internal const struct prio_row {
     { "laid",      prio_laid,     S_AIR,                                         0,              0 },
     // the tower creep's next tower in a stalemate (creep.c THE STONE): what work.c sends citizens to stone for; buildings may use it
     { "creep",     prio_creep,    S_TR_ECON | S_BUILD | S_RIVAL,                 0,              0 },
-    { "research",  prio_research, S_TR_ECON | S_FOOD | S_RESEARCH | S_CIT | S_RIVAL, 0,              0 },
+    // MINES SHORT (build.c; the player 2026-12-09: "the ai is still starving for resoucess, so waiting on walls or soilders
+    // when it needs more mines is self defeating"): with every place at its mines taken and its citizens wanting more, what
+    // opens the next mine - its Settlement, the claim of its territory, the tower first across the water - passes the rows
+    // that save for what that income pays: the research, the ring, the towers due
+    { "research",  prio_research, S_TR_ECON | S_FOOD | S_RESEARCH | S_CIT | S_RIVAL | S_MINES, 0,              0 },
     // apart: a warship with a target sees the stock but the rows marked so - the epoch is one (the player 2026-11-16: "p2 spends
     // all its iron it would need for aging up on ships right now": Islands from epoch 1, P2 due the Copper Age from minute
     // 108, its food and gold in, iron 2-140 for 50 minutes - 17875 of its 18999 iron paid for 141 warships)
@@ -192,8 +198,8 @@ internal const struct prio_row {
     // 1320 - 1370 stone from minute 44 with no piece of it laid, every claim's tower refused meanwhile; asked, he chose
     // expansion over the ring - Continental large, 60 minutes: 4.2 territories an AI against 2.8, a fifth of the
     // rings' pieces walled by then)
-    { "ring",      prio_ring,     S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_RIVAL | S_CLAIM, 0,    0 },
-    { "towers",    prio_towers,   S_TR_ECON | S_BUILD_ECON | S_DEF | S_RESEARCH | S_RIVAL, 0,              0 },
+    { "ring",      prio_ring,     S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_RIVAL | S_CLAIM | S_MINES, 0,    0 },
+    { "towers",    prio_towers,   S_TR_ECON | S_BUILD_ECON | S_DEF | S_RESEARCH | S_RIVAL | S_MINES, 0,              0 },
     { "forest",    prio_forest,   S_TR_ECON | S_PLAN | S_BUILD | S_RIVAL,        0,              0 },
     { "upgrades",  prio_upgrades, S_BUILD | S_RIVAL,                             S_MIL | S_PLAN, 0 },
     { "navy",      prio_navy,     S_SHIP | S_REQ | S_ORDER | S_TR_ECON | S_BUILD | S_RIVAL, 0,             0 },
@@ -277,6 +283,7 @@ internal int prio_refuses(ee_player *pl, int type) {
     if (type == g_prio_cur[idx] - 1) s |= S_WANTED;
     if (g_def_ordering) s |= S_DEF;
     if (g_claim_ordering) s |= S_CLAIM;
+    if (g_mines_ordering) s |= S_MINES;
     if (prio_air_type(idx, type)) s |= S_AIR;
     if (UT_IN(type, UT_TOWNS, UT_B_GRANARY, UT_B_GRANARY_IMPROVED, UT_B_FARM, UT_B_HOUSE, UT_B_DOCK)) s |= S_BUILD_ECON;
     // the food base passes the row "air": bombed, a town lost its silo and fields and what the row held (the fortress's
