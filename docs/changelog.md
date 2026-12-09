@@ -80,7 +80,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Wrecks: floats break, rotors stop, broken ships keep flooding, wrecks come to rest instead of sliding.
 - A unit behind a building or a tree has its silhouette behind their see-through parts too (leaves, glass).
 - A wall piece that runs into a post, a tower or a gate keeps its own size: the half of a next piece carries on into
-  it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced.
+  it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced (the
+  half's cut end closed with the wall's own end face).
 - Art of Conquest's space: lit cliffs, stars below the map, energy fields on space walls, the overlay over space in
   front of a cliff no longer hidden by it.
 - The AI overlay (`[display] overlay`) stays readable on big maps: no label over another, less of it the further
