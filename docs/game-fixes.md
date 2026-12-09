@@ -346,10 +346,14 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   it to come up (the inner flank of a wheel) - nobody walks back through the formation, and the slowest units are
   in their places within half the formation's depth.
   Told to form within its own size (a right-button drag where it stands, to turn it) a formation
-  takes its places without a march - each unit by its own route, as the game does; a formation that stands as it
-  marched and turns within `formation_wheel` marches as it is then, no unit changing place, straight to the point and
-  facing its final facing from the start, so it holds the formation on the way (turned further, a wedge placed over
-  it facing back, it takes its places anew - every unit kept its offset and crossed the formation before). A click
+  takes its places without a march - each unit by its own route, as the game does. Either way it re-forms: the
+  formation laid out anew over the units where they stand, each given the place nearest it (two like units swap
+  places while that shortens their ways), so a unit shoved off its place or one that stood aside is taken in. A
+  formation that stands as it marched, turns within `formation_wheel` and has at most a tenth of its units more than
+  a tile off their new places marches as it is, straight to the point and facing its final facing from the start, so
+  it holds the formation on the way; the few off their places steer into them on the march (turned further, a wedge
+  placed over it facing back, it takes its places anew - every unit kept its offset and crossed the formation
+  before). A click
   turns it to face the way to the point, as the game does;
   `formation_keep_facing=1` keeps its facing instead (in the game's view a click comes as a drag facing the way to
   the point, so a drag within 10 degrees of that way counts as a click here).

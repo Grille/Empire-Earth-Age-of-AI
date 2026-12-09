@@ -251,7 +251,8 @@ class general
         [commented("0"), vanilla(false)]
         bool formation_follow = true;
         /// Formation keep facing (with formation follow): a formation standing as it marched, clicked within its own size,
-        /// keeps its facing and moves as it is. 0 = the game's: it turns to face the way from where it stands to the point
+        /// keeps its facing - and re-forms there, every unit to the nearest place of the formation (a re-form in place
+        /// always does). 0 = the game's: it turns to face the way from where it stands to the point
         [commented("1"), vanilla(false)]
         bool formation_keep_facing = false;
         /// Formation wheel (with formation follow), in tiles: a formation turns as it stands - told to form where it stands

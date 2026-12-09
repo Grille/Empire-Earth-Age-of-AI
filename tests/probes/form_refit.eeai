@@ -1,0 +1,24 @@
+// A short order to a formation with units in the selection that are not in their places (the player, 2026-12-09: "the
+// most common use for an order near the current position is a reform ... try to fit the current units unto the
+// selected formation and then move them the few tiles sideways or forward"): Continental (seed 101, start_epoch 12), 40
+// halberdiers at 40,40 sent 20 tiles to 40,60 as a line (fmove kind 0) and left to form, then clicked 2 tiles ahead
+// with formation_keep_facing=1 (autotest) - the selection, 12 tiles round 40,60, takes P1's five citizens standing
+// about 10 tiles off the line too. `fmove stat` every 2 s: the spread round the point (half within, 90%, all) and how
+// far off their spots they stand; `fmove sum` the last one moving.
+// Found (game_seed 1 and 2): the formation moved as it stood, each unit at its offset of the march and the five that
+// were in no march where they stood - 90% within 10.3 tiles of the point, all within 12.0, the citizens never came in.
+// Fitted (groupmove.c A RE-FORM FITS): laid out anew and its places given by where the units stand, 90% within 3.5 -
+// 3.6, all 4.4, the last done at 28 s. Units lost from the line don't show it: a march missing one of its units was
+// laid out anew before too.
+wait_until(0.1min)
+spawn(1, unit.inf08_halberdier, 40, 40, 40)
+wait_until(0.3min)
+cmd("fmove kind 0")
+cmd("fmove go 1 40 40 14 40 60")
+wait_until(1.7min)
+cmd("fmove go 1 40 60 12 40 62")
+every(2s, 1.7min, 3.0min, (run) => {
+    cmd("fmove stat")
+})
+wait_until(3.05min)
+cmd("fmove sum")

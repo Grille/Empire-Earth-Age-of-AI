@@ -18,6 +18,10 @@
 // 109 by more than a tile, before).
 // 2026-11-02, later: the set-ahead replaced by the anchor starting at the mean lag (the slowest units no longer
 // behind their places for a whole march): the drag here done at 26.6 s as before, 10 walks back.
+// 2026-12-09 (groupmove.c A RE-FORM FITS: laid out anew, the places given by where the units stand, moved as it
+// stands while at most a tenth are more than a tile off): the soldiers done at 26 s as before; the five citizens,
+// kept where they stood until then, walk into the wedge's back (done at 50 - 52 s, one at 88 s). Every unit on its
+// own route instead (a re-form, as when a few strays counted): the last soldier at 42 s.
 wait_until(0.1min)
 spawn(1, unit.inf08_halberdier, 40, 40, 60)
 spawn(1, unit.inf09_grenadier, 40, 40, 30)

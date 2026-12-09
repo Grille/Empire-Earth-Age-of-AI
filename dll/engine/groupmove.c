@@ -212,6 +212,54 @@ internal void fo_rings(int *idx, int n) {
     }
 }
 
+// A RE-FORM FITS (the player, 2026-12-09: "the most common use for an order near the current position is a reform ...
+// try to fit the current units unto the selected formation and then move them the few tiles sideways or forward"): a
+// re-form in place lays the formation out anew (fo_rows: rows by where the units stand along its facing, each row by
+// where they stand across it) and then fits it to them - two units of one band and size swap places while that shortens
+// their ways from where they stand in the group to their places in the formation, both taken from their middles. Each
+// unit then walks the formation's own few tiles plus its own correction, and neighbours don't cross on the way (the
+// player, 2026-11-02, of the plain sort: "they look a bit messy" - which had the formation keep the offsets of its last
+// order instead, ff_keep_layout until 2026-12-09, so a unit shoved off its place or sent elsewhere was never taken back
+// in). In the layout's frame: x across (across), y ahead (along), as fo_rows lays them; how many units it corrects by
+// more than FO_FIT_STANDS
+#define FO_FIT_PASSES 8
+#define FO_FIT_STANDS 1.0f   // tiles: a re-form that corrects at most a tenth of its units by more moves the formation as it stands
+#define FO_FIT_STRAY 2.0f    // tiles: a unit off its place by more is a stray, left out of where the layout is laid over them
+internal int fo_fit(int n) {
+    vec2 m = v2(0, 0);
+    for (int i = 0; i < n; i++) m = vec2_add(m, g_fo[i].at);
+    m = vec2_scale(m, 1.0f / (float)n);
+    static vec2 d[FO_MAX], s[FO_MAX];
+    for (int i = 0; i < n; i++) { d[i] = v2(g_fo[i].across, g_fo[i].along); s[i] = vec2_sub(g_fo[i].at, m); }
+    for (int pass = 0, swapped = 1; pass < FO_FIT_PASSES && swapped; pass++) {
+        swapped = 0;
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++) {
+                if (g_fo[i].band != g_fo[j].band || fabsf(g_fo[i].w - g_fo[j].w) > 0.001f) continue;
+                float now = vec2_dist2(d[i], s[i]) + vec2_dist2(d[j], s[j]), then = vec2_dist2(d[i], s[j]) + vec2_dist2(d[j], s[i]);
+                if (then >= now - 0.01f) continue;
+                vec2 t = s[i]; s[i] = s[j]; s[j] = t;
+                t = g_fo[i].at; g_fo[i].at = g_fo[j].at; g_fo[j].at = t;
+                swapped = 1;
+            }
+    }
+    // the units off their places by more than FO_FIT_STANDS once the formation is laid over them - by the mean of the
+    // corrections, then again without those more than FO_FIT_STRAY off (a few strays among them, the five citizens
+    // 12 tiles aside in form_turn, shifted the whole layout against the rest by half a tile); the swaps are the same
+    // whatever the shift
+    vec2 t = v2(0, 0), t2 = v2(0, 0);
+    for (int i = 0; i < n; i++) t = vec2_add(t, vec2_sub(d[i], s[i]));
+    t = vec2_scale(t, 1.0f / (float)n);
+    int k = 0, off = 0;
+    for (int i = 0; i < n; i++) {
+        vec2 e = vec2_sub(d[i], s[i]);
+        if (vec2_dist2(e, t) <= FO_FIT_STRAY * FO_FIT_STRAY) { t2 = vec2_add(t2, e); k++; }
+    }
+    if (k) t = vec2_scale(t2, 1.0f / (float)k);
+    for (int i = 0; i < n; i++) off += vec2_dist2(vec2_sub(d[i], s[i]), t) > FO_FIT_STANDS * FO_FIT_STANDS;
+    return off;
+}
+
 internal void *g_fo_slots;   // the slots of the group move being dispatched, laid out (NULL: the game's own)
 internal int g_fo_n;
 internal ee_active_group *g_fo_group;   // its group, till its march is set (formation_march)
@@ -615,7 +663,7 @@ internal void ff_start_block(void *group, const int *idx, int k, vec2 c, vec2 fw
 // a re-form in place (the marches just started by ff_start): no march - its units take their own routes to their spots
 // as the game sends them, and the formation is sorted out at the end as after a march (ff_linger_tick: a unit pushed
 // off its spot walks back; the player, 2026-11-02: without it "the formation always seems to end up messy"). A
-// formation moved as it stands (ff_keep_layout) marches (in_place 2): the anchor straight from the leader to its spot,
+// formation moved as it stands (A RE-FORM FITS: no unit corrected more than FO_FIT_STANDS) marches (in_place 2): the anchor straight from the leader to its spot,
 // the formation facing its final facing from the start, every unit at its offset - they hold the formation on the way
 // (the player, 2026-11-02: on their own routes "the moving units don't hold the formation like they do for a drag")
 internal void ff_in_place(int march) {
@@ -836,7 +884,7 @@ internal int ff_wheels(float reach, float cosang) {
 }
 // the formation the units just laid out (g_fo[0..n)) stand in: one march, finished or not, all of its units among them
 // (and units of no march: a straggler that was out of reach when it began) - its index, else -1 (a re-form in place of
-// a formation moves it as it is: ff_keep_layout)
+// a formation is fitted in its own frame: A RE-FORM FITS)
 internal int ff_same_group(int n) {
     int og = -1, in = 0;
     for (int i = 0; i < n; i++) {
@@ -847,22 +895,6 @@ internal int ff_same_group(int n) {
         in++;
     }
     return og >= 0 && g_ff[og].n == in ? og : -1;
-}
-// the places of a re-form in place of the formation og: each unit's offset from the leader in it (one of no march:
-// where it stands, from the leader's spot), the leader's spot as far from the point c as before - in the layout's frame
-// (x right, y ahead), as fo_rows lays them; the formation moves and turns as it is, no unit changes place (the player,
-// 2026-11-02: the wedge of the save "slow" ordered 3 tiles ahead and a bit aside - laid out anew, the units given
-// their places by where they stand, neighbours swapped places and crossed each other's way: "they look a bit messy")
-internal void ff_keep_layout(int og, int n) {
-    struct ff_group *old = &g_ff[og];
-    vec2 f = old->fwd, r = v2(f.y, -f.x);
-    for (int i = 0; i < n; i++) {
-        struct ff_unit *e = ff_find((uint32_t)unit_get_serial(g_fo[i].u), 0);
-        vec2 off;
-        if (e && e->g == og) off = e->off;
-        else { vec2 d = vec2_sub(g_fo[i].from, old->end); off = v2(vec2_dot(d, r), vec2_dot(d, f)); }
-        g_fo[i].at = v2(off.x + old->lead_off.x, off.y + old->lead_off.y);
-    }
 }
 internal int ff_arc_layout(int n, vec2 c, vec2 fwd, vec2 right) {
     struct ff_unit *e0 = ff_find((uint32_t)unit_get_serial(g_fo[0].u), 0);
@@ -2774,7 +2806,8 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     // it stands (a few stragglers 15 tiles ahead made a 35-tile move "in place") nor the game's own slots (its grid is
     // twice as wide). A circle never marches (below)
     int in_place = gl < 2 * spread;
-    // the formation they stand in, moved as it is (ff_keep_layout) when the turn moves its outermost unit no further
+    // the formation they stand in, fitted to them in its frame as it stands (A RE-FORM FITS, fo_fit) and turned as a whole
+    // when the turn moves its outermost unit no further
     // than formation_wheel (ff_wheels, as a queued move goes on in the same formation) - turned further it is laid out
     // anew where it stands, each unit given its place by where it stands (the player, 2026-11-02: a wedge placed on the
     // one standing, facing back, "they try to rotate into it instead of reforming, which causes a mess": every unit
@@ -2833,6 +2866,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     // go - a formation on the move - keep their places)
     vec2 pf = fwd, pr = right;
     if (g_ff_on && !circle && !in_place && gl > 0.5f && !g_fo_has_march) { pf = wf; pr = v2(pf.y, -pf.x); }
+    if (same >= 0) { pf = g_ff[same].fwd; pr = v2(pf.y, -pf.x); }   // A RE-FORM FITS: in the formation's frame as it stands, turned to the facing after (it wheels)
     for (int i = 0; i < n; i++) {
         vec2 d = vec2_sub(g_fo[i].p, mean);
         g_fo[i].along = vec2_dot(d, pf);
@@ -2840,7 +2874,10 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         g_fo[i].p = vec2_sub(g_fo[i].p, c);   // the circles' angles: around the point
     }
     if (circle) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, kind, front);
-    if (same >= 0) ff_keep_layout(same, n);
+    // A RE-FORM FITS (fo_fit): a re-form in place fitted to where the units stand; one that corrects at most a tenth of
+    // its units by more than FO_FIT_STANDS moves as it stands (a march, ff_in_place: the strays steer to their places on
+    // the way), else each unit takes its own way to its place
+    if (in_place && !circle && fo_fit(n) * 10 > n) same = -1;
     // the front row (a wedge's tip) on the clicked point, as the game's: the mouse gives the front line; a circle around it
     vec2 mid = v2(0, 0);
     // each unit's spot, and the slots moved there (the game pairs units with them by these points)
