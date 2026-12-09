@@ -193,6 +193,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   its research for the next mine: a mine's Settlement, the tower a mine across the water needs first and a claim are
   laid at once, a claim needs no soldiers stationed beside it, and one towards a mine doesn't wait for the last. On the
   player's save the AI with free land held 19.5 territories instead of 16 by minute 110, with 93 miners instead of 77.
+- An AI's silos get all 8 of their fields: a new one goes where all 8 places round it are free (6 or 7 only where
+  there is no such place), and its other buildings stay off a silo's free field places on every land, not only on
+  small islands. Fields per silo went from 6.4 to 7.2 - 7.9 in the test games.
 
 ### Performance
 

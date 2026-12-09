@@ -362,12 +362,16 @@ internal int bd_pays(ee_player *pl, int type, const int *com) {
 // (territory.c's areas of its territories: an AoC planet some 600, an islet) bd_spot takes of its first BD_COMPACT_N
 // spots from the nearest ring out the one whose ring of tiles round the footprint has the most that can't be walked -
 // buildings, the land's edge, trees, cliffs, a mine - the nearest of equals: the open ground stays in one piece, where
-// a granary's 6 x 6 of fields still fits. Nor onto a place round a granary of its that could still take a field (a
-// Farm the mod lays there, the game's Robotic Farms in the Space Age). Before, the nearest spot: houses, Hospitals and
-// towers dotted over a planet's middle.
+// a granary's 6 x 6 of fields still fits. Before, the nearest spot: houses, Hospitals and towers dotted over a planet's
+// middle.
+// THE SILO'S FIELDS KEPT (the player 2026-12-09: "the ai also wastes a bit of resources with its silos, it should try
+// to build it in places where all nine fields are free, so that the silo and the 8 citezens feed into it are utelized
+// fully"): no building of its own onto a place round a granary of its that could still take a field (a Farm the mod
+// lays there, the game's Robotic Farms in the Space Age) - on every land now, not only a small one (can_place_open);
+// test games, Continental large and the player's save: 6.35 fields a granary of its 8
 #define BD_SMALL_LAND 2500
 #define BD_COMPACT_N 16
-internal struct { ivec2 g[BD_GRANARIES + 8]; int n; } g_bd_gr[16];   // build_tick: its finished granaries
+internal struct { ivec2 g[BD_GRANARIES + 8]; int n; } g_bd_gr[16];   // build_tick: its granaries, going up too
 internal int bd_small_land(ivec2 p) {
     unsigned land = area_id(p, 2);
     int open = 0;
@@ -493,7 +497,7 @@ internal int bd_spot(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int
         for (int ax = -r; ax <= r; ax++)
             for (int ay = -r; ay <= r; ay++) {
                 ivec2 q = iv2(p.x + ax, p.y + ay);
-                if ((abs(ax) != r && abs(ay) != r) || (compact && bd_on_field_place(idx, q, sz)) || !can_place_open(pl, type, q) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
+                if ((abs(ax) != r && abs(ay) != r) || !can_place_open(pl, type, q) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
                 if (is_tower_type(type) && tower_crowds(pl, q.x, q.y)) continue;   // defence.c ONE RING AN AREA: towers apart
                 if (!is_field_type(type) && bd_overlaps(pl, type, q)) continue;   // A FOUNDATION UNDER A BUILDING: none laid there
                 // the town ring's line stays free, as for the packing (the player 2026-12-02: P3's Barracks of minute 80.7
@@ -874,7 +878,7 @@ internal void bd_base_first(ee_player *pl, ee_build_mgr *bm, unsigned idx, ivec2
 }
 internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     static ee_unit *freec[384], *built[192], *builder[192], *openb[96], *openw[256], *idlec[384];   // builder: built[]'s citizen   // idlec: citizens with no order (HOLDING THE GROUND - freec has gatherers only)
-    static ivec2 fld[512], gran[BD_GRANARIES + 8], def[512];
+    static ivec2 fld[512], gran[BD_GRANARIES + 8], gres[BD_GRANARIES + 8], def[512];   // gres: its granaries, going up too (THE SILO'S FIELDS KEPT)
     static struct { ivec2 p; int cost, town; } centre[256];
     static ivec2 dsite[BD_DSITES];   // every Settlement, Town Center and Capitol of its, going up too: a mine's drop site (below)
     int nds = 0;
@@ -891,7 +895,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     ee_map *map = game_map();
     int size = map ? (int)map_get_size(map) : 0;
     if (!bm || !size) return;
-    int ncit = 0, nf = 0, nbuilt = 0, no = 0, nw = 0, nfld = 0, ngran = 0, ndef = 0, ncen = 0, nidle = 0;
+    int ncit = 0, nf = 0, nbuilt = 0, no = 0, nw = 0, nfld = 0, ngran = 0, ngres = 0, ndef = 0, ncen = 0, nidle = 0;
     int nairport = 0, open_airport = 0, nap = 0;
     static ivec2 app[BD_AIRPORTS];
     static ivec2 dock[32];
@@ -936,7 +940,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         if (t == UT(B_DOCK) && ndock < 32) dock[ndock++] = p;   // A FISHING DOCK: its docks, going up too
         float rng, att;
         if (is_field_type(t)) { if (nfld < 512) fld[nfld++] = p; open_fields += !done; if (done) cg_track_field(idx, u, now); }   // THE FIELD LINE: the game's Robotic Farms too; CLEARING GROUND: its last farmer
-        else if (t == UT(B_GRANARY) || t == UT(B_GRANARY_IMPROVED)) { if (done && ngran < BD_GRANARIES + 8) gran[ngran++] = p; open_gran += going; gran_room += done && unit_type_get_garrison_capacity(td) > unit_get_garrisoned(u) && wk_cost(s, ter_near(p.x, p.y)); }
+        else if (t == UT(B_GRANARY) || t == UT(B_GRANARY_IMPROVED)) { if (done && ngran < BD_GRANARIES + 8) gran[ngran++] = p; if (ngres < BD_GRANARIES + 8) gres[ngres++] = p; open_gran += going; gran_room += done && unit_type_get_garrison_capacity(td) > unit_get_garrisoned(u) && wk_cost(s, ter_near(p.x, p.y)); }
         else if (t == UT(B_SETTLEMENT)) open_settle += going;
         else if (pr_kind(t) >= 0) { open_prod += going; if (nprod < 256) prodp[nprod++] = p; }
         open_sink += going && (pr_kind(t) >= 0 || t == rb[0] || t == rb[1] || t == rb[2] || t == UT(B_AIRPORT));
@@ -972,7 +976,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         openb[k] = openb[--no]; b->buried++;
     }
     b->open = no; b->lost_ground = lost_ground;
-    g_bd_gr[idx].n = ngran; memcpy(g_bd_gr[idx].g, gran, (size_t)ngran * sizeof gran[0]);   // SCARCE GROUND: the places round them
+    g_bd_gr[idx].n = ngres; memcpy(g_bd_gr[idx].g, gres, (size_t)ngres * sizeof gres[0]);   // THE SILO'S FIELDS KEPT: the places round them
     int sends = 0, pile = no - open_fields;   // the unfinished that are no fields (a row of new fields is no pile)
     // FARMS PAID FIRST ([ai_base] farm_builders_paid (gone 2026-11-27: always on); the player 2026-11-23: "lots of p3 citezens where bogged down trying
     // to build up a farm witout having the wood. the ai should only send citecens to build a farm once it has the needed
@@ -1249,9 +1253,13 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // ROOM AS THERE IS: a place for 6 of its 8 fields first; with none while it has no granary at all (a planet of 20
         // x 20 tiles round its town - Small Planets: 1283 looks without a spot by minute 30, food from the bushes only,
         // then none) the one with the most room, 2 fields at least - fewer fields are food, no granary is none
+        // ALL EIGHT FIRST (THE SILO'S FIELDS KEPT above): of the places of a territory's price the nearest with room for
+        // all 8, the nearest for 6 or 7 only with none - the granary and the 8 farmers it feeds are paid either way
         int broom = 1;
         ivec2 bq = iv2(0, 0);
-        for (int pass = 1; pass <= 3 && !type; pass++)
+        for (int pass = 1; pass <= 3 && !type; pass++) {
+            int room6 = 0;
+            ivec2 q6 = iv2(0, 0);
             for (int c = 0; c < ncen && !type; c++) {
                 if (centre[c].cost != pass) continue;
                 for (int r = 4; r <= 12 && !type; r++)
@@ -1264,10 +1272,13 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                                 for (int fy = -2; fy <= 2; fy += 2)
                                     if ((fx || fy) && can_place(pl, UT(B_FARM), iv2(q.x + fx, q.y + fy))) room++;
                             if (room > broom && pass == 1) { broom = room; bq = q; }   // ROOM AS THERE IS: in its best territories
-                            if (room < 6) continue;
+                            if (room >= 6 && !room6) { room6 = room; q6 = q; }
+                            if (room < 8) continue;
                             type = gtype; at = q; what = "a granary for the fields";
                         }
             }
+            if (!type && room6) { type = gtype; at = q6; what = "a granary for the fields, room for 6 or 7"; }
+        }
         if (!type && broom >= 2 && !ngran) { type = gtype; at = bq; what = "a granary for the fields there is room for"; }
         if (!type) { b->no_spot++; if (cen_p.x >= 0) cg_want(idx, gtype, cen_p, 4, 12, 2, 0, now); }   // its 8 fields' places with it
     }
@@ -1818,4 +1829,4 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                    b->claims, b->claim_why ? b->claim_why : "-", b->claim_n[0], b->claim_n[1], b->claim_n[2], b->claim_n[3], b->herds, b->forests, b->forest_n[0], b->forest_n[1], b->forest_n[2], b->forest_nospot, b->fdocks, b->across, g_wk[idx & 15].mine_short, b->mines_short_laid);
     }
 }
-internal void build_new_game(void) { memset(g_bd, 0, sizeof g_bd); memset(g_bd_dmem, 0, sizeof g_bd_dmem); memset(g_bd_holds, 0, sizeof g_bd_holds); memset(g_bd_com, 0, sizeof g_bd_com); memset(g_bd_hf, 0, sizeof g_bd_hf); memset(g_bd_rep, 0, sizeof g_bd_rep); memset(g_bd_hosp_want, 0, sizeof g_bd_hosp_want); produce_new_game(); }
+internal void build_new_game(void) { memset(g_bd, 0, sizeof g_bd); memset(g_bd_gr, 0, sizeof g_bd_gr); memset(g_bd_dmem, 0, sizeof g_bd_dmem); memset(g_bd_holds, 0, sizeof g_bd_holds); memset(g_bd_com, 0, sizeof g_bd_com); memset(g_bd_hf, 0, sizeof g_bd_hf); memset(g_bd_rep, 0, sizeof g_bd_rep); memset(g_bd_hosp_want, 0, sizeof g_bd_hosp_want); produce_new_game(); }

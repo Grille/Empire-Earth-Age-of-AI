@@ -177,11 +177,15 @@ internal int ground_keeps(int x, int y, int s) {
 }
 // can_place, and standing there it shuts nothing in (packing.c NO SHUT-IN PLACES): every spot the mod picks for a
 // building of its own - a field lets everyone pass, a wall is meant to close (the ring has its own check)
+// - nor onto a place round a granary of its that could still take a field (build.c bd_on_field_place, THE SILO'S
+// FIELDS KEPT)
+internal int bd_on_field_place(unsigned idx, ivec2 q, int s);   // build.c
 internal int can_place_open(ee_player *pl, int type, ivec2 p) {
     if (!can_place(pl, type, p)) return 0;
     if (is_field_type(type) || is_wall(type)) return 1;
     ee_unit_type *td = type_data(type);
     int sz = td ? unit_type_get_size(td) : 1;
+    if (bd_on_field_place((unsigned)player_get_index(pl) & 15, p, sz)) return 0;
     return (!g_ground_rule || ground_unlevelled(type) || ground_keeps(p.x, p.y, sz)) && tb_access_ok(pl, p.x, p.y, sz);
 }
 
