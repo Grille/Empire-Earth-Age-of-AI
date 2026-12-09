@@ -1545,7 +1545,7 @@ internal const struct rd_warm k_rd_warm[] = {
     RD_WARM(k_rd3_shader, "wfog", "ps_4_0"), RD_WARM(k_rd3_shader, "wund", "ps_4_0"), RD_WARM(k_rd3_shader, "gsq", "gs_4_0"),
     RD_WARM(k_rd3_shader, "pwel", "ps_4_0"), RD_WARM(k_rd3_shader, "skrow", "ps_4_0"), RD_WARM(k_rd3_shader, "pswel", "ps_4_0"),
     RD_WARM(k_rd3_shader, "psoit", "ps_5_0"), RD_WARM(k_rd3_shader, "psoitt", "ps_5_0"), RD_WARM(k_rd3_shader, "poitc", "ps_5_0"),
-    RD_WARM(k_rd3_shader, "vsil", "vs_4_0"), RD_WARM(k_rd3_shader, "psil", "ps_4_0"), RD_WARM(k_rd3_shader, "pslc", "ps_4_0"),
+    RD_WARM(k_rd3_shader, "vsil", "vs_4_0"), RD_WARM(k_rd3_shader, "psil", "ps_4_0"), RD_WARM(k_rd3_shader, "pslc", "ps_4_0"), RD_WARM(k_rd3_shader, "psbd", "ps_4_0"),
     RD_WARM(k_fx_shader, "ps", "ps_4_0"), RD_WARM(k_fx_shader, "fxd", "ps_4_0"),
     RD_WARM(k_ao_shader, "ao", "ps_4_0"), RD_WARM(k_ao_shader, "bx", "ps_4_0"), RD_WARM(k_ao_shader, "by", "ps_4_0"), RD_WARM(k_ao_shader, "bv", "ps_4_0"),
     RD_WARM(k_ro_shader, "vs", "vs_4_0"), RD_WARM(k_ro_shader, "ps", "ps_4_0"), RD_WARM(k_ro_shader, "pst", "ps_4_0"),

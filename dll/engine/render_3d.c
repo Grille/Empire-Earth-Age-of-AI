@@ -663,6 +663,8 @@ internal const char k_rd3_shader[] =
     " float l = lerp(max(v.r, max(v.g, v.b)), dot(v, i.k) / max(dot(i.k, i.k), 1e-4), saturate((dot(vn, kn) - dot(vn, 0.57735)) * 8 + 0.5));"
     " float3 c = i.k * l; if (misc.y > 0.5) c = lerp(fogc.rgb, c, saturate(i.f));"
     " return float4(c, e * fd); }\n"
+    // a building's see-through part into the buildings' depth: where it is solid enough to be seen
+    "void psbd(O i) { if (ps(i).a < 0.3) discard; }\n"
     // the silhouettes' finished picture over the scene, see-through as one
     "Texture2D slc : register(t12);\n"
     "float4 pslc(float4 p : SV_Position, float2 uv : TEXCOORD0) : SV_Target { float4 c = slc.Load(int3(p.xy, 0)); if (c.a == 0) discard;"

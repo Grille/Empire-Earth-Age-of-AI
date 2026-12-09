@@ -76,6 +76,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Menus at the screen's resolution, without switching the display.
 - A CRT look for the scaled picture (`[display] scaling = crt`).
 - Wrecks: floats break, rotors stop, broken ships keep flooding, wrecks come to rest instead of sliding.
+- A unit behind a building or a tree has its silhouette behind their see-through parts too (leaves, glass).
 - Art of Conquest's space: lit cliffs, stars below the map, energy fields on space walls, the overlay over space in
   front of a cliff no longer hidden by it.
 - The AI overlay (`[display] overlay`) stays readable on big maps: no label over another, less of it the further

@@ -11,6 +11,10 @@
 // They fade with the distance behind the face they appear on (the player, 2026-11-10: "is it possible to fade silluetes outt
 // with distance to the face they apear on?"; [display] silhouette_fade_start, silhouette_fade_end, the pipe: picture silfade):
 // the depths of the unit's pixel and of the building's there, turned back into distances along the view.
+// A building's see-through parts are its too (the player, 2026-12-09: "silluetes dont render over the transparent parts of
+// buildings and trees"): drawn without writing the depth, they were missing in the buildings' own, so a unit behind them
+// showed nothing. Now they write it there where they are solid enough to be seen (rd3 psbd: alpha 0.3 and more), and
+// a unit's see-through parts stay out of its silhouette as before (only its solid ones were drawn).
 // The fill knows a record's kind (sil_tag), the draw only the record: the game's draw of a record is hooked to say whose
 // draws follow, and a batch holds one kind (sil_batch); its player's colour is per draw, the entry's free number. A cloaked
 // unit is a kind of its own: no silhouette and no shadow (render_shadows.c), either would show where it is.
@@ -28,7 +32,7 @@ internal struct {
     float fs, fe;               // the pipe's fade: the tiles behind the face it starts and ends (-1: the ini's)
     ID3D11Buffer *cb;           // the fade's constants for the shader
     ID3D11VertexShader *vs;
-    ID3D11PixelShader *ps, *over;   // the units' into their picture, that picture over the scene
+    ID3D11PixelShader *ps, *over, *bz;   // the units' into their picture, that picture over the scene; a building's see-through parts into its depth
     void *blend, *solid;
     ID3D11DepthStencilState *depth;
     ID3D11Texture2D *zt, *bt, *ct, *ut;   // the picture's depth copied, the buildings' depth, the units' picture and its depth
@@ -111,6 +115,9 @@ internal int sil_ready(ID3D11DeviceContext *x, ID3D11DepthStencilView *dsv) {
         code = SUCCEEDED(hr) ? d3d_compile(k_rd3_shader, sizeof k_rd3_shader - 1, "pslc", "ps_4_0") : NULL;
         if (SUCCEEDED(hr)) hr = code ? ID3D11Device_CreatePixelShader(dv, ID3D10Blob_GetBufferPointer(code), ID3D10Blob_GetBufferSize(code), NULL, &g_sl.over) : E_FAIL;
         D3D_RELEASE(code);
+        code = SUCCEEDED(hr) ? d3d_compile(k_rd3_shader, sizeof k_rd3_shader - 1, "psbd", "ps_4_0") : NULL;
+        if (SUCCEEDED(hr)) hr = code ? ID3D11Device_CreatePixelShader(dv, ID3D10Blob_GetBufferPointer(code), ID3D10Blob_GetBufferSize(code), NULL, &g_sl.bz) : E_FAIL;
+        D3D_RELEASE(code);
         D3D11_DEPTH_STENCIL_DESC ds = { .DepthEnable = TRUE, .DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL, .DepthFunc = D3D11_COMPARISON_LESS_EQUAL };
         if (SUCCEEDED(hr)) hr = ID3D11Device_CreateDepthStencilState(dv, &ds, &g_sl.depth);
         D3D11_BUFFER_DESC fb = { 16, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0 };
@@ -154,20 +161,36 @@ internal int sil_ready(ID3D11DeviceContext *x, ID3D11DepthStencilView *dsv) {
     if (FAILED(hr)) { g_sl.fail = 1; rd_fail("the silhouettes", hr); return 0; }
     return ok;
 }
+// a batch's depth: 1 it writes it, 2 tests it only (a see-through part), 0 neither or drawn in pixels (a health bar)
+internal int sil_depth(const rf_cmd *c) {
+    D3D11_DEPTH_STENCIL_DESC d;
+    if (!c->depth || rf_pixels(g_rf.vcs[c->vc].view)) return 0;
+    ID3D11DepthStencilState_GetDesc((ID3D11DepthStencilState *)c->depth, &d);
+    return !d.DepthEnable ? 0 : d.DepthWriteMask == D3D11_DEPTH_WRITE_MASK_ALL ? 1 : 2;
+}
+internal int sil_writes(const rf_cmd *c) { return sil_depth(c) == 1; }
 // after the list's last batch of the units (rf_replay): b, first as for rf_draw - everything bound again after
 internal void rd3_silhouettes(ID3D11DeviceContext *x, rf_cmd *b, int *first) {
     if (!sil_on() || g_sl.fail) return;
     const rf_cmd *u = NULL, *bl = NULL;
     for (int i = 0; i < g_rf.n && !(u && bl); i++) {
-        if (g_rf.cmd[i].sil == SIL_UNIT && !u) u = &g_rf.cmd[i];
-        if (g_rf.cmd[i].sil == SIL_BUILDING && !bl) bl = &g_rf.cmd[i];
+        if (g_rf.cmd[i].sil == SIL_UNIT && !u && sil_writes(&g_rf.cmd[i])) u = &g_rf.cmd[i];
+        if (g_rf.cmd[i].sil == SIL_BUILDING && !bl && sil_writes(&g_rf.cmd[i])) bl = &g_rf.cmd[i];
     }
     if (!u || !bl || !bl->dsv || !sil_ready(x, bl->dsv)) return;
     ID3D11DeviceContext_ClearDepthStencilView(x, g_sl.bd, D3D11_CLEAR_DEPTH, 1.0f, 0);
     for (int i = 0; i < g_rf.n; i++) {
-        if (g_rf.cmd[i].sil != SIL_BUILDING) continue;
+        if (g_rf.cmd[i].sil != SIL_BUILDING || !sil_writes(&g_rf.cmd[i])) continue;
         rf_cmd e = g_rf.cmd[i];
         e.rtv = NULL; e.dsv = g_sl.bd;
+        rf_draw(x, &e, b, first);
+    }
+    // the see-through parts after the solid ones, written where they are solid enough to be seen
+    ID3D11DeviceContext_PSSetShader(x, g_sl.bz, NULL, 0);
+    for (int i = 0; i < g_rf.n; i++) {
+        if (g_rf.cmd[i].sil != SIL_BUILDING || sil_depth(&g_rf.cmd[i]) != 2) continue;
+        rf_cmd e = g_rf.cmd[i];
+        e.rtv = NULL; e.dsv = g_sl.bd; e.depth = g_sl.depth; e.oit = 0;
         rf_draw(x, &e, b, first);
     }
     static const FLOAT none[4] = { 0, 0, 0, 0 };
@@ -192,7 +215,7 @@ internal void rd3_silhouettes(ID3D11DeviceContext *x, rf_cmd *b, int *first) {
     ID3D11DeviceContext_VSSetShader(x, g_sl.vs, NULL, 0);
     ID3D11DeviceContext_PSSetShader(x, g_sl.ps, NULL, 0);
     for (int i = 0; i < g_rf.n; i++) {
-        if (g_rf.cmd[i].sil != SIL_UNIT) continue;
+        if (g_rf.cmd[i].sil != SIL_UNIT || !sil_writes(&g_rf.cmd[i])) continue;
         rf_cmd e = g_rf.cmd[i];
         e.rtv = g_sl.cr; e.dsv = g_sl.ud; e.depth = g_sl.depth; e.blend = g_sl.solid;
         rf_draw(x, &e, b, first);

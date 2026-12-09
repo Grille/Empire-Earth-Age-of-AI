@@ -24,7 +24,7 @@ typedef struct {
     int vc, pc;      // the constants' snapshots (g_rf.vcs, pcs)
     void *soft;      // its soft edges are drawn apart, with this depth state (rf_edges); NULL: drawn whole
     int oit;         // its see-through part is the transparency's (render_oit.c): soft is set then
-    int sil;         // its part in the silhouettes (render_silhouette.c SIL_), of a batch that writes the depth
+    int sil;         // its part in the silhouettes (render_silhouette.c SIL_), also of a batch that writes no depth
     int wat;         // its place around the water's surface in this list (RF_W_, rf_replay)
     int role, ro;    // the shadows' role (render_shadows.c SH_), the render object drawing it
     UINT at, n;      // the indices in the upload buffer
@@ -83,7 +83,7 @@ internal void rf_record(UINT at, UINT n, INT base) {
     c->soft = g_ro_cur == RO_UNITS && g_rd3.blended && g_rd3.pc.aop[3] && g_rd3.pc.misc[0] < RF_EDGES_REF ? g_rd3.depth_soft : NULL;
     c->oit = oit_batch();
     if (c->oit) c->soft = g_rd3.depth_soft;
-    c->sil = g_ro_cur == RO_UNITS && g_rd3.depth_soft ? g_rd3.sil : 0;
+    c->sil = g_ro_cur == RO_UNITS ? g_rd3.sil : 0;
     c->at = at; c->n = n; c->base = base;
     c->gvb = NULL;
     c->gwn = NULL;
