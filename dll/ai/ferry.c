@@ -88,6 +88,8 @@ internal int fy_free_ship(ee_player *pl, ee_unit *u, ee_unit_type *td) {
     return unit_get_owner(u) == pl && unit_alive(u) && unit_on_map(u) && is_transport(unit_type_get_id(td)) &&
            ex_cargo(u) <= 0 && !landing_has_unit(pl, u) && !expand_ship(u);
 }
+internal int fy_repairing(const struct fy_st *f, ee_unit *u);   // REPAIRS AFTER THE TRIP (below)
+internal void fy_repair_end(struct fy_st *f, ee_unit *u);
 internal int sn_ferry_pick(ee_player *pl, int pool, unsigned land, ivec2 toward, ee_unit **out, int max);    // stations.c
 internal int wk_ferry_pick(ee_player *pl, unsigned land, ivec2 toward, ee_unit **out, int max);    // work.c
 // a trip of kind (1 soldiers, 2 citizens) of n from land a to land b, wanted at dest, as trip t: 1 when it set out, 0
@@ -382,9 +384,13 @@ internal int fy_start(ee_player *pl, unsigned idx, struct fy_st *f, struct fy_tr
     int ns = 0, frees = 0, rfail = 0;
     ee_unit *best = NULL;
     int bd = 0x7FFFFFFF, bs = -1;
+    // REPAIRS AFTER THE TRIP (fy_repair): a transport under repair only when no other free one serves the trip (pass 1)
+    // - a new one would be trained for it otherwise
+    for (int rpass = 0; rpass < 2 && !best; rpass++)
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
-        if (!fy_free_ship(pl, it.u, it.td) || !fy_may(idx, it.u)) continue;   // ... nor one out of a storm
-        frees++;
+        int rep = fy_repairing(f, it.u);
+        if (rep != rpass || !fy_free_ship(pl, it.u, it.td) || (!rep && !fy_may(idx, it.u))) continue;   // ... nor one out of a storm
+        frees += !rep;
         int oc = (int)ocean_near(unit_get_tile(it.u), 2, NULL), s = 0;
         if (!oc) continue;
         while (s < ns && seas[s].oc != oc) s++;
@@ -409,6 +415,7 @@ internal int fy_start(ee_player *pl, unsigned idx, struct fy_st *f, struct fy_tr
         g_fy_miss.a = a; g_fy_miss.b = b; g_fy_miss.from = mid; g_fy_miss.to = dest;
         return -1;
     }
+    if (fy_repairing(f, best)) { fy_repair_end(f, best); f->rep_taken++; }
     int cap = ld_cap(unit_type_id(best)), room = 0;
     t->npass = 0;
     int area = seas[bs].area;
@@ -642,6 +649,62 @@ internal void fy_order(ee_player *pl, unsigned idx, struct fy_st *f, int wanted,
 // transports should maybe spread betwen habours ti increase availabilithy"): a sea's free ones in even shares, a dock
 // over its share sends one to the nearest under it.
 #define FY_CIT_MIN 4
+// REPAIRS AFTER THE TRIP (the player 2026-12-09: "do ferrys evcer get repaired? ferrys should go to an dock to be repaired
+// after they made an delivery and got demaged"): the game repairs a ship within some 3 tiles of a Dock (docs/economy.md),
+// and the parking above stopped up to FY_PARK tiles off one - and a damaged transport was the next trip's like any
+// other. A free one below FY_REP_LOW of its hit points goes to the water beside the nearest dock on its sea that is out of
+// danger, under the repair's claim (claims.c: nobody's errand meanwhile, ground stood), until FY_REP_HIGH; a trip takes
+// it only when no other free one serves (a new one would be trained), a landing or an outpost's ferry when it needs it
+// (the claim ends as it is no longer free).
+#define FY_REP_LOW 0.75f
+#define FY_REP_HIGH 0.95f
+internal int fy_repairing(const struct fy_st *f, ee_unit *u) {
+    for (int k = 0; k < f->nrep; k++) if (f->rep[k].u == u && unit_same(u, f->rep[k].id)) return 1;
+    return 0;
+}
+internal void fy_repair_end(struct fy_st *f, ee_unit *u) {
+    for (int k = 0; k < f->nrep; k++)
+        if (f->rep[k].u == u) {
+            if (unit_same(u, f->rep[k].id)) { int d = unit_get_hp(u) - f->rep[k].hp; if (d > 0) f->rep_hp += d; cl_end(u, CLW_REPAIR); }
+            f->rep[k] = f->rep[--f->nrep];
+            return;
+        }
+}
+internal void fy_repair(ee_player *pl, unsigned idx, struct fy_st *f) {
+    for (int k = 0; k < f->nrep; k++) {   // those done, gone, or no longer free (a landing's, an outpost's, aboard a trip)
+        ee_unit *u = f->rep[k].u;
+        ee_unit_type *td = unit_same(u, f->rep[k].id) ? unit_get_type_data(u) : NULL;
+        if (!td || !fy_free_ship(pl, u, td) || unit_get_hp(u) >= FY_REP_HIGH * unit_hp_max(u)) { fy_repair_end(f, u); k--; }
+    }
+    void *cm = player_get_civ_mgr(pl);
+    ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
+    uint8_t *dq = um && ut_has(UT(B_DOCK)) ? unit_mgr_type_list(um, UT(B_DOCK)) : NULL;
+    struct { ivec2 w; unsigned oc; } dk[32];
+    int nd = 0;
+    for (unsigned k = 0, first = dq ? deque_front(dq) : 0, cnt = dq ? deque_count(dq) : 0; k < cnt && nd < 32; k++) {
+        ee_unit *d = deque_at(dq, first + k);
+        if (!d || !unit_alive(d) || !unit_is_built(d) || !unit_on_map(d)) continue;
+        ivec2 p = unit_get_tile(d), w;
+        if (tv_unsafe(idx, p.x, p.y) || wk_danger(idx, p)) continue;
+        unsigned oc = ocean_near(p, 3, &w);   // the water right beside it: within the repair's reach
+        if (oc) { dk[nd].w = w; dk[nd++].oc = oc; }
+    }
+    if (!nd) return;
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
+        if (!fy_free_ship(pl, it.u, it.td)) continue;
+        int rep = fy_repairing(f, it.u), hp = unit_get_hp(it.u);
+        if (!rep && (hp >= FY_REP_LOW * unit_hp_max(it.u) || f->nrep >= 16)) continue;
+        ivec2 at = unit_get_tile(it.u);
+        unsigned oc = ocean_near(at, 2, NULL);
+        int b = -1, bd = 0;
+        for (int k = 0; k < nd; k++) { int d = ivec2_dist2(at, dk[k].w); if (dk[k].oc == oc && (b < 0 || d < bd)) { b = k; bd = d; } }
+        if (b < 0) { if (rep) fy_repair_end(f, it.u); continue; }   // no dock on its sea out of danger
+        if (!cl_take(it.u, CLP_REPAIR, CLW_REPAIR, CL_REPAIR_T)) continue;   // ORDERS BY PRIORITY: out of a storm, the player's ... first
+        if (!rep) { f->rep[f->nrep].u = it.u; f->rep[f->nrep].id = unit_get_serial(it.u); f->rep[f->nrep++].hp = hp; f->rep_sent++; cl_stance(it.u, 1); }
+        if (bd > 4 && !goal_near(it.u, (float)dk[b].w.x + 0.5f, (float)dk[b].w.y + 0.5f, 1.5f))
+            unit_goal(it.u, goal_move((float)dk[b].w.x + 0.5f, (float)dk[b].w.y + 0.5f), 0, 0x1F40);
+    }
+}
 internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
     void *cm = player_get_civ_mgr(pl);
     ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
@@ -662,7 +725,7 @@ internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
     static struct { ee_unit *u; ivec2 at; unsigned oc; int dock, going; } sh[64];
     int nsh = 0;
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nsh < 64; ) {
-        if (!fy_free_ship(pl, it.u, it.td)) continue;
+        if (!fy_free_ship(pl, it.u, it.td) || fy_repairing(f, it.u)) continue;   // REPAIRS AFTER THE TRIP: its own dock
         ee_goal *g = unit_get_goal(it.u);
         ivec2 at = unit_get_tile(it.u);
         sh[nsh].u = it.u; sh[nsh].at = at; sh[nsh].oc = ocean_near(at, 2, NULL); sh[nsh].dock = -1; sh[nsh].going = g != NULL;
@@ -878,8 +941,8 @@ internal void fy_minute(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t n
         ships++; free_ships += fy_free_ship(pl, it.u, it.td);
     }
     if (g_log) log_locked("# ferry: P%u at %.1f min: transports %d (%d free)\n", idx, now / 60000.0, ships, free_ships);
-    fy_say(idx, now, "%u trips (%u soldiers, %u citizens put off; %u given up, %u transports sunk, %u put off on a beach under fire), %u transports trained, looks without a free transport %u, with none between the lands %u; on now: %d to the pick-up, %d boarding, %d crossing; %u sent home to a dock, %u citizens' trips not started for too few, %u transports not ordered for want of a dock on the sea | soldiers land:stationed/share%s",
-           f->trips, f->soldiers, f->citizens, f->failed, f->sunk, f->beached, f->trained, f->no_ship, f->no_shore, on[1], on[2], on[3], f->parked, f->small, f->no_dock, b);
+    fy_say(idx, now, "%u trips (%u soldiers, %u citizens put off; %u given up, %u transports sunk, %u put off on a beach under fire), %u transports trained, looks without a free transport %u, with none between the lands %u; on now: %d to the pick-up, %d boarding, %d crossing; %u sent home to a dock, %u sent to one for repairs (%d under repair now, %u taken off it by a trip, %d hit points regained), %u citizens' trips not started for too few, %u transports not ordered for want of a dock on the sea | soldiers land:stationed/share%s",
+           f->trips, f->soldiers, f->citizens, f->failed, f->sunk, f->beached, f->trained, f->no_ship, f->no_shore, on[1], on[2], on[3], f->parked, f->rep_sent, f->nrep, f->rep_taken, f->rep_hp, f->small, f->no_dock, b);
     fy_say(idx, now, "pick-ups both reach (ferry_reach): %u candidates passed over in another walking area, %u trips from an area with fewer of them, %u not started for no shore they walk to",
            f->reach_left, f->reach_second, f->reach_none);
     {
@@ -1078,5 +1141,6 @@ internal void ferry_act(ee_player *pl, unsigned idx, uint32_t now) {
     if (f->look_t && now >= f->look_t && now - f->look_t < FY_LOOK) return;
     f->look_t = now ? now : 1;
     fy_look(pl, idx, f, now);
+    fy_repair(pl, idx, f);   // REPAIRS AFTER THE TRIP: the damaged first
     fy_park(pl, idx, f);   // after the trips took theirs
 }

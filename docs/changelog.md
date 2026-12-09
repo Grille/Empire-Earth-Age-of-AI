@@ -199,6 +199,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - An AI's silos get all 8 of their fields: a new one goes where all 8 places round it are free (6 or 7 only where
   there is no such place), and its other buildings stay off a silo's free field places on every land, not only on
   small islands. Fields per silo went from 6.4 to 7.2 - 7.9 in the test games.
+- An AI's transports are repaired: one that comes back from a trip below 3/4 of its hit points goes right beside
+  the nearest safe dock on its sea and stays until it is nearly whole (the game repairs ships only within some 3
+  tiles of a dock; the transports parked further off). A trip takes it only when no other transport is free.
 
 ### Performance
 
