@@ -270,6 +270,8 @@ internal void def_refresh(ee_player *pl, unsigned idx, uint32_t now) {
 // towers took it all (from minute 10 every tick found under the 110 a piece needs): the extra towers wait for the open
 // ring's stone (up to 40 pieces), and the economy puts workers on stone for it (econ.c, encl_stone).
 #define ENCL_RING 2048
+#define ENCL_LEFT 16   // A PIECE THE GAME DIDN'T LAY: tiles left out a ring remembers
+internal unsigned g_bd_picks[16], g_bd_nopick[16];   // DIAG (A PIECE THE GAME DIDN'T LAY): builders asked of build.c's pick, none found
 #define ENCL_ISLAND 8000
 #define ENCL_SAFE 9
 internal int g_encl_safe = 0;
@@ -351,7 +353,10 @@ internal struct encl {
     int town;   // the town ring (base_ring): its line and gates ringfit.c's
     int nopen; int16_t open_x[32], open_y[32];   // pieces taken down for a pocket: never walled again
     int box_x, box_y; uint8_t box[RING_BOX * RING_BOX / 8];   // the ring and the tiles beside it: no building there
-    struct { int16_t ax, ay, bx, by; uint32_t t; } pend[24];   // runs ordered (their builders may not have started)
+    struct { int16_t ax, ay, bx, by; uint32_t t; uint8_t seen, picked, nopick; int type; } pend[24];   // runs ordered (seen: encl_refused looked at it; DIAG the builders picked for it, picks that found none)
+    struct { int16_t x, y; uint8_t n; uint32_t t; unsigned pocket; } left[ENCL_LEFT];   // A PIECE THE GAME DIDN'T LAY: tiles left out, times, when last; the land it was left out on when not its town's (A CLEARING IN THE WOODS)
+    unsigned left_n;   // pieces left out so far
+    unsigned land, skip_pocket;   // the land its town (its island) stands on (encl_lay; 0 none known), tiles skipped as a pocket of another (A CLEARING IN THE WOODS)
     unsigned runs, pieces, gates;
     int stone;   // the open ring's walls (the wall it builds now)
     int ready;   // citizens enough for the walls (enclose_citizens), at the last tick
@@ -837,12 +842,12 @@ internal void encl_plan(ee_player *pl, unsigned idx, struct def_plan *p, uint32_
                 }
             fprintf(g_log, "# enclose diag: P%u open ring tiles: %d placeable, %d hold an object, %d bare but refused; the land's edges: %d ocean, %d no area, %d another land\n",
                     idx, place, obj, bare, nb_ocean, nb_none, nb_other);
-            fprintf(g_log, "# enclose: P%u at %.1f min: %s (continent %d tiles%s), town %d at %d,%d worth %d - value %d, the ring's price %d (stone weighed %d%%): %s; ring %d tiles, %d walled, tower spots %d, gates %d, docks %d; runs %u, pieces %u, gates built %u; skipped: pending %u, tower fire %u, enemies near %u, no stone %u, few citizens %u, would shut in %u, refused by the game %u; builders sent on along the wall %u, none in reach %u; safe space %d of %d tiles, mines %d of %d%s\n",
+            fprintf(g_log, "# enclose: P%u at %.1f min: %s (continent %d tiles%s), town %d at %d,%d worth %d - value %d, the ring's price %d (stone weighed %d%%): %s; ring %d tiles, %d walled, tower spots %d, gates %d, docks %d; runs %u, pieces %u, gates built %u; skipped: pending %u, tower fire %u, enemies near %u, no stone %u, few citizens %u, would shut in %u, refused by the game %u, in a clearing of the woods %u; pieces the game left out %u so far; builders sent on along the wall %u, none in reach %u; safe space %d of %d tiles, mines %d of %d%s\n",
                     idx, now / 60000.0, e->sheltered ? "island, safe room enough" : e->island ? "island" : "town ring", e->tiles,
                     e->island || e->sheltered ? "" : s.enemy ? ", an enemy on it" : " or more", e->slot, e->ax, e->ay, e->worth, e->value, e->price, e->scarce, e->pays ? "pays" : e->town && fit_ungated(idx, e->slot) ? "ways without a gate" : "not worth its stone",
-                    m, walled, e->nslot, e->ngate, s.nd, e->runs, e->pieces, e->gates, e->skip_pend, e->skip_fire, e->skip_raid, e->skip_stone, e->skip_econ, e->skip_shut, e->skip_lay,
+                    m, walled, e->nslot, e->ngate, s.nd, e->runs, e->pieces, e->gates, e->skip_pend, e->skip_fire, e->skip_raid, e->skip_stone, e->skip_econ, e->skip_shut, e->skip_lay, e->skip_pocket, e->left_n,
                     g_wall_next[idx], g_wall_next_none[idx], e->safe, e->tiles, e->safe_mines, e->mines, e->sheltered ? " - no ring" : "");
-            e->skip_pend = e->skip_fire = e->skip_raid = e->skip_stone = e->skip_econ = e->skip_shut = e->skip_lay = 0;
+            e->skip_pend = e->skip_fire = e->skip_raid = e->skip_stone = e->skip_econ = e->skip_shut = e->skip_lay = e->skip_pocket = 0;
         }
     }
 }
@@ -1049,13 +1054,26 @@ internal int encl_ring_has(struct encl *e, int x, int y) {
     for (int i = 0; i < e->nring; i++) if (e->rx[i] == x && e->ry[i] == y) return 1;
     return 0;
 }
+// A PIECE THE GAME DIDN'T LAY (the player 2026-12-09, P6's town ring with a hole of one tile beside a wall, "even
+// though a gate is near"): the game lays a run's foundations at once, as the order is carried out (EEMBuildWall ->
+// wall_place 0x629DDB), and leaves out each piece it can't pay or place right then - nothing tells the orderer. A run
+// counted as ordered for 4 minutes whatever stood, so a piece left out was a hole for 4 minutes and longer: P6's run of
+// 12 at 224,131 - 142 came out with two holes, one laid again alone 4 minutes later and left out again; ordered by the
+// pipe a minute after, it stood at once. A tile of a run counts as ordered only ENCL_LAID ms after the order unless a
+// piece of wall stands on it; one left out is laid again after ENCL_LEFT_WAIT x the times it was left out (at most 8:
+// pick_builder takes citizens off their work for each order). encl_refused logs what stood on it.
+#define ENCL_LAID 5000
+#define ENCL_LEFT_WAIT 15000
 internal int encl_pending(struct encl *e, int x, int y, uint32_t now) {   // on a run ordered in the last 4 minutes
     for (int i = 0; i < 24; i++) {
         if (!e->pend[i].t || now - e->pend[i].t >= 240000) continue;
         int ax = e->pend[i].ax, ay = e->pend[i].ay, dx = e->pend[i].bx - ax, dy = e->pend[i].by - ay;
         int len = abs(dx) > abs(dy) ? abs(dx) : abs(dy), sx = dx > 0 ? 1 : dx < 0 ? -1 : 0, sy = dy > 0 ? 1 : dy < 0 ? -1 : 0;
-        for (int j = 0; j <= len; j++) if (ax + sx * j == x && ay + sy * j == y) return 1;
+        for (int j = 0; j <= len; j++)
+            if (ax + sx * j == x && ay + sy * j == y && (now - e->pend[i].t < ENCL_LAID || encl_walled(x, y))) return 1;
     }
+    for (int k = 0; k < ENCL_LEFT; k++)   // left out: laid again after its wait
+        if (e->left[k].t && !e->left[k].pocket && e->left[k].x == x && e->left[k].y == y && now - e->left[k].t < (uint32_t)ENCL_LEFT_WAIT * e->left[k].n) return 1;
     return 0;
 }
 internal int encl_built(int x, int y) {   // a finished wall or gate piece on the tile
@@ -1074,9 +1092,50 @@ internal int encl_in_flight(struct encl *e, uint32_t now) {
         if (!e->pend[i].t || now - e->pend[i].t >= 240000) continue;
         int ax = e->pend[i].ax, ay = e->pend[i].ay, dx = e->pend[i].bx - ax, dy = e->pend[i].by - ay;
         int len = abs(dx) > abs(dy) ? abs(dx) : abs(dy), sx = dx > 0 ? 1 : dx < 0 ? -1 : 0, sy = dy > 0 ? 1 : dy < 0 ? -1 : 0;
-        for (int j = 0; j <= len; j++) if (!encl_built(ax + sx * j, ay + sy * j)) { n++; break; }
+        for (int j = 0; j <= len; j++)   // a piece left out (A PIECE THE GAME DIDN'T LAY) has nobody building it
+            if (!encl_built(ax + sx * j, ay + sy * j) && (now - e->pend[i].t < ENCL_LAID || encl_walled(ax + sx * j, ay + sy * j))) { n++; break; }
     }
     return n;
+}
+// A PIECE THE GAME DIDN'T LAY: each run once ENCL_LAID ms after its order - its tiles without a piece of wall are
+// noted (laid again after their wait) and logged with what stood on them and the stock
+internal void encl_refused(ee_player *pl, unsigned idx, struct encl *e, uint32_t now, const char *what) {
+    for (int i = 0; i < 24; i++) {
+        if (!e->pend[i].t || e->pend[i].seen || now - e->pend[i].t < ENCL_LAID) continue;
+        e->pend[i].seen = 1;
+        if (now - e->pend[i].t >= 240000) continue;
+        int ax = e->pend[i].ax, ay = e->pend[i].ay, dx = e->pend[i].bx - ax, dy = e->pend[i].by - ay;
+        int len = abs(dx) > abs(dy) ? abs(dx) : abs(dy), sx = dx > 0 ? 1 : dx < 0 ? -1 : 0, sy = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+        for (int j = 0; j <= len; j++) {
+            int x = ax + sx * j, y = ay + sy * j;
+            if (encl_walled(x, y)) continue;
+            int k = 0, o = 0;
+            while (k < ENCL_LEFT && !(e->left[k].t && e->left[k].x == x && e->left[k].y == y)) k++;
+            if (k == ENCL_LEFT) {   // a new one: the slot longest unused
+                for (int m = 1; m < ENCL_LEFT; m++) if (e->left[m].t < e->left[o].t) o = m;
+                k = o;
+                e->left[k].x = (int16_t)x; e->left[k].y = (int16_t)y; e->left[k].n = 0;
+            }
+            if (e->left[k].n < 8) e->left[k].n++;
+            e->left[k].t = now ? now : 1;
+            unsigned l = area_id(iv2(x, y), 2);
+            e->left[k].pocket = l && e->land && l != e->land ? l : 0;   // A CLEARING IN THE WOODS
+            e->left_n++;
+            if (!g_log) continue;
+            ee_tile *tile = map_tile_at(x, y);
+            fprintf(g_log, "# %s: P%u the game laid no piece at %d,%d of the run from %d,%d to %d,%d (ordered %.1f s ago, left out %d times; stone %d; builders picked %d, none found %d; tile kind %d, land %u, sea %u, placeable now %d) - on the tile:",
+                    what, idx, x, y, ax, ay, e->pend[i].bx, e->pend[i].by, (now - e->pend[i].t) / 1000.0, e->left[k].n, player_get_stock(pl, 4),
+                    e->pend[i].picked, e->pend[i].nopick, tile ? tile_get_kind(tile) : -1, area_id(iv2(x, y), 2), area_id(iv2(x, y), 1), can_place(pl, e->pend[i].type, iv2(x, y)));
+            int none = 1;
+            for (void *node = tile ? tile_get_objects(tile) : NULL; node; node = tilenode_get_next(node)) {
+                ee_unit *u = tilenode_get_object(node);
+                if (!u || !unit_get_type_data(u)) continue;
+                fprintf(g_log, " %d of P%d", unit_type_id(u), unit_owner_index(u));
+                none = 0;
+            }
+            fprintf(g_log, "%s\n", none ? " nothing" : "");
+        }
+    }
 }
 internal int raiders_scan(ee_player *pl, ivec2 p, int r0, int *kinds);   // attack.c
 internal int rf_mark_holds(struct encl *e, int x, int y);   // A WOODCUTTER'S POCKET, below
@@ -1086,6 +1145,14 @@ internal int encl_free(ee_player *pl, struct encl *e, int wtype, int x, int y, u
     for (int r = 0; r < RING_N; r++)   // any of its rings': a piece one ring took down, the ring beside it laid again (13 times in 35 minutes)
         for (int i = 0; g_encs[idx][r].pl == pl && i < g_encs[idx][r].nopen; i++) marked |= g_encs[idx][r].open_x[i] == x && g_encs[idx][r].open_y[i] == y;
     if (marked && rf_mark_holds(e, x, y)) return 0;
+    // A CLEARING IN THE WOODS (P7 in the player's game of 2026-12-09: three tiles of its ring left out 8 times each,
+    // nothing on them): a few open tiles shut in by trees are a land of their own to the game (land 366 in P7's land 78),
+    // and its wall placing lays a piece only on its builder's land (0x638D96: the selected unit's area against the
+    // tile's) - nobody stands there, so nothing was laid, and a run that began there was not laid at all. Nobody walks
+    // in either: closed by its trees as a tree's tile is. Only a tile the game left out on a land not its town's, while
+    // its land stays that one (its trees cut, it is the town's again)
+    for (int k = 0; k < ENCL_LEFT; k++)
+        if (e->left[k].t && e->left[k].pocket && e->left[k].x == x && e->left[k].y == y && area_id(iv2(x, y), 2) == e->left[k].pocket) { e->skip_pocket++; return 0; }
     for (int i = 0; !ring && i < e->nopen; i++) if (e->open_x[i] == x && e->open_y[i] == y) return 0;   // a border wall's gap (territories.c)
     return encl_ring_has(e, x, y) && !encl_walled(x, y) && !encl_pending(e, x, y, now) && can_place(pl, wtype, iv2(x, y));
 }
@@ -1437,6 +1504,8 @@ internal void encl_walls(ee_player *pl, unsigned idx, struct def_plan *p, void *
 // a planned gate once its five pieces stand, else up to `runs` runs of wall - none while `flight` runs stand unfinished
 // (0 = no limit) -, nothing that would shut something in (NOTHING SHUT IN, above). stock: what it may spend, counted down.
 internal void encl_lay(ee_player *pl, unsigned idx, struct encl *e, ivec2 base, void *wm, int *stock, uint32_t now, int flight, int runs, const char *what) {
+    encl_refused(pl, idx, e, now, what);
+    e->land = area_id(base, 2);   // A CLEARING IN THE WOODS
     for (int g = 0; g < e->ngate; g++) {   // a gate, once the side's middle stands finished: the newest it can build
         if (e->gate[g].tries >= 20 || !gate_fits(pl, e->gate[g].x, e->gate[g].y, e->gate[g].dir)) continue;
         int gtype = encl_gate_type(pl);
@@ -1528,11 +1597,13 @@ internal void encl_lay(ee_player *pl, unsigned idx, struct encl *e, ivec2 base, 
         if (ax < 0) return;
         rf_ordered(ax, ay, bx, by);
         int a[2] = { ax, ay }, bb[2] = { bx, by }, len = abs(bx - ax) > abs(by - ay) ? abs(bx - ax) : abs(by - ay);
+        unsigned pk0 = g_bd_picks[idx], np0 = g_bd_nopick[idx];
         if (!lay_wall(pl, wm, a, bb, wtype)) { e->skip_lay++; return; }   // world.c: refused (the scenario, a disabled wall)
         int o = 0;
         for (int i = 1; i < 24; i++) if (e->pend[i].t < e->pend[o].t) o = i;
+        e->pend[o].picked = (uint8_t)(g_bd_picks[idx] - pk0); e->pend[o].nopick = (uint8_t)(g_bd_nopick[idx] - np0); e->pend[o].type = wtype;
         e->pend[o].ax = (int16_t)ax; e->pend[o].ay = (int16_t)ay; e->pend[o].bx = (int16_t)bx; e->pend[o].by = (int16_t)by;
-        e->pend[o].t = now ? now : 1;
+        e->pend[o].t = now ? now : 1; e->pend[o].seen = 0;
         e->runs++; e->pieces += (unsigned)len + 1;
         if (along) fit_ordered(idx, e->slot, now);   // its plan kept until laid
         for (int r = 2; r < 7; r++) stock[r] -= (len + 1) * unit_cost(pl, wtype, r);

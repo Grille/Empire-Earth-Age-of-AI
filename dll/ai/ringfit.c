@@ -296,13 +296,13 @@ internal void fit_grid(ee_player *pl, struct encl *e, ivec2 b, ee_map *map, int 
         }
         g_fitw.cls[i] = (uint8_t)c; g_fitw.f[i] = (uint16_t)f;
     }
-    for (int k = 0; k < 24; k++) {   // a run ordered: as good as standing
+    for (int k = 0; k < 24; k++) {   // a run ordered: as good as standing (but a piece the game left out, defence.c encl_pending)
         if (!e->pend[k].t || now - e->pend[k].t >= 240000) continue;
         int ax = e->pend[k].ax, ay = e->pend[k].ay, dx = e->pend[k].bx - ax, dy = e->pend[k].by - ay;
         int len = abs(dx) > abs(dy) ? abs(dx) : abs(dy), sx = dx > 0 ? 1 : dx < 0 ? -1 : 0, sy = dy > 0 ? 1 : dy < 0 ? -1 : 0;
         for (int j = 0; j <= len; j++) {
             int x = ax + sx * j, y = ay + sy * j;
-            if (fit_has(x, y) && g_fitw.cls[fit_i(x, y)] == FC_FREE) g_fitw.cls[fit_i(x, y)] = FC_OWN;
+            if (fit_has(x, y) && g_fitw.cls[fit_i(x, y)] == FC_FREE && encl_pending(e, x, y, now)) g_fitw.cls[fit_i(x, y)] = FC_OWN;
         }
     }
     // a piece taken down for a pocket: the line's still, as if it stood (it was priced never to be walled until

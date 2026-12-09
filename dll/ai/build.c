@@ -266,7 +266,13 @@ internal ee_unit *__thiscall hook_pick_builder(ee_unit_mgr *um, float *pos, int 
         float sc = sqrtf((float)ivec2_dist2(p, q)) + (float)bd_leaves(idx, u, &kind);
         if (sc < bs) { bs = sc; best = u; bkind = kind; }
     }
-    if (!best) { g_bd_whos[idx].game++; return unit_mgr_pick_builder(um, pos, type); }
+    g_bd_picks[idx]++;
+    if (!best) {
+        g_bd_whos[idx].game++;
+        best = unit_mgr_pick_builder(um, pos, type);
+        g_bd_nopick[idx] += !best;
+        return best;
+    }
     g_bd_whos[idx].by[0][bkind]++;
     return best;
 }

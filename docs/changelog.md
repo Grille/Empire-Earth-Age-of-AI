@@ -208,6 +208,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   weighs that way's danger too and takes the free transport with the safest one (or waits), and transports park
   and are repaired at docks out of the enemy's reach where there is one. On the player's save the AIs lost half as
   many transports.
+- An AI's town wall no longer keeps a hole of one tile for minutes: a piece the game didn't lay (it lays a run's
+  pieces at once and leaves out silently what it can't place or finds no builder for) is laid again within seconds,
+  not after 4 minutes. A clearing in a wood that the game takes for a land of its own (nobody walks in there, and
+  no wall can be laid on it) is left as the trees around it close it, no longer ordered again and again.
 
 ### Performance
 
