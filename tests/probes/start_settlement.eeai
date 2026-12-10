@@ -4,7 +4,7 @@
 // start_nomad.eeai beside it: no town at all. Any random-map base ini (2+ AIs); every minute per AI its Settlements,
 // Town Centers, Capitols, citizens and food. Score: "# setup: ping start_probe:" and "# garrison:" lines.
 
-using static aoai.game
+using aoai.game
 
 wait_until(0.1min)
 for i in 2..len(game.players) {

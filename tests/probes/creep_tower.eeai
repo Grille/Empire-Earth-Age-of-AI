@@ -10,7 +10,7 @@
 // tower from inside its reach). Every 5 s: P2's citizens within 12 tiles of the tower, their distance to it, the
 // tower's hp and P2's towers there. Score: "# creep:" lines and "# setup: ping" lines (creep_probe).
 
-using static aoai.game
+using aoai.game
 
 let food_types = [unit.res_deer, unit.res_goat, unit.res_horse, unit.res_ostrich, unit.res_giraffe, unit.res_elephant,
                   unit.res_hippopotamus, unit.res_tiger, unit.res_walrus, unit.res_wolf, unit.res_chicken, unit.res_fish,

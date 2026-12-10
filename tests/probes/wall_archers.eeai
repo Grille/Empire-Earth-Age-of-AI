@@ -7,7 +7,7 @@
 // points, places and goals. 2026-11-07 (game_seed 1): longbows over the box 272 damage, open 414; catapults over the
 // box 3 houses razed, open 3 - both fire over a wall.
 
-using static aoai.game
+using aoai.game
 
 wait_until(0.1min)
 diplo(1, 2, 1)

@@ -4,7 +4,7 @@
 // Three towers behind the gate on P3's side; P2's force close enough to see them (it pushes: stations.c).
 
 // Armies: P2 attacks with a real force (incl. 8 catapults), P3 has a few defenders behind the gate.
-using static aoai.game
+using aoai.game
 
 spawnline(3, unit.b_wall_bronze, 60, 0, 60, 115)
 spawn(3, unit.b_guard_tower_bronze, 57, 43)

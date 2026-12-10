@@ -2,7 +2,7 @@
 // y 38..54) on no plan of its, a gate in its west side at 62,46; at minute 2 a piece of its north side (70,38) and a
 // piece of the gate (62,45: the gate goes whole) shot out. The pieces of wall and gate standing each minute after: the
 // hole gets its piece again, the gate's five tiles their wall and the gate over them.
-using static aoai.game
+using aoai.game
 
 spawnline(3, unit.b_wall_bronze, 62, 38, 80, 38)
 spawnline(3, unit.b_wall_bronze, 62, 54, 80, 54)

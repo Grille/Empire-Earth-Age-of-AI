@@ -1,7 +1,7 @@
 // SHOT HOLES (spentwalls.c): Continental seed 101, 2 AIs, start epoch 3, 14 minutes. A closed box of P3 wall (x 62..74,
 // y 40..52) on no plan of its; at minute 4 one piece shot out of it (62,46). Its pieces standing after that, and a stub of four pieces
 // that closes nothing (62..65,60) - that one goes.
-using static aoai.game
+using aoai.game
 
 spawnline(3, unit.b_wall_bronze, 62, 40, 74, 40)
 spawnline(3, unit.b_wall_bronze, 62, 52, 74, 52)

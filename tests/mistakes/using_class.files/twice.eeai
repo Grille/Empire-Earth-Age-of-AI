@@ -1,0 +1,10 @@
+// tests/mistakes/using_class.eeai's personality with its usings: a class twice, players the game's list
+namespace aoai.personalities
+using aoai.situation
+using aoai.game
+using aoai.situation
+abstract class twice : computer
+
+merge lines = {
+    greeting => players > 5 ? "So many." : "Hello, {them} - {players_in} of us at minute {minutes}.",
+}

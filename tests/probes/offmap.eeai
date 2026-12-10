@@ -3,7 +3,7 @@
 // sent 3 tiles past the east edge through the guard: "# engine fix: ... put off the map" logged, the unit on the edge
 // tile, the game playing on to quit_minutes.
 
-using static aoai.game
+using aoai.game
 
 wait_until(1min)
 let at = player(2).units(kind.citizen)[1].pos

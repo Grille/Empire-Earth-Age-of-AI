@@ -8,7 +8,7 @@
 // of each: the rams and prophets the creeps' guards are for. Score: "# creep:" (the mode, creeps, Temples), "# stations:"
 // (the guard, light pushes, rams at the towers), "# holy:" (the prophets).
 
-using static aoai.game
+using aoai.game
 
 let food_soldiers = [unit.inf01_clubman, unit.inf01_rock_thrower, unit.inf02_spearman]
 

@@ -1,6 +1,6 @@
 // bench, in a game (a dry run there: script dryrun <this> <out> - docs/testing.md "The engine's speed"): a player's
 // members read
-using static aoai.game
+using aoai.game
 
 let p = player(2)
 let s = 0

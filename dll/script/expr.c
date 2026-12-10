@@ -74,7 +74,7 @@
 #define XREC_MEMBERS 64   // a file's record's members looked at as a whole (x_vars_members: on the stack, nested)
 // A FILE'S NAMESPACE AND USINGS (namespace aoai.system, using aoai.unitkinds) as its names are worked out - "" ns:
 // a namespace of its own (a file that declares none). Each file's lives as long as the program (x_nsref_of)
-struct xnsref { char ns[64]; char use[8][64]; int nuse, statics; };   // statics: its file's using static (USING STATIC)
+struct xnsref { char ns[64]; char use[8][64]; int nuse, statics; };   // statics: the host's classes it uses (USING A CLASS)
 #define XVAL_CAP 512   // the callers' text buffers (xto_text cuts there); a value's own text has no limit
 // val: an expression's source; dotted: a file record's member among the keys (colors.dark) - else no name is
 // looked up as one (x_vars_group, a member path's head: what every dotted name would pay for)
@@ -362,7 +362,7 @@ struct xsfile {
     char (*fld)[40];
     char ns[64];       // namespace a.b - "" none: one of its own
     char use[8][64];   // using a.b
-    int statics;       // using static aoai.situation, aoai.game: X_FROM_SITUATION | X_FROM_GAME (USING STATIC)
+    int statics;       // using aoai.situation, aoai.game: X_FROM_SITUATION | X_FROM_GAME (USING A CLASS)
     char cls[64], base[64];   // class cls : base (CLASSES) - "" none; base as written
     struct { char name[40]; char mod, code; } *rec;   // its records at its top: mod 'o' override, 'm' merge; code: one the program reads
     int nnm, cnm, nfn, cfn, nfld, cfld, nuse, abstract_, nrec, crec;
@@ -841,12 +841,14 @@ internal int x_ambiguous(const char *name, char *why, size_t cap) {
 // preprocessor's: #define, #include)
 internal int x_comment(const char *s) { return s[0] == '/' && s[1] == '/'; }
 #define X_HASH_WHY "# - a comment starts with // (as in the game's own scripts)"
-// USING STATIC (the player 2026-12-10: "id like to express in the language where all the words like me and them come
-// from"): a text's own names are the host's classes' - aoai.situation's (me, them, enemy, lord, the relations with
-// them, a member of mine without me.: dll_cs/lang/situation.cs) and aoai.game's values (minutes, players_in:
-// game.cs) - and a text file that uses one says so at its top, as C#'s using static: using static aoai.situation.
-// Checked (x_static_ok), not needed at run time: the names are the host's whatever the file says. A text without a
-// file (an ini value, the pipe's texts eval) has them all
+// USING A CLASS (the player 2026-12-10: "id like to express in the language where all the words like me and them come
+// from"): the host's own names are its classes' - aoai.situation's (me, them, enemy, lord, the relations with them,
+// a member of mine without me.: dll_cs/lang/situation.cs) and aoai.game's (time, minutes, players_in, player(n):
+// game.cs) - and a file that uses one says so at its top as it does a namespace: using aoai.situation. No static as
+// in C# (the player: "i wonder if the static keyword is really needed"): using brings names in, a namespace's or a
+// class's, and no namespace may have a class's name. Checked (x_static_ok), not needed at run time: the names are the
+// host's whatever the file says. A text without a file (an ini value, the pipe's texts eval) has them all
+#define X_NS_CLASS_WHY "a namespace of a class's name (aoai.situation, aoai.game: the host's) - give it another"
 internal int x_static_class(const char *s, size_t n) {   // aoai.situation, aoai.game as written: X_FROM_..., 0 neither
     return n == 14 && !strncmp(s, "aoai.situation", 14) ? X_FROM_SITUATION : n == 9 && !strncmp(s, "aoai.game", 9) ? X_FROM_GAME : 0;
 }
@@ -916,11 +918,8 @@ internal void x_scan_file(const char *id, const char *text) {
             while (*q == ' ' || *q == '	') q++;
             size_t k = strspn(q, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.");
             struct xsfile *f = &g_xsf[fi];
-            if (n == 5 && k == 6 && !strncmp(q, "static", 6) && (q[6] == ' ' || q[6] == '	')) {   // using static aoai.x
-                for (q += 6; *q == ' ' || *q == '	'; q++) {}
-                k = strspn(q, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.");
-                f->statics |= x_static_class(q, k);
-            } else if (k && k < 64 && n == 9) os_strcpyn(f->ns, q, (int)k + 1);
+            if (n == 5 && x_static_class(q, k)) f->statics |= x_static_class(q, k);   // using aoai.game: a class (USING A CLASS)
+            else if (k && k < 64 && n == 9) os_strcpyn(f->ns, q, (int)k + 1);
             else if (k && k < 64 && f->nuse < 8) os_strcpyn(f->use[f->nuse++], q, (int)k + 1);
         } else if (!depth && n && *s != '(') {
             const char *e = s;
@@ -2676,21 +2675,8 @@ internal void xps_ns_line(struct xps *p, int ns, int stmts, int *seen, char (*us
     size_t k = 0;
     char name[64];
     if (!tl_ns_name(p->s, &k)) { p->err = 1; p->why = ns ? "namespace a.b - its name: names with dots between" : "using a.b - a namespace's name: names with dots between"; return; }
-    if (!ns && k == 6 && !strncmp(p->s, "static", 6) && (p->s[6] == ' ' || p->s[6] == '\t')) {   // using static aoai.game (USING STATIC)
-        for (p->s += 6; *p->s == ' ' || *p->s == '\t'; p->s++) {}
-        const char *at = p->s;
-        int c = tl_ns_name(p->s, &k) ? x_static_class(p->s, k) : 0;
-        if (!c) { p->err = 1; p->why = "using static aoai.situation or aoai.game - the classes of a text's own names"; return; }
-        p->s += k;
-        while (*p->s == ' ' || *p->s == '\t') p->s++;
-        if (*p->s == ';') { p->err = 1; p->why = "using static a.b - no ; after it: the line ends it"; return; }
-        if (*p->s == '{') { p->err = 1; p->why = X_HEAD_BRACE_WHY; return; }
-        if (stmts) { p->s = at; p->err = 1; p->why = "using at the script's top, before its statements"; return; }
-        if (*seen & (c << 3)) { p->s = at; p->err = 1; p->why = "using this class twice"; return; }
-        *seen |= c << 3;
-        return;
-    }
     const char *at = p->s;   // (a mistake told at the name: its line)
+    int c = x_static_class(p->s, k);   // using aoai.game: a class of the host's (USING A CLASS)
     os_strcpyn(name, p->s, (int)k + 1);
     p->s += k;
     while (*p->s == ' ' || *p->s == '\t') p->s++;
@@ -2699,7 +2685,13 @@ internal void xps_ns_line(struct xps *p, int ns, int stmts, int *seen, char (*us
     if (stmts) { p->s = at; p->err = 1; p->why = ns ? "the namespace at the script's top, before its statements" : "using at the script's top, before its statements"; return; }
     if (ns) {
         if (*seen & 1) { p->s = at; p->err = 1; p->why = "a second namespace - a script has one"; }
+        else if (c) { p->s = at; p->err = 1; p->why = X_NS_CLASS_WHY; }
         *seen |= 1;
+        return;
+    }
+    if (c) {
+        if (*seen & (c << 3)) { p->s = at; p->err = 1; p->why = "using this class twice"; }
+        *seen |= c << 3;
         return;
     }
     for (int i = 0; i < *nuse; i++) if (!strcmp(uses[i], name)) { p->s = at; p->err = 1; p->why = "using this namespace twice"; return; }
@@ -4702,12 +4694,12 @@ internal int x_check_rec(struct xcheck *k, const struct xnode *n, struct xscope 
     }
     return 1;
 }
-// a name of the host's classes' (its head: me of me.soldiers; player of player(2)) where its file has its class - using
-// static (USING STATIC); a name of the file's or the function's hides it. A text without a file has them all
+// a name of the host's classes' (its head: me of me.soldiers; player of player(2)) where its file uses its class
+// (USING A CLASS); a name of the file's or the function's hides it. A text without a file has them all
 internal int x_static_has(struct xcheck *k, const struct xnode *n, const char *head, int c) {
     if (!c || !g_x_view_on || (g_x_view_self.statics & c)) return 1;
     const char *cls = c == X_FROM_SITUATION ? "aoai.situation" : "aoai.game";
-    snprintf(k->whybuf, sizeof k->whybuf, "%s is %s's - using static %s at the file's top (after its namespace)", head, cls, cls);
+    snprintf(k->whybuf, sizeof k->whybuf, "%s is %s's - using %s at the file's top (after its namespace)", head, cls, cls);
     return xc_fail(k, n, k->whybuf);
 }
 internal int x_static_ok(struct xcheck *k, const struct xnode *n, const char *name, struct xscope *sc) {
@@ -5251,7 +5243,7 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
             }
         }
         const char *dot = strrchr(name, '.');
-        if (!dot && !xsc_find(sc, name, strlen(name), NULL) && x_game_method(name)) {   // player(2): the game's (using static aoai.game)
+        if (!dot && !xsc_find(sc, name, strlen(name), NULL) && x_game_method(name)) {   // player(2): the game's (using aoai.game)
             if (!x_static_has(k, n, name, X_FROM_GAME)) return 0;
             if (k->script && !strcmp(name, "setup"))
                 return xc_fail(k, n, "setup(() => { ... }): a statement at the script's top (its function runs before the game starts)");
@@ -7938,25 +7930,21 @@ internal void tl_ns_line(struct tlex *l, const char *key, int *seen, char (*uses
     while (*l->s == ' ' || *l->s == '\t') l->s++;
     size_t n = 0;
     char name[64];
-    if (!ns && !strncmp(l->s, "static", 6) && (l->s[6] == ' ' || l->s[6] == '\t')) {   // using static aoai.situation (USING STATIC)
-        for (l->s += 6; *l->s == ' ' || *l->s == '\t'; l->s++) {}
-        int c = tl_ns_name(l->s, &n) ? x_static_class(l->s, n) : 0;
-        if (!c) { tl_error(l, "using static aoai.situation or aoai.game - the classes of a text's own names"); return; }
-        l->s += n;
-        tl_head_end(l, "using static a.b");
-        if (*seen & 6) { tl_error(l, "using before anything else of the file (after its namespace)"); return; }
-        if (*seen & (c << 3)) { tl_error(l, "using this class twice"); return; }
-        *seen |= c << 3;
-        return;
-    }
     if (!tl_ns_name(l->s, &n)) { tl_error(l, ns ? "namespace a.b - its name: names with dots between" : "using a.b - a namespace's name: names with dots between"); return; }
+    int c = x_static_class(l->s, n);   // using aoai.situation: a class of the host's (USING A CLASS)
     os_strcpyn(name, l->s, (int)n + 1);
     l->s += n;
     tl_head_end(l, ns ? "namespace a.b" : "using a.b");
     if (*seen & 6) { tl_error(l, ns ? "the namespace before anything else of the file" : "using before anything else of the file (after its namespace)"); return; }
     if (ns) {
         if (*seen & 1) { tl_error(l, "a second namespace - a file has one"); return; }
+        if (c) { tl_error(l, X_NS_CLASS_WHY); return; }
         *seen |= 1;
+        return;
+    }
+    if (c) {
+        if (*seen & (c << 3)) { tl_error(l, "using this class twice"); return; }
+        *seen |= c << 3;
         return;
     }
     for (int i = 0; i < *nuse; i++) if (!strcmp(uses[i], name)) { tl_error(l, "using this namespace twice"); return; }

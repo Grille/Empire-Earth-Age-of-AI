@@ -56,7 +56,7 @@ A million rounds of its loops without a `wait` (counted, not timed - every PC st
 stops: `a loop (line 12) ran 1000000 rounds without waiting`.
 
 ```
-using static aoai.game            // player(3), time: the game's by their own names (else game.player(3), game.time)
+using aoai.game            // player(3), time: the game's by their own names (else game.player(3), game.time)
 
 let row = 40
 while row < 50 {
@@ -90,13 +90,13 @@ Everything the personalities' expressions have (numbers, `70%`, texts with `{pla
 | `kind.towers` | one of the game's families - every type of it, whatever the epoch ([units.md](units.md)): `p3.count(kind.towers)` |
 | `resource.gold`, `resource.all` | a resource: food, wood, stone, gold, iron (1..5), all (0) - `give(2, 500, resource.gold)` |
 | `(a: int, b: float) => value`, `(i: int) => { ... }`, `() => ...` | a function: one value after `=>`, or statements in `{ }` with `return` - its parameters with their types ("Types") |
-| `game.player(3)`, `game` | objects - "Objects" below; `player(3)` with `using static aoai.game` |
+| `game.player(3)`, `game` | objects - "Objects" below; `player(3)` with `using aoai.game` |
 | `l[2]` | a list's item, from 1 (`l[0]`, one past its end: a mistake) |
 | `1920x1080` | a size: `vec(1920, 1080)` |
 | `vec(70, 50)` | a vector (2 to 4 numbers - a place in tiles): `let home = vec(70, 50)` then `home.x`, `step(home).x`, `home + vec(5, 0)`, `home * 2`, `distance(home, there)` (the README's "Vectors"); as a command's argument its numbers one each: `spawn(2, unit.inf02_spearman, home, 10)` is `spawn 2 24 70 50 10` |
 | `dict<player, int>(0)` | a dict: an entry per key, the default (here 0) for every key without one - `let kills = dict<player, int>(0)`, `kills[p] += 1`, `kills[p]` (never missing: the default). Keys: `int`, `text` or an object (`player` ...); values: any type (`dict<text, point>`, `dict<player, seq<int>>` - "Dicts"). A dict is one table: `let k = kills` is the same one, `k[p] = 5` is seen in `kills` too. (A seq is a value, a list is shared as a dict is - "Sequences and lists") |
 | `{ x = 70, y = 50, units = 10 }` | a record (the README's "Records"): `let wave = { at = vec(70, 50), units = 10 }` then `wave.at`, `wave.units`, `has(wave, "units")`; a comma after each member. Where a dict or a struct goes it is that: `let ages: dict<text, int> = { ["stone"] = 1, [key] = 5 }`, `let p: point = { y = 1 }` ("Records, dicts and structs written out") |
-| `game.time` | the game time now, in seconds - `time` with `using static aoai.game` |
+| `game.time` | the game time now, in seconds - `time` with `using aoai.game` |
 | `stop` | what an `every` body returns to end it early |
 | `"text \{x\}"` | `\{` `\}`: braces that are text, not a placeholder (also `\"` `\\` `\n`) |
 
@@ -633,12 +633,13 @@ using aoai.unitkinds       // its names here too - names only (no lines, no laye
   usings themselves are no mistake - only the use.
 - `namespace`, `using` and `class` end at their line's end, as every statement does - no `;` (the player 2026-12-10).
   They hold the whole file: a `{ }` after them is a mistake, told once (what is inside is still the file's).
-- `using static aoai.game` brings in the game's members by their own names, as C#'s `using static` does a class's
-  (the player 2026-12-10: where a word comes from is written in the file, no name is the script's by magic):
+- `using aoai.game` brings in the game's members by their own names - `using` of a class as of a namespace, no
+  `static` as in C# (the player 2026-12-10: where a word comes from is written in the file, no name is the script's
+  by magic; no namespace may have a class's name):
   `time`, `minutes`, `players`, `players_in`, `player(2)`, `unit(id)`, `timer(20s, f)`, `setup(f)` -
-  `game.time`, `game.player(2)` ... without it. `using static aoai.situation` brings in a text's speaker and listener
+  `game.time`, `game.player(2)` ... without it. `using aoai.situation` brings in a text's speaker and listener
   (`me`, `them`, `opinion` ...: config/personalities/README.md) - a script has none, its `me` is no one. A name the
-  file has without the line is told: `player is aoai.game's - using static aoai.game at the file's top`; a variable
+  file has without the line is told: `player is aoai.game's - using aoai.game at the file's top`; a variable
   or a function of the script's of that name is the script's (`let player = 3`).
 - A qualified name names its namespace: from the file's own outwards (inside `aoai.system`, `word.vassal` is
   `aoai.word.vassal`), then within each using (`using aoai`: `word.vassal`, `unitkinds.army`), then from the top
@@ -664,7 +665,7 @@ What the scenario editor's triggers do, in the language - checked every 500 ms o
 also while the script waits and after it has ended:
 
 ```
-using static aoai.game
+using aoai.game
 
 let p2 = player(2)
 let t = trigger({
@@ -756,7 +757,7 @@ and then the player's own) is a script of every game started on that PC - not a 
 each game's start and calls its hooks, functions declared by these names:
 
 ```
-using static aoai.game               // player(2), time ...: the game's by their own names
+using aoai.game               // player(2), time ...: the game's by their own names
 
 let waves = 0                        // outside the hooks: runs first, in every game - a name all hooks share
 

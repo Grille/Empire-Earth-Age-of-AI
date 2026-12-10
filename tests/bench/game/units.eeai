@@ -1,5 +1,5 @@
 // bench, in a game: a player's units listed and their members read
-using static aoai.game
+using aoai.game
 
 let p = player(2)
 let n = 0

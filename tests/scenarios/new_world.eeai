@@ -4,7 +4,7 @@
 // (a Town Center, a Settlement, a Capitol, 14 Barracks, 14 houses - worth about 85, the start then 40-50) and 20
 // citizens. The log: "# base: P2 ... moved to its main town" when the base point follows it; "# defence: P2 tower ...
 // base" where the defence layout is centred; the ground round the base point at 12, 30, 60 and 88.
-using static aoai.game
+using aoai.game
 
 let p = player(2)
 let at = vec(62, 92)   // its middle; the town within 12 tiles of it (the map's land diamond ends at x - y = -55 there)

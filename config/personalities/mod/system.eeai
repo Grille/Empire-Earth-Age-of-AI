@@ -12,7 +12,7 @@
 //mood = opinion > 30% ? "gladly" : ""
 
 namespace aoai.system   // the words are aoai.word's: word.vassal
-using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
 
 system = {
     // an AI's stance towards you changed

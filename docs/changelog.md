@@ -71,13 +71,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `const name = value` (`const recent_minutes = 20`). `let` at a file's top is an error now; inside a function's
   `{ }` it stays.
 - `dict<K, V>()`: a dict whose missing keys give V's default (0, false, "", null).
-- Where a text's own words come from is written at its top, as C#'s `using static`: `using static aoai.situation`
-  (`me`, `them`, `enemy`, `lord`, `opinion` ...) and `using static aoai.game` (`minutes`, `players_in`,
+- Where a text's own words come from is written at its top, as a namespace is: `using aoai.situation`
+  (`me`, `them`, `enemy`, `lord`, `opinion` ...) and `using aoai.game` (`minutes`, `players_in`,
   `population_limit`, `max_population` - the game's values, `game.minutes` without the line). A file that uses them
   without the line is an error. The count of players still in is `players_in` now (`players` is `game.players`,
   the list).
 - Scripts (setup.eeai, test scripts) too: `time` and `player(2)` are the game's (`game.time`, `game.player(2)`), by
-  their own names with `using static aoai.game` at the file's top, as are `minutes`, `unit(id)`, `timer(...)` and
+  their own names with `using aoai.game` at the file's top, as are `minutes`, `unit(id)`, `timer(...)` and
   `setup(...)`. A script that uses them without the line is an error - the shipped setup.eeai has it.
 
 ### License

@@ -5,7 +5,7 @@
 // removed and a minute more; the houses' hit points at each step, the lob counters (`lob`). The game's way: lobbing
 // (1.5 x the reload) the whole time; lob_each_shot: flat again once the side is gone - wall_archers' open rate.
 
-using static aoai.game
+using aoai.game
 
 wait_until(0.1min)
 diplo(1, 2, 1)

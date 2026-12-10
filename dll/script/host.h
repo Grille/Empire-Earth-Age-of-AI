@@ -45,8 +45,8 @@ struct x_host {
     int (*set)(struct xctx *c, const struct xval *o, const char *name, const struct xval *v);
     int (*const_type)(const char *name);   // a constant's type (unit.x: XT_UTYPE, epoch.middle: XT_EPOCH), X_ANY not known
     int (*name_type)(const char *name);    // a name of its own that is a value (minutes, epoch, opinion): its type
-    // where a name of its own comes from - X_FROM_SITUATION (me, them, opinion, epoch: using static aoai.situation),
-    // X_FROM_GAME (minutes: using static aoai.game), 0 neither (expr.c USING STATIC)
+    // where a name of its own comes from - X_FROM_SITUATION (me, them, opinion, epoch: using aoai.situation),
+    // X_FROM_GAME (minutes: using aoai.game), 0 neither (expr.c USING A CLASS)
     int (*name_class)(const char *name);
     // the names the code guarantees for a key - " lord " where it is only said to a vassal (lord a player there, not
     // a player?), or NULL

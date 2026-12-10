@@ -1,0 +1,4 @@
+// tests/mistakes/using_class.eeai's personality in a namespace of a class's name: told
+namespace aoai.game
+using aoai.personalities
+abstract class nsclass : computer

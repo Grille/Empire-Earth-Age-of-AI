@@ -8,7 +8,7 @@
 // Save as UTF-8.
 
 namespace aoai.word   // the other files' word.vassal (inside aoai: word.x, elsewhere aoai.word.x)
-using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
 
 // THE DIPLOMACY SCREEN: a vassal's row
 vassal = {

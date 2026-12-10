@@ -216,7 +216,7 @@ internal void *x_path(struct xctx *c, const char *s, int len, int *ok, char *who
     }
     return p;
 }
-// A TEXT'S OWN NAMES and where they come from (the player 2026-12-10: using static): the situation's (dll_cs/lang/
+// A TEXT'S OWN NAMES and where they come from (the player 2026-12-10: using aoai.situation, using aoai.game): the situation's (dll_cs/lang/
 // situation.cs - me, them, enemy, lord, the relations with them, language ...; a member of mine without me.: epoch,
 // soldiers) and the game's values (game.cs's fields: minutes, players_in ... - game.minutes by its own name)
 internal const struct x_kmember *x_game_value(const char *name) {
@@ -263,7 +263,7 @@ internal int x_builtin(struct xctx *c, const char *name, struct xval *v) {
         xnum(v, r);
         return 1;
     }
-    if (x_game_value(name)) {   // minutes, players_in ...: the game's (using static aoai.game - the check holds a file to it)
+    if (x_game_value(name)) {   // minutes, players_in ...: the game's (using aoai.game - the check holds a file to it)
         struct xval o;
         x_game(&o);
         return x_obj_member_of(c, &o, name, NULL, 0, v);
@@ -344,7 +344,7 @@ internal int x_method_of(struct xctx *c, void *pa, const char *who, const char *
                          const struct xval *a, int na, struct xval *v);
 internal int x_method(struct xctx *c, const char *name, const struct xval *a, int na, struct xval *v) {
     if (!strncmp(name, "game.", 5)) return x_game_path(c, name, a, na, 1, v);   // game.player(3)
-    if (!strchr(name, '.') && strlen(name) < 40 && x_game_method(name)) {   // player(3): the same (using static aoai.game)
+    if (!strchr(name, '.') && strlen(name) < 40 && x_game_method(name)) {   // player(3): the same (using aoai.game)
         char g[48];
         snprintf(g, sizeof g, "game.%s", name);
         return x_game_path(c, g, a, na, 1, v);

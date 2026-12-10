@@ -1,6 +1,6 @@
 // tests/mistakes/fields.eeai's personality: fields good and bad
 namespace aoai.personalities
-using static aoai.situation
+using aoai.situation
 abstract class fieldy : computer
 
 count = 0                                       // an int

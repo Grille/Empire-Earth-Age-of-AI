@@ -14,8 +14,8 @@
 namespace aoai.personalities
 // the groups of units and buildings to count with (units, army, civilians, buildings ...: mod/units.eeai)
 using aoai.unitkinds
-using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
-using static aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
 // every personality's base, no AI's on its own (abstract); the language model's texts its own base
 abstract class computer : prompt
 

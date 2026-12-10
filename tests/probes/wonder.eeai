@@ -2,7 +2,7 @@
 // Zeus by one of its buildings; every other player is told. Log: "# wonder: P2 ... left out" with the default, "runs" with
 // wonder_reactions=1 (and then P2's groups sent at it).
 
-using static aoai.game
+using aoai.game
 
 wait_until(20min)
 let tc = first(player(3).units(kind.building))

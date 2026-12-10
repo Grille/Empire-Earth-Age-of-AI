@@ -28,8 +28,8 @@
 // your copy, class and its file's name: class seefahrer : computer (this one is abstract - no AI gets it)
 namespace aoai.personalities
 using aoai.unitkinds
-using static aoai.situation
-using static aoai.game
+using aoai.situation
+using aoai.game
 abstract class _template : computer
 
 personality = {

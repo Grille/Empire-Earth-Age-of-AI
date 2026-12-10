@@ -1,0 +1,8 @@
+nousing.eeai:3: no such namespace (none of the files declares it, nor one in it) - skipped
+nousing.eeai:7: them is aoai.situation's - using aoai.situation at the file's top (after its namespace) - skipped
+nousing.eeai:8: opinion is aoai.situation's - using aoai.situation at the file's top (after its namespace) - skipped
+nsclass.eeai:2: a namespace of a class's name (aoai.situation, aoai.game: the host's) - give it another - skipped
+twice.eeai:5: using this class twice - skipped
+twice.eeai:9: a seq<player> compared with an int - skipped
+using_class.eeai:8: player is aoai.game's - using aoai.game at the file's top (after its namespace)
+ageofai_check: 7 mistake(s)

@@ -2,7 +2,7 @@
 // (seed 101) - a timer keeps each player's stock in dicts keyed by the player: a struct, a seq that grows, a list made
 // for a key when it is new, a dict inside a struct; dicts made and dropped every tick. Played twice the lines must be
 // the same - also with `script state` (what a save keeps, read back) called while it waits.
-using static aoai.game
+using aoai.game
 
 struct stock {
     food: int

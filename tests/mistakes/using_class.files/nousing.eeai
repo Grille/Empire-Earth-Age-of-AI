@@ -1,7 +1,7 @@
-// tests/mistakes/using_static.eeai's personality without using static: its me, them, minutes told
+// tests/mistakes/using_class.eeai's personality without using aoai.situation, aoai.game: its me, them, minutes told
 namespace aoai.personalities
-using static aoai.nothing
-abstract class nostatic : computer
+using aoai.nothing
+abstract class nousing : computer
 
 merge lines = {
     greeting => them.soldiers > 5 ? "Hello, {them}." : "Hello at minute {minutes}.",

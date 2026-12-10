@@ -8,7 +8,7 @@
 
 // the Capitol's tile, a water tile off its shore for the transport, a land tile by that shore for the citizens to
 // board from - six numbers a spot
-using static aoai.game
+using aoai.game
 
 let spots = [32, 80, 32, 68, 32, 73,  79, 83, 70, 75, 70, 79,  84, 37, 94, 47, 91, 44,      // seed 1
              68, 94, 57, 86, 62, 87,  20, 68, 34, 70, 30, 70,  48, 20, 40, 29, 40, 25,      // seed 2

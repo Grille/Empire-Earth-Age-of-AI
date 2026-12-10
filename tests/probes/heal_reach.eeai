@@ -5,7 +5,7 @@
 // Hospital for P2 beside its Capitol or Town Center and 4 Horsemen 14 tiles off, at 60 of 240 hit points (HEAL: below 40%, worth
 // 100 or more). Every 20 s: each rider's distance to the Hospital's centre and its hit points ("# setup: heal:").
 
-using static aoai.game
+using aoai.game
 
 wait_until(2min)
 let tc = player(2).units([unit.b_capitol, unit.b_town_center])[1].pos

@@ -3,7 +3,7 @@
 // transport, no wood for a Settlement). They can do nothing: P3 should resign within about a minute ("# surrender: P3
 // ... no citizens that can work ... (3 stranded)"); before, the 3 kept it in the game for good. With its wood left
 // (the line p.wood = 0 taken out) it could build a drop site there: no surrender.
-using static aoai.game
+using aoai.game
 
 wait_until(2min)
 let p = player(3)

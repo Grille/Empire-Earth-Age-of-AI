@@ -683,11 +683,12 @@ internal void lsp_top(struct lsp_items *it) {   // a personality file's top: its
         lsp_item(it, k_lsp_rec_doc[i][0], 22, "a record", k_lsp_rec_doc[i][1], ins, 1, "0");   // Struct
     }
     lsp_item(it, "namespace", 14, "the file's namespace: its files see each other's names (at the file's top)", "`namespace aoai.personalities`", "namespace $0", 1, "1");
-    lsp_item(it, "using", 14, "a namespace's names seen from this file, by their own names (after namespace)", "`using aoai.unitkinds`", "using $0", 1, "1");
+    lsp_item(it, "using", 14, "a namespace's names - or aoai.situation's, aoai.game's - seen from this file, by their own names (after namespace)", "`using aoai.unitkinds`", "using $0", 1, "1");
     lsp_item(it, "class", 14, "the file a class: its names its members, its base's its own too (after the usings)", "`class seefahrer : computer` - a personality (an AI may get it)", "class ${1:name} : ${0:computer}", 1, "1");
     lsp_item(it, "abstract", 14, "a class no AI gets on its own: one to build on", "`abstract class knights : computer`", "abstract class ${1:name} : ${0:computer}", 1, "1");
     lsp_item(it, "override", 14, "a base's name, function or record written anew (the base's record left out)", "`override many_dead => them.losses > 50`", "override ", 0, "1");
-    lsp_item(it, "using static", 14, "where a text's own words come from: aoai.situation (me, them, enemy, lord, opinion ...), aoai.game (minutes, players_in ...)", "`using static aoai.situation`", "using static aoai.${0:situation}", 1, "1");
+    lsp_item(it, "using aoai.situation", 14, "the situation's names: me, them, enemy, lord, opinion ... (a text's speaker and listener)", "`using aoai.situation`", "using aoai.situation", 0, "1");
+    lsp_item(it, "using aoai.game", 14, "the game's names: time, minutes, players_in, player(n) ... (else game.minutes)", "`using aoai.game`", "using aoai.game", 0, "1");
     lsp_item(it, "const", 14, "the class's own value: the same in every AI, never set (a class's name = value is a field)", "`const recent_minutes = 20`", "const ${1:name} = $0", 1, "1");
     lsp_item(it, "merge", 14, "a base's record: its entries over the base's, the rest stay the base's", "`merge lines = { ... }`", "merge ", 0, "1");
     for (int k = 0; k < L_N; k++) {
@@ -735,11 +736,11 @@ internal void lsp_members(struct lsp_items *it, const char *base) {
 internal void lsp_values(struct lsp_items *it, const struct lsp_at *at, const char *path) {
     char ty[48];
     for (int i = 0; i < N_XGLOBALS; i++) lsp_item(it, k_xglobals[i].name, 6, lsp_type_text(k_xglobals[i].type, ty, sizeof ty), k_xglobals[i].doc, NULL, 0, "1");
-    for (int i = 0; i < (int)(sizeof k_xk_game / sizeof *k_xk_game); i++) {   // the game's values and methods (using static aoai.game)
+    for (int i = 0; i < (int)(sizeof k_xk_game / sizeof *k_xk_game); i++) {   // the game's values and methods (using aoai.game)
         char ins[48];
         int fn = k_xk_game[i].amin >= 0;
         snprintf(ins, sizeof ins, fn ? "%s($0)" : "%s", k_xk_game[i].name);
-        lsp_item(it, k_xk_game[i].name, fn ? 3 : 6, lsp_type_text(k_xk_game[i].result, ty, sizeof ty), "the game's - using static aoai.game (else game.minutes, game.player(2))", ins, fn, "1");
+        lsp_item(it, k_xk_game[i].name, fn ? 3 : 6, lsp_type_text(k_xk_game[i].result, ty, sizeof ty), "the game's - using aoai.game (else game.minutes, game.player(2))", ins, fn, "1");
     }
     lsp_item(it, "epoch", 6, "epoch", "the speaker's epoch: its name in a text, 1..15 as a number - compare it with epoch.middle", NULL, 0, "1");
     for (int t = 0; t < T_N; t++) lsp_item(it, k_trait_keys[t], 6, "a trait of the speaker (0% to 100%)", NULL, NULL, 0, "3");

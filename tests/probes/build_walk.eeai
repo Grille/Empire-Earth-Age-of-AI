@@ -2,7 +2,7 @@
 // order instead of beginning to build): Continental (seed 101, start_epoch 12), P1's foundations of a barracks at 50,44
 // and a house at 50,56, three citizens each from 12 tiles west given the build order the moment it is placed (as the player's placing does). The pings say the buildings' hit
 // points - a foundation's grow while it is built.
-using static aoai.game
+using aoai.game
 
 wait_until(0.1min)
 let p1 = player(1)

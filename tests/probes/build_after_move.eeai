@@ -4,7 +4,7 @@
 // foundation placed for each the way the player's placing does (build ... place: the building first in each citizen's
 // build list, no goal): group A at 15 s (arrived, within the formation's linger), B at 30 s, C while still walking
 // (3 s). The pings say the buildings' hit points and how many citizens build; uinfo at the end each one's state.
-using static aoai.game
+using aoai.game
 
 wait_until(0.1min)
 let p1 = player(1)

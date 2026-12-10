@@ -4,7 +4,7 @@
 // right on its Town Center or Capitol, and one 20 tiles off on open ground (a control: it stays and gets built). Every
 // 30 s: P2's Settlements by hit points ("# setup: buried:").
 
-using static aoai.game
+using aoai.game
 
 wait_until(1min)
 let tc = player(2).units([unit.b_capitol, unit.b_town_center])[1].pos

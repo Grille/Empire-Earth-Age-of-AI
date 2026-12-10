@@ -1,7 +1,7 @@
 // lists of lists in a game (expr.c A LIST AS AN ITEM; the language itself: tests/lang/lists.eeai): Continental (seed
 // 101) - rows of the players' stock taken by a timer, a ref to a row held across waits, rows in a struct's field. Played
 // twice the lines must be the same - also with `script state` (what a save keeps, read back) called while it waits.
-using static aoai.game
+using aoai.game
 
 struct log {
     name: text

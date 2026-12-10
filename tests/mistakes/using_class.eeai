@@ -1,0 +1,8 @@
+// USING A CLASS (expr.c x_static_ok, tl_ns_line, xps_ns_line): the host's own names come from aoai.situation (me,
+// them, enemy, lord, the relations with them, a member of mine without me.) and aoai.game (time, minutes, players_in,
+// player(n) ...), and a file that uses one says so at its top as it does a namespace, a script as a text file.
+// using_class.files/: a personality without them, one with a using of no such namespace, one with a using twice, one
+// in a namespace of a class's name; one whose name of its own hides them; players is game.players, the list (.expect: what the checker says, the build compares). This script brings
+// in the situation (empty in a script: no speaker) but not the game - its player(2) is told
+using aoai.situation
+let a = player(2)

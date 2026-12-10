@@ -14,7 +14,7 @@
 // 2026-11-05, 20 game seeds each: the position holds in every run - at 12.5 min P1 keeps 1.4 towers, 3 of 6
 // ballistae, P2's force of 36 is at 11-12, whatever the party does (skirmish.c: level). Before the stances were set
 // P1's whole defence ran out of the gap and was dead within 3.5 minutes.
-using static aoai.game
+using aoai.game
 
 player(1).war(player(2))
 player(2).war(player(1))

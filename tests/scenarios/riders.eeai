@@ -5,7 +5,7 @@
 // left are taken off. Measure how long P3's gathering is down against riders_none.eeai, the same games without them:
 // scripts/results/riders.py (the # doing lines' gatherers a minute, the citizens sent back, the sites refused).
 
-using static aoai.game
+using aoai.game
 
 defence(2, 0)
 wait_until(25min)

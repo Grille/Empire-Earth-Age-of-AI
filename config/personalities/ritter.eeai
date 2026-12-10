@@ -1,8 +1,8 @@
 // AI personality for eeaimod - the format and every key: _template.eeai.
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
-using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
-using static aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
 class ritter : computer   // a personality: an AI may get it - mod/computer.eeai its base
 
 personality = {

@@ -2,7 +2,7 @@
 // y 40..52) on no plan of its, its west side open at 62,46..47 where two pieces of P1's wall close it - as a wood closes
 // a wall leaning on it. At minute 3 they go (the wood cut). Its pieces each minute after: before, the box closing
 // nothing was taken down 3-4 minutes later; now it stays and is laid on over the gap.
-using static aoai.game
+using aoai.game
 
 spawnline(3, unit.b_wall_bronze, 62, 40, 74, 40)
 spawnline(3, unit.b_wall_bronze, 62, 52, 74, 52)

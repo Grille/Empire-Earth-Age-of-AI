@@ -1,6 +1,6 @@
 // THE GAME: its time, the players, timers, the setup before the game starts and the players to be - a script's game,
-// and a text's: game.minutes, or its values by their own names in a file with using static aoai.game (minutes, the
-// player 2026-12-10). Its methods are called on it: game.player(3).
+// and a text's: game.minutes, or its members by their own names in a file with using aoai.game (minutes,
+// player(3) - the player 2026-12-10). Its methods are called on it: game.player(3).
 namespace ageofai.lang;
 
 class game

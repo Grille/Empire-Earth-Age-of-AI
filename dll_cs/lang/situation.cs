@@ -1,9 +1,9 @@
 // THE SITUATION a text is worked out in (a personality's line, a system text, a prompt): the players of the line - me
 // (the AI that speaks), them (the one it speaks to or about; in a system line the reader), enemy (a third), lord
 // (mine) -, the speaker's relations with them, and what the reader of the line has (its language, the language
-// model's keys). A text file brings these in by name - using static aoai.situation (the player 2026-12-10: "id like
-// to express in the language where all the words like me and them come from"), the game's values with using static
-// aoai.game (game.cs). A field is a name the C side fills (relations.c x_builtin), a property 'x => me.x(them)' a
+// model's keys). A file brings these in by name - using aoai.situation (the player 2026-12-10: "id like to
+// express in the language where all the words like me and them come from"), the game's with using aoai.game
+// (game.cs). A field is a name the C side fills (relations.c x_builtin), a property 'x => me.x(them)' a
 // relation of me with them under its own name - C# checks that player has it, lang_read.py takes only that form.
 namespace ageofai.lang;
 

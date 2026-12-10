@@ -15,7 +15,7 @@
 // A mistake is told in the game and in ageofai_log.csv, with its line; ageofai_check.exe checks the file without the
 // game.
 
-using static aoai.game   // the game's names by their own: player(2), time, minutes (else game.player(2) ...)
+using aoai.game   // the game's names by their own: player(2), time, minutes (else game.player(2) ...)
 
 on_game() {
 }

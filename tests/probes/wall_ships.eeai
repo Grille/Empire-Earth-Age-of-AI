@@ -6,7 +6,7 @@
 // without; a catapult ship (s06) with and without. objs logs the houses', the walls' and the ship's hit points at each
 // phase's start and end (unit_type high_arc: which of them the game aims high).
 
-using static aoai.game
+using aoai.game
 
 wait_until(0.1min)
 diplo(1, 2, 1)

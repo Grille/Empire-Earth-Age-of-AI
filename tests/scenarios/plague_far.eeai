@@ -5,7 +5,7 @@
 // has a Hospital and a Temple by its town, an outpost (a Settlement, 8 citizens; a Temple with temple = true below)
 // some 35 tiles off and 60 Macemen 14 tiles further; at 12:03 P3's prophet beside them casts the plague. Every 20 s
 // "plg:": alive, sick; Hospitals. Score: alive at minute 19 (the plague lasts 5 minutes).
-using static aoai.game
+using aoai.game
 
 let temple = true
 

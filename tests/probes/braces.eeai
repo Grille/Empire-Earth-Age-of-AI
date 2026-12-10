@@ -3,7 +3,7 @@
 // dict keyed by the player, counts in a dict made anew each tick from the last one ([p] = ...), a struct whose dict
 // field starts as {}; dicts and structs made and dropped every tick. Played twice the lines must be the same - also
 // with `script state` (what a save keeps, read back) called while it waits.
-using static aoai.game
+using aoai.game
 
 struct post {
     owner: player

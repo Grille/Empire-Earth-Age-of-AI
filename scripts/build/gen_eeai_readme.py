@@ -62,8 +62,8 @@ values = '\n\n'.join([
     '(`16.5` too), without it (or with 0) the whole game. Older events are the whole game minus the window - '
     '`them.betrayals(me) - them.betrayals(me, 20)` counts those more than 20 minutes ago, `me.kills(them, 60, buildings) - '
     'me.kills(them, 20, buildings)` those 20 to 60 minutes ago; a negative window is a mistake:\n\n' + table(kinds['XM_REL'], 'A.', 'Relation', '(B)'),
-    '**The situation** (`using static aoai.situation`):\n\n' + table([(m.name, m.doc) for m in lang['situation'].members], '', 'Name') +
-    '\n\n**The game** (`using static aoai.game`: by their own names, else `game.minutes`):\n\n' +
+    '**The situation** (`using aoai.situation`):\n\n' + table([(m.name, m.doc) for m in lang['situation'].members], '', 'Name') +
+    '\n\n**The game** (`using aoai.game`: by their own names, else `game.minutes`):\n\n' +
     table([(m.name, m.doc) for m in lang['game'].members if m.arity[0] < 0], '', 'Name'),
 ])
 

@@ -3,7 +3,7 @@
 // 40 doughboys of P2 (an AI: they stand where they were made, 40,40) - then 6 Mark V tanks of P1 from 32,44 through
 // them to 50,36, then 8 dragoons of P1 from 50,36 back through to 32,44. The movers sampled every 0.1 min (`fmove
 // stat`: done, distance to the goal), the sums after each pass; the crowd's spread before and after (`fmove stat`).
-using static aoai.game
+using aoai.game
 
 wait_until(0.05min)
 player(1).ally(player(2))

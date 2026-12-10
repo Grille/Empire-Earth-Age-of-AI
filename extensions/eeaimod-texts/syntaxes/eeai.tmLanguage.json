@@ -8,15 +8,12 @@
       "include": "#comment"
     },
     {
-      "match": "^\\s*(using)\\s+(static)\\s+([A-Za-z_][\\w.]*)(?=\\s*(?://|$))",
+      "match": "^\\s*(using)\\s+(aoai\\.(?:situation|game))(?=\\s*(?://|$))",
       "captures": {
         "1": {
           "name": "keyword.other.eeaimod"
         },
         "2": {
-          "name": "storage.modifier.eeaimod"
-        },
-        "3": {
           "name": "entity.name.type.eeaimod"
         }
       }
