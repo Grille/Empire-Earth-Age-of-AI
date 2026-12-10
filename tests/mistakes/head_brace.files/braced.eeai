@@ -1,0 +1,11 @@
+// tests/mistakes/head_brace.eeai's personality: a ; after its using, its members in a { } after its class
+namespace aoai.personalities
+using aoai.unitkinds;
+abstract class braced : computer
+
+{
+    override many_dead => 5
+    merge lines = {
+        greeting => "Hello.",
+    }
+}

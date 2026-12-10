@@ -17,14 +17,14 @@ tells at its start; the log names every linked folder (`# texts: ... is ... (fol
 
 | File | What it is |
 |---|---|
-| `eroberer.eeai`, `haendler.eeai`, ... | One personality each (`class eroberer : computer;`): a name, colours, character traits and the lines it says |
+| `eroberer.eeai`, `haendler.eeai`, ... | One personality each (`class eroberer : computer`): a name, colours, character traits and the lines it says |
 | `_template.eeai` | An empty personality with every key, to copy |
-| `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt;`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`. AIs without a personality speak with it |
+| `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`. AIs without a personality speak with it |
 | `mod/prompt.eeai` | What the mod tells the language model (`[llm]` in ageofai.ini): who the AI is, the game as it stands, the situations, the tools - for every personality that doesn't say it its own way |
 | `mod/system.eeai` | The system lines the mod shows you (white, from nobody in particular) |
 
 A file of this folder is a personality when it is a class an AI may get - not `abstract` - whose bases reach
-`computer`: `class seefahrer : computer;`. `mod/` holds the mod's own files: every personality builds on
+`computer`: `class seefahrer : computer`. `mod/` holds the mod's own files: every personality builds on
 `mod/computer.eeai`, the base of every one, and that on `mod/prompt.eeai` (see "Classes: building on other files"
 below). They are part of the mod like its DLL -
 the mod has no texts of its own: a key missing in `mod/system.eeai` or `mod/prompt.eeai` is a mistake, and without
@@ -35,16 +35,16 @@ own - the computer players play on. A folder without any personality is fine: ev
 ## A new personality
 
 Copy `_template.eeai` to a new name in this folder, for example `seefahrer.eeai`, take the `//` from its
-`namespace`, `using` and `class` lines (the class named as the file: `class seefahrer : computer;`) and fill it in.
+`namespace`, `using` and `class` lines (the class named as the file: `class seefahrer : computer`) and fill it in.
 Every AI of a game
 gets a personality at random, each one once before any repeats; on random maps its favoured colour comes first. To
 give a player a particular one, set `personality_P2=seefahrer` (the file name without `.eeai`) in ageofai.ini.
 `ai_lines=0` in ageofai.ini silences all lines, `ai_names=0` keeps the game's own player and civilization names.
 
 ```
-namespace aoai.personalities;
-using aoai.unitkinds;
-class seefahrer : computer;
+namespace aoai.personalities
+using aoai.unitkinds
+class seefahrer : computer
 
 personality = {
     name = "Ines",
@@ -93,7 +93,7 @@ A file is made of `name = value` lines, one a line:
   used (it changes with the game and with who speaks to whom), `name = ...` is data, the same everywhere (see "Names
   of your own" below). A record of your own takes its entries the same way, `colors.dark`, `colors.light` - and
   `colors` the whole record: `colors = { dark = "black", light = "white" }`.
-- **`namespace aoai.personalities;`**, **`using aoai.unitkinds;`** and **`class seefahrer : computer;`** at its top,
+- **`namespace aoai.personalities`**, **`using aoai.unitkinds`** and **`class seefahrer : computer`** at its top,
   in that order and before anything else: its namespace, the groups of units it counts with, and its class - the
   base whose lines, names and keys it builds on (see "Classes" below).
 
@@ -103,11 +103,11 @@ they are worked out. Another personality's names it doesn't see: a name only `fu
 `ritter.eeai`, and `mod/computer.eeai` can't use a name only the personalities have (give it one of its own: theirs
 replaces it).
 
-**Namespaces** (docs/scripts.md "Namespaces"): `using aoai.unitkinds;` at a file's top, before anything else, gives
+**Namespaces** (docs/scripts.md "Namespaces"): `using aoai.unitkinds` at a file's top, before anything else, gives
 it the groups of units and buildings (`army`, `units`, `buildings` ... of `mod/units.eeai`) - every shipped
 personality has that line; a using is the file's own, its bases' usings don't count in it. A namespace's name by its
-whole name needs none: `aoai.unitkinds.army`, `aoai.word.vassal` (the words of `language.eeai`); with `using aoai;`,
-`unitkinds.army` and `word.vassal`. A pack may put its files into a namespace of its own (`namespace mypack;`): they
+whole name needs none: `aoai.unitkinds.army`, `aoai.word.vassal` (the words of `language.eeai`); with `using aoai`,
+`unitkinds.army` and `word.vassal`. A pack may put its files into a namespace of its own (`namespace mypack`): they
 see each other's names, a file that uses it sees them too. A name two of a file's usings have is a mistake where it
 is used, as in C#: write it whole (`mypack.strong`), a function too (`mypack.twice(2)`) - a name of the file's own
 wins over both.
@@ -448,15 +448,15 @@ rules), whose own base is `prompt` (`mod/prompt.eeai`: what the language model i
 puts a base of its own between them:
 
 ```
-namespace aoai.personalities;
-using aoai.unitkinds;
-abstract class knights : computer;   // _knights.eeai: abstract - no AI gets it on its own
+namespace aoai.personalities
+using aoai.unitkinds
+abstract class knights : computer   // _knights.eeai: abstract - no AI gets it on its own
 ```
 
 ```
-namespace aoai.personalities;
-using aoai.unitkinds;
-class templar : knights;             // templar.eeai: an AI may get it
+namespace aoai.personalities
+using aoai.unitkinds
+class templar : knights             // templar.eeai: an AI may get it
 
 merge lines = {                      // its own lines first, the knights' and computer's for the rest
     greeting => "Deus vult.",
@@ -478,7 +478,7 @@ A class's names are its **members**; its bases' are its own too. What it writes 
 - `on_<situation>()` handlers are functions: the first in the chain runs - `override on_war_declared() { ... }`.
 
 A class an AI may get must reach `computer`; `abstract class` is one no AI gets. Give a pack of your own its own base
-(`abstract class knights : computer;` in a file of its own name): packs dropped into this folder then never depend
+(`abstract class knights : computer` in a file of its own name): packs dropped into this folder then never depend
 on each other.
 
 ## The game's values
@@ -537,12 +537,12 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `X.territories` | the land territories it holds: those where it has the most finished buildings that hold ground - a tower, a Town Center, a Capitol, a production building (game/territory.c's rule, counted every 10 s while an AI of the mod's plays: ai/news.c) - me.territories &gt; them.territories * 2 |
 | `X.strength` | its fighting strength (its soldiers' hit points, 30 a building) - to compare: them.strength &gt; me.strength * 2 |
 | `X.rank` | its place by strength among the players still in, 1 = the strongest |
-| `X.epoch` | its epoch: the name in a text, 1 (Prehistoric) .. 15 (Space) as a number - compare it with epoch.middle etc. |
+| `X.epoch` | its epoch: the name in a text (as the game shows it; in a decision the English name, alike on every PC), 1 (Prehistoric) .. 15 (Space) as a number - compare it with epoch.middle etc. |
 | `X.color` | its colour: the name in a text (in the game's language), 1 (blue) .. 17 as a number - compare it with color.red etc. |
-| `X.civilization` | its civilization's name, as the game shows it (Karthago in a German game; an AI's personality may give it another: civilization=) - nothing when none is chosen |
+| `X.civilization` | its civilization's name, as the game shows it (Karthago in a German game; an AI's personality may give it another: civilization=) - nothing when none is chosen; in a decision the English name, alike on every PC |
 | `X.civilization_en` | its civilization in the game's database, in English in every language (Carthage) - for conditions: them.civilization_en == "Carthage" |
 | `X.alive` | 1 while it is still in the game |
-| `X.human` | 1 for the human player at this PC |
+| `X.human` | 1 for the human player at this PC - in a decision 1 for any player a human plays, alike on every PC |
 | `X.vassals` | how many have capitulated to it |
 | `X.allies` | how many are allied with it (both ways), still in - allies alone: mine |
 | `X.enemies` | how many it treats as enemies, still in - enemies alone: mine |
@@ -588,9 +588,9 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `players` | the players still in, me among them |
 | `population_limit` | the game's unit limit per player (its setting) |
 | `max_population` | the largest population of a player still in - kills &gt; max_population / 2: many for this stage of the game |
-| `language` | the game's language: de, en, fr, ... |
-| `llm_equal` | 1 when the language model is told nothing of who plays the computer ([llm] llm_equal) |
-| `llm_constrained` | 1 when the language model decides within the rules' limits ([llm] llm_constrained) |
+| `language` | the game's language: de, en, fr, ... - nothing in a decision, alike on every PC |
+| `llm_equal` | 1 when the language model is told nothing of who plays the computer ([llm] llm_equal; 0 in a multiplayer game's decision) |
+| `llm_constrained` | 1 when the language model decides within the rules' limits ([llm] llm_constrained; 0 in a multiplayer game's decision) |
 <!-- /values -->
 
 ### Epochs
@@ -658,7 +658,7 @@ line is worked out.
 What `kills` counts - its last argument, after the minutes if any: the same filters, `them.kills(me, 10, kind.tank)`,
 `me.kills(them, kind.towers)` - counted by type for the whole game and any window, however long. Without one it
 counts everything destroyed, units and buildings alike. The groups the mod's own texts count with are lists of these
-in `mod/units.eeai`, namespace `aoai.unitkinds` - every personality's `using aoai.unitkinds;` (a name of your own of
+in `mod/units.eeai`, namespace `aoai.unitkinds` - every personality's `using aoai.unitkinds` (a name of your own of
 the same name comes first):
 
 | Name | Counts |

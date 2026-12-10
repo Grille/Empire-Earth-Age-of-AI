@@ -618,28 +618,30 @@ thats eeai is available at runtime and can be accesed by namespace"). A file nam
 uses at its top, before anything else:
 
 ```
-namespace aoai.unitkinds;   // (mod/units.eeai) - a file of no namespace has one of its own: nobody else sees its names
-using aoai.unitkinds;       // its names here too - names only (no lines, no layers); each file its own usings
+namespace aoai.unitkinds   // (mod/units.eeai) - a file of no namespace has one of its own: nobody else sees its names
+using aoai.unitkinds       // its names here too - names only (no lines, no layers); each file its own usings
 ```
 
 - A name is found in the script (or the file: its own names, a personality's includes and layers), then in its
-  namespace's other files, then in its usings', then among the game's - `army` after `using aoai.unitkinds;`.
+  namespace's other files, then in its usings', then among the game's - `army` after `using aoai.unitkinds`.
 - A name two usings have is neither where it is used, as in C# (the player 2026-11-30): `an ambiguous name: same -
   aoai.test.left and aoai.test.right both have it (using): write aoai.test.left.same or aoai.test.right.same`, a
   function as well. Written whole it is that one; one of the file's own (or its namespace's) wins over both, and the
   usings themselves are no mistake - only the use.
+- `namespace`, `using` and `class` end at their line's end, as every statement does - no `;` (the player 2026-12-10).
+  They hold the whole file: a `{ }` after them is a mistake, told once (what is inside is still the file's).
 - A qualified name names its namespace: from the file's own outwards (inside `aoai.system`, `word.vassal` is
-  `aoai.word.vassal`), then within each using (`using aoai;`: `word.vassal`, `unitkinds.army`), then from the top
+  `aoai.word.vassal`), then within each using (`using aoai`: `word.vassal`, `unitkinds.army`), then from the top
   (`aoai.unitkinds.army` anywhere, without a using).
 - A namespace's name is worked out with its own file's namespace and usings: `aoai.unitkinds.military` (a group of
   groups) finds its `army` wherever it is named from.
 - The mod's: `aoai.unitkinds` (mod/units.eeai: the groups of units and buildings), `aoai.word` (language.eeai: the
   words on the game's screens, in the game's language), `aoai.system` (mod/system.eeai). Names are case-sensitive.
 - Mistakes: a using of a namespace no file declares (nor one in it), one twice, after a statement, a second namespace;
-  a variable named like a name it sees (`let army = 1` after `using aoai.unitkinds;`). A namespace's function is
+  a variable named like a name it sees (`let army = 1` after `using aoai.unitkinds`). A namespace's function is
   called by its name (a using's) or whole: `aoai.test.left.twice(2)`. Not yet: a namespace's record as a whole
   (`colors.dark` of another namespace).
-- **Classes** (the personalities; config/personalities/README.md "Classes"): `class name : base;` after a file's
+- **Classes** (the personalities; config/personalities/README.md "Classes"): `class name : base` after a file's
   namespace and usings, `abstract class` one no AI gets; its names are the class's members, not its namespace's (the
   personalities share `aoai.personalities` without seeing each other's names). A base's name written again is
   `override name => ...`, a base's record `merge lines = { ... }` (its entries over the base's) or `override lines =
@@ -809,7 +811,7 @@ variable of the code around changed in a function - in its texts' `{placeholders
 the code around them (`"{row(3)}"` calls the script's function `row`). Names are case-sensitive (`count` and `Count`
 are two variables; `TRUE` is no `true`): one in another case than its own is told with the one there is
 ("an unknown name: TRUE - true is one"). A script sees its own names, the game's and its namespace's and usings' ("Namespaces"
-above): mod/units.eeai's `army` after `using aoai.unitkinds;` - no other file's, as when it runs. Then it doesn't run at all:
+above): mod/units.eeai's `army` after `using aoai.unitkinds` - no other file's, as when it runs. Then it doesn't run at all:
 `# setup: <file>:<line>: <what> - not run`. A mistake while it runs (a command's error, `"a" * 2`, a player that isn't
 there) ends it: `# setup: <file>:<line>: stopped - <what>`. A script that ends logs `# setup: <file>: done`.
 

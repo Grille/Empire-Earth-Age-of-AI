@@ -214,7 +214,7 @@ internal void words_read_file(const char *path, const char *shown) {
     x_scan_ensure();   // (the other files scanned first: a later first scan would forget this one)
     x_scan_file("language.eeai", text);
     g_word_ns = x_nsref_of("language.eeai");
-    if (strcmp(g_word_ns->ns, "aoai.word")) x_error("%s: namespace aoai.word; at its top - the words are aoai.word's (word.vassal)", shown);
+    if (strcmp(g_word_ns->ns, "aoai.word")) x_error("%s: namespace aoai.word at its top - the words are aoai.word's (word.vassal)", shown);
 #ifdef EE_MOD_NATIVE
     // (OpenEE64: this PC's file in this PC's language, never the game's synced files - no decision reads them, expr.c
     // xe_ident. The namespace the words belong in, not the one a wrong file names: that one's other names stay usable)

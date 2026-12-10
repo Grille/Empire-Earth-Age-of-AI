@@ -2,8 +2,8 @@
 // (language.eeai): within a using, from the top, a word that is another's. aoai.unitkinds' groups name the game's
 // unit types, which a dry run hasn't: tests/probes/namespaces.eeai works them out in a game. What each line works
 // out is in namespaces.expect (the build compares)
-using aoai.unitkinds;
-using aoai;
+using aoai.unitkinds
+using aoai
 
 cmd("words {word.vassal} {aoai.word.vassal} {word.map_forest_size} {aoai.word.map_forest_size}")
 // a using's name in a function: reached (checked) - not worked out here

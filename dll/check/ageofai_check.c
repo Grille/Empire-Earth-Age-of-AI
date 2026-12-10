@@ -135,7 +135,7 @@ internal int chk_bench(const char *path, int runs) {
     char out[MAX_PATH], dir[MAX_PATH];
     lstrcpyA(dir, path);
     if (strrchr(dir, '\\')) *strrchr(dir, '\\') = 0;
-    chk_folder_of(dir, NULL);   // the namespaces it may use (using aoai.unitkinds;), as in a game
+    chk_folder_of(dir, NULL);   // the namespaces it may use (using aoai.unitkinds), as in a game
     char *text = script_read(path);
     struct xunit u;
     struct xcode *code;

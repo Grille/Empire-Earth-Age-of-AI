@@ -1,3 +1,3 @@
 // NAMESPACES (expr.c): a script's namespace and usings at its top, of namespaces the files declare - a variable named like a using's name (.expect: what the checker says, the build compares)
-using aoai.unitkinds;
+using aoai.unitkinds
 let army = 1

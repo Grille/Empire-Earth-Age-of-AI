@@ -1,5 +1,5 @@
 // tests/mistakes/ns_ambiguous.eeai's first namespace (build.sh puts it into a copy of the shipped personality folder)
-namespace aoai.test.left;
+namespace aoai.test.left
 
 same = 1
 only_left = 2

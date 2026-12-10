@@ -1,0 +1,3 @@
+braced.eeai:3: using a.b - no ; after it: the line ends it - skipped
+braced.eeai:6: a { after namespace, using or class - they hold the whole file: no { }, what follows them is theirs - skipped
+ageofai_check: 2 mistake(s)

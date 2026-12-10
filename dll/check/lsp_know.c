@@ -679,10 +679,10 @@ internal void lsp_top(struct lsp_items *it) {   // a personality file's top: its
         lsp_item(it, k_lsp_rec_doc[i][0], 22, "a record", k_lsp_rec_doc[i][1], ins, 1, "0");   // Struct
     }
     lsp_item(it, "let", 14, "a field: each AI its own value, saved with the game", "`let slights = dict<player, int>(0)`", "let ${1:name} = ${0:0}", 1, "1");
-    lsp_item(it, "namespace", 14, "the file's namespace: its files see each other's names (at the file's top)", "`namespace aoai.personalities;`", "namespace $0;", 1, "1");
-    lsp_item(it, "using", 14, "a namespace's names seen from this file, by their own names (after namespace)", "`using aoai.unitkinds;`", "using $0;", 1, "1");
-    lsp_item(it, "class", 14, "the file a class: its names its members, its base's its own too (after the usings)", "`class seefahrer : computer;` - a personality (an AI may get it)", "class ${1:name} : ${0:computer};", 1, "1");
-    lsp_item(it, "abstract", 14, "a class no AI gets on its own: one to build on", "`abstract class knights : computer;`", "abstract class ${1:name} : ${0:computer};", 1, "1");
+    lsp_item(it, "namespace", 14, "the file's namespace: its files see each other's names (at the file's top)", "`namespace aoai.personalities`", "namespace $0", 1, "1");
+    lsp_item(it, "using", 14, "a namespace's names seen from this file, by their own names (after namespace)", "`using aoai.unitkinds`", "using $0", 1, "1");
+    lsp_item(it, "class", 14, "the file a class: its names its members, its base's its own too (after the usings)", "`class seefahrer : computer` - a personality (an AI may get it)", "class ${1:name} : ${0:computer}", 1, "1");
+    lsp_item(it, "abstract", 14, "a class no AI gets on its own: one to build on", "`abstract class knights : computer`", "abstract class ${1:name} : ${0:computer}", 1, "1");
     lsp_item(it, "override", 14, "a base's name, function or record written anew (the base's record left out)", "`override many_dead => them.losses > 50`", "override ", 0, "1");
     lsp_item(it, "merge", 14, "a base's record: its entries over the base's, the rest stay the base's", "`merge lines = { ... }`", "merge ", 0, "1");
     for (int k = 0; k < L_N; k++) {

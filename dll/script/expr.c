@@ -72,7 +72,7 @@
 // 2026-11-29); at most 254 (first, next: an index + 1 in a byte)
 #define XVARS_MAX 254
 #define XREC_MEMBERS 64   // a file's record's members looked at as a whole (x_vars_members: on the stack, nested)
-// A FILE'S NAMESPACE AND USINGS (namespace aoai.system; using aoai.unitkinds;) as its names are worked out - "" ns:
+// A FILE'S NAMESPACE AND USINGS (namespace aoai.system, using aoai.unitkinds) as its names are worked out - "" ns:
 // a namespace of its own (a file that declares none). Each file's lives as long as the program (x_nsref_of)
 struct xnsref { char ns[64]; char use[8][64]; int nuse; };
 #define XVAL_CAP 512   // the callers' text buffers (xto_text cuts there); a value's own text has no limit
@@ -360,9 +360,9 @@ struct xsfile {
     struct { char name[40]; unsigned char data; } *nm;   // data: name = value (the same everywhere), else name => ...
     struct { char name[40]; int n, blk; } *fn;           // blk: its body is statements (name(a) { ... })
     char (*fld)[40];
-    char ns[64];       // namespace a.b; - "" none: one of its own
-    char use[8][64];   // using a.b;
-    char cls[64], base[64];   // class cls : base; (CLASSES) - "" none; base as written
+    char ns[64];       // namespace a.b - "" none: one of its own
+    char use[8][64];   // using a.b
+    char cls[64], base[64];   // class cls : base (CLASSES) - "" none; base as written
     struct { char name[40]; char mod, code; } *rec;   // its records at its top: mod 'o' override, 'm' merge; code: one the program reads
     int nnm, cnm, nfn, cfn, nfld, cfld, nuse, abstract_, nrec, crec;
 };
@@ -495,7 +495,7 @@ internal int x_view_at(int *pos) {
 
 // NAMESPACES (the player 2026-11-28/29: "namespace ns; (filescoped) and using like in c#", "everything inside config
 // thats eeai is available at runtime and can be accesed by namespace", the mod's own aoai.unitkinds ...). A file
-// declares namespace a.b; - the files of one namespace see each other's names - and using c.d; (their names too,
+// declares namespace a.b - the files of one namespace see each other's names - and using c.d (their names too,
 // names only: no lines, no layers); a file without a namespace has one of its own. A name is found in the file (and
 // what the host gives it: a personality's includes and layers), then its namespace's other files, then its usings',
 // then the game's. A qualified name a.b.name reads its namespace from the file's own outwards (inside aoai.system,
@@ -660,7 +660,7 @@ internal int x_ns_resolve(const struct xnsref *r, const char *pre, char cand[64]
     return x_ns_there(cand, tables);
 }
 // CLASSES (the player 2026-11-28: "class hedda : computer; ... override lines = { }", 2026-11-29 "go with merge"): a
-// file declares at its top - after its namespace and usings - class name : base; (abstract class name : base; one no
+// file declares at its top - after its namespace and usings - class name : base (abstract class name : base - one no
 // AI gets on its own), one base. Its names are the class's members, no names of its namespace (a namespace's mates
 // see the class, not its members); a base's members are its own too, one of the same name replacing the base's -
 // written override name => ... (override where no base has the name is a mistake, a base's name without it one too).
@@ -839,6 +839,7 @@ internal int x_ambiguous(const char *name, char *why, size_t cap) {
 // preprocessor's: #define, #include)
 internal int x_comment(const char *s) { return s[0] == '/' && s[1] == '/'; }
 #define X_HASH_WHY "# - a comment starts with // (as in the game's own scripts)"
+#define X_HEAD_BRACE_WHY "a { after namespace, using or class - they hold the whole file: no { }, what follows them is theirs"
 internal int x_string_at(const char *s);
 internal int x_string(const char *s, char *out, int cap, const char **end, const char **why);
 // a file's lines "name(a, b) =>" and "name(a) { ... }", "name =" / "name =>" outside its records - a record too (its
@@ -848,11 +849,17 @@ internal void x_scan_file(const char *id, const char *text) {
     int fi = x_scan_open(id);
     if (fi < 0) return;
     int depth = 0;   // records (and braces) open at the line's start
+    int head = 0, head_brace = 0;   // the line before a namespace, using or class one; a { after one open: no record
     for (const char *s = text; *s; ) {
         while (*s == ' ' || *s == '\t') s++;
         const char *b = s;
         while (x_isalnum((unsigned char)*s) || *s == '_') s++;
         size_t n = (size_t)(s - b);
+        // a { after a namespace, using or class line - on it, or on a line of its own after it - is a mistake the
+        // reader tells (tl_head_end): no record, what is in it still the file's own names
+        int blank = !n && (!*s || *s == '\n' || *s == '\r' || x_comment(s));
+        int is_head = !depth && (*s == ' ' || *s == '\t') && ((n == 9 && !strncmp(b, "namespace", 9)) || (n == 5 && !strncmp(b, "using", 5))
+                                                           || (n == 5 && !strncmp(b, "class", 5)) || (n == 8 && !strncmp(b, "abstract", 8)));
         char mod = 0;   // override name ..., merge rec = { (CLASSES) - the name after it
         if (!depth && ((n == 8 && !strncmp(b, "override", 8)) || (n == 5 && !strncmp(b, "merge", 5))) && (*s == ' ' || *s == '\t')) {
             mod = *b;
@@ -862,12 +869,12 @@ internal void x_scan_file(const char *id, const char *text) {
             n = (size_t)(s - b);
         }
         int abst = 0;
-        if (!depth && n == 8 && !strncmp(b, "abstract", 8) && (*s == ' ' || *s == '\t')) {   // abstract class x;
+        if (!depth && n == 8 && !strncmp(b, "abstract", 8) && (*s == ' ' || *s == '\t')) {   // abstract class x
             const char *q = s;
             while (*q == ' ' || *q == '\t') q++;
             if (!strncmp(q, "class", 5) && (q[5] == ' ' || q[5] == '\t')) { abst = 1; b = q; s = q + 5; n = 5; }
         }
-        if (!depth && n == 5 && !strncmp(b, "class", 5) && (*s == ' ' || *s == '\t')) {   // class x : base; (the reader checks it)
+        if (!depth && n == 5 && !strncmp(b, "class", 5) && (*s == ' ' || *s == '\t')) {   // class x : base (the reader checks it)
             struct xsfile *f = &g_xsf[fi];
             const char *q = s;
             while (*q == ' ' || *q == '\t') q++;
@@ -890,7 +897,7 @@ internal void x_scan_file(const char *id, const char *text) {
             while (x_isalnum((unsigned char)*f) || *f == '_') f++;
             x_scan_field(fi, fb, (size_t)(f - fb));
         } else if (!depth && ((n == 9 && !strncmp(b, "namespace", 9)) || (n == 5 && !strncmp(b, "using", 5))) && (*s == ' ' || *s == '	')) {
-            const char *q = s;   // namespace a.b; / using a.b; (the file reader checks them: tfile_parse_at, scripts)
+            const char *q = s;   // namespace a.b / using a.b (the file reader checks them: tfile_parse_at, scripts)
             while (*q == ' ' || *q == '	') q++;
             size_t k = strspn(q, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.");
             struct xsfile *f = &g_xsf[fi];
@@ -912,9 +919,13 @@ internal void x_scan_file(const char *id, const char *text) {
                 const char *e, *why;
                 if (x_string(q, NULL, 0, &e, &why) < 0) break;
                 q = e - 1;
-            } else if (*q == '{') depth++;
-            else if (*q == '}' && depth) depth--;
+            } else if (*q == '{') {
+                if (!depth && !head_brace && (is_head || (head && q == b))) head_brace = 1;
+                else depth++;
+            } else if (*q == '}' && depth) depth--;
+            else if (*q == '}') head_brace = 0;
         }
+        if (!blank) head = is_head;
         if (n && n < 40 && *s == '(') {
             int k = 1, empty = 1;
             for (s++; *s && *s != ')' && *s != '\n'; s++) { if (*s == ',') k++; else if (*s != ' ') empty = 0; }
@@ -2621,7 +2632,7 @@ internal void xps_struct(struct xps *p, struct xnode **out, const char *at, int 
     g_xps_in_iface = keep;
 }
 // statements, one a line, up to the block's } (brace) or the source's end (a script)
-// a script's namespace a.b; / using a.b; (NAMESPACES: the scan has them, x_scan_file) - at its top before its
+// a script's namespace a.b / using a.b (NAMESPACES: the scan has them, x_scan_file) - at its top before its
 // statements, a namespace once, a using of a namespace some file declares, each once
 internal int tl_ns_name(const char *s, size_t *n);
 internal int x_ns_declared(const char *ns);
@@ -2629,13 +2640,13 @@ internal void xps_ns_line(struct xps *p, int ns, int stmts, int *seen, char (*us
     xps_space(p);
     size_t k = 0;
     char name[64];
-    if (!tl_ns_name(p->s, &k)) { p->err = 1; p->why = ns ? "namespace a.b; - its name: names with dots between" : "using a.b; - a namespace's name: names with dots between"; return; }
+    if (!tl_ns_name(p->s, &k)) { p->err = 1; p->why = ns ? "namespace a.b - its name: names with dots between" : "using a.b - a namespace's name: names with dots between"; return; }
     const char *at = p->s;   // (a mistake told at the name: its line)
     os_strcpyn(name, p->s, (int)k + 1);
     p->s += k;
     while (*p->s == ' ' || *p->s == '\t') p->s++;
-    if (*p->s != ';') { p->err = 1; p->why = ns ? "namespace a.b; - its ; missing" : "using a.b; - its ; missing"; return; }
-    p->s++;
+    if (*p->s == ';') { p->err = 1; p->why = ns ? "namespace a.b - no ; after it: the line ends it" : "using a.b - no ; after it: the line ends it"; return; }
+    if (*p->s == '{') { p->err = 1; p->why = X_HEAD_BRACE_WHY; return; }   // (anything else after it: one statement a line)
     if (stmts) { p->s = at; p->err = 1; p->why = ns ? "the namespace at the script's top, before its statements" : "using at the script's top, before its statements"; return; }
     if (ns) {
         if (*seen) { p->s = at; p->err = 1; p->why = "a second namespace - a script has one"; }
@@ -7387,7 +7398,7 @@ struct tval {
     char *src;    // the value's source as an expression, on one line, without comments
     double n;     // a number
 };
-struct tlex { const char *s, *file; int line, err; };
+struct tlex { const char *s, *file; int line, err, head_brace; };   // head_brace: a { after namespace, using or class told - its } closes nothing
 internal void tl_error(struct tlex *l, const char *what) {
     x_error("%s:%d: %s - skipped", l->file, l->line, what);
     l->err = 1;
@@ -7405,7 +7416,13 @@ internal void tl_blank(struct tlex *l, int lines) {   // spaces; with lines: lin
 internal void tval_free(struct tval *v) { free(v->text); free(v->src); memset(v, 0, sizeof *v); }
 internal int tl_key_line(const char *t) {   // a line that starts a key ("name =", "name(a, b) =", "name(a) {", "let", not "a == b")
     while (*t == ' ' || *t == '\t') t++;
-    if (!strncmp(t, "let", 3) && (t[3] == ' ' || t[3] == '\t')) return 1;
+    // let, and a file's namespace, using and class, a member's override and merge: reserved words, no value goes on
+    // with one - the reading after a mistake (tl_stop_line) skips none of them
+    static const char *const words[] = { "let", "namespace", "using", "class", "abstract", "override", "merge" };
+    for (int i = 0; i < (int)(sizeof words / sizeof *words); i++) {
+        size_t n = strlen(words[i]);
+        if (!strncmp(t, words[i], n) && (t[n] == ' ' || t[n] == '\t')) return 1;
+    }
     const char *k = t;
     while (*t && (x_isalnum((unsigned char)*t) || strchr("_:.-", *t))) t++;
     if (t == k) return 0;
@@ -7697,9 +7714,24 @@ internal void tl_let(struct tlex *l, tfile_fn fn, void *arg, const char *file) {
     }
     tval_free(&v);
 }
+// the end of a namespace, using or class line (l after what it declares; what: as it is written): the line ends it, as
+// every statement does (the player 2026-12-10: no ; there - the only ones the language had) - a ; or a { told, the
+// declaration still made. They hold the whole file: a { (here, or on a line of its own after them) is no body of
+// theirs - told once; its } then closes nothing, and what is between is read as the file's own
+internal void tl_head_end(struct tlex *l, const char *what) {
+    while (*l->s == ' ' || *l->s == '\t') l->s++;
+    if (*l->s == ';') {
+        char why[96];
+        snprintf(why, sizeof why, "%s - no ; after it: the line ends it", what);
+        tl_error(l, why);
+    } else if (*l->s == '{') {
+        tl_error(l, X_HEAD_BRACE_WHY);
+        l->head_brace = 1;
+    } else tl_line_end(l, "something after it on its line");
+}
 #define TL_DEPTH 8
 // (path: where file - its name in the messages - is; the language server's record says it, NULL the name is the path)
-// namespace a.b; / using a.b; at a file's top (key the word, l after it): before anything else of the file, a namespace
+// namespace a.b / using a.b at a file's top (key the word, l after it): before anything else of the file, a namespace
 // once, a using of a namespace there is, each once - its namespace and usings are the scan's (x_scan_file), this the
 // check of how they are written. *seen: 1 a namespace, 2 something else of the file read already
 internal int tl_ns_name(const char *s, size_t *n) {   // a.b.c: names, dots between - its length, 0 none
@@ -7718,7 +7750,7 @@ internal int tl_ns_name(const char *s, size_t *n) {   // a.b.c: names, dots betw
     *n = k;
     return k < 64;
 }
-// [abstract] class name : base; at a file's top (CLASSES; key "class" or "abstract", l after it) - after its namespace
+// [abstract] class name : base at a file's top (CLASSES; key "class" or "abstract", l after it) - after its namespace
 // and usings, before anything else, once; its base a class it reaches, no circle. *seen: 4 a class
 internal int x_class_resolve(int fi, const char *name);
 internal int x_class_base(int fi);
@@ -7726,25 +7758,23 @@ internal int x_class_inherits(int fi, int kind, const char *name);
 internal void tl_class_line(struct tlex *l, const char *key, const char *file, int *seen) {
     while (*l->s == ' ' || *l->s == '\t') l->s++;
     if (key[0] == 'a') {
-        if (strncmp(l->s, "class", 5) || (l->s[5] != ' ' && l->s[5] != '\t')) { tl_error(l, "abstract class name : base; - abstract is said of a class"); return; }
+        if (strncmp(l->s, "class", 5) || (l->s[5] != ' ' && l->s[5] != '\t')) { tl_error(l, "abstract class name : base - abstract is said of a class"); return; }
         for (l->s += 5; *l->s == ' ' || *l->s == '\t'; l->s++) {}
     }
     size_t n = 0, m = 0;
     char name[64], base[64] = "";
-    if (!tl_ns_name(l->s, &n) || memchr(l->s, '.', n)) { tl_error(l, "class name : base; - its name: a name"); return; }
+    if (!tl_ns_name(l->s, &n) || memchr(l->s, '.', n)) { tl_error(l, "class name : base - its name: a name"); return; }
     os_strcpyn(name, l->s, (int)n + 1);
     l->s += n;
     while (*l->s == ' ' || *l->s == '\t') l->s++;
     if (*l->s == ':') {
         for (l->s++; *l->s == ' ' || *l->s == '\t'; l->s++) {}
-        if (!tl_ns_name(l->s, &m)) { tl_error(l, "class name : base; - its base: a class's name (a.b.name: by its namespace)"); return; }
+        if (!tl_ns_name(l->s, &m)) { tl_error(l, "class name : base - its base: a class's name (a.b.name: by its namespace)"); return; }
         os_strcpyn(base, l->s, (int)m + 1);
         l->s += m;
         while (*l->s == ' ' || *l->s == '\t') l->s++;
     }
-    if (*l->s != ';') { tl_error(l, "class name : base; - its ; missing"); return; }
-    l->s++;
-    if (!tl_line_end(l, "something after the ;")) return;
+    tl_head_end(l, "class name : base");
     if (*seen & 4) { tl_error(l, "a second class - a file is one"); return; }
     if (*seen & 2) { tl_error(l, "the class before anything else of the file (after its namespace and usings)"); return; }
     *seen |= 4;
@@ -7764,7 +7794,7 @@ internal const char *tl_member_why(const char *file, const char *key, char mod, 
     const char *word = mod == 'o' ? "override" : "merge";
     if (fi < 0 || !g_xsf[fi].cls[0]) {
         if (!mod) return NULL;
-        snprintf(why, cap, "%s: a member of a class - in a class's file (class name : base;)", word);
+        snprintf(why, cap, "%s: a member of a class - in a class's file (class name : base)", word);
         return why;
     }
     char name[40];
@@ -7795,13 +7825,10 @@ internal void tl_ns_line(struct tlex *l, const char *key, int *seen, char (*uses
     while (*l->s == ' ' || *l->s == '\t') l->s++;
     size_t n = 0;
     char name[64];
-    if (!tl_ns_name(l->s, &n)) { tl_error(l, ns ? "namespace a.b; - its name: names with dots between" : "using a.b; - a namespace's name: names with dots between"); return; }
+    if (!tl_ns_name(l->s, &n)) { tl_error(l, ns ? "namespace a.b - its name: names with dots between" : "using a.b - a namespace's name: names with dots between"); return; }
     os_strcpyn(name, l->s, (int)n + 1);
     l->s += n;
-    while (*l->s == ' ' || *l->s == '\t') l->s++;
-    if (*l->s != ';') { tl_error(l, ns ? "namespace a.b; - its ; missing" : "using a.b; - its ; missing"); return; }
-    l->s++;
-    if (!tl_line_end(l, "something after the ;")) return;
+    tl_head_end(l, ns ? "namespace a.b" : "using a.b");
     if (*seen & 6) { tl_error(l, ns ? "the namespace before anything else of the file" : "using before anything else of the file (after its namespace)"); return; }
     if (ns) {
         if (*seen & 1) { tl_error(l, "a second namespace - a file has one"); return; }
@@ -7814,13 +7841,13 @@ internal void tl_ns_line(struct tlex *l, const char *key, int *seen, char (*uses
     os_strcpy(uses[(*nuse)++], name);
 }
 internal void tfile_parse_at(const char *path, const char *file, const char *text, tfile_fn fn, void *arg) {
-    struct tlex l = { text, file, 1, 0 };
+    struct tlex l = { text, file, 1, 0, 0 };
     xr_file(path ? path : file, text, 0);   // (the language server's record: the code page's text)
     char record[160] = "";   // the record being read (lines; a record in it: prompt.tools)
     int record_line[TL_DEPTH], depth = 0;   // where each open record starts; how many are open
     const struct xnsref *nsr = x_nsref_of(file);   // its namespace: its names into its table too (NAMESPACES) -
     if (x_scan_is_class(file)) nsr = NULL;          // a class file's are its members (CLASSES)
-    int ns_seen = 0, nuse = 0;
+    int ns_seen = 0, nuse = 0, head = 0;   // head: the line before a namespace, using or class one (tl_head_end)
     char uses[8][64];
     for (;;) {
         tl_blank(&l, 1);
@@ -7830,9 +7857,18 @@ internal void tfile_parse_at(const char *path, const char *file, const char *tex
         }
         l.err = 0;
         const char *start = l.s;
-        if (*l.s == '}') {
+        int after_head = head;
+        head = 0;
+        if (*l.s == '{' && !depth && after_head) {   // class x : base, then { on a line of its own (tl_head_end)
             l.s++;
-            if (!depth) tl_error(&l, "a } too many");
+            tl_error(&l, X_HEAD_BRACE_WHY);
+            l.head_brace = 1;
+        } else if (*l.s == '}') {
+            l.s++;
+            if (!depth && l.head_brace) {   // that { 's }: told at the {
+                l.head_brace = 0;
+                tl_line_end(&l, "something after the }");
+            } else if (!depth) tl_error(&l, "a } too many");
             else {
                 char *dot = strrchr(record, '.');
                 if (dot) *dot = 0;
@@ -7850,11 +7886,13 @@ internal void tfile_parse_at(const char *path, const char *file, const char *tex
             while (*l.s && (x_isalnum((unsigned char)*l.s) || *l.s == '_') && n < 47) key[n++] = *l.s++;
             key[n] = 0;
             if (!depth && ((n == 9 && !strcmp(key, "namespace")) || (n == 5 && !strcmp(key, "using"))) && (*l.s == ' ' || *l.s == '\t')) {
-                tl_ns_line(&l, key, &ns_seen, uses, &nuse);   // namespace a.b; using c.d; (NAMESPACES)
+                tl_ns_line(&l, key, &ns_seen, uses, &nuse);   // namespace a.b, using c.d (NAMESPACES)
+                head = 1;
                 goto next;
             }
             if (!depth && ((n == 5 && !strcmp(key, "class")) || (n == 8 && !strcmp(key, "abstract"))) && (*l.s == ' ' || *l.s == '\t')) {
-                tl_class_line(&l, key, file, &ns_seen);   // [abstract] class name : base; (CLASSES)
+                tl_class_line(&l, key, file, &ns_seen);   // [abstract] class name : base (CLASSES)
+                head = 1;
                 goto next;
             }
             if (!depth) ns_seen |= 2;
@@ -7881,8 +7919,8 @@ internal void tfile_parse_at(const char *path, const char *file, const char *tex
                 goto next;
             }
             if (n && *l.s == '(' && !depth && tl_declaration(key)) {   // include() and register_personality(): gone (CLASSES)
-                tl_error(&l, key[0] == 'i' ? "include(...) is gone - a class names its base: class knight : pack_base;"
-                                           : "register_personality() is gone - a personality is a class: class fuchs : computer; (abstract class: one no AI gets)");
+                tl_error(&l, key[0] == 'i' ? "include(...) is gone - a class names its base: class knight : pack_base"
+                                           : "register_personality() is gone - a personality is a class: class fuchs : computer (abstract class: one no AI gets)");
                 goto next;
             }
             if (n && *l.s == '(') {   // a function: name(a, b) - its parameters into the key as "name(a,b)"

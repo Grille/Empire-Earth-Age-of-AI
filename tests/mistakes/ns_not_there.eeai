@@ -1,3 +1,3 @@
 // NAMESPACES (expr.c): a script's namespace and usings at its top, of namespaces the files declare - a using's names are a namespace's, not every file's: mod/computer.eeai's many_dead isn't one (.expect: the checker's words)
-using aoai.unitkinds;
+using aoai.unitkinds
 let a = many_dead

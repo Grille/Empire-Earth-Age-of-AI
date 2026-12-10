@@ -60,7 +60,7 @@ for t in ../tests/lang/*.eeai; do
     diff -q --strip-trailing-cr "$t.out" "${t%.eeai}.expect" > /dev/null || { echo "$t: not what ${t%.eeai}.expect says"; diff --strip-trailing-cr "$t.out" "${t%.eeai}.expect" | head -20; exit 1; }
     rm -f "$t.out"
 done
-# mistakes on purpose (tests/mistakes/*.eeai): each checked alone, what the checker says - the file's folder cut off,
+# mistakes on purpose (tests/mistakes/*.eeai): each checked alone, what the checker says - the files' folders cut off,
 # the count of unit names left for the game's data aside - compared with its .expect. A test with files of its own
 # (<name>.files/, for the tests <name>_... too: namespaces the shipped files don't have) is checked with a copy of the
 # shipped personality folder, those files in it
@@ -73,7 +73,7 @@ for t in ../tests/mistakes/*.eeai; do
             cp "$d"/*.eeai mistakes_cfg/personalities/ || exit 1
         ai="--ai mistakes_cfg/personalities"
     done
-    ./ageofai_check.exe $ai "$t" 2>&1 | sed 's#^.*[\\/]tests[\\/]mistakes[\\/]##' | grep -v "unit.<identifier> name" > "$t.out"
+    ./ageofai_check.exe $ai "$t" 2>&1 | sed -e 's#^.*[\\/]tests[\\/]mistakes[\\/]##' -e 's#^.*[\\/]mistakes_cfg[\\/]personalities[\\/]##' | grep -v "unit.<identifier> name" > "$t.out"
     rm -rf mistakes_cfg
     diff -q --strip-trailing-cr "$t.out" "${t%.eeai}.expect" > /dev/null || { echo "$t: not what ${t%.eeai}.expect says"; diff --strip-trailing-cr "$t.out" "${t%.eeai}.expect" | head -20; exit 1; }
     rm -f "$t.out"

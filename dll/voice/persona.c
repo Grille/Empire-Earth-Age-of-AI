@@ -763,7 +763,7 @@ internal void personas_load(void) {
         if (g_personas_only_computer || g_npersonas >= MAX_PERSONAS || !persona_parse(fd.cFileName, &p)) continue;
         if (!p.registered) {   // abstract, no class (a namespace's names), or no personality (told)
             if (x_scan_is_class(fd.cFileName) == 1 && !x_scan_base_unknown(fd.cFileName))
-                x_error("%s: an AI may get its class (it isn't abstract), but its bases don't reach computer (mod/computer.eeai) - class %.*s : computer;, or abstract class",
+                x_error("%s: an AI may get its class (it isn't abstract), but its bases don't reach computer (mod/computer.eeai) - class %.*s : computer, or abstract class",
                         fd.cFileName, (int)(strlen(fd.cFileName) - 5), fd.cFileName);
             continue;
         }

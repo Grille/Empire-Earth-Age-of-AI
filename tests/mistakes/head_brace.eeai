@@ -1,0 +1,4 @@
+// CLASSES (expr.c tl_head_end): namespace, using and class end at their line's end and hold the whole file - a ; after
+// them, a { } after a class (head_brace.files/: a personality written so); its members are still the file's own, no
+// mistake about them (.expect: what the checker says, the build compares)
+let a = 1

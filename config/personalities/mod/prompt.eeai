@@ -13,11 +13,11 @@
 // The names here (vars) serve the prompts (English, like them) - and the personalities' lines, after their
 // own: the pieces of game_state_other, tribute_room - change them, or add your own.
 
-namespace aoai.personalities;
+namespace aoai.personalities
 // the groups of units and buildings to count with (army, civilians, buildings ...: mod/units.eeai)
-using aoai.unitkinds;
+using aoai.unitkinds
 // the base of mod/computer.eeai (and so of every personality): no AI's on its own
-abstract class prompt;
+abstract class prompt
 
 // game_state_other: the stances between you
 stance => (

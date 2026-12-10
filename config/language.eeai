@@ -7,7 +7,7 @@
 // agrees with its noun (Small, Strong) stays a record per place: its translations differ by the noun's gender.
 // Save as UTF-8.
 
-namespace aoai.word;   // the other files' word.vassal (inside aoai: word.x, elsewhere aoai.word.x)
+namespace aoai.word   // the other files' word.vassal (inside aoai: word.x, elsewhere aoai.word.x)
 
 // THE DIPLOMACY SCREEN: a vassal's row
 vassal = {

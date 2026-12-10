@@ -247,14 +247,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### For modders (.eeai files)
 
-- Personalities are classes: `class name : computer;` with `override` and `merge` for a base's records;
+- Personalities are classes: `class name : computer` with `override` and `merge` for a base's records;
   `include()` and `register_personality()` are gone.
-- Namespaces: `using aoai.unitkinds;` for unit groups, the words are `aoai.word`; a file sees only its own names,
+- Namespaces: `using aoai.unitkinds` for unit groups, the words are `aoai.word`; a file sees only its own names,
   its includes' and its bases'.
 - Names are case-sensitive (`true`, not `TRUE`; `kind.`, `color.`, `resource.`, `epoch.` exactly).
 - A record's `key =` is data read once, `key =>` is worked out each time (lines, title, civilization, priorities);
   the wrong one is an error. Titles and civilizations are worked out again every 10 s.
 - `class`, `abstract`, `override`, `merge`, `namespace` and `using` are reserved words.
+- `namespace`, `using` and `class` lines end at the line's end like every other statement: no `;` after them (a
+  leftover one is an error, as is a `{ }` after them - they hold the whole file).
 
 ## 0.1 (2026-11-22)
 

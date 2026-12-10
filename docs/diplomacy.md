@@ -48,7 +48,7 @@ peace or alliances. With the mod:
   its own lines for situations of the game: greetings, attacks, being attacked, new ages, winning and losing,
   diplomacy. Six personalities are included, in English (other languages: at the release, a file each). A saved
   game finds its personalities again.
-  A file is a personality when its class builds on computer (`class fuchs : computer;`). `_template.eeai` is an
+  A file is a personality when its class builds on computer (`class fuchs : computer`). `_template.eeai` is an
   empty personality with every key explained: copy it to a new name to make your own.
 - **The mod's own texts** are in its subfolder `mod/`: `computer.eeai` is no personality (an abstract class) but
   the base every personality's class names: neutral lines for what must not go unsaid (war, peace, offers waiting for your answer,

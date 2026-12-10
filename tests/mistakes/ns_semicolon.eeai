@@ -1,0 +1,3 @@
+// NAMESPACES (expr.c xps_ns_line): a script's namespace and usings end at their line's end - a leftover ; (.expect: what the checker says, the build compares)
+using aoai.unitkinds;
+let a = 1

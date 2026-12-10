@@ -1,4 +1,4 @@
-// mod/computer.eeai - eeaimod's base for every personality (class fuchs : computer;): no personality itself (an
+// mod/computer.eeai - eeaimod's base for every personality (class fuchs : computer): no personality itself (an
 // abstract class) - and the voice of AIs without any personality.
 // Its lines come after a personality's own: when the personality has no line for a situation (nor for the
 // situation's fallback: betrayed -> war_declared, ask_lord -> peace_refuse, block_refuse_own -> block_refuse ->
@@ -7,15 +7,15 @@
 // without a line for a mere comment stays silent). Its names and decide keys count where a personality has none of its
 // own. Placeholders as in the personalities: {them} the player the line is about, {me} the AI, {enemy} a third player,
 // {tribute} what a capitulation pays or a tribute brought, by resource ("200 gold, 800 iron").
-// A pack of your own may bring a base of its own between: abstract class knights : computer; - its personalities
-// class templar : knights;. A personality writes a name of this file again with override, adds to its records with
+// A pack of your own may bring a base of its own between: abstract class knights : computer - its personalities
+// class templar : knights. A personality writes a name of this file again with override, adds to its records with
 // merge (merge lines = { ... }) or replaces them with override (README.md "Classes").
 
-namespace aoai.personalities;
+namespace aoai.personalities
 // the groups of units and buildings to count with (units, army, civilians, buildings ...: mod/units.eeai)
-using aoai.unitkinds;
+using aoai.unitkinds
 // every personality's base, no AI's on its own (abstract); the language model's texts its own base
-abstract class computer : prompt;
+abstract class computer : prompt
 
 // the war now going on (in peace_accept: the one just ended) - a window for "this war": them.kills(me, this_war, units)
 this_war => me.war_minutes(them)

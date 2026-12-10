@@ -11,7 +11,7 @@
 // first).
 //mood = opinion > 30% ? "gladly" : ""
 
-namespace aoai.system;   // the words are aoai.word's: word.vassal
+namespace aoai.system   // the words are aoai.word's: word.vassal
 
 system = {
     // an AI's stance towards you changed

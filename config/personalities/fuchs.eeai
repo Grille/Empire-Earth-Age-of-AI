@@ -3,9 +3,9 @@
 // her own (README.md "State: what an AI remembers"), each AI that plays her with its own books, saved with the game.
 // The handlers at the bottom write them when something happens; her lines read them (a line sees the books as they
 // stood before the handler wrote what just happened - hence the "+ 1" where a line counts what is happening now).
-namespace aoai.personalities;
-using aoai.unitkinds;   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
-class fuchs : computer;   // a personality: an AI may get it - mod/computer.eeai its base
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+class fuchs : computer   // a personality: an AI may get it - mod/computer.eeai its base
 
 personality = {
     name = "Livia",

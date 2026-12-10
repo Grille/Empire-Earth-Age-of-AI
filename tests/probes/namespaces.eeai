@@ -2,7 +2,7 @@
 // its groups worked out with the game's unit types; a group of groups (military: army ...) worked out in its own
 // namespace when it is named whole (aoai.unitkinds.military, no using needed). The log's # setup: ping lines:
 // groups 1 0 1 1, qualified 1 1 (the reply pong)
-using aoai.unitkinds;
+using aoai.unitkinds
 
 wait_until(0.05min)
 cmd("ping groups {contains(army, kind.tank)} {contains(marine, kind.tank)} {contains(military, kind.tank)} {contains(units, kind.citizen)}")

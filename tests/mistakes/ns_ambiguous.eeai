@@ -1,7 +1,7 @@
 // NAMESPACES (expr.c x_ambiguous): a name two usings have is a mistake where it is used, as in C# - written whole it is
 // either one; a name only one using has is that one's (ns_ambiguous.files/: the two namespaces; .expect: the checker's words)
-using aoai.test.left;
-using aoai.test.right;
+using aoai.test.left
+using aoai.test.right
 let b = aoai.test.left.same + aoai.test.right.same + aoai.test.right.twice(2)
 let c = only_left
 let a = same

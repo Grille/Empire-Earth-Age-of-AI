@@ -1,5 +1,5 @@
 // tests/mistakes/ns_ambiguous.eeai's second namespace (build.sh puts it into a copy of the shipped personality folder)
-namespace aoai.test.right;
+namespace aoai.test.right
 
 same = 3
 twice(x) => x + x
