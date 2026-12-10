@@ -1241,7 +1241,11 @@ internal start_msg_execute_fn fn_start_msg_execute;
 internal inline void start_msg_execute(ee_start_msg *start_msg) { fn_start_msg_execute(start_msg); }
 
 // class EEMPayTribute (ee_tribute_msg)
-// the tribute message (EEMPayTribute)
+// the tribute message (EEMPayTribute, kind 0x44, 0x28 bytes): the diplomacy screen's OK (EEUIEDSOKButton 0x5C5995)
+// sends one per player whose five boxes are not all 0. Its execute gives the amounts to `to` (its stock_add, vf18)
+// and counts them in both players' tribute_sent / tribute_received and statistics (0x4C00D8), then the line on the
+// sender's and the receiver's PC - it takes nothing from the sender: the screen's clicks did that already, each by
+// an EEMAddRemoveResources, and its Cancel gives those back (0x5C53A4). The sender is the message's from
 // EEMessage's, the base's
 // NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
 // copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
@@ -1283,6 +1287,12 @@ internal inline uint8_t *tribute_msg_order_seq_at(const ee_tribute_msg *o) { ret
 internal inline uint8_t tribute_msg_get_sendable_when_out(const ee_tribute_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
 internal inline void tribute_msg_set_sendable_when_out(ee_tribute_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
 internal inline uint8_t *tribute_msg_sendable_when_out_at(const ee_tribute_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// thiscall(memory of game_new(0x28), to, food, wood, gold, stone, iron): ref_count 1, kind 0x44, for_slot and from
+// 0xFF, the vtable (messages.vt_pay_tribute) - the screen's boxes in their order (food, wood, stone, gold, iron)
+// passed in this one
+typedef void *(__thiscall *tribute_msg_init_fn)(ee_tribute_msg *, uint8_t, int, int, int, int, int);
+internal tribute_msg_init_fn fn_tribute_msg_init;
+internal inline void *tribute_msg_init(ee_tribute_msg *tribute_msg, uint8_t to, int food, int wood, int gold, int stone, int iron) { return fn_tribute_msg_init(tribute_msg, to, food, wood, gold, stone, iron); }
 internal inline int tribute_msg_get_food(const ee_tribute_msg *o) { return *(int *)((uint8_t *)o + of_tribute_msg_food); }
 internal inline void tribute_msg_set_food(ee_tribute_msg *o, int v) { *(int *)((uint8_t *)o + of_tribute_msg_food) = v; }
 internal inline int *tribute_msg_food_at(const ee_tribute_msg *o) { return (int *)((uint8_t *)o + of_tribute_msg_food); }
@@ -1304,6 +1314,201 @@ internal inline uint8_t *tribute_msg_to_at(const ee_tribute_msg *o) { return (ui
 typedef void (__thiscall *tribute_msg_execute_fn)(ee_tribute_msg *);
 internal tribute_msg_execute_fn fn_tribute_msg_execute;
 internal inline void tribute_msg_execute(ee_tribute_msg *tribute_msg) { fn_tribute_msg_execute(tribute_msg); }
+
+// class EEMSetDiplomaticStance (ee_stance_msg)
+// a stance changed (EEMSetDiplomaticStance, kind 0x99, 0x18 bytes): the diplomacy screen's OK sends one per player
+// whose Allied box differs from the sender's stance towards it, none while game.teams_locked is set. Its execute
+// (every PC) calls EEWorld.set_stance(the sender's index - EEWorld.player(from) -, to, stance) and shows the line
+// "<sender> <string 0x7B71> <0x7349 allied / 0x734A enemy>" in the sender's colour. One-way: only the sender's
+// stance towards `to` changes (EEPlayer.stance)
+// EEMessage's, the base's
+// NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
+// copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
+internal inline uint32_t stance_msg_get_ref_count(const ee_stance_msg *o) { return *(uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+internal inline void stance_msg_set_ref_count(ee_stance_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_msg_ref_count) = v; }
+internal inline uint32_t *stance_msg_ref_count_at(const ee_stance_msg *o) { return (uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+// the message's type id (0x4E select, 0x67 load ...)
+internal inline uint8_t stance_msg_get_kind(const ee_stance_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_kind); }
+internal inline void stance_msg_set_kind(ee_stance_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_kind) = v; }
+internal inline uint8_t *stance_msg_kind_at(const ee_stance_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_kind); }
+// NEMessage's: the slot it is for, 0xFF all (the DLL's GetForSpecificSlot / SetForSpecificSlot 0x100084C3 /
+// 0x100084CB; EEServer::vf27 also tests 0xFE); every EE message is built with 0xFF
+internal inline uint8_t stance_msg_get_for_slot(const ee_stance_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+internal inline void stance_msg_set_for_slot(ee_stance_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_for_slot) = v; }
+internal inline uint8_t *stance_msg_for_slot_at(const ee_stance_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+// NEMessage's originating slot (GetOriginatingSlot / SetOriginatingSlot): the sender's - every constructor sets
+// 0xFF, the network the sending PC's slot (a message can't name another sender: the chat shows the player of it)
+internal inline int8_t stance_msg_get_from(const ee_stance_msg *o) { return *(int8_t *)((uint8_t *)o + of_msg_from); }
+internal inline void stance_msg_set_from(ee_stance_msg *o, int8_t v) { *(int8_t *)((uint8_t *)o + of_msg_from) = v; }
+internal inline int8_t *stance_msg_from_at(const ee_stance_msg *o) { return (int8_t *)((uint8_t *)o + of_msg_from); }
+// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
+// NEMessage's constructor's fourth byte, the first of the 4-byte wire header (ExportHeader 0x1004D025: +0xB, +8,
+// +9, +0xA); every EE message passes 0 and nothing reads it
+internal inline uint8_t stance_msg_get_header_flags(const ee_stance_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+internal inline void stance_msg_set_header_flags(ee_stance_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_header_flags) = v; }
+internal inline uint8_t *stance_msg_header_flags_at(const ee_stance_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+// the order counter, the first payload byte after the header (every message's export and import move it:
+// EEMCheatCode 0x4B4E9E / 0x4B4F35, EEMSelectUnits 0x4BD386 ...): no constructor sets it - EEServer::vf24
+// (0x4C3D90) stamps what this PC sends: a selection (kinds 0x48 .. 0x4B, 0x4E .. 0x50, 0x76, 0x82, 0x84, 0x96)
+// with the PC's counter raised by one (EEServer.order_seq_host_now), any other with the counter as it is. A
+// selection carried out sets its sender's expected counter to it (0x4B18C5); an order whose counter isn't the
+// expected one is not carried out (0x4B1A29: player.unselect_all). A message handed to the server without
+// vf24 (game/api/messages.c select_unit_msg_send) keeps what game_new left there
+internal inline uint8_t stance_msg_get_order_seq(const ee_stance_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+internal inline void stance_msg_set_order_seq(ee_stance_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_order_seq) = v; }
+internal inline uint8_t *stance_msg_order_seq_at(const ee_stance_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+// EEMessage(type, flag)'s flag (0x404B58), not serialized: EEMessage::vf1 0x401A2E (NEMessage's
+// GetIsAvailableToSend) sends it while the local player is in the game or this is set (chat, selections: 1)
+internal inline uint8_t stance_msg_get_sendable_when_out(const ee_stance_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+internal inline void stance_msg_set_sendable_when_out(ee_stance_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
+internal inline uint8_t *stance_msg_sendable_when_out_at(const ee_stance_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// thiscall(memory of game_new(0x18), to, stance): ref_count 1, kind 0x99, for_slot and from 0xFF, its vtable
+typedef void *(__thiscall *stance_msg_init_fn)(ee_stance_msg *, int, int);
+internal stance_msg_init_fn fn_stance_msg_init;
+internal inline void *stance_msg_init(ee_stance_msg *stance_msg, int to, int stance) { return fn_stance_msg_init(stance_msg, to, stance); }
+// the player index the stance is towards
+internal inline int stance_msg_get_to(const ee_stance_msg *o) { return *(int *)((uint8_t *)o + of_stance_msg_to); }
+internal inline void stance_msg_set_to(ee_stance_msg *o, int v) { *(int *)((uint8_t *)o + of_stance_msg_to) = v; }
+internal inline int *stance_msg_to_at(const ee_stance_msg *o) { return (int *)((uint8_t *)o + of_stance_msg_to); }
+// 0 allied, 1 enemy (EEPlayer.stance's values; the OK button sends Allied unticked as 1)
+internal inline int stance_msg_get_stance(const ee_stance_msg *o) { return *(int *)((uint8_t *)o + of_stance_msg_stance); }
+internal inline void stance_msg_set_stance(ee_stance_msg *o, int v) { *(int *)((uint8_t *)o + of_stance_msg_stance) = v; }
+internal inline int *stance_msg_stance_at(const ee_stance_msg *o) { return (int *)((uint8_t *)o + of_stance_msg_stance); }
+typedef void (__thiscall *stance_msg_execute_fn)(ee_stance_msg *);
+internal stance_msg_execute_fn fn_stance_msg_execute;
+internal inline void stance_msg_execute(ee_stance_msg *stance_msg) { fn_stance_msg_execute(stance_msg); }
+
+// class EEMAddRemoveResources (ee_stock_msg)
+// resources added to or taken from a player's stock (EEMAddRemoveResources, kind 0x9B, 0x20 bytes): the diplomacy
+// screen's tribute clicks (0x5C5672: thiscall(form, resource, delta) - the screen's stock display moved by delta, a
+// message for |delta|, add = delta > 0) take what goes into the boxes at once and its Cancel / Clear give it back
+// (0x5C53A4). Its execute (every PC): add - the player's stock_add (vf18); else stock_take (vf46) only when amount
+// is not 0 and the stock holds it (unsigned compare), nothing at all otherwise. The player is the message's own
+// field, not its sender: the game doesn't check that a PC changes only its own player's stock
+// EEMessage's, the base's
+// NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
+// copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
+internal inline uint32_t stock_msg_get_ref_count(const ee_stock_msg *o) { return *(uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+internal inline void stock_msg_set_ref_count(ee_stock_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_msg_ref_count) = v; }
+internal inline uint32_t *stock_msg_ref_count_at(const ee_stock_msg *o) { return (uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+// the message's type id (0x4E select, 0x67 load ...)
+internal inline uint8_t stock_msg_get_kind(const ee_stock_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_kind); }
+internal inline void stock_msg_set_kind(ee_stock_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_kind) = v; }
+internal inline uint8_t *stock_msg_kind_at(const ee_stock_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_kind); }
+// NEMessage's: the slot it is for, 0xFF all (the DLL's GetForSpecificSlot / SetForSpecificSlot 0x100084C3 /
+// 0x100084CB; EEServer::vf27 also tests 0xFE); every EE message is built with 0xFF
+internal inline uint8_t stock_msg_get_for_slot(const ee_stock_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+internal inline void stock_msg_set_for_slot(ee_stock_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_for_slot) = v; }
+internal inline uint8_t *stock_msg_for_slot_at(const ee_stock_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+// NEMessage's originating slot (GetOriginatingSlot / SetOriginatingSlot): the sender's - every constructor sets
+// 0xFF, the network the sending PC's slot (a message can't name another sender: the chat shows the player of it)
+internal inline int8_t stock_msg_get_from(const ee_stock_msg *o) { return *(int8_t *)((uint8_t *)o + of_msg_from); }
+internal inline void stock_msg_set_from(ee_stock_msg *o, int8_t v) { *(int8_t *)((uint8_t *)o + of_msg_from) = v; }
+internal inline int8_t *stock_msg_from_at(const ee_stock_msg *o) { return (int8_t *)((uint8_t *)o + of_msg_from); }
+// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
+// NEMessage's constructor's fourth byte, the first of the 4-byte wire header (ExportHeader 0x1004D025: +0xB, +8,
+// +9, +0xA); every EE message passes 0 and nothing reads it
+internal inline uint8_t stock_msg_get_header_flags(const ee_stock_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+internal inline void stock_msg_set_header_flags(ee_stock_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_header_flags) = v; }
+internal inline uint8_t *stock_msg_header_flags_at(const ee_stock_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+// the order counter, the first payload byte after the header (every message's export and import move it:
+// EEMCheatCode 0x4B4E9E / 0x4B4F35, EEMSelectUnits 0x4BD386 ...): no constructor sets it - EEServer::vf24
+// (0x4C3D90) stamps what this PC sends: a selection (kinds 0x48 .. 0x4B, 0x4E .. 0x50, 0x76, 0x82, 0x84, 0x96)
+// with the PC's counter raised by one (EEServer.order_seq_host_now), any other with the counter as it is. A
+// selection carried out sets its sender's expected counter to it (0x4B18C5); an order whose counter isn't the
+// expected one is not carried out (0x4B1A29: player.unselect_all). A message handed to the server without
+// vf24 (game/api/messages.c select_unit_msg_send) keeps what game_new left there
+internal inline uint8_t stock_msg_get_order_seq(const ee_stock_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+internal inline void stock_msg_set_order_seq(ee_stock_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_order_seq) = v; }
+internal inline uint8_t *stock_msg_order_seq_at(const ee_stock_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+// EEMessage(type, flag)'s flag (0x404B58), not serialized: EEMessage::vf1 0x401A2E (NEMessage's
+// GetIsAvailableToSend) sends it while the local player is in the game or this is set (chat, selections: 1)
+internal inline uint8_t stock_msg_get_sendable_when_out(const ee_stock_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+internal inline void stock_msg_set_sendable_when_out(ee_stock_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
+internal inline uint8_t *stock_msg_sendable_when_out_at(const ee_stock_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// thiscall(memory of game_new(0x20), player, resource, amount, add): ref_count 1, kind 0x9B, for_slot and from
+// 0xFF, its vtable
+typedef void *(__thiscall *stock_msg_init_fn)(ee_stock_msg *, int, int, uint32_t, char);
+internal stock_msg_init_fn fn_stock_msg_init;
+internal inline void *stock_msg_init(ee_stock_msg *stock_msg, int player, int resource, uint32_t amount, char add) { return fn_stock_msg_init(stock_msg, player, resource, amount, add); }
+internal inline uint32_t stock_msg_get_amount(const ee_stock_msg *o) { return *(uint32_t *)((uint8_t *)o + of_stock_msg_amount); }
+internal inline void stock_msg_set_amount(ee_stock_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_stock_msg_amount) = v; }
+internal inline uint32_t *stock_msg_amount_at(const ee_stock_msg *o) { return (uint32_t *)((uint8_t *)o + of_stock_msg_amount); }
+// the player's index
+internal inline int stock_msg_get_player(const ee_stock_msg *o) { return *(int *)((uint8_t *)o + of_stock_msg_player); }
+internal inline void stock_msg_set_player(ee_stock_msg *o, int v) { *(int *)((uint8_t *)o + of_stock_msg_player) = v; }
+internal inline int *stock_msg_player_at(const ee_stock_msg *o) { return (int *)((uint8_t *)o + of_stock_msg_player); }
+// the stock's index: 2 food, 3 wood, 4 stone, 5 gold, 6 iron (EEPlayer.stock)
+internal inline int stock_msg_get_resource(const ee_stock_msg *o) { return *(int *)((uint8_t *)o + of_stock_msg_resource); }
+internal inline void stock_msg_set_resource(ee_stock_msg *o, int v) { *(int *)((uint8_t *)o + of_stock_msg_resource) = v; }
+internal inline int *stock_msg_resource_at(const ee_stock_msg *o) { return (int *)((uint8_t *)o + of_stock_msg_resource); }
+// 1 added, 0 taken
+internal inline uint8_t stock_msg_get_add(const ee_stock_msg *o) { return *(uint8_t *)((uint8_t *)o + of_stock_msg_add); }
+internal inline void stock_msg_set_add(ee_stock_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_stock_msg_add) = v; }
+internal inline uint8_t *stock_msg_add_at(const ee_stock_msg *o) { return (uint8_t *)((uint8_t *)o + of_stock_msg_add); }
+typedef void (__thiscall *stock_msg_execute_fn)(ee_stock_msg *);
+internal stock_msg_execute_fn fn_stock_msg_execute;
+internal inline void stock_msg_execute(ee_stock_msg *stock_msg) { fn_stock_msg_execute(stock_msg); }
+
+// class EEMSelectCustomPlayerForChat (ee_chat_pick_msg)
+// a player ticked or unticked as a recipient of the sender's chat (EEMSelectCustomPlayerForChat, kind 0xA2, 0x18
+// bytes): the diplomacy screen's OK sends one per player whose chat box differs from the sender's
+// EEPlayer.chat_to_player; its execute (every PC) sets EEWorld.player(from).chat_to_player[player] = on
+// EEMessage's, the base's
+// NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
+// copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
+internal inline uint32_t chat_pick_msg_get_ref_count(const ee_chat_pick_msg *o) { return *(uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+internal inline void chat_pick_msg_set_ref_count(ee_chat_pick_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_msg_ref_count) = v; }
+internal inline uint32_t *chat_pick_msg_ref_count_at(const ee_chat_pick_msg *o) { return (uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+// the message's type id (0x4E select, 0x67 load ...)
+internal inline uint8_t chat_pick_msg_get_kind(const ee_chat_pick_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_kind); }
+internal inline void chat_pick_msg_set_kind(ee_chat_pick_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_kind) = v; }
+internal inline uint8_t *chat_pick_msg_kind_at(const ee_chat_pick_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_kind); }
+// NEMessage's: the slot it is for, 0xFF all (the DLL's GetForSpecificSlot / SetForSpecificSlot 0x100084C3 /
+// 0x100084CB; EEServer::vf27 also tests 0xFE); every EE message is built with 0xFF
+internal inline uint8_t chat_pick_msg_get_for_slot(const ee_chat_pick_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+internal inline void chat_pick_msg_set_for_slot(ee_chat_pick_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_for_slot) = v; }
+internal inline uint8_t *chat_pick_msg_for_slot_at(const ee_chat_pick_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+// NEMessage's originating slot (GetOriginatingSlot / SetOriginatingSlot): the sender's - every constructor sets
+// 0xFF, the network the sending PC's slot (a message can't name another sender: the chat shows the player of it)
+internal inline int8_t chat_pick_msg_get_from(const ee_chat_pick_msg *o) { return *(int8_t *)((uint8_t *)o + of_msg_from); }
+internal inline void chat_pick_msg_set_from(ee_chat_pick_msg *o, int8_t v) { *(int8_t *)((uint8_t *)o + of_msg_from) = v; }
+internal inline int8_t *chat_pick_msg_from_at(const ee_chat_pick_msg *o) { return (int8_t *)((uint8_t *)o + of_msg_from); }
+// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
+// NEMessage's constructor's fourth byte, the first of the 4-byte wire header (ExportHeader 0x1004D025: +0xB, +8,
+// +9, +0xA); every EE message passes 0 and nothing reads it
+internal inline uint8_t chat_pick_msg_get_header_flags(const ee_chat_pick_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+internal inline void chat_pick_msg_set_header_flags(ee_chat_pick_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_header_flags) = v; }
+internal inline uint8_t *chat_pick_msg_header_flags_at(const ee_chat_pick_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+// the order counter, the first payload byte after the header (every message's export and import move it:
+// EEMCheatCode 0x4B4E9E / 0x4B4F35, EEMSelectUnits 0x4BD386 ...): no constructor sets it - EEServer::vf24
+// (0x4C3D90) stamps what this PC sends: a selection (kinds 0x48 .. 0x4B, 0x4E .. 0x50, 0x76, 0x82, 0x84, 0x96)
+// with the PC's counter raised by one (EEServer.order_seq_host_now), any other with the counter as it is. A
+// selection carried out sets its sender's expected counter to it (0x4B18C5); an order whose counter isn't the
+// expected one is not carried out (0x4B1A29: player.unselect_all). A message handed to the server without
+// vf24 (game/api/messages.c select_unit_msg_send) keeps what game_new left there
+internal inline uint8_t chat_pick_msg_get_order_seq(const ee_chat_pick_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+internal inline void chat_pick_msg_set_order_seq(ee_chat_pick_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_order_seq) = v; }
+internal inline uint8_t *chat_pick_msg_order_seq_at(const ee_chat_pick_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+// EEMessage(type, flag)'s flag (0x404B58), not serialized: EEMessage::vf1 0x401A2E (NEMessage's
+// GetIsAvailableToSend) sends it while the local player is in the game or this is set (chat, selections: 1)
+internal inline uint8_t chat_pick_msg_get_sendable_when_out(const ee_chat_pick_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+internal inline void chat_pick_msg_set_sendable_when_out(ee_chat_pick_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
+internal inline uint8_t *chat_pick_msg_sendable_when_out_at(const ee_chat_pick_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// thiscall(memory of game_new(0x18), player, on): ref_count 1, kind 0xA2, for_slot and from 0xFF, its vtable
+typedef void *(__thiscall *chat_pick_msg_init_fn)(ee_chat_pick_msg *, int, char);
+internal chat_pick_msg_init_fn fn_chat_pick_msg_init;
+internal inline void *chat_pick_msg_init(ee_chat_pick_msg *chat_pick_msg, int player, char on) { return fn_chat_pick_msg_init(chat_pick_msg, player, on); }
+// the player's index
+internal inline int chat_pick_msg_get_player(const ee_chat_pick_msg *o) { return *(int *)((uint8_t *)o + of_chat_pick_msg_player); }
+internal inline void chat_pick_msg_set_player(ee_chat_pick_msg *o, int v) { *(int *)((uint8_t *)o + of_chat_pick_msg_player) = v; }
+internal inline int *chat_pick_msg_player_at(const ee_chat_pick_msg *o) { return (int *)((uint8_t *)o + of_chat_pick_msg_player); }
+internal inline uint8_t chat_pick_msg_get_on(const ee_chat_pick_msg *o) { return *(uint8_t *)((uint8_t *)o + of_chat_pick_msg_on); }
+internal inline void chat_pick_msg_set_on(ee_chat_pick_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_chat_pick_msg_on) = v; }
+internal inline uint8_t *chat_pick_msg_on_at(const ee_chat_pick_msg *o) { return (uint8_t *)((uint8_t *)o + of_chat_pick_msg_on); }
+typedef void (__thiscall *chat_pick_msg_execute_fn)(ee_chat_pick_msg *);
+internal chat_pick_msg_execute_fn fn_chat_pick_msg_execute;
+internal inline void chat_pick_msg_execute(ee_chat_pick_msg *chat_pick_msg) { fn_chat_pick_msg_execute(chat_pick_msg); }
 
 // class EEMUnloadTransport (ee_unload_msg)
 // the unload message (EEMUnloadTransport)
@@ -1680,6 +1885,8 @@ internal int spec_messages_select(int build) {
         of_start_msg_humans = 0x10;
         of_start_msg_seed = 0x14;
         fn_start_msg_execute = (start_msg_execute_fn)0x004BEE57;
+        size_eem_pay_tribute = 0x28;
+        fn_tribute_msg_init = (tribute_msg_init_fn)0x005C5E67;
         of_tribute_msg_food = 0x10;
         of_tribute_msg_gold = 0x14;
         of_tribute_msg_iron = 0x18;
@@ -1687,6 +1894,26 @@ internal int spec_messages_select(int build) {
         of_tribute_msg_wood = 0x20;
         of_tribute_msg_to = 0x24;
         fn_tribute_msg_execute = (tribute_msg_execute_fn)0x004BA6BE;
+        vt_eem_set_diplomatic_stance = 0x00828618;
+        size_eem_set_diplomatic_stance = 0x18;
+        fn_stance_msg_init = (stance_msg_init_fn)0x005C5EE9;
+        of_stance_msg_to = 0x10;
+        of_stance_msg_stance = 0x14;
+        fn_stance_msg_execute = (stance_msg_execute_fn)0x004BDDCC;
+        vt_eem_add_remove_resources = 0x00829180;
+        size_eem_add_remove_resources = 0x20;
+        fn_stock_msg_init = (stock_msg_init_fn)0x005C5E25;
+        of_stock_msg_amount = 0x10;
+        of_stock_msg_player = 0x14;
+        of_stock_msg_resource = 0x18;
+        of_stock_msg_add = 0x1C;
+        fn_stock_msg_execute = (stock_msg_execute_fn)0x004B3357;
+        vt_eem_select_custom_player_for_chat = 0x008286E8;
+        size_eem_select_custom_player_for_chat = 0x18;
+        fn_chat_pick_msg_init = (chat_pick_msg_init_fn)0x005C5EB5;
+        of_chat_pick_msg_player = 0x10;
+        of_chat_pick_msg_on = 0x14;
+        fn_chat_pick_msg_execute = (chat_pick_msg_execute_fn)0x004BCA48;
         of_unload_msg_x = 0x14;
         of_unload_msg_y = 0x18;
         fn_unload_msg_execute = (unload_msg_execute_fn)0x004BF756;
@@ -1830,6 +2057,8 @@ internal int spec_messages_select(int build) {
         of_start_msg_humans = 0x10;
         of_start_msg_seed = 0x14;
         fn_start_msg_execute = (start_msg_execute_fn)0x004C7CDC;
+        size_eem_pay_tribute = 0x28;
+        fn_tribute_msg_init = (tribute_msg_init_fn)0x005D6542;
         of_tribute_msg_food = 0x10;
         of_tribute_msg_gold = 0x14;
         of_tribute_msg_iron = 0x18;
@@ -1837,6 +2066,26 @@ internal int spec_messages_select(int build) {
         of_tribute_msg_wood = 0x20;
         of_tribute_msg_to = 0x24;
         fn_tribute_msg_execute = (tribute_msg_execute_fn)0x004C315B;
+        vt_eem_set_diplomatic_stance = 0x0083D2E0;
+        size_eem_set_diplomatic_stance = 0x18;
+        fn_stance_msg_init = (stance_msg_init_fn)0x005D65C4;
+        of_stance_msg_to = 0x10;
+        of_stance_msg_stance = 0x14;
+        fn_stance_msg_execute = (stance_msg_execute_fn)0x004C6B85;
+        vt_eem_add_remove_resources = 0x0083DEE4;
+        size_eem_add_remove_resources = 0x20;
+        fn_stock_msg_init = (stock_msg_init_fn)0x005D5F8F;
+        of_stock_msg_amount = 0x10;
+        of_stock_msg_player = 0x14;
+        of_stock_msg_resource = 0x18;
+        of_stock_msg_add = 0x1C;
+        fn_stock_msg_execute = (stock_msg_execute_fn)0x004BB264;
+        vt_eem_select_custom_player_for_chat = 0x0083D3B0;
+        size_eem_select_custom_player_for_chat = 0x18;
+        fn_chat_pick_msg_init = (chat_pick_msg_init_fn)0x005D6590;
+        of_chat_pick_msg_player = 0x10;
+        of_chat_pick_msg_on = 0x14;
+        fn_chat_pick_msg_execute = (chat_pick_msg_execute_fn)0x004C5755;
         of_unload_msg_x = 0x14;
         of_unload_msg_y = 0x18;
         fn_unload_msg_execute = (unload_msg_execute_fn)0x004C8615;
@@ -1942,7 +2191,17 @@ internal int spec_messages_check(void) {
     bad += spec_code((uintptr_t)fn_path_msg_execute, "EEMPathTo.execute");
     bad += spec_slot(vt_eem_path_to, slot_msg_execute, (uintptr_t)fn_path_msg_execute, "EEMPathTo.execute [slot]");
     bad += spec_code((uintptr_t)fn_start_msg_execute, "EEMStartLoading.execute");
+    bad += spec_code((uintptr_t)fn_tribute_msg_init, "EEMPayTribute.init");
     bad += spec_code((uintptr_t)fn_tribute_msg_execute, "EEMPayTribute.execute");
+    bad += spec_vtable(vt_eem_set_diplomatic_stance, ".?AVEEMSetDiplomaticStance@@", "EEMSetDiplomaticStance [vtable]");
+    bad += spec_code((uintptr_t)fn_stance_msg_init, "EEMSetDiplomaticStance.init");
+    bad += spec_code((uintptr_t)fn_stance_msg_execute, "EEMSetDiplomaticStance.execute");
+    bad += spec_vtable(vt_eem_add_remove_resources, ".?AVEEMAddRemoveResources@@", "EEMAddRemoveResources [vtable]");
+    bad += spec_code((uintptr_t)fn_stock_msg_init, "EEMAddRemoveResources.init");
+    bad += spec_code((uintptr_t)fn_stock_msg_execute, "EEMAddRemoveResources.execute");
+    bad += spec_vtable(vt_eem_select_custom_player_for_chat, ".?AVEEMSelectCustomPlayerForChat@@", "EEMSelectCustomPlayerForChat [vtable]");
+    bad += spec_code((uintptr_t)fn_chat_pick_msg_init, "EEMSelectCustomPlayerForChat.init");
+    bad += spec_code((uintptr_t)fn_chat_pick_msg_execute, "EEMSelectCustomPlayerForChat.execute");
     bad += spec_code((uintptr_t)fn_unload_msg_execute, "EEMUnloadTransport.execute");
     bad += spec_vtable(vt_eem_hack_a_new_unit, ".?AVEEMHackANewUnit@@", "EEMHackANewUnit [vtable]");
     bad += spec_code((uintptr_t)fn_new_unit_msg_init, "EEMHackANewUnit.init");

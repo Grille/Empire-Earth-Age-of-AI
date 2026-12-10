@@ -338,6 +338,8 @@ static unsafe class game
     [address((ee)0x00918E98, (aoc)0x009318D8)]
     static block tech_setup_flag;
 
+    /// byte, 1: the teams are locked - the diplomacy screen's OK sends no stance message (EEUIEDSOKButton 0x5C5995;
+    /// its tribute and chat messages still go); the mod's AI diplomacy makes no stance change either (ai/diplo.c)
     [address((ee)0x00918E9F, (aoc)0x009318DF)]
     static block teams_locked;
 

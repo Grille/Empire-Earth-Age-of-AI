@@ -186,6 +186,8 @@ internal inline uint8_t *game_improvements_allowed_at(void) { return (uint8_t *)
 // a byte of the setup the game start passes to each player's tech tree setup (EETechTree.setup's flag: the calls
 // 0x52F327 and the start's own, AoC the same)
 internal inline uint8_t *game_tech_setup_flag_at(void) { return (uint8_t *)(uintptr_t)data_game_tech_setup_flag; }
+// byte, 1: the teams are locked - the diplomacy screen's OK sends no stance message (EEUIEDSOKButton 0x5C5995;
+// its tribute and chat messages still go); the mod's AI diplomacy makes no stance change either (ai/diplo.c)
 internal inline uint8_t *game_teams_locked_at(void) { return (uint8_t *)(uintptr_t)data_game_teams_locked; }
 internal inline uint8_t *game_types_at(void) { return (uint8_t *)(uintptr_t)data_game_types; }
 // the slots of types the game's own walks of it go through (EE 0x4B7... `< 0x300`, AoC 0x4C1... `< 0x367`: the same

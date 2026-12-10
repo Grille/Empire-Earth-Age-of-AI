@@ -438,10 +438,20 @@ unsafe struct EEMStartLoading
     extern void execute();
 }
 
-/// the tribute message (EEMPayTribute)
-[@base(typeof(EEMessage)), c_type("ee_tribute_msg")]
+/// the tribute message (EEMPayTribute, kind 0x44, 0x28 bytes): the diplomacy screen's OK (EEUIEDSOKButton 0x5C5995)
+/// sends one per player whose five boxes are not all 0. Its execute gives the amounts to `to` (its stock_add, vf18)
+/// and counts them in both players' tribute_sent / tribute_received and statistics (0x4C00D8), then the line on the
+/// sender's and the receiver's PC - it takes nothing from the sender: the screen's clicks did that already, each by
+/// an EEMAddRemoveResources, and its Cancel gives those back (0x5C53A4). The sender is the message's from
+[@base(typeof(EEMessage)), c_type("ee_tribute_msg"), size((ee)0x28, (aoc)0x28)]
 unsafe struct EEMPayTribute
 {
+    /// thiscall(memory of game_new(0x28), to, food, wood, gold, stone, iron): ref_count 1, kind 0x44, for_slot and from
+    /// 0xFF, the vtable (messages.vt_pay_tribute) - the screen's boxes in their order (food, wood, stone, gold, iron)
+    /// passed in this one
+    [address((ee)0x005C5E67, (aoc)0x005D6542)]
+    extern void* init(uint8 to, int32 food, int32 wood, int32 gold, int32 stone, int32 iron);
+
     [offset(0x10), found(c)]
     int32 food;
 
@@ -461,6 +471,84 @@ unsafe struct EEMPayTribute
     uint8 to;
 
     [address((ee)0x004BA6BE, (aoc)0x004C315B)]
+    extern void execute();
+}
+
+/// a stance changed (EEMSetDiplomaticStance, kind 0x99, 0x18 bytes): the diplomacy screen's OK sends one per player
+/// whose Allied box differs from the sender's stance towards it, none while game.teams_locked is set. Its execute
+/// (every PC) calls EEWorld.set_stance(the sender's index - EEWorld.player(from) -, to, stance) and shows the line
+/// "<sender> <string 0x7B71> <0x7349 allied / 0x734A enemy>" in the sender's colour. One-way: only the sender's
+/// stance towards `to` changes (EEPlayer.stance)
+[@base(typeof(EEMessage)), c_type("ee_stance_msg"), size((ee)0x18, (aoc)0x18), vtable((ee)0x00828618, (aoc)0x0083D2E0)]
+unsafe struct EEMSetDiplomaticStance
+{
+    /// thiscall(memory of game_new(0x18), to, stance): ref_count 1, kind 0x99, for_slot and from 0xFF, its vtable
+    [address((ee)0x005C5EE9, (aoc)0x005D65C4)]
+    extern void* init(int32 to, int32 stance);
+
+    /// the player index the stance is towards
+    [offset(0x10), found(c)]
+    int32 to;
+
+    /// 0 allied, 1 enemy (EEPlayer.stance's values; the OK button sends Allied unticked as 1)
+    [offset(0x14), found(c)]
+    int32 stance;
+
+    [address((ee)0x004BDDCC, (aoc)0x004C6B85)]
+    extern void execute();
+}
+
+/// resources added to or taken from a player's stock (EEMAddRemoveResources, kind 0x9B, 0x20 bytes): the diplomacy
+/// screen's tribute clicks (0x5C5672: thiscall(form, resource, delta) - the screen's stock display moved by delta, a
+/// message for |delta|, add = delta > 0) take what goes into the boxes at once and its Cancel / Clear give it back
+/// (0x5C53A4). Its execute (every PC): add - the player's stock_add (vf18); else stock_take (vf46) only when amount
+/// is not 0 and the stock holds it (unsigned compare), nothing at all otherwise. The player is the message's own
+/// field, not its sender: the game doesn't check that a PC changes only its own player's stock
+[@base(typeof(EEMessage)), c_type("ee_stock_msg"), size((ee)0x20, (aoc)0x20), vtable((ee)0x00829180, (aoc)0x0083DEE4)]
+unsafe struct EEMAddRemoveResources
+{
+    /// thiscall(memory of game_new(0x20), player, resource, amount, add): ref_count 1, kind 0x9B, for_slot and from
+    /// 0xFF, its vtable
+    [address((ee)0x005C5E25, (aoc)0x005D5F8F)]
+    extern void* init(int32 player, int32 resource, uint32 amount, char8 add);
+
+    [offset(0x10), found(c)]
+    uint32 amount;
+
+    /// the player's index
+    [offset(0x14), found(c)]
+    int32 player;
+
+    /// the stock's index: 2 food, 3 wood, 4 stone, 5 gold, 6 iron (EEPlayer.stock)
+    [offset(0x18), found(c)]
+    int32 resource;
+
+    /// 1 added, 0 taken
+    [offset(0x1C), found(c)]
+    uint8 add;
+
+    [address((ee)0x004B3357, (aoc)0x004BB264)]
+    extern void execute();
+}
+
+/// a player ticked or unticked as a recipient of the sender's chat (EEMSelectCustomPlayerForChat, kind 0xA2, 0x18
+/// bytes): the diplomacy screen's OK sends one per player whose chat box differs from the sender's
+/// EEPlayer.chat_to_player; its execute (every PC) sets EEWorld.player(from).chat_to_player[player] = on
+[@base(typeof(EEMessage)), c_type("ee_chat_pick_msg"), size((ee)0x18, (aoc)0x18), vtable((ee)0x008286E8, (aoc)0x0083D3B0)]
+unsafe struct EEMSelectCustomPlayerForChat
+{
+    /// thiscall(memory of game_new(0x18), player, on): ref_count 1, kind 0xA2, for_slot and from 0xFF, its vtable
+    [address((ee)0x005C5EB5, (aoc)0x005D6590)]
+    extern void* init(int32 player, char8 on);
+
+    /// the player's index
+    [offset(0x10), found(c)]
+    int32 player;
+
+    [offset(0x14), found(c)]
+    uint8 on;
+
+    [address((ee)0x004BCA48, (aoc)0x004C5755)]
     extern void execute();
 }
 
