@@ -4,6 +4,8 @@
 // the gate: it locks. Then P3's hero Alexander (a strategist) and 3 spearmen run for the gate from 48,46, P1's 12 more spearmen 3 tiles
 // behind them - none of P3's is GL_LEAD ahead of the enemy. Every 6 s: is the hero alive, how many of each side are
 // in the box.
+using static aoai.game
+
 spawnline(3, unit.b_wall_bronze, 62, 40, 74, 40)
 spawnline(3, unit.b_wall_bronze, 62, 52, 74, 52)
 spawnline(3, unit.b_wall_bronze, 62, 41, 62, 51)

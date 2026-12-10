@@ -2,6 +2,8 @@
 // (seed 101) - a struct that holds a player and a list, a timer's function that changes it, refs held across waits
 // (a local's, a method's this while the method waits), the game's values read into fields. Played twice the lines must
 // be the same - also with `script state` (the pipe: what a save keeps, read back) called while it waits.
+using static aoai.game
+
 struct point {
     x: int
     y: int

@@ -27,7 +27,7 @@ struct x_host {
     int (*name_valid)(const char *name);       // a name value() takes (for the check while a file is read)
     // a relation or method, them.opinion(me) - 0: name is none (v NULL: only that checked, na the arguments)
     int (*method)(struct xctx *c, const char *name, const struct xval *a, int na, struct xval *v);
-    int (*object)(int n, struct xval *v);      // object n as a value (a script's player(n)): 0 none
+    int (*object)(int n, struct xval *v);      // player n as a value (a field's player, persona.c): 0 none
     int (*constant)(const char *name, struct xval *v);   // 0 none, 1 a constant, 2 one that stays (kept in the tree)
     int (*rnd_show)(int n);                    // 0 <= x < n: the display generator (what is only shown)
     int (*rnd_decide)(int n);                  // the decisions' generator (c->game: every PC draws alike)
@@ -39,7 +39,6 @@ struct x_host {
     int (*code_record)(const char *name);
     const struct x_kind *(*kind)(int k);   // kind k (1..), NULL: none
     int (*root_kind)(const char *name);    // a name of its own that is an object (game, them ...): its kind, 0 none
-    int (*fn_kind)(const char *name);      // what a function of its own gives (player(n): a player), X_ANY: not known
     // o.name, o.name(a ...) worked out - its kind's member (the language checked it is one, and the arguments' count)
     int (*member)(struct xctx *c, const struct xval *o, const char *name, const struct xval *a, int na, struct xval *v);
     // o.name = v (a member it may set - checked): 0 not set (the mistake told)
@@ -94,5 +93,5 @@ internal int xh_field_set(struct xctx *c, const char *name, const struct xval *v
 }
 internal int xh_entry_arrow(const char *file, const char *sec, const char *key) { (void)file; (void)sec; (void)key; return -1; }
 internal struct x_host g_x_host = { xh_value, xh_name, xh_name, xh_method, xh_object, xh_constant, xh_rnd, xh_rnd, xh_scan,
-                                  xh_placeholders, xh_name, xh_name, xh_kind, xh_name, xh_name, xh_member, xh_set, xh_name,
+                                  xh_placeholders, xh_name, xh_name, xh_kind, xh_name, xh_member, xh_set, xh_name,
                                   xh_name, xh_name, xh_placeholders, xh_obj_key, xh_field_get, xh_field_set, 0, xh_get, xh_entry_arrow };

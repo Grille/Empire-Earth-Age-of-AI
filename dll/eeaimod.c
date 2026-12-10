@@ -843,7 +843,6 @@ internal void x_host_install(void) {
     g_x_host.is_value = x_is_value;
     g_x_host.name_valid = x_name_valid;
     g_x_host.method = x_method;
-    g_x_host.object = x_player_n;
     g_x_host.constant = ee_constant;
     g_x_host.rnd_show = rnd;
     g_x_host.rnd_decide = rnd_game;
@@ -854,12 +853,12 @@ internal void x_host_install(void) {
     g_x_host.entry_arrow = x_code_arrow;
     g_x_host.kind = x_kind_of;
     g_x_host.root_kind = x_root_kind;
-    g_x_host.fn_kind = x_fn_kind;
     g_x_host.member = x_obj_member_of;
     g_x_host.set = x_obj_set;
     g_x_host.const_type = x_const_type;
     g_x_host.name_type = x_name_type;
     g_x_host.name_class = x_name_class;
+    g_x_host.object = x_player_n;
     g_x_host.has = x_code_has;
     g_x_host.obj_key = x_unit_key;
     g_x_host.field_get = persona_field_get;

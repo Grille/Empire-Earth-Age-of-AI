@@ -2,6 +2,8 @@
 // the other without a wait between them (the time the same), held for at the first use of one (till the next step),
 // then the second group there already (no second hold), a handle equal to the unit found by its id, p.units seeing
 // them; a trigger's spawn there at once, and a fighter with its flight time and ammo.
+using static aoai.game
+
 wait_until(0.05min)
 let p = player(2)
 let t0 = time

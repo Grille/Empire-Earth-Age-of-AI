@@ -735,8 +735,12 @@ internal void lsp_members(struct lsp_items *it, const char *base) {
 internal void lsp_values(struct lsp_items *it, const struct lsp_at *at, const char *path) {
     char ty[48];
     for (int i = 0; i < N_XGLOBALS; i++) lsp_item(it, k_xglobals[i].name, 6, lsp_type_text(k_xglobals[i].type, ty, sizeof ty), k_xglobals[i].doc, NULL, 0, "1");
-    for (int i = 0; i < (int)(sizeof k_xk_game / sizeof *k_xk_game); i++)   // the game's values (using static aoai.game)
-        if (k_xk_game[i].amin < 0) lsp_item(it, k_xk_game[i].name, 6, lsp_type_text(k_xk_game[i].result, ty, sizeof ty), "the game's - using static aoai.game (else game.minutes)", NULL, 0, "1");
+    for (int i = 0; i < (int)(sizeof k_xk_game / sizeof *k_xk_game); i++) {   // the game's values and methods (using static aoai.game)
+        char ins[48];
+        int fn = k_xk_game[i].amin >= 0;
+        snprintf(ins, sizeof ins, fn ? "%s($0)" : "%s", k_xk_game[i].name);
+        lsp_item(it, k_xk_game[i].name, fn ? 3 : 6, lsp_type_text(k_xk_game[i].result, ty, sizeof ty), "the game's - using static aoai.game (else game.minutes, game.player(2))", ins, fn, "1");
+    }
     lsp_item(it, "epoch", 6, "epoch", "the speaker's epoch: its name in a text, 1..15 as a number - compare it with epoch.middle", NULL, 0, "1");
     for (int t = 0; t < T_N; t++) lsp_item(it, k_trait_keys[t], 6, "a trait of the speaker (0% to 100%)", NULL, NULL, 0, "3");
     char scope[MAX_PATH], rp[MAX_PATH];
@@ -858,7 +862,7 @@ internal void lsp_hover(int d, int line, int ch, struct lsb *out) {
     if (!h.n && at.kind != LW_MEMBER) {
         for (int i = 0; i < N_XGLOBALS && !h.n; i++) if (!strcmp(k_xglobals[i].name, word)) { snprintf(m, sizeof m, "**%s**: %s\n\n%s\n\n(aoai.situation)", word, lsp_type_text(k_xglobals[i].type, ty, sizeof ty), k_xglobals[i].doc); lsb_str(&h, m); }
         for (int i = 0; i < (int)(sizeof k_xk_game / sizeof *k_xk_game) && !h.n; i++)
-            if (k_xk_game[i].amin < 0 && !strcmp(k_xk_game[i].name, word)) { snprintf(m, sizeof m, "**%s**: %s\n\nthe game's (aoai.game) - game.%s", word, lsp_type_text(k_xk_game[i].result, ty, sizeof ty), word); lsb_str(&h, m); }
+            if (!strcmp(k_xk_game[i].name, word)) { snprintf(m, sizeof m, "**%s%s**: %s\n\nthe game's (aoai.game) - game.%s", word, k_xk_game[i].amin >= 0 ? "(...)" : "", lsp_type_text(k_xk_game[i].result, ty, sizeof ty), word); lsb_str(&h, m); }
         for (int i = 0; i < N_X_FNS && !h.n; i++)
             if (!strcmp(k_x_fns[i].name, word)) {
                 char rp[MAX_PATH];

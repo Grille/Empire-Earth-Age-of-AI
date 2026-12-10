@@ -4,6 +4,8 @@
 // random-map base ini (2+ AIs); every minute per AI its Settlements, Town Centers, Capitols, citizens and food.
 // Score: "# setup: ping start_probe:" lines.
 
+using static aoai.game
+
 wait_until(0.1min)
 for i in 2..len(game.players) {
     for c in player(i).units([unit.b_capitol, unit.b_town_center]) { c.remove() }

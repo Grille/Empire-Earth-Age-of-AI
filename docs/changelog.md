@@ -76,6 +76,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `population_limit`, `max_population` - the game's values, `game.minutes` without the line). A file that uses them
   without the line is an error. The count of players still in is `players_in` now (`players` is `game.players`,
   the list).
+- Scripts (setup.eeai, test scripts) too: `time` and `player(2)` are the game's (`game.time`, `game.player(2)`), by
+  their own names with `using static aoai.game` at the file's top, as are `minutes`, `unit(id)`, `timer(...)` and
+  `setup(...)`. A script that uses them without the line is an error - the shipped setup.eeai has it.
 
 ### License
 

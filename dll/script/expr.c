@@ -2676,9 +2676,18 @@ internal void xps_ns_line(struct xps *p, int ns, int stmts, int *seen, char (*us
     size_t k = 0;
     char name[64];
     if (!tl_ns_name(p->s, &k)) { p->err = 1; p->why = ns ? "namespace a.b - its name: names with dots between" : "using a.b - a namespace's name: names with dots between"; return; }
-    if (!ns && k == 6 && !strncmp(p->s, "static", 6)) {   // (USING STATIC: a text file's - a script's game is its own)
-        p->err = 1;
-        p->why = "using static: a text file's (a personality, mod/...) - a script reads the game as game.minutes, its players as player(2)";
+    if (!ns && k == 6 && !strncmp(p->s, "static", 6) && (p->s[6] == ' ' || p->s[6] == '\t')) {   // using static aoai.game (USING STATIC)
+        for (p->s += 6; *p->s == ' ' || *p->s == '\t'; p->s++) {}
+        const char *at = p->s;
+        int c = tl_ns_name(p->s, &k) ? x_static_class(p->s, k) : 0;
+        if (!c) { p->err = 1; p->why = "using static aoai.situation or aoai.game - the classes of a text's own names"; return; }
+        p->s += k;
+        while (*p->s == ' ' || *p->s == '\t') p->s++;
+        if (*p->s == ';') { p->err = 1; p->why = "using static a.b - no ; after it: the line ends it"; return; }
+        if (*p->s == '{') { p->err = 1; p->why = X_HEAD_BRACE_WHY; return; }
+        if (stmts) { p->s = at; p->err = 1; p->why = "using at the script's top, before its statements"; return; }
+        if (*seen & (c << 3)) { p->s = at; p->err = 1; p->why = "using this class twice"; return; }
+        *seen |= c << 3;
         return;
     }
     const char *at = p->s;   // (a mistake told at the name: its line)
@@ -2689,8 +2698,8 @@ internal void xps_ns_line(struct xps *p, int ns, int stmts, int *seen, char (*us
     if (*p->s == '{') { p->err = 1; p->why = X_HEAD_BRACE_WHY; return; }   // (anything else after it: one statement a line)
     if (stmts) { p->s = at; p->err = 1; p->why = ns ? "the namespace at the script's top, before its statements" : "using at the script's top, before its statements"; return; }
     if (ns) {
-        if (*seen) { p->s = at; p->err = 1; p->why = "a second namespace - a script has one"; }
-        *seen = 1;
+        if (*seen & 1) { p->s = at; p->err = 1; p->why = "a second namespace - a script has one"; }
+        *seen |= 1;
         return;
     }
     for (int i = 0; i < *nuse; i++) if (!strcmp(uses[i], name)) { p->s = at; p->err = 1; p->why = "using this namespace twice"; return; }
@@ -2934,6 +2943,12 @@ internal const struct x_kmember *x_kind_member(int kind, const char *name) {
     for (int i = 0; k && i < k->n; i++) if (!strcmp(k->m[i].name, name)) return &k->m[i];
     return NULL;
 }
+// a method of the game's (player, unit, timer, setup, slot: dll_cs/lang/game.cs) - called bare in a file with using
+// static aoai.game, as game.player(2) is; NULL none
+internal const struct x_kmember *x_game_method(const char *name) {
+    const struct x_kmember *m = x_kind_member(g_x_host.root_kind("game"), name);
+    return m && m->amin >= 0 ? m : NULL;
+}
 internal const char *x_kind_name(int kind) { const struct x_kind *k = g_x_host.kind(kind & 0xFF); return k ? k->name : "object"; }
 internal void x_kind_list(int kind, char *t, int cap) {
     const struct x_kind *k = g_x_host.kind(kind);
@@ -3109,7 +3124,7 @@ internal struct xsv xsv_of(const struct xnode *n) {
     }
     return r;
 }
-internal int x_script_fn(const char *name);   // the script functions (wait, wait_until, every, for, player, cmd): their arguments, -1 none
+internal int x_script_fn(const char *name);   // the script functions (wait, wait_until, every, cmd ...): their arguments, -1 none
 internal int x_name_known(const char *name);
 internal int xc_fail(struct xcheck *k, const struct xnode *n, const char *why) { k->why = why; k->line = n->line; return 0; }
 internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc);
@@ -3437,7 +3452,6 @@ internal int x_stype(struct xcheck *k, const struct xnode *n, const struct xscop
             const struct xnode *fd = xsc_fn(sc, n->s, len);
             if (fd && fd->op == 'D') return x_fn_type(k, fd, sc, 0);
         }
-        if (!var && !n->s[len] && !strcmp(n->s, "time")) return XT_FLOAT;   // the script's: game seconds
         if (!var && !n->s[len] && !strcmp(n->s, "stop")) return XT_STOP;
         if (!var && (r = g_x_host.const_type(n->s)) != X_ANY) return r;   // unit.x, epoch.middle, color.red
         if (!var && !n->s[len] && (r = g_x_host.name_type(n->s)) != X_ANY)   // minutes, epoch, lord (checked: there)
@@ -3458,7 +3472,7 @@ internal int x_stype(struct xcheck *k, const struct xnode *n, const struct xscop
             if (c && c->kind == XCT_FN && !(xsc_kind(sc, n->s, strlen(n->s)) & X_LIST_OF)) return c->ret == XT_VOID ? X_ANY : c->ret;
             return X_ANY;
         }
-        if (!dot) return x_script_fn(n->s) >= 0 ? g_x_host.fn_kind(n->s) : X_ANY;   // player(2)
+        if (!dot) return x_fn_known(n->s) < 0 && (m = x_game_method(n->s)) != NULL ? m->result : X_ANY;   // player(2): the game's
         r = x_path_kind(k, n, n->s, (size_t)(dot - n->s), sc, &known);
         if (r > 0 && xst_is(r)) return x_fn_result(k, xst_member(r, dot + 1, 'M', NULL), sc);   // a.scaled(2): a struct's method
         if (r > 0 && xt_is_hl(r)) return xhm_id(dot + 1) == XHM_INDEX_OF ? XT_INT | X_NULLABLE : X_ANY;   // l.index_of(x)
@@ -3518,7 +3532,7 @@ internal int x_check_new_name(struct xcheck *k, const struct xnode *n, const cha
                  "%s is a name of the code around this function already - give this one another", name);
     else if (k->script && (x_var_known(name) || x_fn_known(name) >= 0))   // a name of a namespace it sees (NAMESPACES)
         snprintf(k->whybuf, sizeof k->whybuf, "%s is a name of a namespace the script sees (its own, a using's) - give the variable another", name);
-    else if (k->script && (x_name_known(name) || !strcmp(name, "time") || !strcmp(name, "stop") || x_script_fn(name) >= 0))
+    else if (k->script && (x_name_known(name) || !strcmp(name, "stop") || x_script_fn(name) >= 0))
         snprintf(k->whybuf, sizeof k->whybuf, "%s is a name the language or the game has - give the variable another", name);
     else if (k->script && xst_find(name) >= 0) snprintf(k->whybuf, sizeof k->whybuf, "%s is a struct of this script - give the variable another name", name);
     else return 1;
@@ -3526,8 +3540,9 @@ internal int x_check_new_name(struct xcheck *k, const struct xnode *n, const cha
 }
 // a script's game.setup(() => ...) - a statement at its top: run before the game starts (the host's SETUP), where
 // none of the script's names is yet - its function sees none of them
+internal int x_static_has(struct xcheck *k, const struct xnode *n, const char *head, int c);
 internal int x_is_setup(const struct xnode *s) {
-    return s->k == XN_CALL && !strcmp(s->s, "game.setup") && s->n_items == 1 && s->items[0]->k == XN_LAMBDA && !s->items[0]->n_items;
+    return s->k == XN_CALL && (!strcmp(s->s, "game.setup") || !strcmp(s->s, "setup")) && s->n_items == 1 && s->items[0]->k == XN_LAMBDA && !s->items[0]->n_items;
 }
 internal const struct xnode *g_x_ret_fn;   // the function being checked (x_check XN_LAMBDA): whose a return is
 // the type wanted of the list or the { ... } about to be checked - a let's written one, a parameter's, a field's, the
@@ -3812,7 +3827,7 @@ internal void xr_path(struct xcheck *k, const struct xnode *n, const char *s, co
         if (last) { xr_end(p + len, t); return; }
         t = X_ANY;
     } else if ((t = g_x_host.root_kind(head)) != 0 || (t = g_x_host.name_type(head)) != X_ANY ||
-               (k->script && (x_name_known(head) || !strcmp(head, "time") || !strcmp(head, "stop"))) ||
+               (k->script && (x_name_known(head) || !strcmp(head, "stop"))) ||
                (!k->script && g_x_host.name_valid(head) && !x_var_data(head) && !x_var_data(s))) {   // the host's: them, game, opinion
         xr_put(line, col, hn, 'f', head, t, NULL, 0, 0, 0);
     } else {   // a name of the files' tops, a record's member (rec.key) whole: the server knows where they are
@@ -3887,6 +3902,7 @@ internal int x_check_body(struct xcheck *k, const struct xnode *body, struct xsc
     if (k->script && !sc->up && !sc->blk)   // the script's top: its setup blocks, on their own
         for (int i = 0; i < body->n_items; i++) {
             if (!x_is_setup(body->items[i])) continue;
+            if (!strcmp(body->items[i]->s, "setup") && !x_static_has(k, body->items[i], "setup", X_FROM_GAME)) return 0;
             struct xscope none = { NULL, { 0 }, 0, { 0 }, 0, { 0 }, { 0 } };
             if (!x_check(k, body->items[i]->items[0], &none)) return 0;
         }
@@ -4535,7 +4551,7 @@ internal int xg_want(const struct xnode *fd, int i) {
 internal int x_check_struct(struct xcheck *k, const struct xnode *n, struct xscope *sc) {
     int t = (int)n->n, nf = 0;
     char a[40], b[40];
-    if (xsc_find(sc, n->s, strlen(n->s), NULL) || x_name_known(n->s) || x_script_fn(n->s) >= 0 || g_x_host.command(n->s) || !strcmp(n->s, "time") || !strcmp(n->s, "stop")) {
+    if (xsc_find(sc, n->s, strlen(n->s), NULL) || x_name_known(n->s) || x_script_fn(n->s) >= 0 || g_x_host.command(n->s) || !strcmp(n->s, "stop")) {
         snprintf(k->whybuf, sizeof k->whybuf, "struct %s: %s is a name already - give the struct another", n->s, n->s);
         return xc_fail(k, n, k->whybuf);
     }
@@ -4686,20 +4702,22 @@ internal int x_check_rec(struct xcheck *k, const struct xnode *n, struct xscope 
     }
     return 1;
 }
-// a text's own name (its head: me of me.soldiers) where its file has its class - using static (USING STATIC); a name of
-// the file's or the function's hides it. A script's are its own (game.minutes), a text without a file has them all
+// a name of the host's classes' (its head: me of me.soldiers; player of player(2)) where its file has its class - using
+// static (USING STATIC); a name of the file's or the function's hides it. A text without a file has them all
+internal int x_static_has(struct xcheck *k, const struct xnode *n, const char *head, int c) {
+    if (!c || !g_x_view_on || (g_x_view_self.statics & c)) return 1;
+    const char *cls = c == X_FROM_SITUATION ? "aoai.situation" : "aoai.game";
+    snprintf(k->whybuf, sizeof k->whybuf, "%s is %s's - using static %s at the file's top (after its namespace)", head, cls, cls);
+    return xc_fail(k, n, k->whybuf);
+}
 internal int x_static_ok(struct xcheck *k, const struct xnode *n, const char *name, struct xscope *sc) {
-    if (k->script || !g_x_view_on || !g_x_host.name_class) return 1;
+    if (!g_x_view_on || !g_x_host.name_class || g_x_host.const_type(name) != X_ANY) return 1;   // (epoch.copper: a constant)
     size_t len = strcspn(name, ".");
     char head[40];
     if (len >= sizeof head) return 1;
     os_strcpyn(head, name, (int)len + 1);
     if (xsc_find(sc, head, len, NULL) || x_check_par_has(head, (int)len) || x_field_known(head) || x_var_known(head)) return 1;
-    int c = g_x_host.name_class(head);
-    if (!c || (g_x_view_self.statics & c)) return 1;
-    const char *cls = c == X_FROM_SITUATION ? "aoai.situation" : "aoai.game";
-    snprintf(k->whybuf, sizeof k->whybuf, "%s is %s's - using static %s at the file's top (after its namespace)", head, cls, cls);
-    return xc_fail(k, n, k->whybuf);
+    return x_static_has(k, n, head, g_x_host.name_class(head));
 }
 internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc) {
     if (!n) return 1;
@@ -4733,7 +4751,7 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
             if (gd && gd->gen) { snprintf(k->whybuf, sizeof k->whybuf, "%s is a generic function - it is called (its types from the call's arguments), no value", n->s); return xc_fail(k, n, k->whybuf); }
         }
         if (f) return 1;   // a parameter or a variable (its members: diplo.c)
-        if (k->script && (!strcmp(n->s, "stop") || !strcmp(n->s, "time"))) return 1;
+        if (k->script && !strcmp(n->s, "stop")) return 1;
         if (x_ambiguous(n->s, k->whybuf, sizeof k->whybuf)) return xc_fail(k, n, k->whybuf);   // two usings have it
         if (k->script) {
             if (x_name_known(n->s)) return 1;
@@ -5233,6 +5251,12 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
             }
         }
         const char *dot = strrchr(name, '.');
+        if (!dot && !xsc_find(sc, name, strlen(name), NULL) && x_game_method(name)) {   // player(2): the game's (using static aoai.game)
+            if (!x_static_has(k, n, name, X_FROM_GAME)) return 0;
+            if (k->script && !strcmp(name, "setup"))
+                return xc_fail(k, n, "setup(() => { ... }): a statement at the script's top (its function runs before the game starts)");
+            return x_check_method(k, n, g_x_host.root_kind("game"), name, n->n_items);
+        }
         int qblk, qn = dot ? x_ns_fn_known(name, &qblk) : -1;   // a namespace's function written whole (x_ambiguous)
         if (qn >= 0) {
             if (!k->script && !k->body && qblk) {
@@ -6271,7 +6295,6 @@ internal void xe_ident(struct xe *e, const char *name, struct xval *v) {
     for (int k = 0; k < 3; k++) if (x_vars_group(e, c->vars[k], name, v)) return;   // a file's record whole
     if (c->fixed) { x_fail(e, "an unknown name: %s", name); xnothing(v); return; }
     if (c->script && !strcmp(name, "stop")) { xnothing(v); v->w = 1; v->kind = XV_STOP; return; }   // for / every: no more
-    if (c->script && !strcmp(name, "time")) { xnum(v, g_x_hooks.now ? g_x_hooks.now() : 0); return; }   // game seconds
     int k = g_x_host.constant(name, v);
     if (k) { e->kept = k == 2; return; }
     if (c->nogame && !x_name_eq(name, "language") && (g_x_host.is_value(name) || strchr(name, '.'))) { x_nogame(e, name); return; }
@@ -6344,7 +6367,7 @@ internal void xv_copy(struct xval *dst, const struct xval *src) {
 // function value fv called with its arguments: on its machine, above what stands there (xvm_call)
 internal void x_call_value(struct xe *e, const struct xval *fv, const struct xval *a, int na, struct xval *v) { xvm_call(e, fv, a, na, v); }
 // the script functions: wait(seconds), wait_until(time), every(step, from, until, f), player(n), cmd(text), the triggers'
-internal const struct { const char *n; int args; } k_x_script_fns[] = { { "wait", 1 }, { "wait_until", 1 }, { "every", 4 }, { "player", 1 }, { "cmd", 1 },
+internal const struct { const char *n; int args; } k_x_script_fns[] = { { "wait", 1 }, { "wait_until", 1 }, { "every", 4 }, { "cmd", 1 },
                                                                      { "trigger", 1 }, { "after", 2 }, { "enable", 1 }, { "disable", 1 } };
 #define N_X_SCRIPT_FNS (int)(sizeof k_x_script_fns / sizeof *k_x_script_fns)
 internal int x_script_fn(const char *name) {   // a script's own function: its arguments, -1 none such
@@ -6655,11 +6678,6 @@ internal void xe_script(struct xe *e, const char *name, const struct xval *a, in
     if (!strcmp(name, "cmd")) {
         if (!a[0].has_s || a[0].has_n) { x_fail(e, "cmd(text): a command as a text"); return; }
         x_command(e, a[0].s, v);
-        return;
-    }
-    if (!strcmp(name, "player")) {
-        if (!x_numeric_ok(e, &a[0])) return;
-        if (!g_x_host.object((int)xto_num(&a[0]), v)) x_fail(e, "player(%g): no such player", xto_num(&a[0]));
         return;
     }
     int fi = !strcmp(name, "every") ? 3 : -1;   // the function's place

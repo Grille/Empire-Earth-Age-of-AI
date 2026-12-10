@@ -4,6 +4,8 @@
 // the damage it took in its last 10 minutes ("# spoils: P3's buildings change hands") - gates and airports with all
 // their pieces (start_epoch=11 for airports): nothing of them left with P3 at the end.
 
+using static aoai.game
+
 let gates = [unit.b_gate_copper, unit.b_gate_bronze, unit.b_gate_middle, unit.b_gate_imperial, unit.b_gate_ww1, unit.b_gate_digital]
 let air = [unit.b_airport, unit.b_airport_runway]
 let p = player(3)

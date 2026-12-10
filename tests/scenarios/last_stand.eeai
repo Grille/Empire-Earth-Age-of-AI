@@ -2,6 +2,8 @@
 // stay. Under the game's Bonzai Attack Level (9) its last-stand round (0x475120) sends every citizen at an enemy.
 // last_stand_buildings=0 switches that off: what is left of P2 a few minutes later, with it and without.
 
+using static aoai.game
+
 wait_until(45min)
 let b = player(2).units(kind.building)
 for i in 5..len(b) {

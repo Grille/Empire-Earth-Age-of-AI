@@ -3,6 +3,8 @@
 // end_epoch=2, quit_minutes=12. At minute 5 each building of P2 (its Capitol and Town Centers, towers, Barracks, houses)
 // falls to 30% of its hit points; every 20 s their summed hit points and P2's stock ("# setup: rep:").
 
+using static aoai.game
+
 wait_until(5min)
 let bs = player(2).units([unit.b_capitol, unit.b_town_center, unit.b_barracks, unit.b_house, unit.b_settlement, unit.b_granary, unit.b_temple, unit.b_dock])
 for u in bs { u.hp = int(u.max_hp * 3 / 10) }

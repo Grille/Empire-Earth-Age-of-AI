@@ -4,6 +4,8 @@
 // out, the one at 100 (6.5 min) all of them, and the power is 6 afterwards; the last line says where a Marine stands.
 // Run in Art of Conquest (EE_GAME_DIR) on a map of the game's own, where a land has one continent number (the
 // load's rule): random_map=Small Planets, ai_count=2, start_epoch=14, quit_minutes=7.
+using static aoai.game
+
 wait_until(0.3min)
 let home = player(1).units(kind.citizen)[1].pos
 let far = player(2).units(kind.citizen)[1].pos

@@ -3,5 +3,5 @@ nostatic.eeai:7: them is aoai.situation's - using static aoai.situation at the f
 nostatic.eeai:8: opinion is aoai.situation's - using static aoai.situation at the file's top (after its namespace) - skipped
 twice.eeai:5: using this class twice - skipped
 twice.eeai:9: a seq<player> compared with an int - skipped
-using_static.eeai:6: using static: a text file's (a personality, mod/...) - a script reads the game as game.minutes, its players as player(2)
+using_static.eeai:8: player is aoai.game's - using static aoai.game at the file's top (after its namespace)
 ageofai_check: 6 mistake(s)

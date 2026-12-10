@@ -35,6 +35,7 @@ resources = re.findall(r'"(\w+)"', re.search(r'k_resource_const\[5\] = \{(.*?)\}
 # the language's functions: expr.c k_x_fns ({ "chance", 1, 1, 1 }: name, arguments from..to, number), k_x_script_fns
 funcs = sorted(set(re.findall(r'\{ "(\w+)", -?\d+, -?\d+, \d+ \}', re.search(r'k_x_fns\[\] = \{(.*?)\};', expr, re.S).group(1))))
 script_funcs = re.findall(r'\{ "(\w+)", \d \}', re.search(r'k_x_script_fns\[\] = \{(.*?)\};', expr, re.S).group(1))
+script_funcs += [m.name for m in lang['game'].members if m.arity[0] >= 0]   # player(2), timer(...): the game's (using static aoai.game)
 commands = re.findall(r'"(\w+)"', open(os.path.join(root, 'dll', 'test', 'cmd_verbs.h'), encoding='utf-8').read())
 unit_names = open(os.path.join(root, 'dll', 'game', 'unit_names.h'), encoding='utf-8').read()
 unit_ids = re.findall(r'^\| \d+ \| `(\w+)` \|', open(os.path.join(root, 'docs', 'units.md'), encoding='utf-8').read(), re.M)   # the retail data's

@@ -7,6 +7,8 @@
 // formation holds, the cannoneers (range 8) shoot it, the halberdiers close in on it). `fmove watch 1`: every unit
 // each step (# fmwatch: speed, march state, animation - 13 the walk, 7 and 8 standing); `fmove sum` says which unit
 // is which type; the pings the two buildings' hit points.
+using static aoai.game
+
 wait_until(0.1min)
 diplo(1, 3, 1)
 diplo(3, 1, 1)

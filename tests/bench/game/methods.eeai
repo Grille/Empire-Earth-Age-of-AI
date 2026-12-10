@@ -1,4 +1,6 @@
 // bench, in a game: a relation and a count of a player
+using static aoai.game
+
 let p = player(2)
 let q = player(3)
 let t = 0

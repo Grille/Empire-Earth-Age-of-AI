@@ -2,6 +2,8 @@
 // 70,50 and 70,54 (P2 sees them: its spearman beside), then a P2 citizen at 78,40 sent to 62,62 - the straight way
 // passes between the towers. With ship_route_log=1 the `# shiproute:` line gives its route's
 // points; with danger_routes=1 they keep out of the towers' range + 2, `# danger:` the map's tiles. Two AIs.
+using static aoai.game
+
 wait_until(0.1min)
 spawn(3, unit.b_guard_tower_bronze, 70, 50)
 spawn(3, unit.b_guard_tower_bronze, 70, 54)

@@ -1,4 +1,6 @@
 // bench, in a game: values that come with a text (an epoch), the game's own
+using static aoai.game
+
 let p = player(2)
 let e = 0
 for i in 1..50000 {

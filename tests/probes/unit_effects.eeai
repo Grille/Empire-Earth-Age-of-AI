@@ -2,6 +2,8 @@
 // hit points, ammunition and power set (the next step: read back after the hold), a unit given to another player (it
 // follows: another id, the new owner), one killed and one removed (alive false, the count down by two), and a
 // trigger's kill done at once.
+using static aoai.game
+
 wait_until(0.05min)
 let p = player(2)
 let men = p.spawn(unit.inf10_doughboy, vec(40, 40), 4)

@@ -9,6 +9,8 @@
 // tiles): the House bombed down at 80 to 108 tiles, both bombers turning at about 108 tiles flown (102 s); at 114 one
 // turned 4 tiles short of the House with its bombs, the other reached it. The AI buys improvements as the game goes:
 // the last distances fly faster (1.17 at 120).
+using static aoai.game
+
 defence(2, 0)
 wait_until(1min)
 spawn(2, unit.b_airport, 100, 130, 1)

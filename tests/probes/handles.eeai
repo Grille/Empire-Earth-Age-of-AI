@@ -2,6 +2,8 @@
 // 101) - a timer adds the players' stock to shared lists, a list of lists, a ref to an item held across waits, a list
 // in a struct, lists made and dropped every tick. Played twice the lines must be the same - also with `script state`
 // (what a save keeps, read back) called while it waits.
+using static aoai.game
+
 struct log {
     name: text
     gold: list<int>

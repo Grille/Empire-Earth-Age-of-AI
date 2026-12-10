@@ -4,6 +4,8 @@
 // as soldiers go at what they see.
 // A (minute 1): 20 spearmen against 8 inside - how many of P1's got into the box.
 // B (minute 5): 3 against 24 inside - the gate must open for them.
+using static aoai.game
+
 spawnline(3, unit.b_wall_bronze, 62, 40, 74, 40)
 spawnline(3, unit.b_wall_bronze, 62, 52, 74, 52)
 spawnline(3, unit.b_wall_bronze, 62, 41, 62, 51)

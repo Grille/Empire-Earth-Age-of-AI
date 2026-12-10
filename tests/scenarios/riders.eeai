@@ -5,6 +5,8 @@
 // left are taken off. Measure how long P3's gathering is down against riders_none.eeai, the same games without them:
 // scripts/results/riders.py (the # doing lines' gatherers a minute, the citizens sent back, the sites refused).
 
+using static aoai.game
+
 defence(2, 0)
 wait_until(25min)
 let knights = player(2).spawn(unit.cav06_knight, vec(66, 40), 6)

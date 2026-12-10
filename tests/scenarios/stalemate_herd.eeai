@@ -7,6 +7,8 @@
 // minute 32 a herd of 8 deer 8 tiles from each AI's Town Center - hunted, the mode stays on; at minute 44 four forage
 // patches and 16 deer by it - the mode ends. Score: "# creep:" ("a stalemate", "food comes in again"), "# needs:" food in.
 
+using static aoai.game
+
 let food_types = [unit.res_deer, unit.res_goat, unit.res_horse, unit.res_ostrich, unit.res_giraffe, unit.res_elephant,
                   unit.res_hippopotamus, unit.res_tiger, unit.res_walrus, unit.res_wolf, unit.res_chicken, unit.res_fish,
                   unit.res_shark, unit.res_dolphin, unit.res_forage_bush]

@@ -56,6 +56,8 @@ A million rounds of its loops without a `wait` (counted, not timed - every PC st
 stops: `a loop (line 12) ran 1000000 rounds without waiting`.
 
 ```
+using static aoai.game            // player(3), time: the game's by their own names (else game.player(3), game.time)
+
 let row = 40
 while row < 50 {
     spawn(3, unit.b_guard_tower_bronze, 51, row)
@@ -88,13 +90,13 @@ Everything the personalities' expressions have (numbers, `70%`, texts with `{pla
 | `kind.towers` | one of the game's families - every type of it, whatever the epoch ([units.md](units.md)): `p3.count(kind.towers)` |
 | `resource.gold`, `resource.all` | a resource: food, wood, stone, gold, iron (1..5), all (0) - `give(2, 500, resource.gold)` |
 | `(a: int, b: float) => value`, `(i: int) => { ... }`, `() => ...` | a function: one value after `=>`, or statements in `{ }` with `return` - its parameters with their types ("Types") |
-| `player(3)`, `game` | objects - "Objects" below |
+| `game.player(3)`, `game` | objects - "Objects" below; `player(3)` with `using static aoai.game` |
 | `l[2]` | a list's item, from 1 (`l[0]`, one past its end: a mistake) |
 | `1920x1080` | a size: `vec(1920, 1080)` |
 | `vec(70, 50)` | a vector (2 to 4 numbers - a place in tiles): `let home = vec(70, 50)` then `home.x`, `step(home).x`, `home + vec(5, 0)`, `home * 2`, `distance(home, there)` (the README's "Vectors"); as a command's argument its numbers one each: `spawn(2, unit.inf02_spearman, home, 10)` is `spawn 2 24 70 50 10` |
 | `dict<player, int>(0)` | a dict: an entry per key, the default (here 0) for every key without one - `let kills = dict<player, int>(0)`, `kills[p] += 1`, `kills[p]` (never missing: the default). Keys: `int`, `text` or an object (`player` ...); values: any type (`dict<text, point>`, `dict<player, seq<int>>` - "Dicts"). A dict is one table: `let k = kills` is the same one, `k[p] = 5` is seen in `kills` too. (A seq is a value, a list is shared as a dict is - "Sequences and lists") |
 | `{ x = 70, y = 50, units = 10 }` | a record (the README's "Records"): `let wave = { at = vec(70, 50), units = 10 }` then `wave.at`, `wave.units`, `has(wave, "units")`; a comma after each member. Where a dict or a struct goes it is that: `let ages: dict<text, int> = { ["stone"] = 1, [key] = 5 }`, `let p: point = { y = 1 }` ("Records, dicts and structs written out") |
-| `time` | the game time now, in seconds |
+| `game.time` | the game time now, in seconds - `time` with `using static aoai.game` |
 | `stop` | what an `every` body returns to end it early |
 | `"text \{x\}"` | `\{` `\}`: braces that are text, not a placeholder (also `\"` `\\` `\n`) |
 
@@ -523,7 +525,6 @@ mistake when the file is read.
 | `wait(10s)` | the script waits that long (game time) |
 | `wait_until(t)` | the script waits until game time `t` (not at all if it is past) |
 | `every(step, from, until, f)` | `f(run)` at `from`, `from + step` ... up to `until` (inclusive) - `run` 1, 2, 3 ...; `return stop` ends it |
-| `player(n)` | player n as a value (as `game.player(n)`) |
 | `cmd("texts eval 3 1 them.kills(me)")` | a command as written (for a text with spaces, quotes or braces) |
 | any pipe command | `spawn(2, unit.inf02_spearman, 70, 50, 10)`, `stats("engage", ...)`, `count(3)`, `save("zz_name")`: the command `spawn 2 24 70 50 10` - numbers as numbers, a type its number, a player its number, a text as it is. Its value is the reply's first line; a reply `error ...` is a mistake. Every command is logged `# setup: <command> -> <reply>` |
 
@@ -631,10 +632,14 @@ using aoai.unitkinds       // its names here too - names only (no lines, no laye
   function as well. Written whole it is that one; one of the file's own (or its namespace's) wins over both, and the
   usings themselves are no mistake - only the use.
 - `namespace`, `using` and `class` end at their line's end, as every statement does - no `;` (the player 2026-12-10).
-- `using static aoai.situation` / `using static aoai.game` are a text file's (a personality's, `mod/`'s: where its
-  `me`, `them` and `minutes` come from - config/personalities/README.md); a script has its game as `game.minutes`,
-  its players as `player(2)`, and `using static` is a mistake in it.
   They hold the whole file: a `{ }` after them is a mistake, told once (what is inside is still the file's).
+- `using static aoai.game` brings in the game's members by their own names, as C#'s `using static` does a class's
+  (the player 2026-12-10: where a word comes from is written in the file, no name is the script's by magic):
+  `time`, `minutes`, `players`, `players_in`, `player(2)`, `unit(id)`, `timer(20s, f)`, `setup(f)` -
+  `game.time`, `game.player(2)` ... without it. `using static aoai.situation` brings in a text's speaker and listener
+  (`me`, `them`, `opinion` ...: config/personalities/README.md) - a script has none, its `me` is no one. A name the
+  file has without the line is told: `player is aoai.game's - using static aoai.game at the file's top`; a variable
+  or a function of the script's of that name is the script's (`let player = 3`).
 - A qualified name names its namespace: from the file's own outwards (inside `aoai.system`, `word.vassal` is
   `aoai.word.vassal`), then within each using (`using aoai`: `word.vassal`, `unitkinds.army`), then from the top
   (`aoai.unitkinds.army` anywhere, without a using).
@@ -659,6 +664,8 @@ What the scenario editor's triggers do, in the language - checked every 500 ms o
 also while the script waits and after it has ended:
 
 ```
+using static aoai.game
+
 let p2 = player(2)
 let t = trigger({
     name = "wood for the poor",          // for the messages (else the statement's start)
@@ -749,6 +756,8 @@ and then the player's own) is a script of every game started on that PC - not a 
 each game's start and calls its hooks, functions declared by these names:
 
 ```
+using static aoai.game               // player(2), time ...: the game's by their own names
+
 let waves = 0                        // outside the hooks: runs first, in every game - a name all hooks share
 
 on_game() {                          // every new game, before the game type's own

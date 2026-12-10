@@ -5,6 +5,8 @@
 // 33 - and 15 citizens); at minute 40 everything of P2's within 20 tiles of its start's Town Center dies. The ground
 // round P2's main town, and round the new town, at 12, 30, 45, 60 and 88 into the log; the log's "# ring: P2 ... town"
 // lines say which towns had a ring. scripts/results/ringmap.py <log> <folder> makes the pictures.
+using static aoai.game
+
 let p = player(2)
 let at = vec(57, 98)
 wait_until(12min)

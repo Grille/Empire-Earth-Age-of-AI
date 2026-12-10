@@ -791,7 +791,7 @@
         },
         {
           "name": "support.function.script.eeaimod",
-          "match": "\\b(?:wait_until|trigger|disable|player|enable|every|after|wait|cmd)\\b(?=\\s*\\()"
+          "match": "\\b(?:wait_until|trigger|disable|enable|player|every|after|timer|setup|wait|unit|slot|cmd)\\b(?=\\s*\\()"
         },
         {
           "name": "support.function.command.eeaimod",
@@ -1096,7 +1096,7 @@
         },
         {
           "name": "support.function.script.eeaimod",
-          "match": "\\b(?:wait_until|trigger|disable|player|enable|every|after|wait|cmd)\\b(?=\\s*\\()"
+          "match": "\\b(?:wait_until|trigger|disable|enable|player|every|after|timer|setup|wait|unit|slot|cmd)\\b(?=\\s*\\()"
         },
         {
           "name": "support.function.command.eeaimod",

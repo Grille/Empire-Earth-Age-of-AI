@@ -1,6 +1,8 @@
 // what triggers' functions set in the script's names (expr.c XI_STOREU: kept in the script's own region, cleared of
 // what is dropped): Continental (seed 101) - a timer sets a text, a list and a record every half second, a trigger
 // with a condition a text once, an after a list; the script reads them while it waits and at the end.
+using static aoai.game
+
 let n = 0
 let last = "none"
 let items = [0]

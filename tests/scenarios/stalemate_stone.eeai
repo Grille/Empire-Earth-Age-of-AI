@@ -8,6 +8,8 @@
 // of each: the rams and prophets the creeps' guards are for. Score: "# creep:" (the mode, creeps, Temples), "# stations:"
 // (the guard, light pushes, rams at the towers), "# holy:" (the prophets).
 
+using static aoai.game
+
 let food_soldiers = [unit.inf01_clubman, unit.inf01_rock_thrower, unit.inf02_spearman]
 
 // nature's (no player of the language) - removed by the pipe's hurt (-1: any owner, 0: removed - killed, an animal

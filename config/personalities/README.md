@@ -103,7 +103,8 @@ A file is made of `name = value` lines, one a line:
   speaks), `them`, `enemy`, `lord`, my relations with them (`opinion`, `at_war`, `allied`), a member of mine
   without `me.` (`epoch`, `aggression`), `language` ...; `using static aoai.game` - the game's values: `minutes`,
   `players_in`, `population_limit`, `max_population` (`game.minutes` needs none; `players` is `game.players`, the
-  list - the count of those still in is `players_in`). A file that uses one without its line is told so with its
+  list - the count of those still in is `players_in`), and its methods: `player(2)` is `game.player(2)`. A script
+  (docs/scripts.md) brings them in the same way. A file that uses one without its line is told so with its
   line (`them is aoai.situation's - using static aoai.situation at the file's top`); a name of the file's own or a
   parameter of that name is the file's. The tables of both: "The game's values" below.
 

@@ -3,6 +3,8 @@
 // off their way (55,49 and 66,39 - citizens don't fight back or start a fight). An attack-move takes on what it spots
 // (the movement script looks for enemies at each waypoint it arrives at: LookForEnemies after GetNextMoveWaypoint);
 // the pings say how many of those citizens are left. Two AIs (the human is allied with every AI in a test run).
+using static aoai.game
+
 wait_until(0.1min)
 let p3 = player(3)
 spawn(2, unit.inf10_doughboy, 35, 44, 10)

@@ -2,6 +2,8 @@
 // 7 minutes. A closed box of P3 wall (x 62..80, y 38..54) with houses of its inside and a gate in its west side at
 // 62,46; P3's 10 simple bowmen and 4 spearmen inside, P1's (idle, at war with P3) 14 spearmen come before the wall.
 // Where P3's stand (outside / inside the box) and what is left of each side, every 10 s.
+using static aoai.game
+
 spawnline(3, unit.b_wall_bronze, 62, 38, 80, 38)
 spawnline(3, unit.b_wall_bronze, 62, 54, 80, 54)
 spawnline(3, unit.b_wall_bronze, 62, 39, 62, 53)

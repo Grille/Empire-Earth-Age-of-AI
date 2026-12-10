@@ -1,4 +1,6 @@
 // scout.eeai's games without the scout: the control its gatherers are measured against (the log's "# doing: P3" lines).
+using static aoai.game
+
 let p3 = player(3)
 wait_until(8min)
 ping("scout: none; P3 {p3.soldiers} soldiers, {p3.citizens} citizens")

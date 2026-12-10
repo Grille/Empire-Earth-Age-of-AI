@@ -6,6 +6,8 @@
 // alliance had held 2 minutes). The log: "# diplomacy: P2 at 35.0 min trusts P3", "no longer trusts" at 40 (the betrayal
 // counts for P3's every ally), trusts again at 70 (15 minutes and 15 more for the betrayal, from it); P4 doesn't trust
 // P3 again within the game; "# tview: ... N of them fronts": P2's and P3's fronts towards each other until they trust.
+using static aoai.game
+
 let p2 = player(2)
 let p3 = player(3)
 let p4 = player(4)

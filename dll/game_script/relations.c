@@ -38,7 +38,7 @@ internal void x_player(struct xval *v, void *p, const char *who) {   // a player
 }
 internal void x_game(struct xval *v) { xstr(v, "the game"); v->obj = 1; v->okind = XK_GAME; }
 internal int x_game_path(struct xctx *c, const char *name, const struct xval *a, int na, int call, struct xval *v);
-internal int x_player_n(int n, struct xval *v) {   // expr.c: player(n) in a script - player n, 0: none there
+internal int x_player_n(int n, struct xval *v) {   // game.player(n), player(n), a field's player (persona.c) - player n, 0: none there
     void *p = n >= 1 && n < nplayers() ? player_at(n) : NULL;
     if (!p) return 0;
     x_player(v, p, "");
@@ -344,6 +344,11 @@ internal int x_method_of(struct xctx *c, void *pa, const char *who, const char *
                          const struct xval *a, int na, struct xval *v);
 internal int x_method(struct xctx *c, const char *name, const struct xval *a, int na, struct xval *v) {
     if (!strncmp(name, "game.", 5)) return x_game_path(c, name, a, na, 1, v);   // game.player(3)
+    if (!strchr(name, '.') && strlen(name) < 40 && x_game_method(name)) {   // player(3): the same (using static aoai.game)
+        char g[48];
+        snprintf(g, sizeof g, "game.%s", name);
+        return x_game_path(c, g, a, na, 1, v);
+    }
     const char *dot = strrchr(name, '.');
     const char *rel = dot ? dot + 1 : name;
     const struct xmember *m = x_find_member(rel, (int)strlen(rel));
@@ -438,7 +443,6 @@ internal int x_root_kind(const char *name) {   // a text's players (me, them, en
     if (X_TBASE(t) == XK_PLAYER && !(t & X_LIST_OF)) return t;
     return !strcmp(name, "game") ? XK_GAME : 0;
 }
-internal int x_fn_kind(const char *name) { return !strcmp(name, "player") ? XK_PLAYER : X_ANY; }
 // a mistake of the game's side, told: what is worked out fails (as one who isn't there does - expr.c x_obj_member)
 internal PRINTF_LIKE(2, 3) void x_host_fail(struct xctx *c, const char *fmt, ...) {
     char t[200];
@@ -642,9 +646,10 @@ internal int x_obj_member_of(struct xctx *c, const struct xval *o, const char *n
         return 1;
     }
     if (o->okind != XK_GAME) return 0;
-    double now = g_x_hooks.now ? g_x_hooks.now() : game_time() / 1000.0;
+    // the clock: a script's its runner's (the game's seconds as its turn sees them), a text's the game's
+    double now = c->script && g_x_hooks.now ? g_x_hooks.now() : game_time() / 1000.0;
     if (!strcmp(name, "time")) xnum(v, now);
-    else if (!strcmp(name, "minutes")) xnum(v, c->script ? (double)(long long)(now / 60) : (double)(game_time() / 60000u));   // (a text: the game's clock, not a script's turn)
+    else if (!strcmp(name, "minutes")) xnum(v, c->script ? (double)(long long)(now / 60) : (double)(game_time() / 60000u));
     else if (!strcmp(name, "players_in")) {
         int r = 0;
         for (int j = 1; j < nplayers(); j++) r += x_alive(j);

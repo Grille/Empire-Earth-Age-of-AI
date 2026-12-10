@@ -5,6 +5,8 @@
 // is taken off at 11 min. How long P3's gathering is down against scout_none.eeai, the same games without it: the
 // log's "# doing: P3" lines (attack.c: its citizens gathering, a line a minute) from 8 min on, the two runs side by side.
 // base: "random_map=Plains,map_scale=small,ai_count=2,seed=N,start_epoch=2", 20 min
+using static aoai.game
+
 let p2 = player(2)
 let p3 = player(3)
 wait_until(8min)
