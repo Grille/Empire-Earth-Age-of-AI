@@ -1,0 +1,9 @@
+// tests/mistakes/using_static.eeai's personality: a name of its own and a parameter hide the situation's - no using needed
+namespace aoai.personalities
+abstract class hides : computer
+
+them_name(them) => "{them}"
+enemy = 3
+merge lines = {
+    greeting => "Hello {enemy} {them_name(1)}.",
+}

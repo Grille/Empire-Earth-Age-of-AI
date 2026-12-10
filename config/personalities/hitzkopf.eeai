@@ -1,6 +1,8 @@
 // AI personality for eeaimod - the format and every key: _template.eeai.
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using static aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
 class hitzkopf : computer   // a personality: an AI may get it - mod/computer.eeai its base
 
 personality = {
@@ -39,8 +41,8 @@ long_war => me.war_minutes(them) > 30
 
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
-        players > 5 && chance(50%) ? "So many of you! A beating for everyone - nobody goes home empty-handed!",
-        players == 2 && chance(50%) ? "Just you and me, {them}? Perfect - nobody to break it up!",
+        players_in > 5 && chance(50%) ? "So many of you! A beating for everyone - nobody goes home empty-handed!",
+        players_in == 2 && chance(50%) ? "Just you and me, {them}? Perfect - nobody to break it up!",
         allied && chance(50%) ? "We're on the same side, {them}? Pity! Then we beat up the others together!",
     ] ?? [
         "HA! Who wants a beating first?",

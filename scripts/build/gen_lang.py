@@ -2,7 +2,7 @@
 relations.c includes. k_xmembers: a player's members (player.cs) - name, kind (XM_: a value, a player, a relation, a
 method, an effect), doc, type, arguments, set (a script may), mine (a text has it alone), and XMI_<NAME> / XUI_<NAME>: a
 player's and a unit's members' places in their tables (the code reads one by that number); k_xglobals: the names a text
-has of its own (playerctx.cs); k_xk_player / k_xk_game / k_xk_slot: each kind's members as the check reads them
+has of its situation (situation.cs); k_xk_player / k_xk_game / k_xk_slot: each kind's members as the check reads them
 (script/host.h x_kmember). A type is host.h's code: the language's own XT_..., a kind relations.c's XK_..., T? with
 X_NULLABLE, T[] with X_LIST_OF."""
 import os
@@ -68,7 +68,7 @@ def main():
     out.append('#define N_XMEMBERS (int)(sizeof k_xmembers / sizeof *k_xmembers)')
     numbers('XMI', kinds['player'])
     numbers('XUI', kinds['unit'])
-    xmembers('k_xglobals', kinds['playerctx'])
+    xmembers('k_xglobals', kinds['situation'])
     out.append('#define N_XGLOBALS (int)(sizeof k_xglobals / sizeof *k_xglobals)')
     for k in KINDS:
         kmembers('k_xk_' + k, kinds[k])
@@ -77,7 +77,7 @@ def main():
     old = open(OUT, encoding='utf-8').read() if os.path.exists(OUT) else None
     if old != text:
         open(OUT, 'w', encoding='utf-8', newline='\n').write(text)
-        print('lang.h: %d text names; members: %s' % (len(kinds['playerctx'].members),
+        print('lang.h: %d text names; members: %s' % (len(kinds['situation'].members),
               ', '.join('%s %d' % (k, len(kinds[k].members)) for k in KINDS)))
 
 

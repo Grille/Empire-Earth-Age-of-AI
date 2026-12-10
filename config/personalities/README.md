@@ -93,9 +93,19 @@ A file is made of `name = value` lines, one a line:
   used (it changes with the game and with who speaks to whom), `name = ...` is data, the same everywhere (see "Names
   of your own" below). A record of your own takes its entries the same way, `colors.dark`, `colors.light` - and
   `colors` the whole record: `colors = { dark = "black", light = "white" }`.
-- **`namespace aoai.personalities`**, **`using aoai.unitkinds`** and **`class seefahrer : computer`** at its top,
-  in that order and before anything else: its namespace, the groups of units it counts with, and its class - the
-  base whose lines, names and keys it builds on (see "Classes" below).
+- **`namespace aoai.personalities`**, **`using aoai.unitkinds`**, **`using static aoai.situation`**, **`using
+  static aoai.game`** and **`class seefahrer : computer`** at its top, in that order and before anything else: its
+  namespace, the groups of units it counts with, where its own words come from (below), and its class - the base
+  whose lines, names and keys it builds on (see "Classes" below).
+- **Where `me`, `them` and `minutes` come from** (the player 2026-12-10: "id like to express in the language where
+  all the words like me and them come from"): as C#'s `using static`, a file names the classes whose members it
+  uses by their own names. `using static aoai.situation` - the situation a line is worked out in: `me` (the AI that
+  speaks), `them`, `enemy`, `lord`, my relations with them (`opinion`, `at_war`, `allied`), a member of mine
+  without `me.` (`epoch`, `aggression`), `language` ...; `using static aoai.game` - the game's values: `minutes`,
+  `players_in`, `population_limit`, `max_population` (`game.minutes` needs none; `players` is `game.players`, the
+  list - the count of those still in is `players_in`). A file that uses one without its line is told so with its
+  line (`them is aoai.situation's - using static aoai.situation at the file's top`); a name of the file's own or a
+  parameter of that name is the file's. The tables of both: "The game's values" below.
 
 A file sees its own names, its class's bases' (a personality's `mod/computer.eeai` and `mod/prompt.eeai`),
 `mod/system.eeai`'s names, and the names of the namespaces it uses - what its lines find when
@@ -460,12 +470,16 @@ puts a base of its own between them:
 ```
 namespace aoai.personalities
 using aoai.unitkinds
+using static aoai.situation
+using static aoai.game
 abstract class knights : computer   // _knights.eeai: abstract - no AI gets it on its own
 ```
 
 ```
 namespace aoai.personalities
 using aoai.unitkinds
+using static aoai.situation
+using static aoai.game
 class templar : knights             // templar.eeai: an AI may get it
 
 merge lines = {                      // its own lines first, the knights' and computer's for the rest
@@ -584,7 +598,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.attack_minutes(B)` | minutes since A's last attack set out against B - nothing if none (an AI's: its pushes, the game's attack waves) |
 | `A.kills(B)` | B's units and buildings A has destroyed - (B, minutes): in the last minutes (whole minutes, the current one counts); a filter last picks which, as count's: unit.&lt;identifier&gt;, kind.&lt;kind&gt;, a list of them - or one of mod/units.eeai's lists (units, army, airforce, marine, military, civilians, buildings): them.kills(me, units), me.kills(them, 10, kind.tank), them.kills(me, 20, buildings) |
 
-**The game:**
+**The situation** (`using static aoai.situation`):
 
 | Name | |
 |---|---|
@@ -595,13 +609,21 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `opinion` | me.opinion(them): what I think of them |
 | `at_war` | me.at_war(them): 1 when we are enemies, both of us |
 | `allied` | me.allied(them): 1 when we are allied, both of us |
-| `minutes` | the game time in minutes |
-| `players` | the players still in, me among them |
-| `population_limit` | the game's unit limit per player (its setting) |
-| `max_population` | the largest population of a player still in - kills &gt; max_population / 2: many for this stage of the game |
 | `language` | the game's language: de, en, fr, ... - nothing in a decision, alike on every PC |
 | `llm_equal` | 1 when the language model is told nothing of who plays the computer ([llm] llm_equal; 0 in a multiplayer game's decision) |
 | `llm_constrained` | 1 when the language model decides within the rules' limits ([llm] llm_constrained; 0 in a multiplayer game's decision) |
+
+**The game** (`using static aoai.game`: by their own names, else `game.minutes`):
+
+| Name | |
+|---|---|
+| `time` | the game time in seconds (a script's time) |
+| `minutes` | the game time in whole minutes |
+| `players` | every player, in or out: game.players[3] is player 3 |
+| `players_in` | the players still in, me among them |
+| `population_limit` | the game's unit limit per player (its setting) |
+| `max_population` | the largest population of a player still in - kills &gt; max_population / 2: many for this stage of the game |
+| `slots` | the players to be, by number: game.slots[2] |
 <!-- /values -->
 
 ### Epochs

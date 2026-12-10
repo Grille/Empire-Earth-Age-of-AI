@@ -5,6 +5,8 @@
 // stood before the handler wrote what just happened - hence the "+ 1" where a line counts what is happening now).
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using static aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
 class fuchs : computer   // a personality: an AI may get it - mod/computer.eeai its base
 
 personality = {
@@ -53,11 +55,11 @@ full_page => slights[them] >= 6
 
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
-        players == 2 && chance(50%) ? "Just the two of us? How intimate.",
-        players > 5 && chance(50%) ? "So many guests. I do hope there are enough chairs ... for a while.",
+        players_in == 2 && chance(50%) ? "Just the two of us? How intimate.",
+        players_in > 5 && chance(50%) ? "So many guests. I do hope there are enough chairs ... for a while.",
         allied && chance(50%) ? "Allies already, {them}? How sweet. Let us see how long it lasts.",
     ] ?? [
-        players > 2 ? "How lovely to meet you all.",
+        players_in > 2 ? "How lovely to meet you all.",
         "I am sure we will ... get along splendidly.",
         "Friends? Enemies? Oh, that will sort itself out.",
     ],

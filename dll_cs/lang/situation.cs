@@ -1,11 +1,13 @@
-// THE NAMES A TEXT HAS of its own (a personality's line, a system text, a prompt): the players of the line - me (the
-// AI that speaks), them (the one it speaks to or about; in a system line the reader), enemy (a third), lord (mine) -,
-// the speaker's relations with them, and the game's values. A script has game and player(n) instead (game.cs). One
-// line's context: a field is a name the C side fills (relations.c), a property 'x => me.x(them)' a relation of me with
-// them under its own name - C# checks that player has it, lang_read.py takes only that form.
+// THE SITUATION a text is worked out in (a personality's line, a system text, a prompt): the players of the line - me
+// (the AI that speaks), them (the one it speaks to or about; in a system line the reader), enemy (a third), lord
+// (mine) -, the speaker's relations with them, and what the reader of the line has (its language, the language
+// model's keys). A text file brings these in by name - using static aoai.situation (the player 2026-12-10: "id like
+// to express in the language where all the words like me and them come from"), the game's values with using static
+// aoai.game (game.cs). A field is a name the C side fills (relations.c x_builtin), a property 'x => me.x(them)' a
+// relation of me with them under its own name - C# checks that player has it, lang_read.py takes only that form.
 namespace ageofai.lang;
 
-class playerctx
+class situation
 {
     /// the AI that speaks - its name in a text; me.soldiers ...
     player me;
@@ -21,14 +23,6 @@ class playerctx
     bool at_war => me.at_war(them);
     /// 1 when we are allied, both of us
     bool allied => me.allied(them);
-    /// the game time in minutes
-    int minutes;
-    /// the players still in, me among them
-    int players;
-    /// the game's unit limit per player (its setting)
-    int population_limit;
-    /// the largest population of a player still in - kills > max_population / 2: many for this stage of the game
-    int max_population;
     /// the game's language: de, en, fr, ... - nothing in a decision, alike on every PC
     text language;
     /// 1 when the language model is told nothing of who plays the computer ([llm] llm_equal; 0 in a multiplayer

@@ -23,10 +23,13 @@
 // override many_dead => ...; a record the base has: merge lines = { ... } (its entries, the base's for the rest) or
 // override lines = { ... } (the base's left out). A pack's own base: abstract class knights : computer
 // (README.md "Classes"). At the file's top, before anything else: its namespace, the groups of units and buildings
-// it counts with - army, units, buildings ... (mod/units.eeai) - and its class. In your copy, class and its file's
-// name: class seefahrer : computer (this one is abstract - no AI gets it)
+// it counts with - army, units, buildings ... (mod/units.eeai) -, where its own words come from - me, them, enemy,
+// lord and the relations with them (aoai.situation), minutes and the game's values (aoai.game) - and its class. In
+// your copy, class and its file's name: class seefahrer : computer (this one is abstract - no AI gets it)
 namespace aoai.personalities
 using aoai.unitkinds
+using static aoai.situation
+using static aoai.game
 abstract class _template : computer
 
 personality = {

@@ -1,18 +1,18 @@
 fieldns.eeai:5: const in a file without a class - its names are the same everywhere already: name = value - skipped
 fieldns.eeai:6: name: type in a file without a class - a field is an AI's: a class's file (class name : base) - skipped
-fieldy.eeai:14: let at a file's top is gone - a class's field is name = value, name: type or name: type = value - skipped
-fieldy.eeai:15: who: player - a field of an object starts as nothing: who: player? - skipped
-fieldy.eeai:16: odd: nonsuch - no such type - skipped
-fieldy.eeai:17: many: list<int> - a field is an int, a float, a bool, a text, a dict<K, V> or a player? - skipped
-fieldy.eeai:18: other: dict<player, float> = ... - its value is another dict - skipped
-fieldy.eeai:19: n: int = ... - its value is a text - skipped
-fieldy.eeai:20: blocks: dict<player, seq<int>> - a field's dict holds an int, a float, a bool or a text - skipped
-fieldy.eeai:21: maybe = null - a field that starts as nothing needs its type: maybe: player? - skipped
-fieldy.eeai:22: big = ... - a field starts as data: them.soldiers changes with the game - skipped
-fieldy.eeai:23: dict<K, V>(): a V without a default of its own (0, false, "", null for a V?) - dict<K, V>(default) - skipped
-fieldy.eeai:24: const name = value - data: no type, no function, no => (worked out), no record (a class's records are its own already) - skipped
+fieldy.eeai:15: let at a file's top is gone - a class's field is name = value, name: type or name: type = value - skipped
+fieldy.eeai:16: who: player - a field of an object starts as nothing: who: player? - skipped
+fieldy.eeai:17: odd: nonsuch - no such type - skipped
+fieldy.eeai:18: many: list<int> - a field is an int, a float, a bool, a text, a dict<K, V> or a player? - skipped
+fieldy.eeai:19: other: dict<player, float> = ... - its value is another dict - skipped
+fieldy.eeai:20: n: int = ... - its value is a text - skipped
+fieldy.eeai:21: blocks: dict<player, seq<int>> - a field's dict holds an int, a float, a bool or a text - skipped
+fieldy.eeai:22: maybe = null - a field that starts as nothing needs its type: maybe: player? - skipped
+fieldy.eeai:23: big = ... - a field starts as data: them.soldiers changes with the game - skipped
+fieldy.eeai:24: dict<K, V>(): a V without a default of its own (0, false, "", null for a V?) - dict<K, V>(default) - skipped
 fieldy.eeai:25: const name = value - data: no type, no function, no => (worked out), no record (a class's records are its own already) - skipped
 fieldy.eeai:26: const name = value - data: no type, no function, no => (worked out), no record (a class's records are its own already) - skipped
+fieldy.eeai:27: const name = value - data: no type, no function, no => (worked out), no record (a class's records are its own already) - skipped
 fieldz.eeai:9: fieldbase has the field seen - override seen = value starts it otherwise (or a field of another name)
 fieldz.eeai:10: override nothing: no base has the field nothing - without override
 fieldz.eeai:11: merge is for a record a base has (merge lines = { ... }) - a base's field: override hopes = value

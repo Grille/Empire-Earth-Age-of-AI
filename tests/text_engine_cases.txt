@@ -321,3 +321,5 @@ has({ a = 1 }, a)
 pick([{ a = 1 }, { a = 1 }]).a
 { a = chance(50%) ? 1 }
 5.a
+players_in
+game.players_in

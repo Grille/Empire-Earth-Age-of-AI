@@ -18,6 +18,7 @@ enum { XT_INT = 64, XT_FLOAT, XT_BOOL, XT_TEXT, XT_VEC2, XT_VEC3, XT_VEC4, XT_EP
        XT_TRIG, XT_STOP, XT_VOID };
 #define X_NULLABLE 0x200
 #define X_TBASE(t) ((t) & 0x7CFF)   // without list and null
+enum { X_FROM_SITUATION = 1, X_FROM_GAME = 2 };   // x_host.name_class: a text's names by where they come from
 struct x_kmember { const char *name; signed char amin, amax; short result; signed char set; };
 struct x_kind { const char *name; int numbered; const struct x_kmember *m; int n; };   // numbered: a command takes its number
 struct x_host {
@@ -45,12 +46,15 @@ struct x_host {
     int (*set)(struct xctx *c, const struct xval *o, const char *name, const struct xval *v);
     int (*const_type)(const char *name);   // a constant's type (unit.x: XT_UTYPE, epoch.middle: XT_EPOCH), X_ANY not known
     int (*name_type)(const char *name);    // a name of its own that is a value (minutes, epoch, opinion): its type
+    // where a name of its own comes from - X_FROM_SITUATION (me, them, opinion, epoch: using static aoai.situation),
+    // X_FROM_GAME (minutes: using static aoai.game), 0 neither (expr.c USING STATIC)
+    int (*name_class)(const char *name);
     // the names the code guarantees for a key - " lord " where it is only said to a vassal (lord a player there, not
     // a player?), or NULL
     const char *(*has)(const char *file, const char *sec, const char *key);
     // an object's identity for == (a unit on its way: the unit it became, once there - the script holds for it)
     int (*obj_key)(const struct xval *v);
-    // a field of the speaker's personality (let name = ... at a file's top: one per AI) - its value; 0 none such
+    // a field of the speaker's personality (name = value at its class's top: one per AI) - its value; 0 none such
     int (*field_get)(struct xctx *c, const char *name, struct xval *v);
     // a field set: 0 none such, 1 set - *why a mistake (a value of another type), not set
     int (*field_set)(struct xctx *c, const char *name, const struct xval *v, const char **why);
@@ -91,4 +95,4 @@ internal int xh_field_set(struct xctx *c, const char *name, const struct xval *v
 internal int xh_entry_arrow(const char *file, const char *sec, const char *key) { (void)file; (void)sec; (void)key; return -1; }
 internal struct x_host g_x_host = { xh_value, xh_name, xh_name, xh_method, xh_object, xh_constant, xh_rnd, xh_rnd, xh_scan,
                                   xh_placeholders, xh_name, xh_name, xh_kind, xh_name, xh_name, xh_member, xh_set, xh_name,
-                                  xh_name, xh_placeholders, xh_obj_key, xh_field_get, xh_field_set, 0, xh_get, xh_entry_arrow };
+                                  xh_name, xh_name, xh_placeholders, xh_obj_key, xh_field_get, xh_field_set, 0, xh_get, xh_entry_arrow };

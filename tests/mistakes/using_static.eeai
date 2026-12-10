@@ -1,0 +1,7 @@
+// USING STATIC (expr.c x_static_ok, tl_ns_line): a text's own names come from aoai.situation (me, them, enemy, lord,
+// the relations with them, a member of mine without me.) and aoai.game (minutes, players_in ...), and a text file
+// that uses one says so at its top - a script's are its own (game.minutes): using static is a mistake there.
+// using_static.files/: a personality without them, one with a class that is none, one with a using twice; one whose
+// name of its own hides them; players is game.players, the list (.expect: what the checker says, the build compares)
+using static aoai.game
+let a = 1

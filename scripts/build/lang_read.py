@@ -1,4 +1,4 @@
-"""The language's objects (dll_cs/lang/*.cs) read into Python: each class (a kind of object, playerctx.cs's names) with its
+"""The language's objects (dll_cs/lang/*.cs) read into Python: each class (a kind of object, situation.cs's names) with its
 members - a field or a method, its type, parameters (a default: optional), attributes and doc. For gen_lang.py (the C
 tables), gen_eeai_readme.py and gen_vscode_grammar.py. The format is dll_cs/lang/language.cs's header; line by line as written:
 attributes in [...] on their own line above a declaration (as spec/), its /// lines above them."""
@@ -23,7 +23,7 @@ class Kind:
 class Member:
     def __init__(self, name, type_, params, attrs, doc, where, with_them=False):
         self.name, self.type, self.params, self.attrs, self.doc, self.where = name, type_, params, attrs, doc, where
-        self.with_them = with_them   # playerctx's 'x => me.x(them)': the speaker's relation with them
+        self.with_them = with_them   # situation's 'x => me.x(them)': the speaker's relation with them
 
     def has(self, attr):
         return any(a[0] == attr for a in self.attrs)

@@ -1,6 +1,8 @@
 // AI personality for eeaimod - the format and every key: _template.eeai.
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using static aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using static aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
 class eroberer : computer   // a personality: an AI may get it - mod/computer.eeai its base
 
 personality = {
@@ -46,7 +48,7 @@ their_dead => me.kills(them, units) > many_dead
 
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
-        players > 5 && chance(50%) ? "So many tents on my steppe. There will be fewer soon.",
+        players_in > 5 && chance(50%) ? "So many tents on my steppe. There will be fewer soon.",
         allied && chance(50%) ? "We ride on the same side, {them}. Try to keep up.",
     ] ?? [
         "The steppe is wide, but not wide enough for all of us.",

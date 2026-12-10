@@ -1,0 +1,7 @@
+nostatic.eeai:3: using static aoai.situation or aoai.game - the classes of a text's own names - skipped
+nostatic.eeai:7: them is aoai.situation's - using static aoai.situation at the file's top (after its namespace) - skipped
+nostatic.eeai:8: opinion is aoai.situation's - using static aoai.situation at the file's top (after its namespace) - skipped
+twice.eeai:5: using this class twice - skipped
+twice.eeai:9: a seq<player> compared with an int - skipped
+using_static.eeai:6: using static: a text file's (a personality, mod/...) - a script reads the game as game.minutes, its players as player(2)
+ageofai_check: 6 mistake(s)

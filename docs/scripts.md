@@ -631,6 +631,9 @@ using aoai.unitkinds       // its names here too - names only (no lines, no laye
   function as well. Written whole it is that one; one of the file's own (or its namespace's) wins over both, and the
   usings themselves are no mistake - only the use.
 - `namespace`, `using` and `class` end at their line's end, as every statement does - no `;` (the player 2026-12-10).
+- `using static aoai.situation` / `using static aoai.game` are a text file's (a personality's, `mod/`'s: where its
+  `me`, `them` and `minutes` come from - config/personalities/README.md); a script has its game as `game.minutes`,
+  its players as `player(2)`, and `using static` is a mistake in it.
   They hold the whole file: a `{ }` after them is a mistake, told once (what is inside is still the file's).
 - A qualified name names its namespace: from the file's own outwards (inside `aoai.system`, `word.vassal` is
   `aoai.word.vassal`), then within each using (`using aoai`: `word.vassal`, `unitkinds.army`), then from the top

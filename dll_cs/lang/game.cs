@@ -1,14 +1,22 @@
-// THE GAME: a script's game - its time, the players, timers, the setup before the game starts and the players to be.
+// THE GAME: its time, the players, timers, the setup before the game starts and the players to be - a script's game,
+// and a text's: game.minutes, or its values by their own names in a file with using static aoai.game (minutes, the
+// player 2026-12-10). Its methods are called on it: game.player(3).
 namespace ageofai.lang;
 
 class game
 {
     /// the game time in seconds (a script's time)
     float time;
-    /// in whole minutes
+    /// the game time in whole minutes
     int minutes;
     /// every player, in or out: game.players[3] is player 3
     player[] players;
+    /// the players still in, me among them
+    int players_in;
+    /// the game's unit limit per player (its setting)
+    int population_limit;
+    /// the largest population of a player still in - kills > max_population / 2: many for this stage of the game
+    int max_population;
     /// game.player(3)
     [method]
     extern player player(int number);
