@@ -11,7 +11,7 @@
       "match": "^\\s*(namespace|using)\\s+([A-Za-z_][\\w.]*)(?=\\s*(?://|$))",
       "captures": {
         "1": {
-          "name": "keyword.control.import.eeaimod"
+          "name": "keyword.other.eeaimod"
         },
         "2": {
           "name": "entity.name.namespace.eeaimod"
@@ -30,8 +30,11 @@
         "3": {
           "name": "entity.name.type.class.eeaimod"
         },
+        "4": {
+          "name": "punctuation.separator.colon.eeaimod"
+        },
         "5": {
-          "name": "entity.other.inherited-class.eeaimod"
+          "name": "entity.name.type.eeaimod"
         }
       }
     },
@@ -39,7 +42,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(personality)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -101,7 +104,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(style)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -163,7 +166,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(priorities)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -225,7 +228,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(lines)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -287,7 +290,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(decide)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -349,7 +352,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(system)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -411,7 +414,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?(prompt)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.section.eeaimod"
@@ -473,7 +476,7 @@
       "begin": "^\\s*(?:(merge|override)\\s+)?([A-Za-z_]\\w*)\\s*(=)\\s*(\\{)\\s*(?=$|//)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "invalid.illegal.unknown-record.eeaimod"
@@ -519,10 +522,22 @@
       "match": "^\\[[^\\]]*\\]"
     },
     {
+      "match": "^\\s*([A-Za-z_]\\w*\\s*:\\s*[A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??)(?=\\s*(?://|$))",
+      "captures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "#typed_name"
+            }
+          ]
+        }
+      }
+    },
+    {
       "begin": "^\\s*(?:(override)\\s+)?([A-Za-z_]\\w*)\\s*(\\()([^)]*)(\\))\\s*(=>|(?=\\{))",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.function.eeaimod"
@@ -551,7 +566,7 @@
       "begin": "^(?:(override)\\s+)?([A-Za-z_]\\w*)\\s*(=>)",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.modifier.eeaimod"
         },
         "2": {
           "name": "entity.name.function.eeaimod"
@@ -568,15 +583,25 @@
       ]
     },
     {
-      "begin": "^\\s*(?:(let|override)\\s+)?([A-Za-z_]\\w*)\\s*([-+*/]?=)(?![=>])",
+      "begin": "^\\s*(?:(let|override)\\s+)?([A-Za-z_]\\w*)\\s*(?:(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??))?\\s*([-+*/]?=)(?![=>])",
       "beginCaptures": {
         "1": {
-          "name": "keyword.control.eeaimod"
+          "name": "storage.type.eeaimod"
         },
         "2": {
           "name": "variable.other.assignment.eeaimod"
         },
         "3": {
+          "name": "keyword.operator.eeaimod"
+        },
+        "4": {
+          "patterns": [
+            {
+              "include": "#type"
+            }
+          ]
+        },
+        "5": {
           "name": "keyword.operator.assignment.eeaimod"
         }
       },
@@ -674,8 +699,68 @@
           "match": "\\bkind\\.[A-Za-z_][\\w.]*"
         },
         {
+          "match": "\\b(dict|list|seq)(<[\\w.,<>? ]*>)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.type.eeaimod"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#type"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(\\()((?:\\s*[A-Za-z_]\\w*\\s*:\\s*[A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??\\s*,)*\\s*[A-Za-z_]\\w*\\s*:\\s*[A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??\\s*)(\\))(?=\\s*=>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.parenthesis.eeaimod"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#typed_name"
+                }
+              ]
+            },
+            "3": {
+              "name": "punctuation.parenthesis.eeaimod"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct|interface)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.eeaimod"
+            },
+            "2": {
+              "name": "entity.name.type.eeaimod"
+            }
+          }
+        },
+        {
           "name": "keyword.control.eeaimod",
-          "match": "\\b(?:return|if|else|while|for|in|break|continue|let|struct|interface|ref|this|namespace|using|class|abstract|override|merge)\\b"
+          "match": "\\b(?:return|if|else|while|for|in|break|continue)\\b"
+        },
+        {
+          "name": "storage.type.eeaimod",
+          "match": "\\b(?:let|struct|interface|class)\\b"
+        },
+        {
+          "name": "storage.modifier.eeaimod",
+          "match": "\\b(?:ref|abstract|override|merge)\\b"
+        },
+        {
+          "name": "keyword.other.eeaimod",
+          "match": "\\b(?:namespace|using)\\b"
+        },
+        {
+          "name": "variable.language.this.eeaimod",
+          "match": "\\bthis\\b"
         },
         {
           "name": "storage.type.function.arrow.eeaimod",
@@ -770,6 +855,52 @@
         {
           "name": "variable.other.eeaimod",
           "match": "[A-Za-z_]\\w*(?:\\.[A-Za-z_]\\w*)*"
+        }
+      ]
+    },
+    "type": {
+      "patterns": [
+        {
+          "name": "entity.name.type.eeaimod",
+          "match": "[A-Za-z_][\\w.]*"
+        },
+        {
+          "name": "punctuation.definition.typeparameters.eeaimod",
+          "match": "[<>]"
+        },
+        {
+          "name": "keyword.operator.optional.eeaimod",
+          "match": "\\?"
+        },
+        {
+          "name": "punctuation.separator.comma.eeaimod",
+          "match": ","
+        }
+      ]
+    },
+    "typed_name": {
+      "patterns": [
+        {
+          "match": "([A-Za-z_]\\w*)\\s*(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.eeaimod"
+            },
+            "2": {
+              "name": "punctuation.separator.colon.eeaimod"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#type"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "punctuation.separator.comma.eeaimod",
+          "match": ","
         }
       ]
     },
@@ -873,8 +1004,68 @@
           "match": "\\bkind\\.[A-Za-z_][\\w.]*"
         },
         {
+          "match": "\\b(dict|list|seq)(<[\\w.,<>? ]*>)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "entity.name.type.eeaimod"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#type"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "match": "(\\()((?:\\s*[A-Za-z_]\\w*\\s*:\\s*[A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??\\s*,)*\\s*[A-Za-z_]\\w*\\s*:\\s*[A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??\\s*)(\\))(?=\\s*=>)",
+          "captures": {
+            "1": {
+              "name": "punctuation.parenthesis.eeaimod"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#typed_name"
+                }
+              ]
+            },
+            "3": {
+              "name": "punctuation.parenthesis.eeaimod"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct|interface)\\s+([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.eeaimod"
+            },
+            "2": {
+              "name": "entity.name.type.eeaimod"
+            }
+          }
+        },
+        {
           "name": "keyword.control.eeaimod",
-          "match": "\\b(?:return|if|else|while|for|in|break|continue|let|struct|interface|ref|this|namespace|using|class|abstract|override|merge)\\b"
+          "match": "\\b(?:return|if|else|while|for|in|break|continue)\\b"
+        },
+        {
+          "name": "storage.type.eeaimod",
+          "match": "\\b(?:let|struct|interface|class)\\b"
+        },
+        {
+          "name": "storage.modifier.eeaimod",
+          "match": "\\b(?:ref|abstract|override|merge)\\b"
+        },
+        {
+          "name": "keyword.other.eeaimod",
+          "match": "\\b(?:namespace|using)\\b"
+        },
+        {
+          "name": "variable.language.this.eeaimod",
+          "match": "\\bthis\\b"
         },
         {
           "name": "storage.type.function.arrow.eeaimod",
@@ -1036,15 +1227,25 @@
       },
       "patterns": [
         {
-          "begin": "^\\s*(?:(let|override)\\s+)?([A-Za-z_]\\w*)\\s*([-+*/]?=)(?![=>])",
+          "begin": "^\\s*(?:(let|override)\\s+)?([A-Za-z_]\\w*)\\s*(?:(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??))?\\s*([-+*/]?=)(?![=>])",
           "beginCaptures": {
             "1": {
-              "name": "keyword.control.eeaimod"
+              "name": "storage.type.eeaimod"
             },
             "2": {
               "name": "variable.other.assignment.eeaimod"
             },
             "3": {
+              "name": "keyword.operator.eeaimod"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "#type"
+                }
+              ]
+            },
+            "5": {
               "name": "keyword.operator.assignment.eeaimod"
             }
           },

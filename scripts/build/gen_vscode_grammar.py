@@ -54,6 +54,9 @@ def words(ws):
     return r'\b(?:' + '|'.join(sorted(ws, key=len, reverse=True)) + r')\b'
 
 player = r'\b(?:me|them|enemy|lord)(?:\.lord)*'   # a player: them.lord.lord ...
+# a type as written: int, player?, dict<text, int>, seq<seq<point>>, aoai.x.point (docs/scripts.md "Types")
+type_inner = r'[\w.,<>? ]*'
+type_re = r'[A-Za-z_][\w.]*(?:<' + type_inner + r'>)?\??'
 expression = [
     {'include': '#string_verbatim'},   # @"a\path": before the plain one
     {'include': '#string'},   # strings in an expression, also inside {...}: their own {placeholders} nest
@@ -68,7 +71,19 @@ expression = [
     {'name': 'invalid.illegal.unknown-unit-type.eeaimod', 'match': r'\bunit\.[A-Za-z_][\w.]*'},
     {'name': 'support.constant.unit-kind.eeaimod', 'match': r'\bkind\.(?:' + '|'.join(kind_ids) + r')\b(?!\.)'},   # docs/units.md
     {'name': 'invalid.illegal.unknown-unit-kind.eeaimod', 'match': r'\bkind\.[A-Za-z_][\w.]*'},
-    {'name': 'keyword.control.eeaimod', 'match': r'\b(?:return|if|else|while|for|in|break|continue|let|struct|interface|ref|this|namespace|using|class|abstract|override|merge)\b'},
+    # dict<player, int>(0), list<text>(): a type's name and its types (teal, as C#'s)
+    {'match': r'\b(dict|list|seq)(<' + type_inner + r'>)(?=\s*\()',
+     'captures': {'1': {'name': 'entity.name.type.eeaimod'}, '2': {'patterns': [{'include': '#type'}]}}},
+    # (a: int, b: float) => ...: a function's parameters with their types
+    {'match': r'(\()((?:\s*[A-Za-z_]\w*\s*:\s*' + type_re + r'\s*,)*\s*[A-Za-z_]\w*\s*:\s*' + type_re + r'\s*)(\))(?=\s*=>)',
+     'captures': {'1': {'name': 'punctuation.parenthesis.eeaimod'}, '2': {'patterns': [{'include': '#typed_name'}]}, '3': {'name': 'punctuation.parenthesis.eeaimod'}}},
+    {'match': r'\b(struct|interface)\s+([A-Za-z_]\w*)', 'captures': {'1': {'name': 'storage.type.eeaimod'}, '2': {'name': 'entity.name.type.eeaimod'}}},
+    # the words as C# colours them (VS Code's Dark Modern): what declares blue, what steers purple
+    {'name': 'keyword.control.eeaimod', 'match': r'\b(?:return|if|else|while|for|in|break|continue)\b'},
+    {'name': 'storage.type.eeaimod', 'match': r'\b(?:let|struct|interface|class)\b'},
+    {'name': 'storage.modifier.eeaimod', 'match': r'\b(?:ref|abstract|override|merge)\b'},
+    {'name': 'keyword.other.eeaimod', 'match': r'\b(?:namespace|using)\b'},
+    {'name': 'variable.language.this.eeaimod', 'match': r'\bthis\b'},
     {'name': 'storage.type.function.arrow.eeaimod', 'match': r'=>'},
     {'name': 'support.function.script.eeaimod', 'match': words(script_funcs) + r'(?=\s*\()'},   # scripts: wait, at, every ...
     {'name': 'support.function.command.eeaimod', 'match': words(commands) + r'(?=\s*\()'},   # scripts: the pipe's commands
@@ -97,9 +112,11 @@ expression = [
 value = [{'include': '#comment'}, {'include': '#string_verbatim'}, {'include': '#string'}, {'include': '#list'}, {'include': '#group'}, {'include': '#block'}] + expression
 # a statement (a script's, a function's block): let name = value, name = value, name += value ...
 assignment = {
-    'begin': r'^\s*(?:(let|override)\s+)?([A-Za-z_]\w*)\s*([-+*/]?=)(?![=>])',   # override x = ...: a base's name (CLASSES)
-    'beginCaptures': {'1': {'name': 'keyword.control.eeaimod'}, '2': {'name': 'variable.other.assignment.eeaimod'},
-                      '3': {'name': 'keyword.operator.assignment.eeaimod'}},
+    # override x = ...: a base's name (CLASSES); let x: player? = ...: with its type
+    'begin': r'^\s*(?:(let|override)\s+)?([A-Za-z_]\w*)\s*(?:(:)\s*(' + type_re + r'))?\s*([-+*/]?=)(?![=>])',
+    'beginCaptures': {'1': {'name': 'storage.type.eeaimod'}, '2': {'name': 'variable.other.assignment.eeaimod'},
+                      '3': {'name': 'keyword.operator.eeaimod'}, '4': {'patterns': [{'include': '#type'}]},
+                      '5': {'name': 'keyword.operator.assignment.eeaimod'}},
     'end': r'$',
     'patterns': [{'include': '#value'}],
 }
@@ -112,7 +129,7 @@ def record(names, keys, key_scope):
     lines.append(key_line(r'[\w:.-]+', 'invalid.illegal.unknown-key.eeaimod'))
     return {
         'begin': r'^\s*(?:(merge|override)\s+)?(' + names + r')\s*(=)\s*(\{)\s*(?=$|//)',   # merge lines = { (CLASSES)
-        'beginCaptures': {'1': {'name': 'keyword.control.eeaimod'},
+        'beginCaptures': {'1': {'name': 'storage.modifier.eeaimod'},
                           '2': {'name': 'entity.name.section.eeaimod' if keys else 'invalid.illegal.unknown-record.eeaimod'},
                           '3': {'name': 'keyword.operator.assignment.eeaimod'},
                           '4': {'name': 'punctuation.definition.record.begin.eeaimod'}},
@@ -124,7 +141,7 @@ def record(names, keys, key_scope):
 # a name of the file's own with parameters: name(a, b) => ..., name(a, b) { statements }
 function_def = {
     'begin': r'^\s*(?:(override)\s+)?([A-Za-z_]\w*)\s*(\()([^)]*)(\))\s*(=>|(?=\{))',
-    'beginCaptures': {'1': {'name': 'keyword.control.eeaimod'}, '2': {'name': 'entity.name.function.eeaimod'}, '3': {'name': 'punctuation.definition.parameters.begin.eeaimod'},
+    'beginCaptures': {'1': {'name': 'storage.modifier.eeaimod'}, '2': {'name': 'entity.name.function.eeaimod'}, '3': {'name': 'punctuation.definition.parameters.begin.eeaimod'},
                       '4': {'name': 'variable.parameter.eeaimod'}, '5': {'name': 'punctuation.definition.parameters.end.eeaimod'},
                       '6': {'name': 'keyword.operator.assignment.eeaimod'}},
     'end': r'$',
@@ -134,7 +151,7 @@ function_def = {
 # a name of the file's own worked out where it is used: name => ... (name = ... is data: the assignment below)
 computed_def = {
     'begin': r'^(?:(override)\s+)?([A-Za-z_]\w*)\s*(=>)',
-    'beginCaptures': {'1': {'name': 'keyword.control.eeaimod'}, '2': {'name': 'entity.name.function.eeaimod'}, '3': {'name': 'storage.type.function.arrow.eeaimod'}},
+    'beginCaptures': {'1': {'name': 'storage.modifier.eeaimod'}, '2': {'name': 'entity.name.function.eeaimod'}, '3': {'name': 'storage.type.function.arrow.eeaimod'}},
     'end': r'$',
     'patterns': [{'include': '#value'}],
 }
@@ -154,8 +171,8 @@ grammar = {
     'comment': 'generated by scripts/build/gen_vscode_grammar.py - edit that, not this',
     'patterns': [
         {'include': '#comment'},
-        {'match': r'^\s*(namespace|using)\s+([A-Za-z_][\w.]*)(?=\s*(?://|$))', 'captures': {'1': {'name': 'keyword.control.import.eeaimod'}, '2': {'name': 'entity.name.namespace.eeaimod'}}},   # namespace aoai.personalities, using aoai.unitkinds
-        {'match': r'^\s*(?:(abstract)\s+)?(class)\s+([A-Za-z_]\w*)\s*(?:(:)\s*([A-Za-z_][\w.]*))?(?=\s*(?://|$))', 'captures': {'1': {'name': 'storage.modifier.eeaimod'}, '2': {'name': 'storage.type.class.eeaimod'}, '3': {'name': 'entity.name.type.class.eeaimod'}, '5': {'name': 'entity.other.inherited-class.eeaimod'}}},   # [abstract] class fuchs : computer
+        {'match': r'^\s*(namespace|using)\s+([A-Za-z_][\w.]*)(?=\s*(?://|$))', 'captures': {'1': {'name': 'keyword.other.eeaimod'}, '2': {'name': 'entity.name.namespace.eeaimod'}}},   # namespace aoai.personalities, using aoai.unitkinds
+        {'match': r'^\s*(?:(abstract)\s+)?(class)\s+([A-Za-z_]\w*)\s*(?:(:)\s*([A-Za-z_][\w.]*))?(?=\s*(?://|$))', 'captures': {'1': {'name': 'storage.modifier.eeaimod'}, '2': {'name': 'storage.type.class.eeaimod'}, '3': {'name': 'entity.name.type.class.eeaimod'}, '4': {'name': 'punctuation.separator.colon.eeaimod'}, '5': {'name': 'entity.name.type.eeaimod'}}},   # [abstract] class fuchs : computer
         record('personality', ['name', 'title', 'civilization', 'character', 'color', 'colour', 'farbe'] + traits, 'support.type.property-name.eeaimod'),
         record('style', style_keys, 'support.type.property-name.eeaimod'),
         record('priorities', prio_rows, 'support.type.property-name.eeaimod'),
@@ -165,6 +182,7 @@ grammar = {
         record('prompt', tpl_keys, 'support.type.property-name.eeaimod'),
         record(r'[A-Za-z_]\w*', [], ''),
         {'name': 'invalid.illegal.section.eeaimod', 'match': r'^\[[^\]]*\]'},   # the old [sections]
+        {'match': r'^\s*([A-Za-z_]\w*\s*:\s*' + type_re + r')(?=\s*(?://|$))', 'captures': {'1': {'patterns': [{'include': '#typed_name'}]}}},   # a struct's field: x: int
         function_def,
         computed_def,
         assignment,   # a name of the file's own (vars), a script's statements
@@ -174,6 +192,16 @@ grammar = {
         'comment': {'patterns': [{'name': 'comment.line.eeaimod', 'match': r'//.*$'},
                                  {'name': 'invalid.illegal.comment.eeaimod', 'match': r'[;#].*$'}]},   # comments start with // only (the game's style)
         'value': {'patterns': value},
+        # a type as written (type_re): its names teal, as C#'s
+        'type': {'patterns': [{'name': 'entity.name.type.eeaimod', 'match': r'[A-Za-z_][\w.]*'},
+                              {'name': 'punctuation.definition.typeparameters.eeaimod', 'match': r'[<>]'},
+                              {'name': 'keyword.operator.optional.eeaimod', 'match': r'\?'},
+                              {'name': 'punctuation.separator.comma.eeaimod', 'match': ','}]},
+        # name: type (a parameter, a field)
+        'typed_name': {'patterns': [{'match': r'([A-Za-z_]\w*)\s*(:)\s*(' + type_re + r')',
+                                     'captures': {'1': {'name': 'variable.parameter.eeaimod'}, '2': {'name': 'punctuation.separator.colon.eeaimod'},
+                                                  '3': {'patterns': [{'include': '#type'}]}}},
+                                    {'name': 'punctuation.separator.comma.eeaimod', 'match': ','}]},
         # "text {placeholder or expression} \n"
         'string': {
             'begin': '"',
