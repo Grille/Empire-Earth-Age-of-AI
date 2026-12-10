@@ -391,15 +391,16 @@ lines = {
 
 ### State: what an AI remembers
 
-A personality file is like a class, and every AI that plays it an instance of it. **Fields** - `let` at the file's
-top - are each AI's own: two AIs playing the same file count apart. They start as written when the AI first needs
-them in a game (a new game starts them afresh), are read anywhere like any name, and change only in **statements**:
+A personality file is like a class, and every AI that plays it an instance of it. **Fields** - `name: type` at the
+file's top, as a struct's fields are written - are each AI's own: two AIs playing the same file count apart. They
+start when the AI first needs them in a game (a new game starts them afresh), are read anywhere like any name, and
+change only in **statements**:
 
 ```
-let betrayals = 0                          // a number (an int: whole numbers; let x: float = 0, let b = false)
-let mood = "calm"                          // a text
-let grudges = dict<player, int>(0)         // a dict: every player starts at 0 (the default), see below
-let traitor: player? = null                // a player, or nobody yet
+betrayals: int                             // a whole number, starting at 0 (float: with a fraction, bool: false)
+mood: text = "calm"                        // = value where it starts as anything but the type's default ("")
+grudges: dict<player, int>                 // a dict: every player starts at 0 (its values' default), see below
+traitor: player?                           // a player, or nobody yet (null)
 
 on_betrayed() {                            // a handler: runs every time the situation happens
     betrayals += 1
@@ -416,11 +417,14 @@ lines = {
 }
 ```
 
-- A field starts as data: a number, a bool, a text, or `dict<K, V>(default)` - keys `int`, `text` or `player`,
-  values `int`, `float`, `bool` or `text`; `d[key]` is the key's entry or the default, `d[key] = value`,
-  `d[key] += 1` set it. A field's type stays: a text into a number field, 2.5 into an int field are mistakes, and a
-  dict field keeps its table (its entries are set, the field isn't).
-- A **player field**, `let name: player? = null`, starts as nobody and takes a player or `null`: `traitor = them`.
+- A field's type is `int`, `float`, `bool`, `text`, `dict<K, V>` - keys `int`, `text` or `player`, values `int`,
+  `float`, `bool` or `text` - or `player?`. It starts as its type's default (`0`, `false`, `""`, a dict whose every
+  key gives its values' default, `null`), or as the data written after `=`: a number, a bool, a text,
+  `dict<K, V>(default)` for another default (`hopes: dict<player, int> = dict<player, int>(5)`). `d[key]` is the
+  key's entry or the default, `d[key] = value`, `d[key] += 1` set it. A field's type stays: a text into a number
+  field, 2.5 into an int field are mistakes, and a dict field keeps its table (its entries are set, the field isn't).
+  Without the `name: type` it is no field: `name = value` at the top is a name of the file, the same for every AI.
+- A **player field**, `name: player?`, starts as nobody and takes a player or `null`: `traitor = them`.
   Read it after `!= null` - `traitor != null && traitor.alive`, `traitor == them`; a defeated player stays in it
   (`traitor.alive` false). Only players: a list or another of the game's objects can't be a field yet.
 - **Handlers** `on_<situation>() { ... }` - any situation of the table above: `on_betrayed`, `on_greeting` ... - with
@@ -431,7 +435,7 @@ lines = {
   (docs/scripts.md has them all). A line or a `=>` name never changes anything: a function with statements is a
   mistake there (lines are worked out more often than said - to choose one, for the model's prompts), so state
   changes only where something happened.
-- A name is a field or a name of the file, never both; `let` at the top only.
+- A name is a field or a name of the file, never both; `let` makes a variable inside a function's `{ }` only.
 - **Saved with the game** (the `.ageofai` file beside the save): a loaded game's AIs remember what they did. Matched
   by name - a field you renamed or removed since is left out, a new one starts as written, another type or another
   personality for that AI start afresh (each told in the log) - so editing a personality never breaks a save.
@@ -474,7 +478,7 @@ A class's names are its **members**; its bases' are its own too. What it writes 
   ... }` - the base's left out whole: then it needs every line that must not go unsaid itself. Neither is a mistake.
   `merge priorities` puts its rows first and the base's others after them; `override priorities` (as before: a list
   of its own replaces the base's) only its own.
-- **A field** (`let`) of a base's name is a mistake: fields aren't replaced.
+- **A field** (`name: type`) of a base's name is a mistake: fields aren't replaced.
 - `on_<situation>()` handlers are functions: the first in the chain runs - `override on_war_declared() { ... }`.
 
 A class an AI may get must reach `computer`; `abstract class` is one no AI gets. Give a pack of your own its own base

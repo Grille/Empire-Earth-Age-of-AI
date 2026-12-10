@@ -1,0 +1,8 @@
+fieldy.eeai:12: let at a file's top is gone - a field is written as a struct's: name: type (= value when not its type's default) - skipped
+fieldy.eeai:13: who: player - a field of an object starts as nothing: who: player? - skipped
+fieldy.eeai:14: odd: nonsuch - no such type - skipped
+fieldy.eeai:15: many: list<int> - a field is an int, a float, a bool, a text, a dict<K, V> or a player? - skipped
+fieldy.eeai:16: other: dict<player, float> = ... - its value is another dict - skipped
+fieldy.eeai:17: n: int = ... - its value is a text - skipped
+fieldy.eeai:18: blocks: dict<player, seq<int>> - a field's dict holds an int, a float, a bool or a text - skipped
+ageofai_check: 7 mistake(s)

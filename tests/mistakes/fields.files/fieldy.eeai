@@ -1,0 +1,21 @@
+// tests/mistakes/fields.eeai's personality: fields good and bad
+namespace aoai.personalities
+abstract class fieldy : computer
+
+count: int                                      // 0
+ratio: float                                    // 0.0
+mood: text = "calm"
+seen: bool
+hopes: dict<player, int>                        // every key 0
+fears: dict<player, int> = dict<player, int>(5) // every key 5
+darling: player?                                // nobody
+let old = 0
+who: player
+odd: nonsuch
+many: list<int>
+other: dict<player, float> = dict<player, int>(0)
+n: int = "x"
+blocks: dict<player, seq<int>>
+merge lines = {
+    greeting => count > 0 && seen && darling == them ? "Hello again, {mood} {ratio} {hopes[them]} {fears[them]}." : "Hello.",
+}

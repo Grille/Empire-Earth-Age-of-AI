@@ -112,7 +112,7 @@ struct persona {
     unsigned trait_set;   // the traits it sets itself (bit per trait): the others from its layers, else 50%
     int lean[LN_N];       // its leanings (ai/settings.c THE LEANINGS) 0 to 100, as the traits
     unsigned lean_set;
-    int nfield;   // its fields, let name = ... at its top (PERSONALITY STATE): each AI's own, starting as field_src
+    int nfield;   // its fields, name: type at its top (PERSONALITY STATE): each AI's own, starting as field_src
     char field_name[PFIELDS][40], field_type[PFIELDS][12];   // type: as written ("" none: its value's)
     char *field_src[PFIELDS];
 };
@@ -443,7 +443,7 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
         const char *rec = record_of_key(key);
         if (rec) { char why[120]; snprintf(why, sizeof why, "%s belongs in %s = { ... }", key, rec); tl_error(l, why); return; }
         for (int i = 0; i < p->nfield; i++)
-            if (xkey_is(key, p->field_name[i])) { tl_error(l, "a name of a field (let) too - one of them"); return; }
+            if (xkey_is(key, p->field_name[i])) { tl_error(l, "a name of a field (name: type) too - one of them"); return; }
         if (!strncmp(key, "on_", 3)) {   // on_<situation>() { ... }: its handler - a situation's, no parameters, statements
             size_t n = strcspn(key + 3, "(");
             int k = 0;
@@ -459,10 +459,10 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
         xvars_set(&p->vars, key, v->src);
         return;
     }
-    if (!strcmp(sec, "let")) {   // let name = value: a field (key "name" or "name:type")
+    if (!strcmp(sec, "field")) {   // name: type (= value): a field (key "name:type", a dict's "name")
         char name[40];
         os_strcpyn(name, key, (int)(strcspn(key, ":") < 39 ? strcspn(key, ":") : 39) + 1);
-        if (xvars_find(&p->vars, name) >= 0) { tl_error(l, "a field (let) of a name the file has - one of them"); return; }
+        if (xvars_find(&p->vars, name) >= 0) { tl_error(l, "a field (name: type) of a name the file has - one of them"); return; }
         for (int i = 0; i < p->nfield; i++) if (!strcmp(p->field_name[i], name)) { tl_error(l, "a field twice"); return; }
         if (p->nfield == PFIELDS) { tl_error(l, "more than 24 fields"); return; }
         int t = key[strlen(name)] == ':' ? x_type_named(key + strlen(name) + 1) : -1;
@@ -1473,7 +1473,7 @@ internal void line_show(ee_player *pl, enum line_kind k, ee_player *other, const
 // llm_apply - its line is already written): said as it is, whatever the line's chance or cooldown
 internal const char *g_say_instead;
 
-// PERSONALITY STATE: a personality is a class, each AI that plays it an instance - its fields (let name = ... at the
+// PERSONALITY STATE: a personality is a class, each AI that plays it an instance - its fields (name: type at the
 // top of its file and of its layers', its own first) made at the AI's first step in a game (persona_tick), from the
 // values written there (data: every PC makes the same), and dropped with the game (persona_new_game). Read in any line
 // or name (field_get), set only in statements of a decision - a function's { } body or an on_<situation>() handler run
@@ -1515,21 +1515,21 @@ internal void pinst_add(struct pinst *in, ee_player *pl, const struct persona *q
     g_mp_seeded = seeded;
     const struct xunit *u = x_compiled(q->field_src[i]);
     const struct xnode *r = u->ok ? u->root : NULL;
-    if (xn_null(r)) {   // let name: player? = null
+    if (xn_null(r)) {   // name: player?
         memset(f, 0, sizeof *f);
         os_strcpy(f->name, q->field_name[i]);
         f->type = X_TBASE(x_type_named(q->field_type[i]));
         in->n++;
         return;
     }
-    if (!ok || !v.w) { x_error("%s: let %s: no value here - the field left out", q->file, q->field_name[i]); return; }
+    if (!ok || !v.w) { x_error("%s: the field %s: no value here - the field left out", q->file, q->field_name[i]); return; }
     memset(f, 0, sizeof *f);
     os_strcpy(f->name, q->field_name[i]);
     if (r && r->k == XN_NEG) r = r->a;
     if (v.kind == XV_DICT) f->dict = v.dict;
 #ifdef EE_MOD_NATIVE
     else if (r && r->k == XN_STR && strlen(v.s) > PFIELD_TEXT) {
-        x_error("%s: let %s: a text field of more than %d characters - the field left out", q->file, q->field_name[i],
+        x_error("%s: the field %s: a text field of more than %d characters - the field left out", q->file, q->field_name[i],
                 PFIELD_TEXT);
         return;
     }

@@ -35,7 +35,7 @@ style = {
 }
 
 // his tally: the territories he has taken (on_territory_taken, at the bottom) - five make him Great Khan
-let conquests = 0
+conquests: int
 
 // the Khan measures everyone by strength
 weakling => them.strength * 2 < me.strength

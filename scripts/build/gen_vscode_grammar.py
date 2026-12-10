@@ -182,7 +182,7 @@ grammar = {
         record('prompt', tpl_keys, 'support.type.property-name.eeaimod'),
         record(r'[A-Za-z_]\w*', [], ''),
         {'name': 'invalid.illegal.section.eeaimod', 'match': r'^\[[^\]]*\]'},   # the old [sections]
-        {'match': r'^\s*([A-Za-z_]\w*\s*:\s*' + type_re + r')(?=\s*(?://|$))', 'captures': {'1': {'patterns': [{'include': '#typed_name'}]}}},   # a struct's field: x: int
+        {'match': r'^\s*([A-Za-z_]\w*\s*:\s*' + type_re + r')(?=\s*(?://|$|=(?![=>])))', 'captures': {'1': {'patterns': [{'include': '#typed_name'}]}}},   # a struct's field, a personality's: x: int, mood: text = "calm"
         function_def,
         computed_def,
         assignment,   # a name of the file's own (vars), a script's statements

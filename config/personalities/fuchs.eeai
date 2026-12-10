@@ -32,14 +32,14 @@ personality = {
 }
 
 // HER BOOKS
-let slights = dict<player, int>(0)      // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
-let favours = dict<player, int>(0)      // the other column: a generous tribute 1, an alliance accepted 2, a capitulation accepted 3
-let taken = dict<player, int>(0)        // the territories she took from them
-let conquered = 0                       // the same from everyone together: her title's (Empress at five)
-let lost = dict<player, int>(0)         // the territories they took from her
-let repelled = dict<player, int>(0)     // their attacks on her ground she beat back
-let darling: player? = null             // whom she courts: her last alliance offer, or the ally who took it
-let nemesis: player? = null             // the one with the most slights in her book
+slights: dict<player, int>              // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
+favours: dict<player, int>              // the other column: a generous tribute 1, an alliance accepted 2, a capitulation accepted 3
+taken: dict<player, int>                // the territories she took from them
+conquered: int                          // the same from everyone together: her title's (Empress at five)
+lost: dict<player, int>                 // the territories they took from her
+repelled: dict<player, int>             // their attacks on her ground she beat back
+darling: player?                        // whom she courts: her last alliance offer, or the ally who took it
+nemesis: player?                        // the one with the most slights in her book
 
 // Livia weighs everyone by their use to her: a pawn to be moved, a rival to be handled with care
 pawn => them.strength * 2 < me.strength

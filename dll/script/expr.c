@@ -349,7 +349,7 @@ internal const char *xvars_fn(const struct xvars *v, const char *name, const cha
     return v->val[i];
 }
 // THE FILES' NAMES: every file's names (name = value, name => ..., a record of its own), functions (name and how many
-// parameters), fields (let) and the files it includes - scanned from all the files before any is checked
+// parameters), fields (name: type) and the files it includes - scanned from all the files before any is checked
 // (g_x_host.scan_functions, x_scan_file), since a name may be used before it is written or come from another file.
 // What a file sees while it is checked is its VIEW: the files the host names (x_view_begin, x_view_add - its own, its
 // includes', the layers every personality has ...) and only those, so the check tells what the run won't find (the
@@ -666,7 +666,7 @@ internal int x_ns_resolve(const struct xnsref *r, const char *pre, char cand[64]
 // written override name => ... (override where no base has the name is a mistake, a base's name without it one too).
 // A record a base has: merge rec = { ... } - its entries replace the base's by key, the rest stay the base's (a line
 // with nothing to say now falls through to the base's) - or override rec = { ... }, the base's left out whole. A field
-// (let) of a base's name is a mistake: fields aren't replaced. What a class file sees: its members, its bases' (each
+// (name: type) of a base's name is a mistake: fields aren't replaced. What a class file sees: its members, its bases' (each
 // one's, up the chain), its namespace's and usings' names
 internal struct xnsref g_x_cls_ref;
 internal const struct xnsref *x_scan_ref(int fi) {   // the file's namespace and usings as the scan has them
@@ -793,7 +793,7 @@ internal int x_check_par_has(const char *s, int n) {
     }
     return 0;
 }
-// a field (let name = ... at a file's top) of the files seen: one per AI, read and set by the host (field_get / set)
+// a field (name: type at a file's top) of the files seen: one per AI, read and set by the host (field_get / set)
 internal int x_field_known(const char *name) {
     for (int pos = 0, i; (i = x_view_at(&pos)) >= 0; )
         for (int k = 0; k < g_xsf[i].nfld; k++) if (x_name_eq(g_xsf[i].fld[k], name)) return 1;
@@ -843,7 +843,7 @@ internal int x_comment(const char *s) { return s[0] == '/' && s[1] == '/'; }
 internal int x_string_at(const char *s);
 internal int x_string(const char *s, char *out, int cap, const char **end, const char **why);
 // a file's lines "name(a, b) =>" and "name(a) { ... }", "name =" / "name =>" outside its records - a record too (its
-// members: name.key) unless the program reads it itself (lines, personality ...: g_x_host.code_record) -, "let name",
+// members: name.key) unless the program reads it itself (lines, personality ...: g_x_host.code_record) -, "name: type",
 // include("a.eeai", ...) and register_personality() into the tables of id (the file of that name scanned anew)
 internal void x_scan_file(const char *id, const char *text) {
     int fi = x_scan_open(id);
@@ -890,12 +890,8 @@ internal void x_scan_file(const char *id, const char *text) {
                     if (m && m < 64) os_strcpyn(f->base, q, (int)m + 1);
                 }
             }
-        } else if (!depth && n == 3 && !strncmp(b, "let", 3) && (*s == ' ' || *s == '	')) {   // let name = ...: a field
-            const char *f = s;
-            while (*f == ' ' || *f == '	') f++;
-            const char *fb = f;
-            while (x_isalnum((unsigned char)*f) || *f == '_') f++;
-            x_scan_field(fi, fb, (size_t)(f - fb));
+        } else if (!depth && n && *s == ':' && s[1] != ':') {   // name: type (= value): a field (tl_field)
+            x_scan_field(fi, b, n);
         } else if (!depth && ((n == 9 && !strncmp(b, "namespace", 9)) || (n == 5 && !strncmp(b, "using", 5))) && (*s == ' ' || *s == '	')) {
             const char *q = s;   // namespace a.b / using a.b (the file reader checks them: tfile_parse_at, scripts)
             while (*q == ' ' || *q == '	') q++;
@@ -3766,7 +3762,7 @@ internal void xr_path(struct xcheck *k, const struct xnode *n, const char *s, co
         xr_put(line, col, len, 'f', s, t, NULL, 0, 0, 0);
         xr_end(p + len, t);
         return;
-    } else if (!k->script && x_field_known(head)) {   // a personality's field (let at a file's top)
+    } else if (!k->script && x_field_known(head)) {   // a personality's field (name: type at a file's top)
         t = x_stype(k, n, sc);
         xr_put(line, col, hn, 't', head, last ? t : X_ANY, NULL, 0, 0, 0);
         if (last) { xr_end(p + len, t); return; }
@@ -4824,7 +4820,7 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
         return 1;
     case XN_ASSIGN: {
         int f = xsc_find(sc, n->s, strlen(n->s), NULL);   // (the code around's too: set in its own frame)
-        if (!f && !k->script && x_field_known(n->s)) return x_check(k, n->a, sc);   // a personality's field (let at its top)
+        if (!f && !k->script && x_field_known(n->s)) return x_check(k, n->a, sc);   // a personality's field (name: type at its top)
         const struct xnode *fd = f ? xsc_fn(sc, n->s, strlen(n->s)) : NULL;
         if (fd && fd->op == 'D') snprintf(k->whybuf, sizeof k->whybuf, "%s = ...: %s is a function declared with %s(...) - only a let's variable is set", n->s, n->s, n->s);
         else if (!f) snprintf(k->whybuf, sizeof k->whybuf, "%s = ...: no variable %s - let %s = ... makes one", n->s, n->s, n->s);
@@ -6174,7 +6170,7 @@ internal void xe_ident(struct xe *e, const char *name, struct xval *v) {
     }
     for (int i = 0; i < c->np; i++)
         if (!strcmp(c->pn[i], name)) { xstr_or_num(v, c->pv[i]); return; }
-    if (g_x_host.field_get(c, name, v)) return;   // a field of the speaker's personality (let at a file's top)
+    if (g_x_host.field_get(c, name, v)) return;   // a field of the speaker's personality (name: type at a file's top)
     for (int k = 0; k < 4; k++) {
         const struct xnsref *own = NULL;
         const char *def = NULL;
@@ -6940,7 +6936,7 @@ internal void xop_mcall(struct xe *e, const char *name, const struct xval *o, co
 internal void xop_dict(struct xe *e, int types, const struct xval *d, struct xval *v) {   // dict<K, V>(default): a new one (d used)
 #ifdef EE_MOD_NATIVE
     if (!e->c->script && !g_xdict_keep) {
-        x_fail(e, "dict<K, V>(...): a personality's dict is a field's - let name = dict<K, V>(...)");
+        x_fail(e, "dict<K, V>(...): a personality's dict is a field's - name: dict<K, V> at the file's top");
         return;
     }
     if (g_xdict_keep && d->has_s && !x_dict_text_ok(e, d->s, "dict<K, V>(default)")) return;
@@ -7414,7 +7410,7 @@ internal void tl_blank(struct tlex *l, int lines) {   // spaces; with lines: lin
     }
 }
 internal void tval_free(struct tval *v) { free(v->text); free(v->src); memset(v, 0, sizeof *v); }
-internal int tl_key_line(const char *t) {   // a line that starts a key ("name =", "name(a, b) =", "name(a) {", "let", not "a == b")
+internal int tl_key_line(const char *t) {   // a line that starts a key ("name =", "name(a, b) =", "name(a) {", "name: type", not "a == b")
     while (*t == ' ' || *t == '\t') t++;
     // let, and a file's namespace, using and class, a member's override and merge: reserved words, no value goes on
     // with one - the reading after a mistake (tl_stop_line) skips none of them
@@ -7424,6 +7420,9 @@ internal int tl_key_line(const char *t) {   // a line that starts a key ("name =
         if (!strncmp(t, words[i], n) && (t[n] == ' ' || t[n] == '\t')) return 1;
     }
     const char *k = t;
+    while (x_isalnum((unsigned char)*k) || *k == '_') k++;
+    if (k > t && k[0] == ':' && (k[1] == ' ' || k[1] == '\t')) return 1;   // name: type - a field (tl_field)
+    k = t;
     while (*t && (x_isalnum((unsigned char)*t) || strchr("_:.-", *t))) t++;
     if (t == k) return 0;
     if (*t == '(') {   // a function's parameters: names and commas
@@ -7649,57 +7648,72 @@ internal void tl_body(struct tlex *l, const char *key, tfile_fn fn, void *arg, c
     }
     tval_free(&v);
 }
-// let name = value, let name: type = value at a file's top: a field - one per AI (the host's: persona.c PERSONALITY
-// STATE), starting as a number, a bool, a text or a dict<K, V>(default) - data (x_data_node) - or as null, its type an
-// object or nothing (let rival: player? = null). Record "let", key the name, ":type" after it when written
+// name: type, name: type = value at a file's top: a field - one per AI (the host's: persona.c PERSONALITY STATE),
+// written as a struct's field (the player 2026-12-10: "let" there read as a variable of the file, or as C#'s static).
+// It starts as its type's default - 0, false, "", null for a T?, an empty dict<K, V> whose missing keys are V's -
+// or as the value written: a number, a bool, a text or a dict<K, V>(default), data (x_data_node). An object's field
+// starts as nothing (rival: player?). Record "field", key the name, ":type" after it (a dict's: the name alone).
+// l at the : after the name
 internal int x_data_node(const struct xnode *n, char *buf, int cap);
-internal void tl_let(struct tlex *l, tfile_fn fn, void *arg, const char *file) {
-    char name[40], type[48] = "", why[200], what[64];
-    int k = 0;
-    tl_blank(l, 0);
-    while ((x_isalnum((unsigned char)*l->s) || *l->s == '_') && k < 39) name[k++] = *l->s++;
-    name[k] = 0;
-    if (!k || x_isdigit((unsigned char)name[0]) || x_word_reserved(name)) { tl_error(l, "let name = value"); return; }
-    tl_blank(l, 0);
-    if (*l->s == ':') {   // its type as written: let n: float = 0, let g: dict<player, int> = ...
-        int t = 0;
-        for (l->s++; *l->s == ' ' || *l->s == '\t'; l->s++) {}
-        while (*l->s && *l->s != '=' && *l->s != '\n' && t < 47) type[t++] = *l->s++;
-        while (t && type[t - 1] == ' ') t--;
-        type[t] = 0;
-    }
-    if (*l->s != '=' || l->s[1] == '=' || l->s[1] == '>') { tl_error(l, "let name = value (a field: data, or dict<K, V>(default))"); return; }
-    l->s++;
+internal void tl_field(struct tlex *l, const char *name, tfile_fn fn, void *arg, const char *file) {
+    char type[48], why[200], what[64], dflt[96];
+    int t = 0, ty;
+    if (x_isdigit((unsigned char)name[0]) || x_word_reserved(name)) { tl_error(l, "name: type - a field's name: a word of the language is none"); return; }
+    for (l->s++; *l->s == ' ' || *l->s == '\t'; l->s++) {}
+    while (*l->s && *l->s != '=' && *l->s != '\n' && *l->s != '\r' && !x_comment(l->s) && t < 47) type[t++] = *l->s++;
+    while (t && (type[t - 1] == ' ' || type[t - 1] == '\t')) t--;
+    type[t] = 0;
+    if (!t) { tl_error(l, "name: type - a field's type missing (int, float, bool, text, dict<K, V>, player?)"); return; }
+    if ((ty = x_type_named(type)) < 0) { snprintf(why, sizeof why, "%s: %s - no such type", name, type); tl_error(l, why); return; }
     struct tval v;
-    g_x_check_file = file;
-    g_x_check_line = l->line;
-    tl_value(l, &v, 0);
-    g_x_check_file = NULL;
-    if (l->err) return;
+    if (*l->s == '=') {   // = value: where it isn't the type's default
+        if (l->s[1] == '=' || l->s[1] == '>') { snprintf(why, sizeof why, "%s: %s = value - a field's value is data, not worked out", name, type); tl_error(l, why); return; }
+        l->s++;
+        g_x_check_file = file;
+        g_x_check_line = l->line;
+        tl_value(l, &v, 0);
+        g_x_check_file = NULL;
+        if (l->err) return;
+    } else {   // the type's default, as a struct's field has it - written as its value would be
+        int b = X_TBASE(ty), dv = xt_is_dict(ty) ? xt_dict_val(ty) : 0;
+        const char *d = (ty & X_NULLABLE) ? "null" : ty == XT_INT ? "0" : ty == XT_FLOAT ? "0.0" : ty == XT_BOOL ? "false" : ty == XT_TEXT ? "\"\"" : NULL;
+        if (xt_is_dict(ty) && !(ty & X_NULLABLE)) {
+            const char *vd = dv == XT_INT ? "0" : dv == XT_FLOAT ? "0.0" : dv == XT_BOOL ? "false" : dv == XT_TEXT ? "\"\"" : NULL;
+            if (vd) snprintf(dflt, sizeof dflt, "%s(%s)", type, vd);
+            d = vd ? dflt : NULL;
+        }
+        if (!d) {
+            if (xt_is_dict(ty) && !(ty & X_NULLABLE)) snprintf(why, sizeof why, "%s: %s - a field's dict holds an int, a float, a bool or a text", name, type);
+            else if (b < XT_INT && !(ty & X_LIST_OF)) snprintf(why, sizeof why, "%s: %s - a field of an object starts as nothing: %s: %s?", name, type, name, type);
+            else snprintf(why, sizeof why, "%s: %s - a field is an int, a float, a bool, a text, a dict<K, V> or a player?", name, type);
+            tl_error(l, why);
+            return;
+        }
+        struct tlex dl = { d, l->file, l->line, 0, 0 };
+        tl_value(&dl, &v, 0);
+        if (dl.err) { l->err = 1; return; }
+    }
     const struct xunit *u = x_compiled(v.src);
     const struct xnode *r = u->ok ? u->root : NULL, *num = r && r->k == XN_NEG ? r->a : r;
     int dict = r && r->k == XN_DICT;
     int vt = dict ? -1 : num && num->k == XN_NUM && num->op != 'n' ? (num->op == 'b' ? XT_BOOL : num->op == 'f' ? XT_FLOAT : XT_INT) :
              r && r->k == XN_STR && !strchr(r->s, '{') ? XT_TEXT : 0;
     why[0] = 0;
-    if (xn_null(r)) {   // let name: K? = null - one of the host's objects or none (which kinds it keeps: the host's)
-        int t = type[0] ? x_type_named(type) : -1;
-        if (t < 0 || !(t & X_NULLABLE) || (t & X_LIST_OF) || X_TBASE(t) >= XT_INT)
-            snprintf(why, sizeof why, "let %s = null: a field that starts as nothing is an object or nothing - let %s: player? = null", name, name);
-    } else if (type[0] && x_type_named(type) >= 0 && X_TBASE(x_type_named(type)) < XT_INT) {
-        snprintf(why, sizeof why, "let %s: %s = ...: a field of an object starts as null, a handler sets it (%s = them)", name, type, name);
+    if (xn_null(r)) {   // name: K? = null - one of the host's objects or none (which kinds it keeps: the host's)
+        if (!(ty & X_NULLABLE) || (ty & X_LIST_OF) || X_TBASE(ty) >= XT_INT)
+            snprintf(why, sizeof why, "%s: %s = null - a field that starts as nothing is an object or nothing: %s: player?", name, type, name);
+    } else if (X_TBASE(ty) < XT_INT && !(ty & X_LIST_OF)) {
+        snprintf(why, sizeof why, "%s: %s = ... - a field of an object starts as nothing, a handler sets it (%s = them)", name, type, name);
     } else if (r && !vt) {
         if (!x_data_node(dict ? r->a : r, what, sizeof what)) snprintf(what + strlen(what), sizeof what - strlen(what), " changes with the game");
         else snprintf(what, sizeof what, "%.40s", v.src);
-        snprintf(why, sizeof why, "let %s = ...: a field starts as a number, a bool, a text or a dict<K, V>(default) - not %s", name, what);
+        snprintf(why, sizeof why, "%s: %s = ... - a field starts as a number, a bool, a text or a dict<K, V>(default) - not %s", name, type, what);
     } else if (dict && !x_data_node(r->a, what, sizeof what)) {
-        snprintf(why, sizeof why, "let %s = dict<K, V>(...): its default changes with the game (%s)", name, what);
+        snprintf(why, sizeof why, "%s: %s = dict<K, V>(...) - its default changes with the game (%s)", name, type, what);
     } else if (dict && !xt_plain_val(xt_dict_val((int)r->n))) {
-        snprintf(why, sizeof why, "let %s = dict<K, V>(...): a field's dict holds an int, a float, a bool or a text", name);
-    } else if (type[0]) {
-        int t = dict ? 0 : x_type_named(type);
-        if (dict ? strncmp(type, "dict<", 5) != 0 : !(t == vt || (t == XT_FLOAT && vt == XT_INT)))
-            snprintf(why, sizeof why, "let %s: %s = ...: its value is %s", name, type, dict ? "a dict" : vt == XT_TEXT ? "a text" : vt == XT_BOOL ? "a bool" : "a number");
+        snprintf(why, sizeof why, "%s: %s - a field's dict holds an int, a float, a bool or a text", name, type);
+    } else if (dict ? X_TBASE(ty) != X_TBASE((int)r->n) || (ty & X_NULLABLE) : !(ty == vt || (ty == XT_FLOAT && vt == XT_INT))) {
+        snprintf(why, sizeof why, "%s: %s = ... - its value is %s", name, type, dict ? "another dict" : vt == XT_TEXT ? "a text" : vt == XT_BOOL ? "a bool" : "a number");
     }
     if (why[0]) {
         int cur = l->line;
@@ -7708,8 +7722,8 @@ internal void tl_let(struct tlex *l, tfile_fn fn, void *arg, const char *file) {
         l->line = cur;
     } else {
         char key[96];
-        snprintf(key, sizeof key, "%s%s%s", name, type[0] && !dict ? ":" : "", dict ? "" : type);
-        fn(arg, "let", key, &v, l);
+        snprintf(key, sizeof key, "%s%s%s", name, dict ? "" : ":", dict ? "" : type);
+        fn(arg, "field", key, &v, l);
         l->err = 0;
     }
     tval_free(&v);
@@ -7786,7 +7800,7 @@ internal void tl_class_line(struct tlex *l, const char *key, const char *file, i
         if (b == fi) { tl_error(l, "a circle of bases - a class is no base of its own"); return; }
 }
 // a member written at a class file's top - key its name (a function's with its parameters), mod 'o' override, 'm'
-// merge, 0 neither; kind 'n' a name or function, 'r' a record, 'f' a field (let) - against its bases (CLASSES): the
+// merge, 0 neither; kind 'n' a name or function, 'r' a record, 'f' a field (name: type) - against its bases (CLASSES): the
 // mistake, NULL none. why: room for it
 internal const char *tl_member_why(const char *file, const char *key, char mod, int kind, char *why, size_t cap) {
     x_scan_ensure();
@@ -7801,7 +7815,7 @@ internal const char *tl_member_why(const char *file, const char *key, char mod, 
     os_strcpyn(name, key, (int)(strcspn(key, "(") < 39 ? strcspn(key, "(") : 39) + 1);
     if (kind == 'f') {
         int b = x_class_inherits(fi, 'f', name);
-        if (mod) snprintf(why, cap, "%s let: a field is never replaced - a field of another name", word);
+        if (mod) snprintf(why, cap, "%s %s: a field is never replaced - a field of another name", word, name);
         else if (b >= 0) snprintf(why, cap, "%s has the field %s already - a field isn't replaced: another name", g_xsf[b].cls, name);
         else return NULL;
         return why;
@@ -7905,16 +7919,18 @@ internal void tfile_parse_at(const char *path, const char *file, const char *tex
                 key[n] = 0;
                 if (!n) { tl_error(&l, mod == 'o' ? "override name => ... - the name it replaces" : "merge rec = { ... } - the record it adds to"); goto next; }
             }
-            if (n == 3 && !strcmp(key, "let") && (*l.s == ' ' || *l.s == '\t')) {   // let name = value: a field
-                if (depth) tl_error(&l, "let at the file's top only - a record's entries are values");
+            if (n == 3 && !strcmp(key, "let") && (*l.s == ' ' || *l.s == '\t')) {   // a file's let: gone (tl_field)
+                tl_error(&l, depth ? "let in a record - a record's entries are name = value"
+                                   : "let at a file's top is gone - a field is written as a struct's: name: type (= value when not its type's default)");
+                goto next;
+            }
+            if (n > 0 && n < 40 && *l.s == ':' && l.s[1] != ':') {   // name: type (= value): a field
+                if (depth) tl_error(&l, "name: type in a record - a field is the file's, at its top; a record's entries are name = value");
                 else {
-                    char fname[40], why[200];
-                    const char *q = l.s + strspn(l.s, " \t");
-                    size_t k = strspn(q, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_");
-                    os_strcpyn(fname, q, (int)(k < 39 ? k : 39) + 1);
-                    const char *mw = tl_member_why(file, fname, mod, 'f', why, sizeof why);   // (CLASSES)
+                    char why[200];
+                    const char *mw = tl_member_why(file, key, mod, 'f', why, sizeof why);   // (CLASSES)
                     if (mw) x_error("%s:%d: %s", file, l.line, mw);
-                    tl_let(&l, fn, arg, file);
+                    tl_field(&l, key, fn, arg, file);
                 }
                 goto next;
             }
