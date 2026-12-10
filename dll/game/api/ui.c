@@ -352,6 +352,7 @@ internal inline ee_font *ui_font(unsigned long id, unsigned long height) {
     return ((ee_font *(__cdecl *)(unsigned long, unsigned long))*(void **)data_ui_imports_iat_font_table_create_closest_font)(id, height);
 }
 internal inline ee_font *ui_font_numbers(unsigned long height) { return ui_font(value_ui_font_numbers, height); }
+internal inline ee_font *ui_font_title(unsigned long height) { return ui_font(value_ui_font_title, height); }
 // UIForm::DrawClippedText: the text drawn at its corner (text_get_x, _y), clipped to rect (bottom, left, right, top), for
 // the control - in its draw_text (the attributes' numbers, 0x651215)
 internal inline void ui_form_draw_clipped_text(ee_ui_form *form, const float rect[4], ee_text *text, void *control) {

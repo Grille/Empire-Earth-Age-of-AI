@@ -7,7 +7,7 @@
 // made in code as the game makes its message boxes (ui_form_new: no row of the UI database), the game's gold panel,
 // its title and Close, Escape. Not modal: pushed on the UI's thread as the game pushes its own screens (a multiplayer
 // game goes on). Made the first time it opens and kept (the UI may still hold it); its controls in the window's
-// pixels (a form made in code scales itself), placed anew when it opens at another window size.
+// pixels (a form made in code scales itself: THE SCALE below), placed anew when it opens at another window size.
 #define DS_LEFT 0.1f   // its place: fractions of the window
 #define DS_RIGHT 0.9f
 #define DS_TOP 0.08f
@@ -22,8 +22,13 @@ internal struct {
 } g_ds;
 internal void *g_ds_close_vt[UI_EVENT_SLOTS], *g_ds_escape_vt[UI_EVENT_SLOTS];
 
-// a form's pixels for a length of the 600-high design (its texts and margins grow with the window)
-internal float ds_px(float design) { return design * (float)window_get_height(game_window()) / 600.0f; }
+// THE SCALE, as the game's own screens have theirs: designed for 1024 x 768 (dbuiforms' size of the diplomacy screen
+// and the menus), everything - texts, margins, the buttons' bevels, the gold panel's frame - grown with the window's
+// height (the player 2026-12-10: at the window's own pixels "the windows and button borders are way to thin and small")
+#define DS_DESIGN_H 768.0f
+internal float ds_scale(void) { return (float)window_get_height(game_window()) / DS_DESIGN_H; }
+internal float ds_px(float design) { return design * ds_scale(); }
+internal unsigned long ds_font_px(float design) { return (unsigned long)(ds_px(design) + 0.5f); }
 
 // the label's and the button's text: the dialogs' black (their message, ui.dialog_tint's panel under it)
 internal void ds_text_black(ee_ui_label_text *t) {
@@ -38,18 +43,27 @@ internal void ds_close(void) {
 }
 internal uint32_t __thiscall ds_on_close(void *ev, ee_ui_form *form, uint32_t arg) { (void)ev; (void)form; (void)arg; ds_close(); return 0; }
 
-// its controls placed for the window as it is: the title at the top, Close at the bottom right
+// its controls placed for the window as it is, the scale's sizes: the title at the top, Close at the bottom right
 internal void ds_place(void) {
     ee_window *win = game_window();
     int w = (int)window_get_width(win), h = (int)window_get_height(win);
     if (w == g_ds.w && h == g_ds.h) return;
     g_ds.w = w, g_ds.h = h;
-    ui_form_set_design_size(g_ds.form, w, h);
-    float l = DS_LEFT * (float)w, r = DS_RIGHT * (float)w, t = DS_TOP * (float)h, b = DS_BOTTOM * (float)h, m = ds_px(16);
-    float tr[4] = { t + m + ds_px(28), l + m, r - m, t + m };   // GERectangle: bottom, left, right, top
-    float cr[4] = { b - m, r - m - ds_px(110), r - m, b - m - ds_px(26) };
-    if (g_ds.title) ui_control_set_rectangle(g_ds.title, tr);
-    if (g_ds.close) ui_control_set_rectangle(g_ds.close, cr);
+    // the panel's texture by the scale: designed at the window's width over the scale, 768 high
+    ui_form_set_design_size(g_ds.form, (int)((float)w / ds_scale() + 0.5f), (int)DS_DESIGN_H);
+    float l = DS_LEFT * (float)w, r = DS_RIGHT * (float)w, t = DS_TOP * (float)h, b = DS_BOTTOM * (float)h, m = ds_px(28);
+    float tr[4] = { t + m + ds_px(50), l + m, r - m, t + m };   // GERectangle: bottom, left, right, top
+    float cr[4] = { b - m, r - m - ds_px(180), r - m, b - m - ds_px(42) };
+    unsigned long bevel = ds_font_px(2) ? ds_font_px(2) : 1;   // the game's buttons' 2 at 1024 x 768
+    if (g_ds.title) {
+        ui_control_set_rectangle(g_ds.title, tr);
+        ui_control_change_font(g_ds.title, ui_font_title(ds_font_px(42)));
+    }
+    if (g_ds.close) {
+        ui_control_set_rectangle(g_ds.close, cr);
+        ui_control_set_border(g_ds.close, bevel);
+        ui_control_change_font(g_ds.close, ui_font_numbers(ds_font_px(26)));
+    }
 }
 
 // the form made (once): 0 no memory
@@ -63,7 +77,7 @@ internal int ds_make(void) {
     float none[4] = { 1, 0, 1, 0 };   // placed by ds_place
     __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
     wstring_init_text(w, word("diplomacy"));
-    ee_ui_control *title = text_label_new(1, w, ui_font_numbers((unsigned long)ds_px(26)), none, f, &index);
+    ee_ui_control *title = text_label_new(1, w, ui_font_title(ds_font_px(42)), none, f, &index);
     wstring_free(w);
     if (!title) return 0;
     ds_text_black(ui_label_get_text((ee_ui_label *)title));
@@ -72,7 +86,7 @@ internal int ds_make(void) {
     void *ev = close ? ui_event_own(g_ds_close_vt, (void *)ds_on_close) : NULL;
     if (!ev) return 0;
     wstring_init_text(w, word("close"));
-    button_set_text(close, w, ui_font_numbers((unsigned long)ds_px(17)));
+    button_set_text(close, w, ui_font_numbers(ds_font_px(26)));
     wstring_free(w);
     ds_text_black(ui_button_get_text((ee_ui_button *)close));
     static float brown[3] = { 0.61f, 0.46f, 0 };   // the message boxes' buttons' text under the mouse

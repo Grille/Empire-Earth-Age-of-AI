@@ -1380,6 +1380,11 @@ static unsafe class ui
     [value(0x1C)]
     static uint32 font_numbers;
 
+    /// the font kind of the screens' titles (dbuifonts row 18, Times New Roman: the diplomacy screen's "Alliances &
+    /// Tributes", its control 0)
+    [value(18)]
+    static uint32 font_title;
+
     /// UIForm::AddHotKey(key, 3 masks, 4 events, K, bool)
     [import_slot("Low-Level Engine.dll", "?AddHotKey@UIForm@@QAEXKKKKPAVUIEvent@@000K_N@Z")]
     [address((ee)0x00824048, (aoc)0x00837BE0)]

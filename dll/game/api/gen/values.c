@@ -2430,6 +2430,7 @@ internal uint32_t data_ui_font_label;
 internal uint32_t data_ui_font_edit;
 internal uint32_t value_ui_edit_box_slots;
 internal uint32_t value_ui_font_numbers;
+internal uint32_t value_ui_font_title;
 internal uint32_t data_ui_iat_uiform_add_hotkey;
 internal uint32_t data_ui_iat_uim_form;
 internal uint32_t data_ui_site_scroll_timer;
