@@ -119,11 +119,13 @@ What is confirmed, what is only tested in automated games, and what is experimen
 
 ## License
 
-Copyright (C) 2026 Paul Hirch.
+Copyright (C) 2026 Paul Hirch and the Age of AI contributors (see the git history).
 
-This mod is free software under the [GNU General Public License v3.0](LICENSE): you may use, share and change
-it, and anything you distribute that is built from it must be published under the same license, with its
-source code.
+This mod is free software under the [GNU General Public License v3.0](LICENSE), with an
+[additional permission](LICENSE-EXCEPTION): you may use, share and change it, and anything you distribute that is
+built from it must be published under the same license, with its source code. The permission lets it be shipped
+together with Empire Earth, The Art of Conquest or a program built from them, such as OpenEE64, without the GPL
+applying to the game's own code.
 
 Empire Earth: Age of AI is an unofficial fan project, not affiliated with or endorsed by the rights holders of
 Empire Earth; the name Empire Earth is theirs and is used only to say which game the mod is for.

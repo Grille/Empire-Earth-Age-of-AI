@@ -70,10 +70,14 @@ If something goes wrong, the log ageofai\ageofai_log.csv helps with a report.
 License
 -------
 
-Copyright (C) 2026 Paul Hirch. Free software under the GNU General Public
-License v3.0 (LICENSE.txt in this folder): you may use, share and change it,
-and anything you distribute that is built from it must be published under the
-same license, with its source code - the source is at the address above.
+Copyright (C) 2026 Paul Hirch and the Age of AI contributors (see the git
+history). Free software under the GNU General Public License v3.0 (LICENSE.txt
+in this folder), with an additional permission (LICENSE-EXCEPTION.txt): you
+may use, share and change it, and anything you distribute that is built from
+it must be published under the same license, with its source code - the
+source is at the address above. The permission lets it be shipped together
+with Empire Earth, The Art of Conquest or a program built from them, such as
+OpenEE64, without the GPL applying to the game's own code.
 
 Empire Earth and its files belong to their rights holders and are not part of
 this mod.

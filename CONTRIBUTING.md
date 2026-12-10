@@ -215,7 +215,8 @@ Read the code around yours and write like it. Beyond that:
 
 ## License
 
-The mod is under the [GNU General Public License v3.0](LICENSE). By sending a contribution you agree that it is
-published under the same license. Only send what you have the right to: your own work, or code under a license
+The mod is under the [GNU General Public License v3.0](LICENSE) with an [additional permission](LICENSE-EXCEPTION)
+(it may be shipped together with the game). By sending a contribution you agree that it is published under the
+same license, with that permission. Only send what you have the right to: your own work, or code under a license
 compatible with the GPL-3.0, with its source and author named. Code copied from the game - decompiled or not - can
 never be part of it.

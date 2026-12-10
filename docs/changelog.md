@@ -264,6 +264,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `{ }` it stays.
 - `dict<K, V>()`: a dict whose missing keys give V's default (0, false, "", null).
 
+### License
+
+- Still the GNU GPL v3, now with an additional permission (`LICENSE-EXCEPTION.txt`): the mod may be shipped
+  together with Empire Earth, The Art of Conquest or a program built from them, such as OpenEE64, without the GPL
+  applying to the game's own code. The mod's own code stays under the GPL, source and all.
+
 ## 0.1 (2026-11-22)
 
 The first release: a single DLL for Empire Earth 1.04 (GOG, Steam Gold Edition, NeoEE) and The Art of Conquest, the

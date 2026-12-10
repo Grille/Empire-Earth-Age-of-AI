@@ -32,5 +32,6 @@ mkdir -p "$D"
 "$PY" -I -B "$REPO/scripts/build/gen_openee64_settings.py" --ini "$D/ageofai.ini"
 for f in texfix.eeai language.eeai setup.eeai README.txt; do cp "$REPO/config/$f" "$D/"; done
 cp "$REPO/LICENSE" "$D/LICENSE.txt"
+cp "$REPO/LICENSE-EXCEPTION" "$D/LICENSE-EXCEPTION.txt"
 cp -r "$REPO/config/personalities" "$D/"
 echo "openee64: the mod in $M/Age of AI"

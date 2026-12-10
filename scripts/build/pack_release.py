@@ -3,7 +3,8 @@ Empire Earth.exe) it is the mod as docs/installing.md "Installing" lays it out:
     ageofai.dll, ageofai_config.exe            beside the game
     ageofai/ageofai.ini, ageofai/personalities/ the mod's folder: the shipped settings and personalities
     ageofai/README.txt, ageofai/LICENSE.txt     for the player (config/README.txt, the repository's LICENSE: the GPL
-                                                asks its text to go with the binaries); not in the game folder's root
+    ageofai/LICENSE-EXCEPTION.txt               asks its text to go with the binaries - and its section 7 permission
+                                                to ship the mod with the game, 2026-12-10); not in the game folder's root
                                                 (the player 2026-10-27: only the DLL and the config exe there)
     ageofai/changelog.md                        docs/changelog.md, the notable changes between releases, from the
                                                 second release on (the player 2026-11-18: the first needed none;
@@ -66,6 +67,7 @@ with Zip(out, 'w') as z:
     z.write(os.path.join(build, 'config', 'README.txt'), 'ageofai/README.txt')
     z.write(os.path.join(build, 'docs', 'changelog.md'), 'ageofai/changelog.md')
     z.write(os.path.join(build, 'LICENSE'), 'ageofai/LICENSE.txt')
+    z.write(os.path.join(build, 'LICENSE-EXCEPTION'), 'ageofai/LICENSE-EXCEPTION.txt')
     pers = os.path.join(build, 'config', 'personalities')
     for d, _, files in os.walk(pers):
         for f in sorted(files):
