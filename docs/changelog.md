@@ -4,6 +4,85 @@ What changed between releases that a player or a modder notices: new features, c
 settings, fixes of what players ran into, and what an upgrade needs. The topmost section is the release being made;
 each release ships this file as `ageofai\changelog.md`. The day-to-day detail is in the commits.
 
+## 0.3 (unreleased)
+
+### The AI
+
+- **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place
+  the unit it made gets its way out cleared - the AI's idle units by it are sent off - and does no research meanwhile.
+- A soldier in a close fight finishes it first: the AI no longer pulls it away to a station, a push's point or a
+  far-off mortar while an enemy beside it hits it, and one sent at a mortar turns on whoever hits it on the way.
+- An AI claims new territories faster: a claim's tower or Barracks no longer waits while the town ring saves its
+  stone, a claim refused for its price no longer starts the two minutes' wait for the next one, and a claim whose
+  Settlement isn't up yet no longer holds back the next. Its town rings are walled later for it (expansion first).
+  In 60-minute Continental games an AI held 4.2 territories instead of 2.8.
+- An AI whose mines are all worked full while its citizens want more no longer waits on its town ring, its towers or
+  its research for the next mine: a mine's Settlement, the tower a mine across the water needs first and a claim are
+  laid at once, a claim needs no soldiers stationed beside it, and one towards a mine doesn't wait for the last. On the
+  player's save the AI with free land held 19.5 territories instead of 16 by minute 110, with 93 miners instead of 77.
+- An AI's silos get all 8 of their fields: a new one goes where all 8 places round it are free (6 or 7 only where
+  there is no such place), and its other buildings stay off a silo's free field places on every land, not only on
+  small islands. Fields per silo went from 6.4 to 7.2 - 7.9 in the test games.
+- An AI's transports are repaired: one that comes back from a trip below 3/4 of its hit points goes right beside
+  the nearest safe dock on its sea and stays until it is nearly whole (the game repairs ships only within some 3
+  tiles of a dock; the transports parked further off). A trip takes it only when no other transport is free.
+- An AI's empty transports no longer sail into enemy warships on their way to pick up their passengers: a trip
+  weighs that way's danger too and takes the free transport with the safest one (or waits), and transports park
+  and are repaired at docks out of the enemy's reach where there is one. On the player's save the AIs lost half as
+  many transports.
+- An AI's town wall no longer keeps a hole of one tile for minutes: a piece the game didn't lay (it lays a run's
+  pieces at once and leaves out silently what it can't place or finds no builder for) is laid again within seconds,
+  not after 4 minutes. A clearing in a wood that the game takes for a land of its own (nobody walks in there, and
+  no wall can be laid on it) is left as the trees around it close it, no longer ordered again and again.
+- An AI's soldiers at rest stand in their own territory, out of the reach of enemy towers and of an enemy army they
+  would lose to. Before, they could pick open ground across the border as their resting place - across a ford held
+  by the player's army - and march through it again and again, losing a dozen each time.
+- The strategist hero goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its
+  whole sight, instead of standing back and being sent on every few seconds: it heals about a third of the time
+  instead of a fifth.
+
+### Graphics
+
+- A unit behind a building or a tree has its silhouette behind their see-through parts too (leaves, glass).
+- A wall piece that runs into a post, a tower or a gate keeps its own size: the half of a next piece carries on into
+  it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced (the
+  half's cut end closed with the wall's own end face).
+
+### Fixes
+
+- A game whose exe hasn't the 4 GB flag says so, once a session (`ageofai_config.exe`, the Game page: Allow 4 GB):
+  with 2 GB a big map runs out of memory, and NVIDIA's driver finds no room for its shader cache and crashes
+  (NvMemMapStorage.dll). A crash's line in the log says how full the memory was.
+- A formation told to move a few tiles re-forms on the way: every unit to the nearest place of the selected
+  formation, a unit shoved aside or standing off it taken in, instead of each keeping where it stood.
+
+### Performance
+
+- Late games with thousands of units run faster (a 217-minute game of 6 AIs: about 7%): the AIs' checks for enemy
+  soldiers, their citizens' search for trees and the units' collisions do less work. The games play as before.
+
+### For modders (.eeai files)
+
+- `namespace`, `using` and `class` lines end at the line's end like every other statement: no `;` after them (a
+  leftover one is an error, as is a `{ }` after them - they hold the whole file).
+- A personality's fields are a C# class's: `name = value` at a class's top is a field, each AI's own (`slights =
+  dict<player, int>()`, `conquered = 0`); a type written where the value has none or another (`darling: player?`,
+  `ratio: float = 1`); `override name = value` starts a base's field otherwise. What every AI of the class shares is
+  `const name = value` (`const recent_minutes = 20`). `let` at a file's top is an error now; inside a function's
+  `{ }` it stays.
+- `dict<K, V>()`: a dict whose missing keys give V's default (0, false, "", null).
+- Where a text's own words come from is written at its top, as C#'s `using static`: `using static aoai.situation`
+  (`me`, `them`, `enemy`, `lord`, `opinion` ...) and `using static aoai.game` (`minutes`, `players_in`,
+  `population_limit`, `max_population` - the game's values, `game.minutes` without the line). A file that uses them
+  without the line is an error. The count of players still in is `players_in` now (`players` is `game.players`,
+  the list).
+
+### License
+
+- Still the GNU GPL v3, now with an additional permission (`LICENSE-EXCEPTION.txt`): the mod may be shipped
+  together with Empire Earth, The Art of Conquest or a program built from them, such as OpenEE64, without the GPL
+  applying to the game's own code. The mod's own code stays under the GPL, source and all.
+
 ## 0.2 (2026-12-09)
 
 ### Upgrading from 0.1
@@ -25,9 +104,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   its mines are on too.
 - **Economy:** farms are paid for before they are laid, builders are the citizens the economy misses least, no more
   than six citizens on one forage patch, citizens trained before an epoch while the workforce is short, a second
-  production building sooner, queues spread over more buildings instead of dozens of units in one (transports and
-  fishing boats too: at most two of a kind in a Dock's queue). A building that can't place the unit it made gets its
-  way out cleared - the AI's idle units by it are sent off - and no research meanwhile.
+  production building sooner, queues spread over more buildings instead of dozens of units in one.
 - **Building:** the AI lays its buildings itself (no longer through the game's build queue), keeps out of the reach
   of enemy defences, places buildings where they block the least ground, clears disposable ones when there is no room
   left, and repairs damaged buildings, walls, towers and docks. Temples against earthquakes, Hospitals where the
@@ -47,8 +124,6 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Soldiers, coastal guns and the strategist hero are trained in the territory where they are wanted - one under
   attack, where a push gathers or its base across the water, a threatened coast, else one short of its soldiers -
   and citizens by the mines and fields nobody works, not where the game picks (often the far end of its land).
-  A soldier in a close fight finishes it first: the AI no longer pulls it away to a station, a push's point or a
-  far-off mortar while an enemy beside it hits it, and one sent at a mortar turns on whoever hits it on the way.
 - **Navy and space:** carriers with their planes, sea scouting like land scouting, ships that hold station and
   finish what they start (a carrier no longer sails off after each arrival to be called back), warships stuck in a
   pocket of water leave the fleet. Art of Conquest: space is a sea to the AI (Space Docks, transports, turrets, spaceships), the 15th epoch and its techs, Robotic Farms.
@@ -80,10 +155,6 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Menus at the screen's resolution, without switching the display.
 - A CRT look for the scaled picture (`[display] scaling = crt`).
 - Wrecks: floats break, rotors stop, broken ships keep flooding, wrecks come to rest instead of sliding.
-- A unit behind a building or a tree has its silhouette behind their see-through parts too (leaves, glass).
-- A wall piece that runs into a post, a tower or a gate keeps its own size: the half of a next piece carries on into
-  it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced (the
-  half's cut end closed with the wall's own end face).
 - Art of Conquest's space: lit cliffs, stars below the map, energy fields on space walls, the overlay over space in
   front of a cliff no longer hidden by it.
 - The AI overlay (`[display] overlay`) stays readable on big maps: no label over another, less of it the further
@@ -138,16 +209,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   map's screenshot (Shift/Ctrl+F9) with the camera zoomed out past the game's furthest on a big map, saving a game
   where a citizen's build order had lost its building (the game closed without a word), the overlay on an Art of
   Conquest space map with the camera far out over the map's edge.
-- A game whose exe hasn't the 4 GB flag says so, once a session (`ageofai_config.exe`, the Game page: Allow 4 GB):
-  with 2 GB a big map runs out of memory, and NVIDIA's driver finds no room for its shader cache and crashes
-  (NvMemMapStorage.dll). A crash's line in the log says how full the memory was.
 - A render hang about a minute into a skirmish; camera scrolling with the mod's renderer; a cursor stuck after a menu;
   lines and leftovers in menu panels; selection and orders after switching players in godview.
 - Ships no longer stall in straits, stack on one point or slide in place at icebergs; ships correct small errors
   sideways instead of turning (`ship_drift`); animals no longer circle; a unit given its own order leaves its
   formation. A fleet given a new order while sailing goes on at its speed instead of slowing almost to a stop first.
-  A formation told to move a few tiles re-forms on the way: every unit to the nearest place of the selected
-  formation, a unit shoved aside or standing off it taken in, instead of each keeping where it stood.
 - Animals no longer gather into ever bigger crowds at one spot, often by the map's edge: a herd kept the map area
   of the last animal that joined it and, standing elsewhere, refused its own young - each became a herd of its own
   that bred up again, a new one at every birth (82 deer in 16 herds after two hours; `herd_area`).
@@ -174,8 +240,6 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   It also stands behind its soldiers, out of the enemy's reach, instead of in the melee (on a test save it lost less
   than half the hit points and died 2 times instead of 7). A new one is trained at the Town Center or Capitol nearest
   the fight, not where the game picks (often home, the other end of the map).
-  It goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its whole sight,
-  instead of standing back and being sent on every few seconds: it heals about a third of the time instead of a fifth.
 - The AI's siege in an attack stays with the main body of its soldiers - it stood halfway between the fight and the
   soldiers still at home. An attack that has spread out gathers before it goes on, and the AI's soldiers stand on
   guard instead of aggressive: they no longer chase across the territory.
@@ -195,38 +259,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   13000 food and 8000 wood for 50 minutes with 20 soldiers, it now settled the next island and had 40 - 50.
 - An AI answering siege weapons sends the whole force it judged enough against their escort, not five at a time
   that ran into the escort one group after another.
-- An AI claims new territories faster: a claim's tower or Barracks no longer waits while the town ring saves its
-  stone, a claim refused for its price no longer starts the two minutes' wait for the next one, and a claim whose
-  Settlement isn't up yet no longer holds back the next. Its town rings are walled later for it (expansion first).
-  In 60-minute Continental games an AI held 4.2 territories instead of 2.8.
-- An AI whose mines are all worked full while its citizens want more no longer waits on its town ring, its towers or
-  its research for the next mine: a mine's Settlement, the tower a mine across the water needs first and a claim are
-  laid at once, a claim needs no soldiers stationed beside it, and one towards a mine doesn't wait for the last. On the
-  player's save the AI with free land held 19.5 territories instead of 16 by minute 110, with 93 miners instead of 77.
-- An AI's silos get all 8 of their fields: a new one goes where all 8 places round it are free (6 or 7 only where
-  there is no such place), and its other buildings stay off a silo's free field places on every land, not only on
-  small islands. Fields per silo went from 6.4 to 7.2 - 7.9 in the test games.
-- An AI's transports are repaired: one that comes back from a trip below 3/4 of its hit points goes right beside
-  the nearest safe dock on its sea and stays until it is nearly whole (the game repairs ships only within some 3
-  tiles of a dock; the transports parked further off). A trip takes it only when no other transport is free.
-- An AI's empty transports no longer sail into enemy warships on their way to pick up their passengers: a trip
-  weighs that way's danger too and takes the free transport with the safest one (or waits), and transports park
-  and are repaired at docks out of the enemy's reach where there is one. On the player's save the AIs lost half as
-  many transports.
-- An AI's town wall no longer keeps a hole of one tile for minutes: a piece the game didn't lay (it lays a run's
-  pieces at once and leaves out silently what it can't place or finds no builder for) is laid again within seconds,
-  not after 4 minutes. A clearing in a wood that the game takes for a land of its own (nobody walks in there, and
-  no wall can be laid on it) is left as the trees around it close it, no longer ordered again and again.
-- An AI's soldiers at rest stand in their own territory, out of the reach of enemy towers and of an enemy army they
-  would lose to. Before, they could pick open ground across the border as their resting place - across a ford held
-  by the player's army - and march through it again and again, losing a dozen each time.
 
 ### Performance
 
 - Trees kept on the graphics card in chunks (also in the editor and with tens of thousands in view); cheaper drawing
   zoomed out, also on Titanic maps; no lag spikes from stranded citizens; faster map generation.
-- Late games with thousands of units run faster (a 217-minute game of 6 AIs: about 7%): the AIs' checks for enemy
-  soldiers, their citizens' search for trees and the units' collisions do less work. The games play as before.
 
 ### Settings
 
@@ -247,33 +284,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### For modders (.eeai files)
 
-- Personalities are classes: `class name : computer` with `override` and `merge` for a base's records;
+- Personalities are classes: `class name : computer;` with `override` and `merge` for a base's records;
   `include()` and `register_personality()` are gone.
-- Namespaces: `using aoai.unitkinds` for unit groups, the words are `aoai.word`; a file sees only its own names,
+- Namespaces: `using aoai.unitkinds;` for unit groups, the words are `aoai.word`; a file sees only its own names,
   its includes' and its bases'.
 - Names are case-sensitive (`true`, not `TRUE`; `kind.`, `color.`, `resource.`, `epoch.` exactly).
 - A record's `key =` is data read once, `key =>` is worked out each time (lines, title, civilization, priorities);
   the wrong one is an error. Titles and civilizations are worked out again every 10 s.
 - `class`, `abstract`, `override`, `merge`, `namespace` and `using` are reserved words.
-- `namespace`, `using` and `class` lines end at the line's end like every other statement: no `;` after them (a
-  leftover one is an error, as is a `{ }` after them - they hold the whole file).
-- A personality's fields are a C# class's: `name = value` at a class's top is a field, each AI's own (`slights =
-  dict<player, int>()`, `conquered = 0`); a type written where the value has none or another (`darling: player?`,
-  `ratio: float = 1`); `override name = value` starts a base's field otherwise. What every AI of the class shares is
-  `const name = value` (`const recent_minutes = 20`). `let` at a file's top is an error now; inside a function's
-  `{ }` it stays.
-- `dict<K, V>()`: a dict whose missing keys give V's default (0, false, "", null).
-- Where a text's own words come from is written at its top, as C#'s `using static`: `using static aoai.situation`
-  (`me`, `them`, `enemy`, `lord`, `opinion` ...) and `using static aoai.game` (`minutes`, `players_in`,
-  `population_limit`, `max_population` - the game's values, `game.minutes` without the line). A file that uses them
-  without the line is an error. The count of players still in is `players_in` now (`players` is `game.players`,
-  the list).
-
-### License
-
-- Still the GNU GPL v3, now with an additional permission (`LICENSE-EXCEPTION.txt`): the mod may be shipped
-  together with Empire Earth, The Art of Conquest or a program built from them, such as OpenEE64, without the GPL
-  applying to the game's own code. The mod's own code stays under the GPL, source and all.
 
 ## 0.1 (2026-11-22)
 
