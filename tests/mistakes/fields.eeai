@@ -1,5 +1,6 @@
-// PERSONALITY STATE (expr.c tl_field): a personality's fields are written as a struct's, name: type (= value) - the
-// type always, the value where it isn't the type's default; let at a file's top is gone (fields.files/: a
-// personality with good and bad ones - the good ones read in its lines without a mistake; .expect: what the checker
-// says, the build compares)
+// PERSONALITY STATE (expr.c tl_field, tl_member_why; persona.c persona_layers): a class's fields, as a C# class's -
+// name = value (its type the value's), name: type (its type's default), name: type = value; const name = value the
+// class's own, the same in every AI. fields.files/: fieldy.eeai good and bad ones (the good ones read in its lines
+// without a mistake), fieldz.eeai a class on fieldbase.eeai - override starts a base's field otherwise, of its type; fieldns.eeai
+// a file without a class. (.expect: what the checker says, the build compares)
 let a = 1

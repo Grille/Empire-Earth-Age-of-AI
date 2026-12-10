@@ -257,9 +257,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - `class`, `abstract`, `override`, `merge`, `namespace` and `using` are reserved words.
 - `namespace`, `using` and `class` lines end at the line's end like every other statement: no `;` after them (a
   leftover one is an error, as is a `{ }` after them - they hold the whole file).
-- A personality's fields are written as a struct's: `slights: dict<player, int>`, `darling: player?`,
-  `mood: text = "calm"` - the type always, `= value` only where it starts as anything but the type's default. `let`
-  at a file's top is an error now (it read like a variable of the file); inside a function's `{ }` it stays.
+- A personality's fields are a C# class's: `name = value` at a class's top is a field, each AI's own (`slights =
+  dict<player, int>()`, `conquered = 0`); a type written where the value has none or another (`darling: player?`,
+  `ratio: float = 1`); `override name = value` starts a base's field otherwise. What every AI of the class shares is
+  `const name = value` (`const recent_minutes = 20`). `let` at a file's top is an error now; inside a function's
+  `{ }` it stays.
+- `dict<K, V>()`: a dict whose missing keys give V's default (0, false, "", null).
 
 ## 0.1 (2026-11-22)
 

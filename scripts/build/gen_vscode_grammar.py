@@ -81,7 +81,7 @@ expression = [
     # the words as C# colours them (VS Code's Dark Modern): what declares blue, what steers purple
     {'name': 'keyword.control.eeaimod', 'match': r'\b(?:return|if|else|while|for|in|break|continue)\b'},
     {'name': 'storage.type.eeaimod', 'match': r'\b(?:let|struct|interface|class)\b'},
-    {'name': 'storage.modifier.eeaimod', 'match': r'\b(?:ref|abstract|override|merge)\b'},
+    {'name': 'storage.modifier.eeaimod', 'match': r'\b(?:ref|abstract|override|merge|const)\b'},
     {'name': 'keyword.other.eeaimod', 'match': r'\b(?:namespace|using)\b'},
     {'name': 'variable.language.this.eeaimod', 'match': r'\bthis\b'},
     {'name': 'storage.type.function.arrow.eeaimod', 'match': r'=>'},
@@ -112,9 +112,11 @@ expression = [
 value = [{'include': '#comment'}, {'include': '#string_verbatim'}, {'include': '#string'}, {'include': '#list'}, {'include': '#group'}, {'include': '#block'}] + expression
 # a statement (a script's, a function's block): let name = value, name = value, name += value ...
 assignment = {
-    # override x = ...: a base's name (CLASSES); let x: player? = ...: with its type
-    'begin': r'^\s*(?:(let|override)\s+)?([A-Za-z_]\w*)\s*(?:(:)\s*(' + type_re + r'))?\s*([-+*/]?=)(?![=>])',
-    'beginCaptures': {'1': {'name': 'storage.type.eeaimod'}, '2': {'name': 'variable.other.assignment.eeaimod'},
+    # override x = ...: a base's name (CLASSES); let x: player? = ...: with its type; const x = ..., override const x = ...
+    'begin': r'^\s*(?:((?:let|override|const)(?:\s+const)?)\s+)?([A-Za-z_]\w*)\s*(?:(:)\s*(' + type_re + r'))?\s*([-+*/]?=)(?![=>])',
+    'beginCaptures': {'1': {'patterns': [{'name': 'storage.type.eeaimod', 'match': r'\blet\b'},
+                                         {'name': 'storage.modifier.eeaimod', 'match': r'\b(?:override|const)\b'}]},
+                      '2': {'name': 'variable.other.assignment.eeaimod'},
                       '3': {'name': 'keyword.operator.eeaimod'}, '4': {'patterns': [{'include': '#type'}]},
                       '5': {'name': 'keyword.operator.assignment.eeaimod'}},
     'end': r'$',

@@ -32,12 +32,12 @@ personality = {
 }
 
 // HER BOOKS
-slights: dict<player, int>              // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
-favours: dict<player, int>              // the other column: a generous tribute 1, an alliance accepted 2, a capitulation accepted 3
-taken: dict<player, int>                // the territories she took from them
-conquered: int                          // the same from everyone together: her title's (Empress at five)
-lost: dict<player, int>                 // the territories they took from her
-repelled: dict<player, int>             // their attacks on her ground she beat back
+slights = dict<player, int>()           // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
+favours = dict<player, int>()           // the other column: a generous tribute 1, an alliance accepted 2, a capitulation accepted 3
+taken = dict<player, int>()             // the territories she took from them
+conquered = 0                           // the same from everyone together: her title's (Empress at five)
+lost = dict<player, int>()              // the territories they took from her
+repelled = dict<player, int>()          // their attacks on her ground she beat back
 darling: player?                        // whom she courts: her last alliance offer, or the ally who took it
 nemesis: player?                        // the one with the most slights in her book
 

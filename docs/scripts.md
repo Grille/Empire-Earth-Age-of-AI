@@ -220,7 +220,9 @@ they have no lists.
 
 ## Dicts
 
-`dict<K, V>(default)` makes a dict: an entry per key, `default` for every key without one - `d[k]` is never missing.
+`dict<K, V>(default)` makes a dict: an entry per key, `default` for every key without one - `d[k]` is never missing;
+`dict<K, V>()` the same with V's own default (`0`, `0.0`, `false`, `""`, `null` for a `V?` - a V without one, `vec2`,
+`point`, gives it).
 K is an `int`, a `text` or an object (`player` ...: by its number, as `==` tells them apart); V any type. Its type is
 written as made, `dict<K, V>`, for a `let`, a parameter, a field, a function's result:
 

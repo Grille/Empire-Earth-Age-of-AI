@@ -1,0 +1,12 @@
+// tests/mistakes/fields.eeai's personality on fieldbase: its fields started otherwise
+namespace aoai.personalities
+class fieldz : fieldbase
+
+override count = 5                              // another start, the same type
+override ratio = 2                              // a float field from an int
+override const steps = 4                        // a base's const: its own
+override mood = 3                               // a text field: no number
+seen = true                                     // a base's field without override
+override nothing = 1                            // no base has it
+merge hopes = dict<player, int>()               // merge: a record's
+const share = 2                                 // a base's field: no const

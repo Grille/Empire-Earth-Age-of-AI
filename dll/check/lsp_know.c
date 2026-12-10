@@ -56,16 +56,21 @@ internal size_t lsp_col(const char *l, size_t len, int ch) {   // column ch (UTF
     return i < len ? i : len;
 }
 internal int lsp_wc(char c) { return isalnum((unsigned char)c) || c == '_'; }
-// override name ... / merge rec = { at i (expr.c CLASSES): where the name after it starts, *mod 'o' / 'm' - else i, 0
+// override name ... / merge rec = { / const name = / override const name = at i (expr.c CLASSES, tl_field): where
+// the name after them starts, *mod 'o' / 'm' / 'c' (the first) - else i, 0
 internal size_t lsp_mod_skip(const char *l, size_t n, size_t i, char *mod) {
     if (mod) *mod = 0;
-    size_t w = n - i >= 9 && !strncmp(l + i, "override", 8) ? 8 : n - i >= 6 && !strncmp(l + i, "merge", 5) ? 5 : 0;
-    if (!w || (l[i + w] != ' ' && l[i + w] != '\t')) return i;
-    size_t j = i + w;
-    while (j < n && (l[j] == ' ' || l[j] == '\t')) j++;
-    if (j >= n || !lsp_wc(l[j])) return i;
-    if (mod) *mod = l[i];
-    return j;
+    for (int words = 0; words < 2; words++) {
+        size_t w = n - i >= 9 && !strncmp(l + i, "override", 8) ? 8 : n - i >= 6 && !strncmp(l + i, "merge", 5) ? 5 :
+                   n - i >= 6 && !strncmp(l + i, "const", 5) ? 5 : 0;
+        if (!w || (l[i + w] != ' ' && l[i + w] != '\t')) return i;
+        size_t j = i + w;
+        while (j < n && (l[j] == ' ' || l[j] == '\t')) j++;
+        if (j >= n || !lsp_wc(l[j])) return i;
+        if (mod && !*mod) *mod = l[i];
+        i = j;
+    }
+    return i;
 }
 
 // THE RECORDS a line is in: read line by line as tfile_parse reads them - name = { opens one at a line's end, } alone
@@ -220,7 +225,7 @@ internal void lsp_names_of(const char *text, const char *file, const char *path)
     struct lsp_scan s;
     memset(&s, 0, sizeof s);
     size_t len;
-    int comment_from = -1;   // the first line of the comment just above
+    int comment_from = -1, cls = 0;   // the first line of the comment just above; a class's file
     for (int i = 0;; i++) {
         const char *l = lsp_line(text, i, &len);
         if (!l) break;
@@ -231,7 +236,10 @@ internal void lsp_names_of(const char *text, const char *file, const char *path)
         char name[48] = "", detail[160] = "";
         int kind = 0;
         size_t k = 0, j = 0, at = 0;
+        if ((len > 6 && !strncmp(l, "class ", 6)) || (len > 9 && !strncmp(l, "abstract ", 9))) cls = 1;   // its names = value: fields
         at = j = lsp_mod_skip(l, len, 0, NULL);   // override many_dead => ... (a base's name: this file's own now)
+        int konst = 0;
+        for (size_t c = 0; c + 6 <= at && !konst; c++) konst = !strncmp(l + c, "const", 5) && (l[c + 5] == ' ' || l[c + 5] == '\t');
         while (j < len && lsp_wc(l[j]) && k < 47) name[k++] = l[j++];
         name[k] = 0;
         if (k && j + 1 < len && l[j] == ':' && (l[j + 1] == ' ' || l[j + 1] == '\t')) {   // name: type - a field
@@ -251,8 +259,9 @@ internal void lsp_names_of(const char *text, const char *file, const char *path)
                 size_t v = j + (arrow ? 2 : 1);
                 while (v < len && l[v] == ' ') v++;
                 if (!arrow && v < len && l[v] == '{' && g_x_host.code_record(name)) { comment_from = -1; continue; }   // lines = { ...
-                kind = arrow ? 6 : 21;   // Variable (worked out) / Constant (data)
-                snprintf(detail, sizeof detail, "%s - %s", arrow ? "worked out where it is used" : "data", file);
+                kind = arrow ? 6 : cls && !konst ? 5 : 21;   // Variable (worked out) / Field (a class's name = value) / Constant (data)
+                snprintf(detail, sizeof detail, "%s - %s", arrow ? "worked out where it is used" : kind == 5 ? "a field (each AI its own, saved)" :
+                         konst ? "const: the class's own, the same in every AI" : "data", file);
             }
         }
         name[k] = 0;
@@ -678,6 +687,7 @@ internal void lsp_top(struct lsp_items *it) {   // a personality file's top: its
     lsp_item(it, "class", 14, "the file a class: its names its members, its base's its own too (after the usings)", "`class seefahrer : computer` - a personality (an AI may get it)", "class ${1:name} : ${0:computer}", 1, "1");
     lsp_item(it, "abstract", 14, "a class no AI gets on its own: one to build on", "`abstract class knights : computer`", "abstract class ${1:name} : ${0:computer}", 1, "1");
     lsp_item(it, "override", 14, "a base's name, function or record written anew (the base's record left out)", "`override many_dead => them.losses > 50`", "override ", 0, "1");
+    lsp_item(it, "const", 14, "the class's own value: the same in every AI, never set (a class's name = value is a field)", "`const recent_minutes = 20`", "const ${1:name} = $0", 1, "1");
     lsp_item(it, "merge", 14, "a base's record: its entries over the base's, the rest stay the base's", "`merge lines = { ... }`", "merge ", 0, "1");
     for (int k = 0; k < L_N; k++) {
         char lab[64], ins[96];

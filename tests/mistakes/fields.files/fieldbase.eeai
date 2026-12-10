@@ -1,0 +1,11 @@
+// tests/mistakes/fields.eeai's personality fieldz builds on: fields without a mistake
+namespace aoai.personalities
+abstract class fieldbase : computer
+
+count = 0
+ratio: float
+mood = "calm"
+seen: bool
+hopes = dict<player, int>()
+share: float = 1
+const steps = 3

@@ -1,0 +1,6 @@
+// tests/mistakes/fields.eeai's file without a class: no fields, no const
+namespace aoai.fieldns
+
+a = 1
+const b = 2
+c: int

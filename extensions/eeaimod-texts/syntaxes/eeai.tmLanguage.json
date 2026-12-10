@@ -583,10 +583,19 @@
       ]
     },
     {
-      "begin": "^\\s*(?:(let|override)\\s+)?([A-Za-z_]\\w*)\\s*(?:(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??))?\\s*([-+*/]?=)(?![=>])",
+      "begin": "^\\s*(?:((?:let|override|const)(?:\\s+const)?)\\s+)?([A-Za-z_]\\w*)\\s*(?:(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??))?\\s*([-+*/]?=)(?![=>])",
       "beginCaptures": {
         "1": {
-          "name": "storage.type.eeaimod"
+          "patterns": [
+            {
+              "name": "storage.type.eeaimod",
+              "match": "\\blet\\b"
+            },
+            {
+              "name": "storage.modifier.eeaimod",
+              "match": "\\b(?:override|const)\\b"
+            }
+          ]
         },
         "2": {
           "name": "variable.other.assignment.eeaimod"
@@ -752,7 +761,7 @@
         },
         {
           "name": "storage.modifier.eeaimod",
-          "match": "\\b(?:ref|abstract|override|merge)\\b"
+          "match": "\\b(?:ref|abstract|override|merge|const)\\b"
         },
         {
           "name": "keyword.other.eeaimod",
@@ -1057,7 +1066,7 @@
         },
         {
           "name": "storage.modifier.eeaimod",
-          "match": "\\b(?:ref|abstract|override|merge)\\b"
+          "match": "\\b(?:ref|abstract|override|merge|const)\\b"
         },
         {
           "name": "keyword.other.eeaimod",
@@ -1227,10 +1236,19 @@
       },
       "patterns": [
         {
-          "begin": "^\\s*(?:(let|override)\\s+)?([A-Za-z_]\\w*)\\s*(?:(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??))?\\s*([-+*/]?=)(?![=>])",
+          "begin": "^\\s*(?:((?:let|override|const)(?:\\s+const)?)\\s+)?([A-Za-z_]\\w*)\\s*(?:(:)\\s*([A-Za-z_][\\w.]*(?:<[\\w.,<>? ]*>)?\\??))?\\s*([-+*/]?=)(?![=>])",
           "beginCaptures": {
             "1": {
-              "name": "storage.type.eeaimod"
+              "patterns": [
+                {
+                  "name": "storage.type.eeaimod",
+                  "match": "\\blet\\b"
+                },
+                {
+                  "name": "storage.modifier.eeaimod",
+                  "match": "\\b(?:override|const)\\b"
+                }
+              ]
             },
             "2": {
               "name": "variable.other.assignment.eeaimod"

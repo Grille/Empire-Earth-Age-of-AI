@@ -113,7 +113,8 @@ struct persona {
     int lean[LN_N];       // its leanings (ai/settings.c THE LEANINGS) 0 to 100, as the traits
     unsigned lean_set;
     int nfield;   // its fields, name: type at its top (PERSONALITY STATE): each AI's own, starting as field_src
-    char field_name[PFIELDS][40], field_type[PFIELDS][12];   // type: as written ("" none: its value's)
+    char field_name[PFIELDS][40], field_type[PFIELDS][12];   // type: as written or its value's ("" a dict: its value's)
+    int field_line[PFIELDS];
     char *field_src[PFIELDS];
 };
 internal struct persona g_personas[MAX_PERSONAS];
@@ -470,6 +471,7 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
         if (kd && strcmp(kd->name, "player")) { tl_error(l, "of the game's objects a field keeps a player only (player?: kept by its number)"); return; }
         os_strcpy(p->field_name[p->nfield], name);
         os_strcpyn(p->field_type[p->nfield], key[strlen(name)] == ':' ? key + strlen(name) + 1 : "", sizeof p->field_type[0]);
+        p->field_line[p->nfield] = v->line;
         p->field_src[p->nfield++] = os_strdup(v->src);
         return;
     }
@@ -658,6 +660,11 @@ internal struct persona *lib_get(const char *file, const char *by, int depth) {
     persona_layers(p, depth);
     return p;
 }
+internal int field_type_of(const struct persona *p, int i) {   // a field's type: as written or its value's, a dict's its value's
+    if (p->field_type[i][0]) return x_type_named(p->field_type[i]);
+    const struct xunit *u = x_compiled(p->field_src[i]);
+    return u->ok && u->root && u->root->k == XN_DICT ? (int)u->root->n : -1;
+}
 // p's layers - its includes, each one's own right after it - and what it takes from them where it has none of its own
 internal void persona_layers(struct persona *p, int depth) {
     p->resolving = 1;
@@ -672,6 +679,20 @@ internal void persona_layers(struct persona *p, int depth) {
         }
     }
     p->resolving = 0;
+    for (int i = 0; i < p->nfield; i++)   // override name = value: a base's field started otherwise - of its very type
+        for (int k = 0; k < p->nlayer; k++) {
+            const struct persona *q = p->layer[k];
+            int j = 0;
+            while (j < q->nfield && strcmp(q->field_name[j], p->field_name[i])) j++;
+            if (j == q->nfield) continue;
+            int a = field_type_of(p, i), b = field_type_of(q, j);
+            if (a != b && !(b == XT_FLOAT && a == XT_INT)) {
+                char ta[48], tb[48];
+                x_error("%s:%d: override %s: %s - %s's field %s is a %s", p->file, p->field_line[i], p->field_name[i],
+                        xty_name(a, ta, sizeof ta), q->file, q->field_name[j], xty_name(b, tb, sizeof tb));
+            }
+            break;
+        }
     unsigned stop = p->stop;   // the records overridden so far down the chain: the layers below leave them out (CLASSES)
     char ovr[LAYERS_MAX * 8 + 8][40];   // the own records overridden so far: their members from below left out
     int novr = 0;

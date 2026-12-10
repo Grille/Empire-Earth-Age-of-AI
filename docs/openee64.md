@@ -267,7 +267,7 @@ where a limit is passed (all under `EE_MOD_NATIVE`; the Win32 build is unchanged
   at, a long text filled or looked up.
 - 64 MB of values asked for by one evaluation at most (`X_REGION_ASKED`), records inside each other 64 deep at most
   (`X_VALUE_LEVELS`).
-- A personality's dict is a field's only (`name: dict<K, V>` at the file's top; one made in a handler or a function is a
+- A personality's dict is a field's only (`name = dict<K, V>()` at a class's top; one made in a handler or a function is a
   mistake here, not on the Win32 build - `ageofai_check` doesn't tell it), of 256 entries and texts of 256
   characters at most; a text field holds 4096 characters at most.
 - 20000 texts worked out for the game's decisions and handlers (`X_XC_GAME`), counted where first used for them;

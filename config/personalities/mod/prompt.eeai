@@ -50,7 +50,7 @@ destroyed(by, of, minutes) => (
 // all that was destroyed between you, units and buildings
 fought(minutes) => me.kills(them, minutes) + them.kills(me, minutes)
 // how far back the fighting counts as recent
-recent_minutes = 20
+const recent_minutes = 20
 fighting => fought(0) ? (
     " The fighting between you so far."
     " You destroyed of theirs: {destroyed(me, them, 0)}."

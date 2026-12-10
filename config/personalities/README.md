@@ -391,16 +391,18 @@ lines = {
 
 ### State: what an AI remembers
 
-A personality file is like a class, and every AI that plays it an instance of it. **Fields** - `name: type` at the
-file's top, as a struct's fields are written - are each AI's own: two AIs playing the same file count apart. They
-start when the AI first needs them in a game (a new game starts them afresh), are read anywhere like any name, and
-change only in **statements**:
+A personality file is like a class, and every AI that plays it an instance of it - as in a C# class, a
+`name = value` at its top is a **field**: each AI's own, two AIs playing the same file count apart. Fields start when
+the AI first needs them in a game (a new game starts them afresh), are read anywhere like any name, and change only in
+**statements**. What every AI of the class shares, never set, is a **const**:
 
 ```
-betrayals: int                             // a whole number, starting at 0 (float: with a fraction, bool: false)
-mood: text = "calm"                        // = value where it starts as anything but the type's default ("")
-grudges: dict<player, int>                 // a dict: every player starts at 0 (its values' default), see below
-traitor: player?                           // a player, or nobody yet (null)
+betrayals = 0                              // an int: its type is its value's
+mood = "calm"                              // a text
+grudges = dict<player, int>()              // a dict: every player starts at 0 (an int's default), see below
+traitor: player?                           // a player, or nobody yet: null has no type - it is written
+ratio: float = 1                           // a type written where the value's isn't meant (1 is an int)
+const patience = 3                         // the class's own, the same in every AI: never set
 
 on_betrayed() {                            // a handler: runs every time the situation happens
     betrayals += 1
@@ -418,12 +420,16 @@ lines = {
 ```
 
 - A field's type is `int`, `float`, `bool`, `text`, `dict<K, V>` - keys `int`, `text` or `player`, values `int`,
-  `float`, `bool` or `text` - or `player?`. It starts as its type's default (`0`, `false`, `""`, a dict whose every
-  key gives its values' default, `null`), or as the data written after `=`: a number, a bool, a text,
-  `dict<K, V>(default)` for another default (`hopes: dict<player, int> = dict<player, int>(5)`). `d[key]` is the
-  key's entry or the default, `d[key] = value`, `d[key] += 1` set it. A field's type stays: a text into a number
-  field, 2.5 into an int field are mistakes, and a dict field keeps its table (its entries are set, the field isn't).
-  Without the `name: type` it is no field: `name = value` at the top is a name of the file, the same for every AI.
+  `float`, `bool` or `text` - or `player?`: the value's (`name = value`), or written (`name: type = value`, and
+  `name: type` alone starts as its type's default: `0`, `false`, `""`, `null`, `dict<K, V>()`). It starts as data: a
+  number, a bool, a text, `dict<K, V>()` (every key its values' default) or `dict<K, V>(5)` (another one) - not
+  something of the game (`them.soldiers`: worked out, `name => ...`). `d[key]` is the key's entry or the default,
+  `d[key] = value`, `d[key] += 1` set it. A field's type stays: a text into a number field, 2.5 into an int field are
+  mistakes, and a dict field keeps its table (its entries are set, the field isn't).
+- **const** `name = value` - data, as a field's - is the class's: the same in every AI, never set, a subclass gives
+  its own with `override const name = value`. A file without a class (`mod/units.eeai`, `mod/system.eeai`) has no
+  AIs of its own: its `name = value` are all like that, without the word (`const` there is a mistake). A class's
+  records (`lines = { ... }`, `personality = { ... }`) are its own too, read once - no field, no `const`.
 - A **player field**, `name: player?`, starts as nobody and takes a player or `null`: `traitor = them`.
   Read it after `!= null` - `traitor != null && traitor.alive`, `traitor == them`; a defeated player stays in it
   (`traitor.alive` false). Only players: a list or another of the game's objects can't be a field yet.
@@ -478,7 +484,8 @@ A class's names are its **members**; its bases' are its own too. What it writes 
   ... }` - the base's left out whole: then it needs every line that must not go unsaid itself. Neither is a mistake.
   `merge priorities` puts its rows first and the base's others after them; `override priorities` (as before: a list
   of its own replaces the base's) only its own.
-- **A field** (`name: type`) of a base's name is a mistake: fields aren't replaced.
+- **A field** of a base's: `override name = value` starts it otherwise, of the base's type (a float field takes
+  an int); without `override` it is a mistake, as a name, a const or a record of a field's name.
 - `on_<situation>()` handlers are functions: the first in the chain runs - `override on_war_declared() { ... }`.
 
 A class an AI may get must reach `computer`; `abstract class` is one no AI gets. Give a pack of your own its own base

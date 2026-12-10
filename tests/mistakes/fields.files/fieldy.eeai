@@ -2,13 +2,15 @@
 namespace aoai.personalities
 abstract class fieldy : computer
 
-count: int                                      // 0
+count = 0                                       // an int
 ratio: float                                    // 0.0
-mood: text = "calm"
+share: float = 1                                // a float from an int
+mood = "calm"                                   // a text
 seen: bool
-hopes: dict<player, int>                        // every key 0
+hopes = dict<player, int>()                     // every key 0
 fears: dict<player, int> = dict<player, int>(5) // every key 5
 darling: player?                                // nobody
+const steps = 3                                 // the class's own
 let old = 0
 who: player
 odd: nonsuch
@@ -16,6 +18,12 @@ many: list<int>
 other: dict<player, float> = dict<player, int>(0)
 n: int = "x"
 blocks: dict<player, seq<int>>
+maybe = null
+big = them.soldiers
+spots = dict<text, vec2>()
+const typed: int = 3
+const rec = { a = 1 }
+const worked => 5
 merge lines = {
-    greeting => count > 0 && seen && darling == them ? "Hello again, {mood} {ratio} {hopes[them]} {fears[them]}." : "Hello.",
+    greeting => count > 0 && seen && darling == them ? "Hello again, {mood} {ratio} {share} {hopes[them]} {fears[them]} {steps}." : "Hello.",
 }
