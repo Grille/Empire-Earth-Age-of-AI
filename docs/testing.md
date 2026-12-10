@@ -509,6 +509,8 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   fired; the menus' clicks by the mouse often don't take headless). The game setup screen: main menu 512,268, the
   single-player menu 748,143 by `vclick` (form 12, 6, then 26); its map type list is 179, Start 10.
 - `mapoptions`: the setup screen's Age of AI options button clicked (shown only with that type chosen).
+- `dscreen [close | game]`: the mod's diplomacy screen (screens/diplomacy.c) shown whatever `diplomacy_screen` says,
+  or closed (when it is the top form), or the game's own (form 27) shown - to compare: `shot` then.
 - `mapkeep <seed>`: the next Age of AI map from that seed, as the dialog's "play this map" - a multiplayer test's host
   (no setup screen there): `RUN=mp<stamp>_0 eectl.py "mapkeep 4242"` before its Start, it goes with the options.
 

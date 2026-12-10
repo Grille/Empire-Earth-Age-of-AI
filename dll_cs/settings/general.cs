@@ -32,6 +32,10 @@ class general
         /// Players without units are still out, as in the original. Like the editor's victory flag, for every game
         [vanilla(true)]
         bool auto_victory = true;
+        /// The diplomacy screen: 1 = the mod's own (under construction: opinions, chat, treaties - for now an empty
+        /// panel), 0 = the game's (default until the mod's is done)
+        [local, advanced]
+        bool diplomacy_screen = false;
         /// Skip the intro movies at game start. 1 = skip, 0 = play them (original)
         [local]
         bool skip_intro = false;

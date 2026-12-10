@@ -719,6 +719,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/mapgen_dialog.c"  // the mod's map type's options asked for in the editor, its preview
 #include "engine/mapgen_button.c"  // ... and on the game setup screen: its options button
 #include "voice/llm.c"
+#include "screens/diplomacy.c"   // the mod's own diplomacy screen
 #include "test/testcmd.c"
 #include "test/testopp.c"
 #include "test/fleetmove.c"
@@ -1137,6 +1138,7 @@ internal void install(HMODULE self) {
         mapgen_install();
         mapgen_button_install();
     }
+    diplomacy_screen_install();
     map_sizes_install();
     llm_install();
     ctl_start(g_autotest || g_set.control_pipe);

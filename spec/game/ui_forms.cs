@@ -69,12 +69,17 @@ unsafe struct EEUIBColor
     extern int32 mouse_r_button_up();
 }
 
-[@base(typeof(UIBackground)), size((ee)0x98, (aoc)0x98), vtable((ee)0x00833BE0, (aoc)0x00849C84)]
+/// the game's gold panel behind a dialog (EEUIBGenericBackground, 0x98 bytes; EEUIManager's create_user_defined_background
+/// for type 0x65): EEUIFError's - (0, UString* "textures\EEGenericBack_Gold", GETextureDescription* {1, 0, the
+/// manager's +0x120, 0 ...}, the layout (the form's), form, 0, float* rgb (ui.dialog_tint), 1, 1.0, 1.0, 1.0, 3). UIBackground's
+/// constructor adds it to the form
+[@base(typeof(UIBackground)), size((ee)0x98, (aoc)0x98), c_type("ee_dialog_back"), vtable((ee)0x00833BE0, (aoc)0x00849C84)]
 unsafe struct EEUIBGenericBackground
 {
-    /// its constructor (12 arguments, not typed yet)
+    /// rgb's three floats are kept at +0x88 .. +0x90; p9 .. p11 at +0x7C .. +0x84, p12 at +0x94, p10 / p11 at +0x80 /
+    /// +0x84 (what they do is not read)
     [address((ee)0x0063E37C, (aoc)0x00654A05)]
-    extern void* init(uint32 p1, uint32 p2, uint32 p3, uint32 p4, uint32 p5, uint32 p6, uint32 p7, uint32 p8, uint32 p9, uint32 p10, uint32 p11, uint32 p12);
+    extern void* init(uint32 p1, void* texture, void* texture_desc, void* form_layout, UIForm* form, uint32 p6, float32* rgb, uint32 p8, uint32 p9, uint32 p10, uint32 p11, uint32 p12);
 
     [address((ee)0x0063EFEC, (aoc)0x00655675), overrides(typeof(UIBackground))]
     extern void open();

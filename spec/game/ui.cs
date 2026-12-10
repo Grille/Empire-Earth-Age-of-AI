@@ -507,7 +507,8 @@ enum ui_form_id : int32
 /// a form (a screen or a dialog), Low-Level Engine.dll's UIForm: made from its row of dbuiforms.dat (UIManager's
 /// create_form), the UI manager's current one (UIManager::GetCurrentForm, ui.iat_uim_form). Its vtable is the DLL's;
 /// the exe's forms (EEUIFMainGame, EEUIFScenarioEditor ...) derive from it. Its slots: the DLL's export names
-[c_type("ee_ui_form")]
+/// Its size: the constructors write it up to +0x19C (both builds' engines), EEUIFError's own fields start at +0x1A0
+[c_type("ee_ui_form"), size((ee)0x1A0, (aoc)0x1A0)]
 unsafe struct UIForm
 {
     /// its controls by their index in the form (the single-player menu's name field: entry 8, a UIEditBox); the event
@@ -517,8 +518,10 @@ unsafe struct UIForm
     [offset(0xF8), found(v)]
     uint8** controls;
 
-    /// its controls in the order they are drawn (UIForm::DrawPolygons, DrawTextA go through them; another array of
-    /// controls_n: a control not in it is not drawn), NULL entries left out
+    /// the controls to draw this frame, by their index (another array of controls_n): UIForm::CopyData puts a control
+    /// in while its draw_frames is not 0 (AddDrawControl), DrawPolygons and DrawTextA draw each one there and DrawTextA
+    /// empties its slot again, Close empties them all - not a drawing order: what is drawn and in which order comes of
+    /// the groups (their controls, the last group first)
     [offset(0xFC), found(c)]
     UIControl** controls_drawn;
 
@@ -734,7 +737,8 @@ unsafe struct UIEntityGroup
     [offset(0x8), found(c)]
     UIControl** controls_end;
 
-    /// not 0: the group hidden (its controls neither under the mouse nor drawn)
+    /// not 0: the group hidden (its controls neither under the mouse nor drawn) - a form made in code has its group
+    /// hidden (1, read 2026-12-10): ui_form_new shows it
     [offset(0x10), found(c)]
     uint32 hidden;
 }
@@ -795,6 +799,11 @@ unsafe struct UIControl
     /// manager's resource file)
     [offset(0x8C), found(c)]
     uint32 help_string_id;
+
+    /// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+    /// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+    [offset(0x84), found(c)]
+    int32 draw_frames;
 
     /// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
     /// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
@@ -955,6 +964,12 @@ unsafe struct UIButton
     [offset(0xF8), found(c)]
     ee_ui_label_text* text;
 
+    /// its text's colour while the mouse is on it (r, g, b floats at +0xE4 .. +0xEC; the engine's code is
+    /// UIEditBox::SetCursorColor's, folded) - the message boxes' buttons have the brown 0.61, 0.46, 0 (EEUIFEBOK's
+    /// constructor)
+    [export("Low-Level Engine.dll", "?SetFocusedTextColor@UIButton@@QAEXABVGEColor@@@Z")]
+    extern void set_focused_text_color(float32* rgb);
+
     [slot(34)]
     extern void button_down();
 
@@ -997,19 +1012,6 @@ unsafe struct EEUIFEBOK
 {
     [address((ee)0x0064A95A, (aoc)0x00660E9E), overrides(typeof(UIButton))]
     extern void button_up();
-}
-
-/// the game's gold panel behind a dialog (EEUIBGenericBackground, 0x98 bytes; EEUIManager's create_user_defined_background
-/// for type 0x65): EEUIFError's - (0, UString* "textures\EEGenericBack_Gold", GETextureDescription* {1, 0, the
-/// manager's +0x120, 0 ...}, the layout (the form's), form, 0, float* rgb (0x9425B8), 1, 1.0, 1.0, 1.0, 3). UIBackground's
-/// constructor adds it to the form
-[@base(typeof(UIBackground)), size((ee)0x98, (aoc)0x98), c_type("ee_ui_panel"), vtable((ee)0x00833BE0, (aoc)0x00849C84)]
-unsafe struct EEUIBGenericBackground
-{
-    /// rgb's three floats are kept at +0x88 .. +0x90; p9 .. p11 at +0x7C .. +0x84, p12 at +0x94, p10 / p11 at +0x80 /
-    /// +0x84 (what they do is not read)
-    [address((ee)0x0063E37C, (aoc)0x00654A05)]
-    extern void* init(uint32 p1, void* texture, void* texture_desc, void* form_layout, UIForm* form, uint32 p6, float32* rgb, uint32 p8, uint32 p9, uint32 p10, uint32 p11, uint32 p12);
 }
 
 /// a form's background, Low-Level Engine.dll's UIBackground (dbuiback.dat's rows; EEUIManager's create_background
@@ -1075,6 +1077,15 @@ unsafe struct UIManager
 
     [offset(0x11C), found(c)]
     uint32 screen;
+
+    /// the frames a change is drawn in (a control's draw_frames: one per buffer the screen flips through)
+    [offset(0x118), found(c)]
+    uint32 draw_frames;
+
+    /// the third value of the texture description its textures are loaded with (UIManager::LoadTexture: {1, 0, it, 0,
+    /// then the bytes 0, 0, 1, 1} to GETextureManager.load_texture) - EEUIFError's gold panel takes the same
+    [offset(0x120), found(c)]
+    uint32 texture_desc_value;
 
     [slot(1)]
     extern int32 change_ime_candidate_window(void* list);
@@ -1255,6 +1266,11 @@ unsafe struct EEEffectManager
 /// ui's data of the game, places in its code and numbers
 static unsafe class ui
 {
+    /// the tint of the game's dialogs' gold panel (EEUIFError's EEUIBGenericBackground: its rgb), three floats - 0.91,
+    /// 0.85, 0.73, set by a static initializer (EE 0x64A815)
+    [address((ee)0x009425B8, (aoc)0x00964598)]
+    static block dialog_tint;
+
     /// THE DIPLOMACY SCREEN (form 27, dbuiforms: 1024 x 768, 200 control slots, 1 group, tool tips on; its background
     /// dbuiback row 18 "textures\EEGenericBack"): 188 controls - 0 its title (string 11003 "Alliances & Tributes", font
     /// 18), 1 .. 5 the columns' titles (Chat, the name, the civilization, "Disposition", "Ally"), 6 .. 10 the

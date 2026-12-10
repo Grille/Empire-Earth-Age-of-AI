@@ -298,6 +298,54 @@ internal inline void button_set_text(ee_ui_control *b, const void *wstr, void *f
 internal inline void ui_form_add_control(ee_ui_form *form, ee_ui_control *c, unsigned long group) {
     ((void (__thiscall *)(ee_ui_form *, ee_ui_control *, unsigned long))*(void **)data_ui_imports_iat_form_add_control)(form, c, group);
 }
+// A FORM OF THE MOD'S OWN, made as the game makes its message boxes (EEUIFError.init): UIForm's code constructor - no
+// row of the UI database, so no id (all ones, as theirs) - in the game's heap, UIForm's own bytes and extra more of
+// the caller's after them (zeroed), controls_n control slots in one group, its texts by GDI as theirs. The manager
+// never lists it (GetFormByID): shown by ui_form_show, its controls kept from one showing to the next; its maker keeps
+// it (the UI may still hold it). NULL: no memory
+internal inline ee_ui_form *ui_form_new(unsigned extra, unsigned controls_n) {
+    ee_uim *m = (ee_uim *)ui_manager();
+    ee_ui_form *f = m ? game_new(size_ui_form + extra) : NULL;
+    if (!f) return NULL;
+    memset(f, 0, size_ui_form + extra);
+    ui_form_init(f, controls_n, 1, m, 0xFFFFFFFFu, 1);
+    ee_ui_group *g = ui_form_get_groups(f) ? ui_form_get_groups(f)[0] : NULL;
+    if (g) ui_group_set_hidden(g, 0);   // made hidden: its controls neither drawn nor under the mouse
+    return f;
+}
+// its place on the screen as fractions of the window (UILayoutUtility kind 4, as the message boxes have theirs): the
+// form's rectangle made of it at each showing and each new resolution
+internal inline void ui_form_place(ee_ui_form *f, float left, float right, float top, float bottom) {
+    struct { float v[4]; uint32_t kind[4]; } *l = (void *)ui_form_layout_at(f);
+    l->v[0] = left, l->v[1] = right, l->v[2] = top, l->v[3] = bottom;
+    for (int i = 0; i < 4; i++) l->kind[i] = 4;
+}
+// the size it is designed for: the window's own (its controls are in the window's pixels). The gold panel's open
+// (EEUIBGenericBackground 0x63EFEC) scales its texture by the window over it - 0, a form made in code's, draws it black
+internal inline void ui_form_set_design_size(ee_ui_form *f, int w, int h) {
+    ui_form_set_designed_width(f, (uint32_t)w);
+    ui_form_set_designed_height(f, (uint32_t)h);
+}
+// the game's gold panel behind it, as the message boxes have it (textures\EEGenericBack_Gold in their tint over the
+// form's whole layout; the background's constructor adds it to the form). 0: no memory
+internal inline int ui_form_gold_panel(ee_ui_form *f) {
+    ee_dialog_back *b = game_new(size_eeuib_generic_background);
+    if (!b) return 0;
+    struct { uint32_t kind, zero, value, zero2; uint8_t flag[4]; } desc = { 1, 0, uim_get_texture_desc_value(ui_form_get_manager(f)), 0, { 0, 0, 1, 1 } };
+    __attribute__((aligned(8))) uint8_t name[GAME_STRING_ROOM] = { 0 };
+    ustring_init(name);
+    ustring_set(name, "textures\\EEGenericBack_Gold");
+    dialog_back_init(b, 0, name, &desc, ui_form_layout_at(f), f, 0, (float *)ui_dialog_tint_at(), 1, 0x3F800000u, 0x3F800000u, 0x3F800000u, 3);
+    ustring_free(name);
+    return 1;
+}
+// a control into a form made in code: into its slot (its index) and the form's group 0 (drawn and under the mouse
+// in the group's order: the later over the earlier)
+internal inline void ui_form_put(ee_ui_form *f, ee_ui_control *c) { ui_form_add_control(f, c, 0); }
+// shown over the screen there is (EEUserInterface.push: on the UI's thread, the game goes on), taken down (the top
+// form popped - ours when it is the top)
+internal inline void ui_form_show(ee_ui_form *f) { ui_push(game_get_ui(), f); }
+internal inline void ui_form_hide_top(void) { ui_pop(game_get_ui(), NULL); }
 // a font of the interface's table: of the kind id (the portrait's 0x36, the main group's numbers' 0x1C - 0x64AB3B), the
 // closest to height pixels (UIFontTable::CreateClosestFont; the table keeps it)
 internal inline ee_font *ui_font(unsigned long id, unsigned long height) {

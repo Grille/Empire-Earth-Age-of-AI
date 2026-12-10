@@ -1593,3 +1593,25 @@ size = {
     pl = "Wielkość",
     ru = "Размер",
 }
+
+// THE DIPLOMACY SCREEN (screens/diplomacy.c)
+diplomacy = {
+    en = "Diplomacy",
+    de = "Diplomatie",
+    fr = "Diplomatie",
+    es = "Diplomacia",
+    it = "Diplomazia",
+    pt_br = "Diplomacia",
+    pl = "Dyplomacja",
+    ru = "Дипломатия",
+}
+close = {
+    en = "Close",
+    de = "Schließen",
+    fr = "Fermer",
+    es = "Cerrar",
+    it = "Chiudi",
+    pt_br = "Fechar",
+    pl = "Zamknij",
+    ru = "Закрыть",
+}

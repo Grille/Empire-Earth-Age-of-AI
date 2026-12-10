@@ -48,6 +48,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced (the
   half's cut end closed with the wall's own end face).
 
+### Interface
+
+- A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a
+  chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
+  in place of the game's screen from the Diplomacy button - for now only its frame: the game's gold panel and Close.
+
 ### Fixes
 
 - A game whose exe hasn't the 4 GB flag says so, once a session (`ageofai_config.exe`, the Game page: Allow 4 GB):

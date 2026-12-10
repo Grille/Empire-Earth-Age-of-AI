@@ -1292,6 +1292,7 @@ unsafe struct EEUIEMGDisplayDiplomacy
     /// EEUserInterface.push(GetFormByID(27)) - the game's only way to the screen. The game is not paused (no
     /// game_functions.pause_for_screen), the game screen goes on drawing round it
     [address((ee)0x00649A41, (aoc)0x0065FF92), overrides(typeof(UIEvent))]
+    [vtable_site("diplomacy_button")]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
 

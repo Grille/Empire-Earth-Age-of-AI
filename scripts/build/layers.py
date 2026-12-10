@@ -29,10 +29,11 @@ MAY_USE = {
     'script': ['base'],                                    # the language: knows no game (script/host.h asks it)
     'game_script': ['base', 'settings', 'game/api', 'game', 'ai', 'script', 'voice'],   # the game in the language: constants, values, relations
     'voice':  ['base', 'settings', 'game/api', 'game', 'ai', 'script'],   # what the AI says: reads the AI, speaks the language
+    'screens': ['base', 'settings', 'game/api', 'game', 'ai', 'script', 'voice'],   # the mod's own screens in the game's interface (the diplomacy screen)
     'tool':   ['base', 'settings', 'ui', 'script', 'game/api/builds.h'],   # ageofai_config.exe, a program of its own: no game, only which exe it is
-    'test':   ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'dll'],
-    'dll':    ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'test'],
-    'check':  ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'test', 'dll'],   # ageofai_check.exe: the DLL's code without the game
+    'test':   ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'screens', 'dll'],
+    'dll':    ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'screens', 'test'],
+    'check':  ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'screens', 'test', 'dll'],   # ageofai_check.exe: the DLL's code without the game
 }
 
 # A FILE OF A FOLDER as the rule names it (voice/say.h): only what that file declares - its prototypes, types and

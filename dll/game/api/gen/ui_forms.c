@@ -64,6 +64,11 @@ internal inline uint32_t *eecbui_list_box_kind_at(const eecbui_list_box *o) { re
 internal inline uint32_t eecbui_list_box_get_help_string_id(const eecbui_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eecbui_list_box_set_help_string_id(eecbui_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eecbui_list_box_help_string_id_at(const eecbui_list_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eecbui_list_box_get_draw_frames(const eecbui_list_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eecbui_list_box_set_draw_frames(eecbui_list_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eecbui_list_box_draw_frames_at(const eecbui_list_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eecbui_list_box_get_dirty_now(const eecbui_list_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -173,6 +178,11 @@ internal inline uint32_t *eeuib_color_kind_at(const eeuib_color *o) { return (ui
 internal inline uint32_t eeuib_color_get_help_string_id(const eeuib_color *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuib_color_set_help_string_id(eeuib_color *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuib_color_help_string_id_at(const eeuib_color *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuib_color_get_draw_frames(const eeuib_color *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuib_color_set_draw_frames(eeuib_color *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuib_color_draw_frames_at(const eeuib_color *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuib_color_get_dirty_now(const eeuib_color *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -193,15 +203,20 @@ typedef int (__thiscall *eeuib_color_mouse_r_button_up_fn)(eeuib_color *);
 internal eeuib_color_mouse_r_button_up_fn fn_eeuib_color_mouse_r_button_up;
 internal inline int eeuib_color_mouse_r_button_up(eeuib_color *eeuib_color) { return fn_eeuib_color_mouse_r_button_up(eeuib_color); }
 
-// class EEUIBGenericBackground (eeuib_generic_background)
+// class EEUIBGenericBackground (ee_dialog_back)
+// the game's gold panel behind a dialog (EEUIBGenericBackground, 0x98 bytes; EEUIManager's create_user_defined_background
+// for type 0x65): EEUIFError's - (0, UString* "textures\EEGenericBack_Gold", GETextureDescription* {1, 0, the
+// manager's +0x120, 0 ...}, the layout (the form's), form, 0, float* rgb (ui.dialog_tint), 1, 1.0, 1.0, 1.0, 3). UIBackground's
+// constructor adds it to the form
 // UIBackground's, the base's
-// its constructor (12 arguments, not typed yet)
-typedef void *(__thiscall *eeuib_generic_background_init_fn)(eeuib_generic_background *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
-internal eeuib_generic_background_init_fn fn_eeuib_generic_background_init;
-internal inline void *eeuib_generic_background_init(eeuib_generic_background *eeuib_generic_background, uint32_t p1, uint32_t p2, uint32_t p3, uint32_t p4, uint32_t p5, uint32_t p6, uint32_t p7, uint32_t p8, uint32_t p9, uint32_t p10, uint32_t p11, uint32_t p12) { return fn_eeuib_generic_background_init(eeuib_generic_background, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12); }
-typedef void (__thiscall *eeuib_generic_background_open_fn)(eeuib_generic_background *);
-internal eeuib_generic_background_open_fn fn_eeuib_generic_background_open;
-internal inline void eeuib_generic_background_open(eeuib_generic_background *eeuib_generic_background) { fn_eeuib_generic_background_open(eeuib_generic_background); }
+// rgb's three floats are kept at +0x88 .. +0x90; p9 .. p11 at +0x7C .. +0x84, p12 at +0x94, p10 / p11 at +0x80 /
+// +0x84 (what they do is not read)
+typedef void *(__thiscall *dialog_back_init_fn)(ee_dialog_back *, uint32_t, void *, void *, void *, ee_ui_form *, uint32_t, float *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+internal dialog_back_init_fn fn_dialog_back_init;
+internal inline void *dialog_back_init(ee_dialog_back *dialog_back, uint32_t p1, void *texture, void *texture_desc, void *form_layout, ee_ui_form *form, uint32_t p6, float *rgb, uint32_t p8, uint32_t p9, uint32_t p10, uint32_t p11, uint32_t p12) { return fn_dialog_back_init(dialog_back, p1, texture, texture_desc, form_layout, form, p6, rgb, p8, p9, p10, p11, p12); }
+typedef void (__thiscall *dialog_back_open_fn)(ee_dialog_back *);
+internal dialog_back_open_fn fn_dialog_back_open;
+internal inline void dialog_back_open(ee_dialog_back *dialog_back) { fn_dialog_back_open(dialog_back); }
 
 // class EEUIBMapBackground (eeuib_map_background)
 // made in 0x5C11B7, 0x5D342A, 0x5D73F9
@@ -276,6 +291,11 @@ internal inline uint32_t *eeuib_saved_group_kind_at(const eeuib_saved_group *o) 
 internal inline uint32_t eeuib_saved_group_get_help_string_id(const eeuib_saved_group *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuib_saved_group_set_help_string_id(eeuib_saved_group *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuib_saved_group_help_string_id_at(const eeuib_saved_group *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuib_saved_group_get_draw_frames(const eeuib_saved_group *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuib_saved_group_set_draw_frames(eeuib_saved_group *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuib_saved_group_draw_frames_at(const eeuib_saved_group *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuib_saved_group_get_dirty_now(const eeuib_saved_group *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -387,6 +407,11 @@ internal inline uint32_t *eeuib_upgrade_kind_at(const eeuib_upgrade *o) { return
 internal inline uint32_t eeuib_upgrade_get_help_string_id(const eeuib_upgrade *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuib_upgrade_set_help_string_id(eeuib_upgrade *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuib_upgrade_help_string_id_at(const eeuib_upgrade *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuib_upgrade_get_draw_frames(const eeuib_upgrade *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuib_upgrade_set_draw_frames(eeuib_upgrade *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuib_upgrade_draw_frames_at(const eeuib_upgrade *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuib_upgrade_get_dirty_now(const eeuib_upgrade *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -506,6 +531,11 @@ internal inline uint32_t *eeuic_chat_line_kind_at(const eeuic_chat_line *o) { re
 internal inline uint32_t eeuic_chat_line_get_help_string_id(const eeuic_chat_line *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_chat_line_set_help_string_id(eeuic_chat_line *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_chat_line_help_string_id_at(const eeuic_chat_line *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_chat_line_get_draw_frames(const eeuic_chat_line *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_chat_line_set_draw_frames(eeuic_chat_line *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_chat_line_draw_frames_at(const eeuic_chat_line *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_chat_line_get_dirty_now(const eeuic_chat_line *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -619,6 +649,11 @@ internal inline uint32_t *eeuic_command_units_kind_at(const eeuic_command_units 
 internal inline uint32_t eeuic_command_units_get_help_string_id(const eeuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_command_units_set_help_string_id(eeuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_command_units_help_string_id_at(const eeuic_command_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_command_units_get_draw_frames(const eeuic_command_units *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_command_units_set_draw_frames(eeuic_command_units *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_command_units_draw_frames_at(const eeuic_command_units *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_command_units_get_dirty_now(const eeuic_command_units *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -736,6 +771,11 @@ internal inline uint32_t *eeuic_ping_kind_at(const eeuic_ping *o) { return (uint
 internal inline uint32_t eeuic_ping_get_help_string_id(const eeuic_ping *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_ping_set_help_string_id(eeuic_ping *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_ping_help_string_id_at(const eeuic_ping *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_ping_get_draw_frames(const eeuic_ping *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_ping_set_draw_frames(eeuic_ping *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_ping_draw_frames_at(const eeuic_ping *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_ping_get_dirty_now(const eeuic_ping *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -832,6 +872,11 @@ internal inline uint32_t *eeuic_portrait_kind_at(const eeuic_portrait *o) { retu
 internal inline uint32_t eeuic_portrait_get_help_string_id(const eeuic_portrait *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_portrait_set_help_string_id(eeuic_portrait *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_portrait_help_string_id_at(const eeuic_portrait *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_portrait_get_draw_frames(const eeuic_portrait *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_portrait_set_draw_frames(eeuic_portrait *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_portrait_draw_frames_at(const eeuic_portrait *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_portrait_get_dirty_now(const eeuic_portrait *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -931,6 +976,11 @@ internal inline uint32_t *eeuic_select_units_kind_at(const eeuic_select_units *o
 internal inline uint32_t eeuic_select_units_get_help_string_id(const eeuic_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_select_units_set_help_string_id(eeuic_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_select_units_help_string_id_at(const eeuic_select_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_select_units_get_draw_frames(const eeuic_select_units *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_select_units_set_draw_frames(eeuic_select_units *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_select_units_draw_frames_at(const eeuic_select_units *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_select_units_get_dirty_now(const eeuic_select_units *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1036,6 +1086,11 @@ internal inline uint32_t *icon_bar_kind_at(const ee_icon_bar *o) { return (uint3
 internal inline uint32_t icon_bar_get_help_string_id(const ee_icon_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void icon_bar_set_help_string_id(ee_icon_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *icon_bar_help_string_id_at(const ee_icon_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int icon_bar_get_draw_frames(const ee_icon_bar *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void icon_bar_set_draw_frames(ee_icon_bar *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *icon_bar_draw_frames_at(const ee_icon_bar *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t icon_bar_get_dirty_now(const ee_icon_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1218,6 +1273,11 @@ internal inline uint32_t *eeuic_won_net_games_box_kind_at(const eeuic_won_net_ga
 internal inline uint32_t eeuic_won_net_games_box_get_help_string_id(const eeuic_won_net_games_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_won_net_games_box_set_help_string_id(eeuic_won_net_games_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_won_net_games_box_help_string_id_at(const eeuic_won_net_games_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_won_net_games_box_get_draw_frames(const eeuic_won_net_games_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_won_net_games_box_set_draw_frames(eeuic_won_net_games_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_won_net_games_box_draw_frames_at(const eeuic_won_net_games_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_won_net_games_box_get_dirty_now(const eeuic_won_net_games_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1327,6 +1387,11 @@ internal inline uint32_t *eeuic_won_net_rooms_box_kind_at(const eeuic_won_net_ro
 internal inline uint32_t eeuic_won_net_rooms_box_get_help_string_id(const eeuic_won_net_rooms_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_won_net_rooms_box_set_help_string_id(eeuic_won_net_rooms_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_won_net_rooms_box_help_string_id_at(const eeuic_won_net_rooms_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_won_net_rooms_box_get_draw_frames(const eeuic_won_net_rooms_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_won_net_rooms_box_set_draw_frames(eeuic_won_net_rooms_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_won_net_rooms_box_draw_frames_at(const eeuic_won_net_rooms_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_won_net_rooms_box_get_dirty_now(const eeuic_won_net_rooms_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1435,6 +1500,11 @@ internal inline uint32_t *eeuic_won_net_stat_box_kind_at(const eeuic_won_net_sta
 internal inline uint32_t eeuic_won_net_stat_box_get_help_string_id(const eeuic_won_net_stat_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuic_won_net_stat_box_set_help_string_id(eeuic_won_net_stat_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuic_won_net_stat_box_help_string_id_at(const eeuic_won_net_stat_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuic_won_net_stat_box_get_draw_frames(const eeuic_won_net_stat_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuic_won_net_stat_box_set_draw_frames(eeuic_won_net_stat_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuic_won_net_stat_box_draw_frames_at(const eeuic_won_net_stat_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuic_won_net_stat_box_get_dirty_now(const eeuic_won_net_stat_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1565,6 +1635,11 @@ internal inline uint32_t *eeuifeb_cancel_kind_at(const eeuifeb_cancel *o) { retu
 internal inline uint32_t eeuifeb_cancel_get_help_string_id(const eeuifeb_cancel *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuifeb_cancel_set_help_string_id(eeuifeb_cancel *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuifeb_cancel_help_string_id_at(const eeuifeb_cancel *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuifeb_cancel_get_draw_frames(const eeuifeb_cancel *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuifeb_cancel_set_draw_frames(eeuifeb_cancel *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuifeb_cancel_draw_frames_at(const eeuifeb_cancel *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuifeb_cancel_get_dirty_now(const eeuifeb_cancel *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1653,6 +1728,11 @@ internal inline uint32_t *eeuifebok_kind_at(const eeuifebok *o) { return (uint32
 internal inline uint32_t eeuifebok_get_help_string_id(const eeuifebok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuifebok_set_help_string_id(eeuifebok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuifebok_help_string_id_at(const eeuifebok *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuifebok_get_draw_frames(const eeuifebok *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuifebok_set_draw_frames(eeuifebok *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuifebok_draw_frames_at(const eeuifebok *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuifebok_get_dirty_now(const eeuifebok *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1682,8 +1762,10 @@ internal inline int eeuifebok_draw_polygons(eeuifebok *eeuifebok) { return fn_ee
 internal inline uint8_t **eeuif_error_get_controls(const eeuif_error *o) { return *(uint8_t ***)((uint8_t *)o + of_ui_form_controls); }
 internal inline void eeuif_error_set_controls(eeuif_error *o, uint8_t **v) { *(uint8_t ***)((uint8_t *)o + of_ui_form_controls) = v; }
 internal inline uint8_t ***eeuif_error_controls_at(const eeuif_error *o) { return (uint8_t ***)((uint8_t *)o + of_ui_form_controls); }
-// its controls in the order they are drawn (UIForm::DrawPolygons, DrawTextA go through them; another array of
-// controls_n: a control not in it is not drawn), NULL entries left out
+// the controls to draw this frame, by their index (another array of controls_n): UIForm::CopyData puts a control
+// in while its draw_frames is not 0 (AddDrawControl), DrawPolygons and DrawTextA draw each one there and DrawTextA
+// empties its slot again, Close empties them all - not a drawing order: what is drawn and in which order comes of
+// the groups (their controls, the last group first)
 internal inline ee_ui_control **eeuif_error_get_controls_drawn(const eeuif_error *o) { return *(ee_ui_control ***)((uint8_t *)o + of_ui_form_controls_drawn); }
 internal inline void eeuif_error_set_controls_drawn(eeuif_error *o, ee_ui_control **v) { *(ee_ui_control ***)((uint8_t *)o + of_ui_form_controls_drawn) = v; }
 internal inline ee_ui_control ***eeuif_error_controls_drawn_at(const eeuif_error *o) { return (ee_ui_control ***)((uint8_t *)o + of_ui_form_controls_drawn); }
@@ -1879,6 +1961,11 @@ internal inline uint32_t *eeuifmg_attribute_kind_at(const eeuifmg_attribute *o) 
 internal inline uint32_t eeuifmg_attribute_get_help_string_id(const eeuifmg_attribute *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuifmg_attribute_set_help_string_id(eeuifmg_attribute *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuifmg_attribute_help_string_id_at(const eeuifmg_attribute *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuifmg_attribute_get_draw_frames(const eeuifmg_attribute *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuifmg_attribute_set_draw_frames(eeuifmg_attribute *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuifmg_attribute_draw_frames_at(const eeuifmg_attribute *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuifmg_attribute_get_dirty_now(const eeuifmg_attribute *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -1965,6 +2052,11 @@ internal inline uint32_t *eeuifmg_error_log_kind_at(const eeuifmg_error_log *o) 
 internal inline uint32_t eeuifmg_error_log_get_help_string_id(const eeuifmg_error_log *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuifmg_error_log_set_help_string_id(eeuifmg_error_log *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuifmg_error_log_help_string_id_at(const eeuifmg_error_log *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuifmg_error_log_get_draw_frames(const eeuifmg_error_log *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuifmg_error_log_set_draw_frames(eeuifmg_error_log *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuifmg_error_log_draw_frames_at(const eeuifmg_error_log *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuifmg_error_log_get_dirty_now(const eeuifmg_error_log *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2112,6 +2204,11 @@ internal inline uint32_t *eeuifmg_status_bar_kind_at(const eeuifmg_status_bar *o
 internal inline uint32_t eeuifmg_status_bar_get_help_string_id(const eeuifmg_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuifmg_status_bar_set_help_string_id(eeuifmg_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuifmg_status_bar_help_string_id_at(const eeuifmg_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuifmg_status_bar_get_draw_frames(const eeuifmg_status_bar *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuifmg_status_bar_set_draw_frames(eeuifmg_status_bar *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuifmg_status_bar_draw_frames_at(const eeuifmg_status_bar *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuifmg_status_bar_get_dirty_now(const eeuifmg_status_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2216,6 +2313,11 @@ internal inline uint32_t *status_button_kind_at(const ee_status_button *o) { ret
 internal inline uint32_t status_button_get_help_string_id(const ee_status_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void status_button_set_help_string_id(ee_status_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *status_button_help_string_id_at(const ee_status_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int status_button_get_draw_frames(const ee_status_button *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void status_button_set_draw_frames(ee_status_button *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *status_button_draw_frames_at(const ee_status_button *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t status_button_get_dirty_now(const ee_status_button *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2293,8 +2395,10 @@ internal inline void status_button_tabbed_from(ee_status_button *status_button) 
 internal inline uint8_t **main_form_get_controls(const ee_main_form *o) { return *(uint8_t ***)((uint8_t *)o + of_ui_form_controls); }
 internal inline void main_form_set_controls(ee_main_form *o, uint8_t **v) { *(uint8_t ***)((uint8_t *)o + of_ui_form_controls) = v; }
 internal inline uint8_t ***main_form_controls_at(const ee_main_form *o) { return (uint8_t ***)((uint8_t *)o + of_ui_form_controls); }
-// its controls in the order they are drawn (UIForm::DrawPolygons, DrawTextA go through them; another array of
-// controls_n: a control not in it is not drawn), NULL entries left out
+// the controls to draw this frame, by their index (another array of controls_n): UIForm::CopyData puts a control
+// in while its draw_frames is not 0 (AddDrawControl), DrawPolygons and DrawTextA draw each one there and DrawTextA
+// empties its slot again, Close empties them all - not a drawing order: what is drawn and in which order comes of
+// the groups (their controls, the last group first)
 internal inline ee_ui_control **main_form_get_controls_drawn(const ee_main_form *o) { return *(ee_ui_control ***)((uint8_t *)o + of_ui_form_controls_drawn); }
 internal inline void main_form_set_controls_drawn(ee_main_form *o, ee_ui_control **v) { *(ee_ui_control ***)((uint8_t *)o + of_ui_form_controls_drawn) = v; }
 internal inline ee_ui_control ***main_form_controls_drawn_at(const ee_main_form *o) { return (ee_ui_control ***)((uint8_t *)o + of_ui_form_controls_drawn); }
@@ -2507,6 +2611,11 @@ internal inline uint32_t *eeui_file_combo_box_kind_at(const eeui_file_combo_box 
 internal inline uint32_t eeui_file_combo_box_get_help_string_id(const eeui_file_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeui_file_combo_box_set_help_string_id(eeui_file_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeui_file_combo_box_help_string_id_at(const eeui_file_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeui_file_combo_box_get_draw_frames(const eeui_file_combo_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeui_file_combo_box_set_draw_frames(eeui_file_combo_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeui_file_combo_box_draw_frames_at(const eeui_file_combo_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeui_file_combo_box_get_dirty_now(const eeui_file_combo_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2573,6 +2682,11 @@ internal inline uint32_t *eeui_mini_map_kind_at(const eeui_mini_map *o) { return
 internal inline uint32_t eeui_mini_map_get_help_string_id(const eeui_mini_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeui_mini_map_set_help_string_id(eeui_mini_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeui_mini_map_help_string_id_at(const eeui_mini_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeui_mini_map_get_draw_frames(const eeui_mini_map *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeui_mini_map_set_draw_frames(eeui_mini_map *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeui_mini_map_draw_frames_at(const eeui_mini_map *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeui_mini_map_get_dirty_now(const eeui_mini_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2692,6 +2806,11 @@ internal inline uint32_t *eeuipgs_line_graph_kind_at(const eeuipgs_line_graph *o
 internal inline uint32_t eeuipgs_line_graph_get_help_string_id(const eeuipgs_line_graph *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void eeuipgs_line_graph_set_help_string_id(eeuipgs_line_graph *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *eeuipgs_line_graph_help_string_id_at(const eeuipgs_line_graph *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int eeuipgs_line_graph_get_draw_frames(const eeuipgs_line_graph *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void eeuipgs_line_graph_set_draw_frames(eeuipgs_line_graph *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *eeuipgs_line_graph_draw_frames_at(const eeuipgs_line_graph *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t eeuipgs_line_graph_get_dirty_now(const eeuipgs_line_graph *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2784,6 +2903,11 @@ internal inline uint32_t *uib_map_kind_at(const uib_map *o) { return (uint32_t *
 internal inline uint32_t uib_map_get_help_string_id(const uib_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void uib_map_set_help_string_id(uib_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *uib_map_help_string_id_at(const uib_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int uib_map_get_draw_frames(const uib_map *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void uib_map_set_draw_frames(uib_map *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *uib_map_draw_frames_at(const uib_map *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t uib_map_get_dirty_now(const uib_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2855,6 +2979,11 @@ internal inline uint32_t *ui_bitmap_kind_at(const ui_bitmap *o) { return (uint32
 internal inline uint32_t ui_bitmap_get_help_string_id(const ui_bitmap *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_bitmap_set_help_string_id(ui_bitmap *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_bitmap_help_string_id_at(const ui_bitmap *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_bitmap_get_draw_frames(const ui_bitmap *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_bitmap_set_draw_frames(ui_bitmap *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_bitmap_draw_frames_at(const ui_bitmap *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_bitmap_get_dirty_now(const ui_bitmap *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -2979,6 +3108,11 @@ internal inline uint32_t *ui_check_box_kind_at(const ui_check_box *o) { return (
 internal inline uint32_t ui_check_box_get_help_string_id(const ui_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_check_box_set_help_string_id(ui_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_check_box_help_string_id_at(const ui_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_check_box_get_draw_frames(const ui_check_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_check_box_set_draw_frames(ui_check_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_check_box_draw_frames_at(const ui_check_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_check_box_get_dirty_now(const ui_check_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3049,6 +3183,11 @@ internal inline uint32_t *ui_combo_box_kind_at(const ui_combo_box *o) { return (
 internal inline uint32_t ui_combo_box_get_help_string_id(const ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_combo_box_set_help_string_id(ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_combo_box_help_string_id_at(const ui_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_combo_box_get_draw_frames(const ui_combo_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_combo_box_set_draw_frames(ui_combo_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_combo_box_draw_frames_at(const ui_combo_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_combo_box_get_dirty_now(const ui_combo_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3124,6 +3263,11 @@ internal inline uint32_t *ui_edit_box_kind_at(const ui_edit_box *o) { return (ui
 internal inline uint32_t ui_edit_box_get_help_string_id(const ui_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_edit_box_set_help_string_id(ui_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_edit_box_help_string_id_at(const ui_edit_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_edit_box_get_draw_frames(const ui_edit_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_edit_box_set_draw_frames(ui_edit_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_edit_box_draw_frames_at(const ui_edit_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_edit_box_get_dirty_now(const ui_edit_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3193,6 +3337,11 @@ internal inline uint32_t *uilb_string_kind_at(const uilb_string *o) { return (ui
 internal inline uint32_t uilb_string_get_help_string_id(const uilb_string *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void uilb_string_set_help_string_id(uilb_string *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *uilb_string_help_string_id_at(const uilb_string *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int uilb_string_get_draw_frames(const uilb_string *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void uilb_string_set_draw_frames(uilb_string *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *uilb_string_draw_frames_at(const uilb_string *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t uilb_string_get_dirty_now(const uilb_string *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3283,6 +3432,11 @@ internal inline uint32_t *uirb_map_kind_at(const uirb_map *o) { return (uint32_t
 internal inline uint32_t uirb_map_get_help_string_id(const uirb_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void uirb_map_set_help_string_id(uirb_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *uirb_map_help_string_id_at(const uirb_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int uirb_map_get_draw_frames(const uirb_map *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void uirb_map_set_draw_frames(uirb_map *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *uirb_map_draw_frames_at(const uirb_map *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t uirb_map_get_dirty_now(const uirb_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3362,6 +3516,11 @@ internal inline uint32_t *ui_radio_button_kind_at(const ui_radio_button *o) { re
 internal inline uint32_t ui_radio_button_get_help_string_id(const ui_radio_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_radio_button_set_help_string_id(ui_radio_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_radio_button_help_string_id_at(const ui_radio_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_radio_button_get_draw_frames(const ui_radio_button *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_radio_button_set_draw_frames(ui_radio_button *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_radio_button_draw_frames_at(const ui_radio_button *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_radio_button_get_dirty_now(const ui_radio_button *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3424,6 +3583,11 @@ internal inline uint32_t *ui_scroll_bar_kind_at(const ui_scroll_bar *o) { return
 internal inline uint32_t ui_scroll_bar_get_help_string_id(const ui_scroll_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_scroll_bar_set_help_string_id(ui_scroll_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_scroll_bar_help_string_id_at(const ui_scroll_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_scroll_bar_get_draw_frames(const ui_scroll_bar *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_scroll_bar_set_draw_frames(ui_scroll_bar *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_scroll_bar_draw_frames_at(const ui_scroll_bar *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_scroll_bar_get_dirty_now(const ui_scroll_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3486,6 +3650,11 @@ internal inline uint32_t *ui_slider_kind_at(const ui_slider *o) { return (uint32
 internal inline uint32_t ui_slider_get_help_string_id(const ui_slider *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_slider_set_help_string_id(ui_slider *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_slider_help_string_id_at(const ui_slider *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_slider_get_draw_frames(const ui_slider *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_slider_set_draw_frames(ui_slider *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_slider_draw_frames_at(const ui_slider *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_slider_get_dirty_now(const ui_slider *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3548,6 +3717,11 @@ internal inline uint32_t *ui_status_bar_kind_at(const ui_status_bar *o) { return
 internal inline uint32_t ui_status_bar_get_help_string_id(const ui_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_status_bar_set_help_string_id(ui_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_status_bar_help_string_id_at(const ui_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_status_bar_get_draw_frames(const ui_status_bar *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_status_bar_set_draw_frames(ui_status_bar *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_status_bar_draw_frames_at(const ui_status_bar *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_status_bar_get_dirty_now(const ui_status_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3610,6 +3784,11 @@ internal inline uint32_t *ui_text_label_kind_at(const ui_text_label *o) { return
 internal inline uint32_t ui_text_label_get_help_string_id(const ui_text_label *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_text_label_set_help_string_id(ui_text_label *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_text_label_help_string_id_at(const ui_text_label *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_text_label_get_draw_frames(const ui_text_label *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_text_label_set_draw_frames(ui_text_label *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_text_label_draw_frames_at(const ui_text_label *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_text_label_get_dirty_now(const ui_text_label *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3694,6 +3873,11 @@ internal inline uint32_t *ui_tri_state_check_box_kind_at(const ui_tri_state_chec
 internal inline uint32_t ui_tri_state_check_box_get_help_string_id(const ui_tri_state_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
 internal inline void ui_tri_state_check_box_set_help_string_id(ui_tri_state_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
 internal inline uint32_t *ui_tri_state_check_box_help_string_id_at(const ui_tri_state_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// frames it is still to be drawn in: its copy_data sets it to its manager's draw_frames, its draw_text counts it
+// down; UIForm::CopyData puts it into the frame's controls_drawn while it is not 0
+internal inline int ui_tri_state_check_box_get_draw_frames(const ui_tri_state_check_box *o) { return *(int *)((uint8_t *)o + of_ui_control_draw_frames); }
+internal inline void ui_tri_state_check_box_set_draw_frames(ui_tri_state_check_box *o, int v) { *(int *)((uint8_t *)o + of_ui_control_draw_frames) = v; }
+internal inline int *ui_tri_state_check_box_draw_frames_at(const ui_tri_state_check_box *o) { return (int *)((uint8_t *)o + of_ui_control_draw_frames); }
 // to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
 // copy_data, which clears it unless always_dirty - the interface draws only what is dirty
 internal inline uint8_t ui_tri_state_check_box_get_dirty_now(const ui_tri_state_check_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
@@ -3732,8 +3916,8 @@ internal int spec_ui_forms_select(int build) {
         fn_eeuib_color_mouse_r_button_up = (eeuib_color_mouse_r_button_up_fn)0x0063E206;
         vt_eeuib_generic_background = 0x00833BE0;
         size_eeuib_generic_background = 0x98;
-        fn_eeuib_generic_background_init = (eeuib_generic_background_init_fn)0x0063E37C;
-        fn_eeuib_generic_background_open = (eeuib_generic_background_open_fn)0x0063EFEC;
+        fn_dialog_back_init = (dialog_back_init_fn)0x0063E37C;
+        fn_dialog_back_open = (dialog_back_open_fn)0x0063EFEC;
         vt_eeuib_map_background = 0x00830914;
         size_eeuib_map_background = 0x84;
         vt_eeuib_saved_group = 0x00833C08;
@@ -4122,8 +4306,8 @@ internal int spec_ui_forms_select(int build) {
         fn_eeuib_color_mouse_r_button_up = (eeuib_color_mouse_r_button_up_fn)0x006548B2;
         vt_eeuib_generic_background = 0x00849C84;
         size_eeuib_generic_background = 0x98;
-        fn_eeuib_generic_background_init = (eeuib_generic_background_init_fn)0x00654A05;
-        fn_eeuib_generic_background_open = (eeuib_generic_background_open_fn)0x00655675;
+        fn_dialog_back_init = (dialog_back_init_fn)0x00654A05;
+        fn_dialog_back_open = (dialog_back_open_fn)0x00655675;
         vt_eeuib_map_background = 0x00846208;
         size_eeuib_map_background = 0x84;
         vt_eeuib_saved_group = 0x00849CB0;
@@ -4520,9 +4704,9 @@ internal int spec_ui_forms_check(void) {
     bad += spec_code((uintptr_t)fn_eeuib_color_mouse_r_button_up, "EEUIBColor.mouse_r_button_up");
     bad += spec_slot(vt_eeuib_color, slot_ui_control_mouse_r_button_up, (uintptr_t)fn_eeuib_color_mouse_r_button_up, "EEUIBColor.mouse_r_button_up [slot]");
     bad += spec_vtable(vt_eeuib_generic_background, ".?AVEEUIBGenericBackground@@", "EEUIBGenericBackground [vtable]");
-    bad += spec_code((uintptr_t)fn_eeuib_generic_background_init, "EEUIBGenericBackground.init");
-    bad += spec_code((uintptr_t)fn_eeuib_generic_background_open, "EEUIBGenericBackground.open");
-    bad += spec_slot(vt_eeuib_generic_background, slot_ui_background_open, (uintptr_t)fn_eeuib_generic_background_open, "EEUIBGenericBackground.open [slot]");
+    bad += spec_code((uintptr_t)fn_dialog_back_init, "EEUIBGenericBackground.init");
+    bad += spec_code((uintptr_t)fn_dialog_back_open, "EEUIBGenericBackground.open");
+    bad += spec_slot(vt_eeuib_generic_background, slot_ui_background_open, (uintptr_t)fn_dialog_back_open, "EEUIBGenericBackground.open [slot]");
     bad += spec_vtable(vt_eeuib_map_background, ".?AVEEUIBMapBackground@@", "EEUIBMapBackground [vtable]");
     bad += spec_vtable(vt_eeuib_saved_group, ".?AVEEUIBSavedGroup@@", "EEUIBSavedGroup [vtable]");
     bad += spec_code((uintptr_t)fn_eeuib_saved_group_init, "EEUIBSavedGroup.init");

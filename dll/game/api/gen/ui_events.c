@@ -1131,6 +1131,7 @@ internal inline uint32_t eeuiemg_display_civ_builder_execute(eeuiemg_display_civ
 typedef uint32_t (__thiscall *eeuiemg_display_diplomacy_execute_fn)(eeuiemg_display_diplomacy *, ee_ui_form *, uint32_t);
 internal eeuiemg_display_diplomacy_execute_fn fn_eeuiemg_display_diplomacy_execute;
 internal inline uint32_t eeuiemg_display_diplomacy_execute(eeuiemg_display_diplomacy *eeuiemg_display_diplomacy, ee_ui_form *form, uint32_t arg) { return fn_eeuiemg_display_diplomacy_execute(eeuiemg_display_diplomacy, form, arg); }
+internal inline int patch_diplomacy_button(eeuiemg_display_diplomacy_execute_fn h) { return patch_vtable(vt_eeuiemg_display_diplomacy, (int)slot_ui_event_execute, (uintptr_t)fn_eeuiemg_display_diplomacy_execute, (void *)h); }
 
 // class EEUIEMGDisplayOptions (eeuiemg_display_options)
 // control event 26 "SRM Main Game Options" (dbuicontrolevents.dat), made by the event creator 0x65AF3A
