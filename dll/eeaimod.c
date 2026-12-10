@@ -1152,6 +1152,7 @@ internal void install(HMODULE self) {
     if (g_autotest) { watch_start(g_ini); trace_start(g_ini); sync_trace_start(g_ini); mp_start(); dx_probe_start(g_ini); }
 #ifdef _WIN32   // Linux/macOS: no crash log of the mod's (base/watch.c)
     AddVectoredExceptionHandler(1, crash_handler);   // logs the first exceptions (module+offset, backtrace) - also in normal play
+    memory_check();   // the address space: 2 GB without the exe's 4 GB flag - a notice (base/watch.c)
 #endif
     crash_box_install(g_log_path);   // [general] crash_dialog (not in test runs)
 }

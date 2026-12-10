@@ -159,6 +159,50 @@ internal uintptr_t g_crash_words[256];
 // run had before.
 internal LONG (WINAPI *g_crash_fatal)(EXCEPTION_POINTERS *ep);
 
+// THE ADDRESS SPACE: a 32-bit game has 2 GB of it unless its exe carries the 4 GB flag (Large Address Aware) - then
+// 64-bit Windows gives it 4. The game, the mod and the graphics driver take 1.3 GB and more of it on a big map, and
+// NVIDIA's driver maps its shader cache (NvMemMapStorage.dll, the .nvph file) as one view of 1 GB: a gigantic map of
+// the mod's own, headless with the full picture (2026-12-10), 2330 MB in use with the flag, 1024 of them that view;
+// without the flag the lower 2 GB held 1344 MB, its largest free block 197 MB, and no view. A player's game without
+// the flag (GitHub issue 11, 2026-12-09: 1756 MB in use, driver 591.86, a 440-tile map) died in NvMemMapStorage on
+// one of the driver's threads, writing through a null pointer. Nothing gives a running process more: Windows reads
+// the flag from the exe's header at its start (ageofai_config.exe's Game page sets it) - so the log says what the
+// game has, a game without it gets a notice, and a crash's line says how full the space was.
+internal void mem_space(unsigned *used_mb, unsigned *free_max_mb) {   // MB in use and the largest free block
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    uintptr_t a = (uintptr_t)si.lpMinimumApplicationAddress, end = (uintptr_t)si.lpMaximumApplicationAddress;
+    uint64_t used = 0, free_max = 0;
+    MEMORY_BASIC_INFORMATION mbi;
+    while (a < end && VirtualQuery((void *)a, &mbi, sizeof mbi)) {
+        if (mbi.State == MEM_FREE) { if (mbi.RegionSize > free_max) free_max = mbi.RegionSize; }
+        else used += mbi.RegionSize;
+        if ((uintptr_t)mbi.BaseAddress + mbi.RegionSize <= a) break;
+        a = (uintptr_t)mbi.BaseAddress + mbi.RegionSize;
+    }
+    *used_mb = (unsigned)(used >> 20);
+    *free_max_mb = (unsigned)(free_max >> 20);
+}
+
+internal void memory_check(void) {
+    if (!g_log) return;
+    MEMORYSTATUSEX ms = { .dwLength = sizeof ms };
+    BOOL wow = FALSE;
+    if (!GlobalMemoryStatusEx(&ms)) return;
+    IsWow64Process(GetCurrentProcess(), &wow);   // a 32-bit program on 64-bit Windows: the flag would give it 4 GB
+    const uint8_t *exe = (const uint8_t *)GetModuleHandleA(NULL);
+    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(exe + ((const IMAGE_DOS_HEADER *)exe)->e_lfanew);
+    int laa = (nt->FileHeader.Characteristics & IMAGE_FILE_LARGE_ADDRESS_AWARE) != 0;
+    unsigned total = (unsigned)(ms.ullTotalVirtual >> 20), used, free_max;
+    mem_space(&used, &free_max);
+    fprintf(g_log, "# memory: the address space %u MB (the exe's 4 GB flag %s%s), %u MB in use, the largest free block %u MB\n",
+            total, laa ? "set" : "not set", wow ? "" : ", not on 64-bit Windows", used, free_max);
+    if (wow && total < 3072)
+        notice("the game has 2 GB of memory, not 4",
+               "its exe hasn't the 4 GB flag (Large Address Aware): big maps run out of memory, and the graphics driver finds no room "
+               "for its shader cache - a crash. ageofai_config.exe, the Game page: Allow 4 GB (the game closed)");
+}
+
 internal void crash_addr(char *buf, size_t cap, uintptr_t a) {
     HMODULE hm = NULL;
     if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -266,6 +310,9 @@ internal LONG CALLBACK crash_handler(EXCEPTION_POINTERS *ep) {
         n += snprintf(line + n, sizeof g_crash_line - n, " [%u]%s", (unsigned)k, at);
         shown++;
     }
+    unsigned used, free_max;   // a driver or the game out of address space faults on a null it didn't check
+    mem_space(&used, &free_max);
+    snprintf(line + n, sizeof g_crash_line - n, "; memory: %u MB in use, the largest free block %u MB", used, free_max);
     fprintf(g_log, "%s\n", line);
     fflush(g_log);
     os_lock_leave(&g_lock);

@@ -138,6 +138,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   map's screenshot (Shift/Ctrl+F9) with the camera zoomed out past the game's furthest on a big map, saving a game
   where a citizen's build order had lost its building (the game closed without a word), the overlay on an Art of
   Conquest space map with the camera far out over the map's edge.
+- A game whose exe hasn't the 4 GB flag says so, once a session (`ageofai_config.exe`, the Game page: Allow 4 GB):
+  with 2 GB a big map runs out of memory, and NVIDIA's driver finds no room for its shader cache and crashes
+  (NvMemMapStorage.dll). A crash's line in the log says how full the memory was.
 - A render hang about a minute into a skirmish; camera scrolling with the mod's renderer; a cursor stuck after a menu;
   lines and leftovers in menu panels; selection and orders after switching players in godview.
 - Ships no longer stall in straits, stack on one point or slide in place at icebergs; ships correct small errors
