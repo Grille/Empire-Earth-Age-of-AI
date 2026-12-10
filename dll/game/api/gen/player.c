@@ -130,6 +130,13 @@ internal inline int *player_chat_to_at(const ee_player *o) { return (int *)((uin
 internal inline int player_get_stance(const ee_player *o, int i) { return ((int *)((uint8_t *)o + of_player_stance))[i]; }
 internal inline void player_set_stance(ee_player *o, int i, int v) { ((int *)((uint8_t *)o + of_player_stance))[i] = v; }
 internal inline int *player_stance_at(const ee_player *o) { return (int *)((uint8_t *)o + of_player_stance); }
+// the tribute's fee, a fraction of what is given (0.4 at the player's reset 0x557182, 0x55A736; an upgrade
+// effect of kind 0x26 - Commercial Law, Paper Money: "-50% Tribute Cost" - sets it, 0x5BA67E): the diplomacy
+// screen takes amount x (fee + 1.0001), rounded, from the sender's stock at the click (0x5C52E3, 0x5C5737) and
+// gives back sum + round(sum x fee) (0x5C53A4)
+internal inline float player_get_tribute_fee(const ee_player *o) { return *(float *)((uint8_t *)o + of_player_tribute_fee); }
+internal inline void player_set_tribute_fee(ee_player *o, float v) { *(float *)((uint8_t *)o + of_player_tribute_fee) = v; }
+internal inline float *player_tribute_fee_at(const ee_player *o) { return (float *)((uint8_t *)o + of_player_tribute_fee); }
 // orders the attention's activities
 internal inline int player_get_strategy(const ee_player *o) { return *(int *)((uint8_t *)o + of_player_strategy); }
 internal inline void player_set_strategy(ee_player *o, int v) { *(int *)((uint8_t *)o + of_player_strategy) = v; }
@@ -440,6 +447,11 @@ typedef void (__thiscall *player_stock_take_fn)(ee_player *, int, int);
 internal inline void player_stock_take(ee_player *player, int resource, int amount) { ((player_stock_take_fn)(*(void ***)player)[slot_player_stock_take])(player, resource, amount); }
 internal player_stock_take_fn fn_ee_player_stock_take;
 internal inline void ee_player_stock_take(ee_player *player, int resource, int amount) { fn_ee_player_stock_take(player, resource, amount); }
+// its stance towards other (stance[other's index]); between players that are not the world only. A mutual
+// alliance made or ended: both players' units out of the sight grid and back in (shared sight between mutual
+// allies: 0x55F342, 0x55EFAE), their objects' +0x31C stamped with the clock (0x55CBA4), the wonder bonuses of
+// kinds 4 and 5 counted again (0x530D4B, 0x559472), the local player's view copied (when it is one of them), the
+// minimap rebuilt (0x5150F2); a selected unit of other's dropped when the player turns hostile (0x55BB9F)
 typedef void (__thiscall *player_set_diplomacy_fn)(ee_player *, ee_player *, int, int);
 internal player_set_diplomacy_fn fn_player_set_diplomacy;
 internal inline void player_set_diplomacy(ee_player *player, ee_player *other, int stance, int flag) { fn_player_set_diplomacy(player, other, stance, flag); }
@@ -1464,6 +1476,7 @@ internal int spec_player_select(int build) {
         of_player_ui_unit = 0x9DC;
         of_player_chat_to = 0x9E0;
         of_player_stance = 0x9E4;
+        of_player_tribute_fee = 0xA38;
         of_player_strategy = 0xA28;
         of_player_result = 0xA30;
         of_player_variables = 0xA44;
@@ -1809,6 +1822,7 @@ internal int spec_player_select(int build) {
         of_player_ui_unit = 0x9D4;
         of_player_chat_to = 0x9D8;
         of_player_stance = 0x9DC;
+        of_player_tribute_fee = 0xA30;
         of_player_strategy = 0xA20;
         of_player_result = 0xA28;
         of_player_variables = 0xA3C;

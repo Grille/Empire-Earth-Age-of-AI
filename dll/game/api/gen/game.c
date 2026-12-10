@@ -186,8 +186,10 @@ internal inline uint8_t *game_improvements_allowed_at(void) { return (uint8_t *)
 // a byte of the setup the game start passes to each player's tech tree setup (EETechTree.setup's flag: the calls
 // 0x52F327 and the start's own, AoC the same)
 internal inline uint8_t *game_tech_setup_flag_at(void) { return (uint8_t *)(uintptr_t)data_game_tech_setup_flag; }
-// byte, 1: the teams are locked - the diplomacy screen's OK sends no stance message (EEUIEDSOKButton 0x5C5995;
-// its tribute and chat messages still go); the mod's AI diplomacy makes no stance change either (ai/diplo.c)
+// byte, 1: the teams are locked - a scenario's setting (the editor's player screen: 0x56842D shows it, 0x5688B9
+// sets it and makes the editor's stances mutual); no random map or lobby writes it. The diplomacy screen then
+// disables its Allied boxes (DS Open 0x5C4C36) and its OK sends no stance message (0x5C5BDE; tributes and the
+// chat still go); the mod's AI diplomacy makes no stance change either (ai/diplo.c)
 internal inline uint8_t *game_teams_locked_at(void) { return (uint8_t *)(uintptr_t)data_game_teams_locked; }
 internal inline uint8_t *game_types_at(void) { return (uint8_t *)(uintptr_t)data_game_types; }
 // the slots of types the game's own walks of it go through (EE 0x4B7... `< 0x300`, AoC 0x4C1... `< 0x367`: the same
@@ -251,6 +253,13 @@ internal inline uint8_t *game_vt_pause_action_at(void) { return (uint8_t *)(uint
 
 // static class game_functions
 // the game's functions game.c wraps, by the names the C side gives them
+// the game paused while a screen is open (the chat log 0x5C2E1A, the in-game settings 0x5C66F6, the options
+// 0x5D0BBF ...; not the diplomacy screen): on the PC that hosts (a single-player game's server too) and not paused
+// already, NESynchronousServer::PauseGame and a post of 0x427 (1) to the UI's thread; 2 when the server says it
+// can't, else 0. The game screen's activate (EEUIFMainGame vf1) unpauses it again unless game.paused is set
+typedef int (__cdecl *pause_for_screen_fn)(void);
+internal pause_for_screen_fn fn_pause_for_screen;
+internal inline int pause_for_screen(void) { return fn_pause_for_screen(); }
 typedef void (__cdecl *exit_confirm_fn)(void);
 internal exit_confirm_fn fn_exit_confirm;
 internal inline void exit_confirm(void) { fn_exit_confirm(); }
@@ -467,6 +476,7 @@ internal int spec_game_select(int build) {
         value_game_size_join_action = 56;
         data_game_vtbl_phys_step = 0x0082CB7C;
         data_game_vt_pause_action = 0x00830E94;
+        fn_pause_for_screen = (pause_for_screen_fn)0x0052F7F6;
         fn_exit_confirm = (exit_confirm_fn)0x005D0B4F;
         fn_highest_human_epoch = (highest_human_epoch_fn)0x0046D436;
         fn_view_pitch = (view_pitch_fn)0x0051DA2D;
@@ -612,6 +622,7 @@ internal int spec_game_select(int build) {
         value_game_size_join_action = 56;
         data_game_vtbl_phys_step = 0x00842324;
         data_game_vt_pause_action = 0x00846790;
+        fn_pause_for_screen = (pause_for_screen_fn)0x0053A7E8;
         fn_exit_confirm = (exit_confirm_fn)0x005E145B;
         fn_highest_human_epoch = (highest_human_epoch_fn)0x0047005A;
         fn_view_pitch = (view_pitch_fn)0x005285EC;
@@ -757,6 +768,7 @@ internal int spec_game_check(void) {
     bad += spec_data(data_game_imp_is_mouse, "game.imp_is_mouse");
     bad += spec_data(data_game_vtbl_phys_step, "game.vtbl_phys_step");
     bad += spec_data(data_game_vt_pause_action, "game.vt_pause_action");
+    bad += spec_code((uintptr_t)fn_pause_for_screen, "game_functions.pause_for_screen");
     bad += spec_code((uintptr_t)fn_exit_confirm, "game_functions.exit_confirm");
     bad += spec_code((uintptr_t)fn_highest_human_epoch, "game_functions.highest_human_epoch");
     bad += spec_code((uintptr_t)fn_view_pitch, "game_functions.view_pitch");

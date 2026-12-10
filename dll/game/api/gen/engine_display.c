@@ -67,6 +67,34 @@ internal inline int rasterizer_draw_polygons(ee_rasterizer *rasterizer, void *po
 // Draw(GETerrainMesh &, K, bool): the map's ground
 typedef int (__thiscall *rasterizer_draw_terrain_fn)(ee_rasterizer *, void *, uint32_t, int8_t);
 internal inline int rasterizer_draw_terrain(ee_rasterizer *rasterizer, void *mesh, uint32_t screen, int8_t p3) { return ((rasterizer_draw_terrain_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_terrain])(rasterizer, mesh, screen, p3); }
+// Draw(GEText *, GERectangle const &, GESurface *): a text clipped to the rectangle - UIForm::DrawClippedText's;
+// by its font's glyph textures when the font has them (GEFont.bitmap: a form without gdi_text), else GDI on the
+// surface (GetDC, TextOut)
+typedef int (__thiscall *rasterizer_draw_text_clipped_fn)(ee_rasterizer *, ee_text *, void *, void *);
+internal inline int rasterizer_draw_text_clipped(ee_rasterizer *rasterizer, ee_text *text, void *rect, void *surface) { return ((rasterizer_draw_text_clipped_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_text_clipped])(rasterizer, text, rect, surface); }
+// Draw(GEText *, GESurface *)
+typedef int (__thiscall *rasterizer_draw_text_fn)(ee_rasterizer *, ee_text *, void *);
+internal inline int rasterizer_draw_text(ee_rasterizer *rasterizer, ee_text *text, void *surface) { return ((rasterizer_draw_text_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_text])(rasterizer, text, surface); }
+// Draw(GERhombus *, K): a filled quad - 4 pre-transformed vertices, DrawIndexedPrimitiveVB (the interface's
+// backgrounds, a control's own)
+typedef int (__thiscall *rasterizer_draw_rhombus_fn)(ee_rasterizer *, ee_rhombus *, uint32_t);
+internal inline int rasterizer_draw_rhombus(ee_rasterizer *rasterizer, ee_rhombus *r, uint32_t screen) { return ((rasterizer_draw_rhombus_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_rhombus])(rasterizer, r, screen); }
+// Draw(GEPoint *, K, K)
+typedef int (__thiscall *rasterizer_draw_points_fn)(ee_rasterizer *, void *, uint32_t, uint32_t);
+internal inline int rasterizer_draw_points(ee_rasterizer *rasterizer, void *points, uint32_t count, uint32_t screen) { return ((rasterizer_draw_points_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_points])(rasterizer, points, count, screen); }
+// Draw(GELine *, K, K): count lines (GERasterizer::Draw(GELine *, K) passes 1)
+typedef int (__thiscall *rasterizer_draw_lines_fn)(ee_rasterizer *, ee_line *, uint32_t, uint32_t);
+internal inline int rasterizer_draw_lines(ee_rasterizer *rasterizer, ee_line *lines, uint32_t count, uint32_t screen) { return ((rasterizer_draw_lines_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_lines])(rasterizer, lines, count, screen); }
+// Draw(GEBitmap *, K): a picture, a textured quad
+typedef int (__thiscall *rasterizer_draw_bitmap_fn)(ee_rasterizer *, ee_bitmap *, uint32_t);
+internal inline int rasterizer_draw_bitmap(ee_rasterizer *rasterizer, ee_bitmap *b, uint32_t screen) { return ((rasterizer_draw_bitmap_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_bitmap])(rasterizer, b, screen); }
+// GetDirtyRectangleSupport(K): the interface may draw only its dirty rectangles
+typedef char (__thiscall *rasterizer_get_dirty_rectangle_support_fn)(ee_rasterizer *, uint32_t);
+internal inline char rasterizer_get_dirty_rectangle_support(ee_rasterizer *rasterizer, uint32_t screen) { return ((rasterizer_get_dirty_rectangle_support_fn)(*(void ***)rasterizer)[slot_rasterizer_get_dirty_rectangle_support])(rasterizer, screen); }
+// GetTextureManager(K): the screen's textures (Low-Level Engine's GERasterizer, not virtual)
+typedef ee_texture_mgr *(__thiscall *rasterizer_get_texture_manager_fn)(ee_rasterizer *, uint32_t);
+internal rasterizer_get_texture_manager_fn fn_rasterizer_get_texture_manager;
+internal inline ee_texture_mgr *rasterizer_get_texture_manager(ee_rasterizer *rasterizer, uint32_t screen) { return fn_rasterizer_get_texture_manager(rasterizer, screen); }
 // Draw(GEModel *, K, M, bool): a model with its children (DrawModelHierarchy)
 typedef int (__thiscall *rasterizer_draw_model_fn)(ee_rasterizer *, void *, uint32_t, float, int8_t);
 internal inline int rasterizer_draw_model(ee_rasterizer *rasterizer, void *model, uint32_t screen, float p3, int8_t p4) { return ((rasterizer_draw_model_fn)(*(void ***)rasterizer)[slot_rasterizer_draw_model])(rasterizer, model, screen, p3, p4); }
@@ -668,6 +696,93 @@ internal inline ee_font **text_font_at(const ee_text *o) { return (ee_font **)((
 internal inline uint8_t text_get_transparent(const ee_text *o) { return *(uint8_t *)((uint8_t *)o + of_text_transparent); }
 internal inline void text_set_transparent(ee_text *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_text_transparent) = v; }
 internal inline uint8_t *text_transparent_at(const ee_text *o) { return (uint8_t *)((uint8_t *)o + of_text_transparent); }
+// its alignment in its rectangle (SetAlignment)
+internal inline uint32_t text_get_aligned(const ee_text *o) { return *(uint32_t *)((uint8_t *)o + of_text_aligned); }
+internal inline void text_set_aligned(ee_text *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_text_aligned) = v; }
+internal inline uint32_t *text_aligned_at(const ee_text *o) { return (uint32_t *)((uint8_t *)o + of_text_aligned); }
+// thiscall(memory of game_new(0x50), GEFont*)
+typedef void *(__thiscall *text_init_fn)(ee_text *, ee_font *);
+internal text_init_fn fn_text_init;
+internal inline void *text_init(ee_text *text, ee_font *font) { return fn_text_init(text, font); }
+typedef void (__thiscall *text_destroy_fn)(ee_text *);
+internal text_destroy_fn fn_text_destroy;
+internal inline void text_destroy(ee_text *text) { fn_text_destroy(text); }
+// a UWideString
+typedef void (__thiscall *text_set_text_fn)(ee_text *, void *);
+internal text_set_text_fn fn_text_set_text;
+internal inline void text_set_text(ee_text *o, void *text) { fn_text_set_text(o, text); }
+// a GEColor (red, green, blue: floats 0..1)
+typedef void (__thiscall *text_set_fg_color_fn)(ee_text *, float *);
+internal text_set_fg_color_fn fn_text_set_fg_color;
+internal inline void text_set_fg_color(ee_text *text, float *rgb) { fn_text_set_fg_color(text, rgb); }
+typedef void (__thiscall *text_set_alignment_fn)(ee_text *, uint32_t);
+internal text_set_alignment_fn fn_text_set_alignment;
+internal inline void text_set_alignment(ee_text *text, uint32_t alignment) { fn_text_set_alignment(text, alignment); }
+typedef void (__thiscall *text_set_is_transparent_fn)(ee_text *, char);
+internal text_set_is_transparent_fn fn_text_set_is_transparent;
+internal inline void text_set_is_transparent(ee_text *text, char on) { fn_text_set_is_transparent(text, on); }
+
+// class GERhombus (ee_rhombus)
+// a filled rectangle the engine draws (GERhombus, Low-Level Engine.dll, 0x18 bytes: +0 its vertices, +4 .. +0x10 its
+// rectangle): one colour or one per corner (a gradient), an opacity - the rasterizer's draw_rhombus draws it
+// (UIControl's background is one; the editor makes its own, 0x58A72D)
+typedef void *(__thiscall *rhombus_init_fn)(ee_rhombus *);
+internal rhombus_init_fn fn_rhombus_init;
+internal inline void *rhombus_init(ee_rhombus *rhombus) { return fn_rhombus_init(rhombus); }
+typedef void (__thiscall *rhombus_destroy_fn)(ee_rhombus *);
+internal rhombus_destroy_fn fn_rhombus_destroy;
+internal inline void rhombus_destroy(ee_rhombus *rhombus) { fn_rhombus_destroy(rhombus); }
+// a GEColor (red, green, blue: floats 0..1)
+typedef void (__thiscall *rhombus_set_color_fn)(ee_rhombus *, float *);
+internal rhombus_set_color_fn fn_rhombus_set_color;
+internal inline void rhombus_set_color(ee_rhombus *rhombus, float *rgb) { fn_rhombus_set_color(rhombus, rgb); }
+// the corners' colours (GEColors)
+typedef void (__thiscall *rhombus_set_color_per_vertex_fn)(ee_rhombus *, float *, float *, float *, float *);
+internal rhombus_set_color_per_vertex_fn fn_rhombus_set_color_per_vertex;
+internal inline void rhombus_set_color_per_vertex(ee_rhombus *rhombus, float *c1, float *c2, float *c3, float *c4) { fn_rhombus_set_color_per_vertex(rhombus, c1, c2, c3, c4); }
+typedef void (__thiscall *rhombus_set_opacity_fn)(ee_rhombus *, float);
+internal rhombus_set_opacity_fn fn_rhombus_set_opacity;
+internal inline void rhombus_set_opacity(ee_rhombus *rhombus, float opacity) { fn_rhombus_set_opacity(rhombus, opacity); }
+// a GERectangle (bottom, left, right, top: the screen's pixels)
+typedef void (__thiscall *rhombus_set_rectangle_fn)(ee_rhombus *, void *);
+internal rhombus_set_rectangle_fn fn_rhombus_set_rectangle;
+internal inline void rhombus_set_rectangle(ee_rhombus *rhombus, void *rect) { fn_rhombus_set_rectangle(rhombus, rect); }
+
+// class GELine (ee_line)
+// a line the engine draws (GELine, Low-Level Engine.dll, 0xC bytes: a vertex buffer per screen), one pixel wide - the
+// rasterizer's draw_lines draws an array of them
+// thiscall(memory, GE2DPoint* from, GE2DPoint* to, GEColor* from_rgb, GEColor* to_rgb, float) - the float not read
+// (the exe's lines pass it: 0x646ECA, 0x59AD0B)
+typedef void *(__thiscall *line_init_fn)(ee_line *, float *, float *, float *, float *, float);
+internal line_init_fn fn_line_init;
+internal inline void *line_init(ee_line *line, float *from, float *to, float *from_rgb, float *to_rgb, float f) { return fn_line_init(line, from, to, from_rgb, to_rgb, f); }
+typedef void (__thiscall *line_destroy_fn)(ee_line *);
+internal line_destroy_fn fn_line_destroy;
+internal inline void line_destroy(ee_line *line) { fn_line_destroy(line); }
+
+// class GEBitmap (ee_bitmap)
+// a picture the engine draws (GEBitmap, Low-Level Engine.dll, 0x30 bytes: a textured quad) - UIControlsTable's
+// CreateBitmap makes a database control's: the texture loaded (GETextureManager.load_texture by its file name, the
+// manager the rasterizer's for the screen), a new GEBitmap, set_texture, then compute_stretched_coords_and_scale for
+// its rectangle; the rasterizer's draw_bitmap draws it
+typedef void *(__thiscall *bitmap_init_fn)(ee_bitmap *);
+internal bitmap_init_fn fn_bitmap_init;
+internal inline void *bitmap_init(ee_bitmap *bitmap) { return fn_bitmap_init(bitmap); }
+typedef void (__thiscall *bitmap_set_texture_fn)(ee_bitmap *, ee_texture *, uint32_t);
+internal bitmap_set_texture_fn fn_bitmap_set_texture;
+internal inline void bitmap_set_texture(ee_bitmap *bitmap, ee_texture *texture, uint32_t screen) { fn_bitmap_set_texture(bitmap, texture, screen); }
+// (GERectangle* to, GERectangle* stretched, GERectangle* texture's part, screen)
+typedef void (__thiscall *bitmap_compute_stretched_coords_and_scale_fn)(ee_bitmap *, void *, void *, void *, uint32_t);
+internal bitmap_compute_stretched_coords_and_scale_fn fn_bitmap_compute_stretched_coords_and_scale;
+internal inline void bitmap_compute_stretched_coords_and_scale(ee_bitmap *bitmap, void *rect, void *stretched, void *part, uint32_t screen) { fn_bitmap_compute_stretched_coords_and_scale(bitmap, rect, stretched, part, screen); }
+
+// class GETextureManager (ee_texture_mgr)
+// the textures of a screen (GETextureManager, Low-Level Engine.dll): one per file, shared
+// thiscall(manager, UString* file name ("textures\EEGenericBack_Gold"), GETextureDescription*): the texture,
+// loaded once
+typedef ee_texture *(__thiscall *texture_mgr_load_texture_fn)(ee_texture_mgr *, void *, void *);
+internal texture_mgr_load_texture_fn fn_texture_mgr_load_texture;
+internal inline ee_texture *texture_mgr_load_texture(ee_texture_mgr *texture_mgr, void *name, void *desc) { return fn_texture_mgr_load_texture(texture_mgr, name, desc); }
 
 // class GEModel (ee_model)
 // a model as the engine loaded it from its .cem (GEModel, Low-Level Engine.dll: a unit's EEUnit.model), the same
@@ -1453,6 +1568,13 @@ internal int spec_engine_display_select(int build) {
         slot_rasterizer_create_vertex_array = 11;
         slot_rasterizer_draw_polygons = 13;
         slot_rasterizer_draw_terrain = 14;
+        slot_rasterizer_draw_text_clipped = 15;
+        slot_rasterizer_draw_text = 16;
+        slot_rasterizer_draw_rhombus = 17;
+        slot_rasterizer_draw_points = 18;
+        slot_rasterizer_draw_lines = 20;
+        slot_rasterizer_draw_bitmap = 21;
+        slot_rasterizer_get_dirty_rectangle_support = 33;
         slot_rasterizer_draw_model = 19;
         slot_rasterizer_draw_sky = 24;
         slot_rasterizer_draw_water = 27;
@@ -1619,6 +1741,10 @@ internal int spec_engine_display_select(int build) {
         of_text_string = 0x30;
         of_text_font = 0x44;
         of_text_transparent = 0x4C;
+        of_text_aligned = 0x48;
+        size_ge_rhombus = 0x18;
+        size_ge_line = 0xC;
+        size_ge_bitmap = 0x30;
         of_model_center = 0xC8;
         of_model_radii = 0x124;
         of_model_transform = 0x88;
@@ -1925,6 +2051,13 @@ internal int spec_engine_display_select(int build) {
         slot_rasterizer_create_vertex_array = 11;
         slot_rasterizer_draw_polygons = 13;
         slot_rasterizer_draw_terrain = 14;
+        slot_rasterizer_draw_text_clipped = 15;
+        slot_rasterizer_draw_text = 16;
+        slot_rasterizer_draw_rhombus = 17;
+        slot_rasterizer_draw_points = 18;
+        slot_rasterizer_draw_lines = 20;
+        slot_rasterizer_draw_bitmap = 21;
+        slot_rasterizer_get_dirty_rectangle_support = 33;
         slot_rasterizer_draw_model = 19;
         slot_rasterizer_draw_sky = 24;
         slot_rasterizer_draw_water = 27;
@@ -2091,6 +2224,10 @@ internal int spec_engine_display_select(int build) {
         of_text_string = 0x30;
         of_text_font = 0x44;
         of_text_transparent = 0x4C;
+        of_text_aligned = 0x48;
+        size_ge_rhombus = 0x18;
+        size_ge_line = 0xC;
+        size_ge_bitmap = 0x30;
         of_model_center = 0xC8;
         of_model_radii = 0x124;
         of_model_transform = 0x88;

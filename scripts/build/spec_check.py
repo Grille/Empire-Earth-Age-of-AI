@@ -16,7 +16,7 @@ GAME = os.path.join(ROOT, 'spec', 'game')   # the game's description (the spec's
 CSHARP = r'\b(int|uint|short|ushort|long|ulong|float|double|decimal|byte|sbyte|char|bool|string|object)\b'
 TYPE = re.compile(r'\b(?:(static)\s+(?:unsafe\s+)?class|struct)\s+(\w+)')
 WHERE_FIELD = {False: ('offset',), True: ('address', 'value')}
-WHERE_FUNC = ('address', 'slot', 'import')
+WHERE_FUNC = ('address', 'slot', 'import', 'export')
 def code(line):   # the line without its comment and its strings' contents
     return re.sub(r'//.*', '', re.sub(r'"[^"]*"', '""', line)).strip()
 

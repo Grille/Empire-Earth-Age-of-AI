@@ -166,7 +166,10 @@ unsafe struct EEMHaltSelectedGroup
     extern void execute();
 }
 
-/// the in-game chat message (EEMInGameChat)
+/// the in-game chat message (EEMInGameChat): its execute shows a line of sender S to the local player L when L is S, or
+/// S has a connection (msg_id not -1) and S's chat_to reaches L - 0 everyone, 1 S.stance[L] allied, 2 enemy, 3
+/// S.chat_to_player[L] - and S is in the game or L is out; its prefix "(All)", "(Allies)", "(Enemies)", "(Custom)"
+/// (strings 7174, 7171, 7172, 7173), "(Observers)" (7202) from a player out
 [@base(typeof(EEMessage)), c_type("ee_chat_msg")]
 unsafe struct EEMInGameChat
 {
@@ -528,6 +531,23 @@ unsafe struct EEMAddRemoveResources
     uint8 add;
 
     [address((ee)0x004B3357, (aoc)0x004BB264)]
+    extern void execute();
+}
+
+/// the sender's chat's recipients chosen (EEMSelectPlayerChatType, kind 0xA1): the chat form's radio buttons send it
+/// (EEUIECEChangeSendMessageType 0x5C23B7), 0x668783 with 0; its execute sets EEWorld.player(from).chat_to
+[@base(typeof(EEMessage)), c_type("ee_chat_type_msg"), vtable((ee)0x008286B4, (aoc)0x0083D37C)]
+unsafe struct EEMSelectPlayerChatType
+{
+    /// thiscall(memory, type): ref_count 1, kind 0xA1, for_slot and from 0xFF, its vtable
+    [address((ee)0x005C2A78, (aoc)0x005D2B36)]
+    extern void* init(int32 type);
+
+    /// EEPlayer.chat_to's values: 0 everyone, 1 the allies, 2 the enemies, 3 those ticked
+    [offset(0x10), found(c)]
+    int32 type;
+
+    [address((ee)0x004BCC9F, (aoc)0x004C59AC)]
     extern void execute();
 }
 

@@ -1109,9 +1109,34 @@ unsafe struct UIBMap
 }
 
 /// made in 0x59B710, 0x5D23E7
+/// a picture, Low-Level Engine.dll's UIBitmap (0xB0 bytes): a control that draws a GEBitmap, its mouse functions empty
+/// - the one to derive a control of the mod's own from (a copy of this vtable, draw_polygons / draw_text / copy_data
+/// / the mouse slots its own): the interface draws a control by copy_data (the state to draw), draw_polygons
+/// (polygons, through get_rasterizer: GERhombus, GELine, GEBitmap - pre-transformed vertices in the screen's pixels,
+/// y down, not clipped) and draw_text (UIForm::DrawClippedText). The exe's copy of its vtable (the DLL's functions
+/// through its import thunks)
 [@base(typeof(UIControl)), size((ee)0xB0, (aoc)0xB0), vtable((ee)0x008300EC, (aoc)0x008459F0)]
 unsafe struct UIBitmap
 {
+    /// its picture (a GEBitmap, NULL none), and the copy draw_polygons draws (copy_data takes it)
+    [offset(0xA8), found(c)]
+    GEBitmap* bitmap;
+
+    [offset(0xAC), found(c)]
+    GEBitmap* bitmap_drawn;
+
+    /// thiscall(memory of game_new(0xB0), id, GEBitmap* or NULL, GERectangle* rect, form, index): then into its form
+    /// (UIForm::AddControl, its index's slot free)
+    [export("Low-Level Engine.dll", "??0UIBitmap@@QAE@KPAVGEBitmap@@ABVGERectangle@@PAVUIForm@@K@Z")]
+    extern void* init(uint32 id, GEBitmap* bitmap, void* rect, UIForm* form, uint32 index);
+
+    /// UIBitmap's own CopyData and DrawPolygons (the latter control_draw_polygons, then its bitmap through the
+    /// rasterizer's draw_bitmap): what a derived control calls first in its own
+    [export("Low-Level Engine.dll", "?CopyData@UIBitmap@@UAEJXZ")]
+    extern int32 bitmap_copy_data();
+
+    [export("Low-Level Engine.dll", "?DrawPolygons@UIBitmap@@UAEJXZ")]
+    extern int32 bitmap_draw_polygons();
 }
 
 /// a check box's label (UICheckBox.label)
@@ -1134,9 +1159,9 @@ unsafe struct ee_ui_label_text
     /// its font (GEText's constructor: a GEFont, referenced)
     [offset(0x44), found(c)]
     void* font;
-    /// 1: the colour is used
+    /// GEText.transparent: 1 drawn without a background behind it (GEText::SetIsTransparent)
     [offset(0x4C), found(c)]
-    uint8 colored;
+    uint8 transparent;
 }
 
 /// made in 0x56575B, 0x5672AC, 0x569046, 0x56E14F, 0x571B93, 0x57ED81, 0x583705, 0x58D3E1
@@ -1182,9 +1207,22 @@ unsafe struct UIFullBackground
 }
 
 /// made in 0x56B75E, 0x571B93
+/// a list of lines, Low-Level Engine.dll's UILBString (UIListBox<UWideString>, 0x13C bytes): its scroll bar built in
+/// (a line's height the font's plus 1), a click on a line its select event (trigger 0x3EB) - AppendLine, DeleteLine,
+/// DeleteAllEntries, GetCurrentSelection, ChangeSelectionIndex (ui_imports). One column: the DLL has no list of
+/// several (the exe's EECBUIListBox and WON.net boxes draw their own)
 [@base(typeof(UIControl)), size((ee)0x13C, (aoc)0x13C), vtable((ee)0x0082DE2C, (aoc)0x008436DC)]
 unsafe struct UILBString
 {
+    /// how many lines it shows
+    [offset(0x11C), found(c)]
+    uint32 visible_lines;
+
+    /// thiscall(memory of game_new(0x13C), id, vector<UWideString>* lines (an empty one: all zeroes), GEFont*, flag,
+    /// GERectangle* rect, form, index, border) - the editor's (0x56B7A8): (0x7DA, empty, ui.font_edit, 0, rect, form,
+    /// index, 3). flag is kept at +0x12C (the database's type 9 passes 0, type 10 1)
+    [export("Low-Level Engine.dll", "??0UILBString@@QAE@KAAV?$vector@VUWideString@@V?$allocator@VUWideString@@@std@@@std@@PAVGEFont@@_NABVGERectangle@@PAVUIForm@@KK@Z")]
+    extern void* init(uint32 id, void* lines, GEFont* font, char8 flag, void* rect, UIForm* form, uint32 index, uint32 border);
 }
 
 /// made in 0x59198C

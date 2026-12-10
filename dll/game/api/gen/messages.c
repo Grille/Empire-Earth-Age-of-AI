@@ -353,7 +353,10 @@ internal halt_msg_execute_fn fn_halt_msg_execute;
 internal inline void halt_msg_execute(ee_halt_msg *halt_msg) { fn_halt_msg_execute(halt_msg); }
 
 // class EEMInGameChat (ee_chat_msg)
-// the in-game chat message (EEMInGameChat)
+// the in-game chat message (EEMInGameChat): its execute shows a line of sender S to the local player L when L is S, or
+// S has a connection (msg_id not -1) and S's chat_to reaches L - 0 everyone, 1 S.stance[L] allied, 2 enemy, 3
+// S.chat_to_player[L] - and S is in the game or L is out; its prefix "(All)", "(Allies)", "(Enemies)", "(Custom)"
+// (strings 7174, 7171, 7172, 7173), "(Observers)" (7202) from a player out
 // EEMessage's, the base's
 // NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
 // copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
@@ -1450,6 +1453,62 @@ typedef void (__thiscall *stock_msg_execute_fn)(ee_stock_msg *);
 internal stock_msg_execute_fn fn_stock_msg_execute;
 internal inline void stock_msg_execute(ee_stock_msg *stock_msg) { fn_stock_msg_execute(stock_msg); }
 
+// class EEMSelectPlayerChatType (ee_chat_type_msg)
+// the sender's chat's recipients chosen (EEMSelectPlayerChatType, kind 0xA1): the chat form's radio buttons send it
+// (EEUIECEChangeSendMessageType 0x5C23B7), 0x668783 with 0; its execute sets EEWorld.player(from).chat_to
+// EEMessage's, the base's
+// NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
+// copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
+internal inline uint32_t chat_type_msg_get_ref_count(const ee_chat_type_msg *o) { return *(uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+internal inline void chat_type_msg_set_ref_count(ee_chat_type_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_msg_ref_count) = v; }
+internal inline uint32_t *chat_type_msg_ref_count_at(const ee_chat_type_msg *o) { return (uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+// the message's type id (0x4E select, 0x67 load ...)
+internal inline uint8_t chat_type_msg_get_kind(const ee_chat_type_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_kind); }
+internal inline void chat_type_msg_set_kind(ee_chat_type_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_kind) = v; }
+internal inline uint8_t *chat_type_msg_kind_at(const ee_chat_type_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_kind); }
+// NEMessage's: the slot it is for, 0xFF all (the DLL's GetForSpecificSlot / SetForSpecificSlot 0x100084C3 /
+// 0x100084CB; EEServer::vf27 also tests 0xFE); every EE message is built with 0xFF
+internal inline uint8_t chat_type_msg_get_for_slot(const ee_chat_type_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+internal inline void chat_type_msg_set_for_slot(ee_chat_type_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_for_slot) = v; }
+internal inline uint8_t *chat_type_msg_for_slot_at(const ee_chat_type_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+// NEMessage's originating slot (GetOriginatingSlot / SetOriginatingSlot): the sender's - every constructor sets
+// 0xFF, the network the sending PC's slot (a message can't name another sender: the chat shows the player of it)
+internal inline int8_t chat_type_msg_get_from(const ee_chat_type_msg *o) { return *(int8_t *)((uint8_t *)o + of_msg_from); }
+internal inline void chat_type_msg_set_from(ee_chat_type_msg *o, int8_t v) { *(int8_t *)((uint8_t *)o + of_msg_from) = v; }
+internal inline int8_t *chat_type_msg_from_at(const ee_chat_type_msg *o) { return (int8_t *)((uint8_t *)o + of_msg_from); }
+// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
+// NEMessage's constructor's fourth byte, the first of the 4-byte wire header (ExportHeader 0x1004D025: +0xB, +8,
+// +9, +0xA); every EE message passes 0 and nothing reads it
+internal inline uint8_t chat_type_msg_get_header_flags(const ee_chat_type_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+internal inline void chat_type_msg_set_header_flags(ee_chat_type_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_header_flags) = v; }
+internal inline uint8_t *chat_type_msg_header_flags_at(const ee_chat_type_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+// the order counter, the first payload byte after the header (every message's export and import move it:
+// EEMCheatCode 0x4B4E9E / 0x4B4F35, EEMSelectUnits 0x4BD386 ...): no constructor sets it - EEServer::vf24
+// (0x4C3D90) stamps what this PC sends: a selection (kinds 0x48 .. 0x4B, 0x4E .. 0x50, 0x76, 0x82, 0x84, 0x96)
+// with the PC's counter raised by one (EEServer.order_seq_host_now), any other with the counter as it is. A
+// selection carried out sets its sender's expected counter to it (0x4B18C5); an order whose counter isn't the
+// expected one is not carried out (0x4B1A29: player.unselect_all). A message handed to the server without
+// vf24 (game/api/messages.c select_unit_msg_send) keeps what game_new left there
+internal inline uint8_t chat_type_msg_get_order_seq(const ee_chat_type_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+internal inline void chat_type_msg_set_order_seq(ee_chat_type_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_order_seq) = v; }
+internal inline uint8_t *chat_type_msg_order_seq_at(const ee_chat_type_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+// EEMessage(type, flag)'s flag (0x404B58), not serialized: EEMessage::vf1 0x401A2E (NEMessage's
+// GetIsAvailableToSend) sends it while the local player is in the game or this is set (chat, selections: 1)
+internal inline uint8_t chat_type_msg_get_sendable_when_out(const ee_chat_type_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+internal inline void chat_type_msg_set_sendable_when_out(ee_chat_type_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
+internal inline uint8_t *chat_type_msg_sendable_when_out_at(const ee_chat_type_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// thiscall(memory, type): ref_count 1, kind 0xA1, for_slot and from 0xFF, its vtable
+typedef void *(__thiscall *chat_type_msg_init_fn)(ee_chat_type_msg *, int);
+internal chat_type_msg_init_fn fn_chat_type_msg_init;
+internal inline void *chat_type_msg_init(ee_chat_type_msg *chat_type_msg, int type) { return fn_chat_type_msg_init(chat_type_msg, type); }
+// EEPlayer.chat_to's values: 0 everyone, 1 the allies, 2 the enemies, 3 those ticked
+internal inline int chat_type_msg_get_type(const ee_chat_type_msg *o) { return *(int *)((uint8_t *)o + of_chat_type_msg_type); }
+internal inline void chat_type_msg_set_type(ee_chat_type_msg *o, int v) { *(int *)((uint8_t *)o + of_chat_type_msg_type) = v; }
+internal inline int *chat_type_msg_type_at(const ee_chat_type_msg *o) { return (int *)((uint8_t *)o + of_chat_type_msg_type); }
+typedef void (__thiscall *chat_type_msg_execute_fn)(ee_chat_type_msg *);
+internal chat_type_msg_execute_fn fn_chat_type_msg_execute;
+internal inline void chat_type_msg_execute(ee_chat_type_msg *chat_type_msg) { fn_chat_type_msg_execute(chat_type_msg); }
+
 // class EEMSelectCustomPlayerForChat (ee_chat_pick_msg)
 // a player ticked or unticked as a recipient of the sender's chat (EEMSelectCustomPlayerForChat, kind 0xA2, 0x18
 // bytes): the diplomacy screen's OK sends one per player whose chat box differs from the sender's
@@ -1908,6 +1967,10 @@ internal int spec_messages_select(int build) {
         of_stock_msg_resource = 0x18;
         of_stock_msg_add = 0x1C;
         fn_stock_msg_execute = (stock_msg_execute_fn)0x004B3357;
+        vt_eem_select_player_chat_type = 0x008286B4;
+        fn_chat_type_msg_init = (chat_type_msg_init_fn)0x005C2A78;
+        of_chat_type_msg_type = 0x10;
+        fn_chat_type_msg_execute = (chat_type_msg_execute_fn)0x004BCC9F;
         vt_eem_select_custom_player_for_chat = 0x008286E8;
         size_eem_select_custom_player_for_chat = 0x18;
         fn_chat_pick_msg_init = (chat_pick_msg_init_fn)0x005C5EB5;
@@ -2080,6 +2143,10 @@ internal int spec_messages_select(int build) {
         of_stock_msg_resource = 0x18;
         of_stock_msg_add = 0x1C;
         fn_stock_msg_execute = (stock_msg_execute_fn)0x004BB264;
+        vt_eem_select_player_chat_type = 0x0083D37C;
+        fn_chat_type_msg_init = (chat_type_msg_init_fn)0x005D2B36;
+        of_chat_type_msg_type = 0x10;
+        fn_chat_type_msg_execute = (chat_type_msg_execute_fn)0x004C59AC;
         vt_eem_select_custom_player_for_chat = 0x0083D3B0;
         size_eem_select_custom_player_for_chat = 0x18;
         fn_chat_pick_msg_init = (chat_pick_msg_init_fn)0x005D6590;
@@ -2199,6 +2266,9 @@ internal int spec_messages_check(void) {
     bad += spec_vtable(vt_eem_add_remove_resources, ".?AVEEMAddRemoveResources@@", "EEMAddRemoveResources [vtable]");
     bad += spec_code((uintptr_t)fn_stock_msg_init, "EEMAddRemoveResources.init");
     bad += spec_code((uintptr_t)fn_stock_msg_execute, "EEMAddRemoveResources.execute");
+    bad += spec_vtable(vt_eem_select_player_chat_type, ".?AVEEMSelectPlayerChatType@@", "EEMSelectPlayerChatType [vtable]");
+    bad += spec_code((uintptr_t)fn_chat_type_msg_init, "EEMSelectPlayerChatType.init");
+    bad += spec_code((uintptr_t)fn_chat_type_msg_execute, "EEMSelectPlayerChatType.execute");
     bad += spec_vtable(vt_eem_select_custom_player_for_chat, ".?AVEEMSelectCustomPlayerForChat@@", "EEMSelectCustomPlayerForChat [vtable]");
     bad += spec_code((uintptr_t)fn_chat_pick_msg_init, "EEMSelectCustomPlayerForChat.init");
     bad += spec_code((uintptr_t)fn_chat_pick_msg_execute, "EEMSelectCustomPlayerForChat.execute");

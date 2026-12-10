@@ -338,8 +338,10 @@ static unsafe class game
     [address((ee)0x00918E98, (aoc)0x009318D8)]
     static block tech_setup_flag;
 
-    /// byte, 1: the teams are locked - the diplomacy screen's OK sends no stance message (EEUIEDSOKButton 0x5C5995;
-    /// its tribute and chat messages still go); the mod's AI diplomacy makes no stance change either (ai/diplo.c)
+    /// byte, 1: the teams are locked - a scenario's setting (the editor's player screen: 0x56842D shows it, 0x5688B9
+    /// sets it and makes the editor's stances mutual); no random map or lobby writes it. The diplomacy screen then
+    /// disables its Allied boxes (DS Open 0x5C4C36) and its OK sends no stance message (0x5C5BDE; tributes and the
+    /// chat still go); the mod's AI diplomacy makes no stance change either (ai/diplo.c)
     [address((ee)0x00918E9F, (aoc)0x009318DF)]
     static block teams_locked;
 
@@ -486,6 +488,13 @@ static unsafe class game
 [c_prefix("")]
 static unsafe class game_functions
 {
+    /// the game paused while a screen is open (the chat log 0x5C2E1A, the in-game settings 0x5C66F6, the options
+    /// 0x5D0BBF ...; not the diplomacy screen): on the PC that hosts (a single-player game's server too) and not paused
+    /// already, NESynchronousServer::PauseGame and a post of 0x427 (1) to the UI's thread; 2 when the server says it
+    /// can't, else 0. The game screen's activate (EEUIFMainGame vf1) unpauses it again unless game.paused is set
+    [address((ee)0x0052F7F6, (aoc)0x0053A7E8), cdecl]
+    static extern int32 pause_for_screen();
+
     [address((ee)0x005D0B4F, (aoc)0x005E145B), cdecl]
     static extern void exit_confirm();
 

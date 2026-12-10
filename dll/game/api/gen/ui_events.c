@@ -501,6 +501,7 @@ internal inline uint32_t eeuieds_allied_check_box_execute(eeuieds_allied_check_b
 // class EEUIEDSCancel (eeuieds_cancel)
 // made in 0x5C3A3A
 // UIEvent's, the base's
+// the tributes given back (0x5C53A4: each resource's sum and its fee through 0x5C5672), then EEUserInterface.pop(0)
 typedef uint32_t (__thiscall *eeuieds_cancel_execute_fn)(eeuieds_cancel *, ee_ui_form *, uint32_t);
 internal eeuieds_cancel_execute_fn fn_eeuieds_cancel_execute;
 internal inline uint32_t eeuieds_cancel_execute(eeuieds_cancel *eeuieds_cancel, ee_ui_form *form, uint32_t arg) { return fn_eeuieds_cancel_execute(eeuieds_cancel, form, arg); }
@@ -508,6 +509,7 @@ internal inline uint32_t eeuieds_cancel_execute(eeuieds_cancel *eeuieds_cancel, 
 // class EEUIEDSClearTribute (eeuieds_clear_tribute)
 // made in 0x5C3A3A
 // UIEvent's, the base's
+// the tributes given back (0x5C53A4), every tribute button "0"; the screen stays open
 typedef uint32_t (__thiscall *eeuieds_clear_tribute_execute_fn)(eeuieds_clear_tribute *, ee_ui_form *, uint32_t);
 internal eeuieds_clear_tribute_execute_fn fn_eeuieds_clear_tribute_execute;
 internal inline uint32_t eeuieds_clear_tribute_execute(eeuieds_clear_tribute *eeuieds_clear_tribute, ee_ui_form *form, uint32_t arg) { return fn_eeuieds_clear_tribute_execute(eeuieds_clear_tribute, form, arg); }
@@ -522,6 +524,9 @@ internal inline uint32_t eeuieds_custom_chat_check_box_execute(eeuieds_custom_ch
 // class EEUIEDSOKButton (eeuiedsok_button)
 // made in 0x5C3A3A
 // UIEvent's, the base's
+// for each other player: EEMPayTribute when a tribute button is not 0, EEMSetDiplomaticStance where the Allied
+// box differs from stance[i] == 0 (not with game.teams_locked), EEMSelectCustomPlayerForChat where the chat box
+// differs; then EEUserInterface.pop(0)
 typedef uint32_t (__thiscall *eeuiedsok_button_execute_fn)(eeuiedsok_button *, ee_ui_form *, uint32_t);
 internal eeuiedsok_button_execute_fn fn_eeuiedsok_button_execute;
 internal inline uint32_t eeuiedsok_button_execute(eeuiedsok_button *eeuiedsok_button, ee_ui_form *form, uint32_t arg) { return fn_eeuiedsok_button_execute(eeuiedsok_button, form, arg); }
@@ -529,10 +534,15 @@ internal inline uint32_t eeuiedsok_button_execute(eeuiedsok_button *eeuiedsok_bu
 // class EEUIEDSOpen (eeuieds_open)
 // made in 0x659F31
 // UIEvent's, the base's
-// the diplomacy screen (form 27) filled when it opens: from control 19 on a row of 11 per other player (by index,
-// the local one left out; 15 rows) - its colour, the chat check box, its name, its civilization, its stance
-// towards you (a UITextLabel: string 0x7349 allied, 0x734A enemy), your Allied check box, five tribute boxes;
-// a row without a player, or one out of the game, hidden
+// the diplomacy screen (form 27, ui.ds_row_first ...) filled at each push - its only event in the UI database
+// (dbuiformevents 15 "DS Open"); it makes the buttons' events itself (OK, Clear, Cancel; the tribute buttons' left
+// and right click, triggers 1008 and 1014; the check boxes' a no-op 0x628E89: only OK reads them). The local
+// player's line: its name and civilization in its colour, its stock as it is now (not kept up to date while the
+// screen is open). A row per other player by index: none there hidden; one out, lost or without a connection only
+// its status; else the chat box ticked by chat_to_player[i], its stance towards you (stance[you] 0: 0x7349), your
+// Allied box by your stance[i] == 0 (disabled with game.teams_locked), the tribute buttons emptied - without a
+// refund: OK and Cancel are its only ways out (no Escape, no hotkey; the game's end pops it, the tributes then
+// lost)
 typedef uint32_t (__thiscall *eeuieds_open_execute_fn)(eeuieds_open *, ee_ui_form *, uint32_t);
 internal eeuieds_open_execute_fn fn_eeuieds_open_execute;
 internal inline uint32_t eeuieds_open_execute(eeuieds_open *eeuieds_open, ee_ui_form *form, uint32_t arg) { return fn_eeuieds_open_execute(eeuieds_open, form, arg); }
@@ -541,6 +551,11 @@ internal inline int patch_diplomacy_open(eeuieds_open_execute_fn h) { return pat
 // class EEUIEDSTributeLClick (eeuieds_tribute_l_click)
 // made in 0x5C3A3A
 // UIEvent's, the base's
+// a tribute button's amount raised by 100 (500 with Shift: ISKeyboard 0xE1), at most 99999 and what the stock
+// shown pays with the fee (0x5C52E3); the difference times (EEPlayer.tribute_fee + 1.0001), rounded, taken from the
+// stock at once (0x5C5672: the stock's label moved, an EEMAddRemoveResources sent) - the label is not the stock: an
+// amount spent meanwhile is never taken (EEMAddRemoveResources takes nothing it can't), yet OK pays it and Cancel
+// gives it back
 typedef uint32_t (__thiscall *eeuieds_tribute_l_click_execute_fn)(eeuieds_tribute_l_click *, ee_ui_form *, uint32_t);
 internal eeuieds_tribute_l_click_execute_fn fn_eeuieds_tribute_l_click_execute;
 internal inline uint32_t eeuieds_tribute_l_click_execute(eeuieds_tribute_l_click *eeuieds_tribute_l_click, ee_ui_form *form, uint32_t arg) { return fn_eeuieds_tribute_l_click_execute(eeuieds_tribute_l_click, form, arg); }
@@ -548,6 +563,7 @@ internal inline uint32_t eeuieds_tribute_l_click_execute(eeuieds_tribute_l_click
 // class EEUIEDSTributeRClick (eeuieds_tribute_r_click)
 // made in 0x5C3A3A
 // UIEvent's, the base's
+// the amount lowered by 100 (500 with Shift), not below 0; the difference given back as the left click takes it
 typedef uint32_t (__thiscall *eeuieds_tribute_r_click_execute_fn)(eeuieds_tribute_r_click *, ee_ui_form *, uint32_t);
 internal eeuieds_tribute_r_click_execute_fn fn_eeuieds_tribute_r_click_execute;
 internal inline uint32_t eeuieds_tribute_r_click_execute(eeuieds_tribute_r_click *eeuieds_tribute_r_click, ee_ui_form *form, uint32_t arg) { return fn_eeuieds_tribute_r_click_execute(eeuieds_tribute_r_click, form, arg); }
@@ -1109,6 +1125,9 @@ internal inline uint32_t eeuiemg_display_civ_builder_execute(eeuiemg_display_civ
 // class EEUIEMGDisplayDiplomacy (eeuiemg_display_diplomacy)
 // control event 23 "SRM Main Game Diplomacy" (dbuicontrolevents.dat), made by the event creator 0x65AF3A
 // UIEvent's, the base's
+// the top bar's diplomacy button (control row 247; no hotkey makes this event): with a local player,
+// EEUserInterface.push(GetFormByID(27)) - the game's only way to the screen. The game is not paused (no
+// game_functions.pause_for_screen), the game screen goes on drawing round it
 typedef uint32_t (__thiscall *eeuiemg_display_diplomacy_execute_fn)(eeuiemg_display_diplomacy *, ee_ui_form *, uint32_t);
 internal eeuiemg_display_diplomacy_execute_fn fn_eeuiemg_display_diplomacy_execute;
 internal inline uint32_t eeuiemg_display_diplomacy_execute(eeuiemg_display_diplomacy *eeuiemg_display_diplomacy, ee_ui_form *form, uint32_t arg) { return fn_eeuiemg_display_diplomacy_execute(eeuiemg_display_diplomacy, form, arg); }

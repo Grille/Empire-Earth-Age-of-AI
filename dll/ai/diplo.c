@@ -560,22 +560,18 @@ internal int is_vassal(int ai) {
 // stance towards you ... A vassal's says whose in the civilization's column (wide, and empty for most AIs; the stance
 // column holds no more than the game's word): mod/system.eeai's diplo_vassal for the vassal (me), its lord ({lord})
 // and you (them), after the civilization's name when it has one. The game fills the screen anew each time it opens,
-// so the hook on its open is all it takes. Rows: from control 19, 11 each, in player order without the local player
-// (the game's own loop, both builds). Returns the labels set; g_ds_said what they say (tests).
-#define DS_ROW0 19
-#define DS_ROW 11
-#define DS_CIV 3   // in a row: its colour, the chat box, the name, the civilization, the stance ...
-#define DS_END 0xB8
+// so the hook on its open is all it takes. Its rows in player order without the local player (the game's own loop, both
+// builds: game/api/ui.c diplomacy_row_civ). Returns the labels set; g_ds_said what they say (tests).
 internal char g_ds_said[1024];
 internal int g_ds_opened;
 internal int diplo_screen_vassals(ee_ui_form *form) {
-    uint8_t **ctl = form ? ui_form_get_controls(form) : NULL;
-    if (!ctl || g_texts_missing) return 0;
+    if (!form || g_texts_missing) return 0;
     int own = (int)local_player_index(), n = (int)game_player_count(), set = 0;
     int a = own == 1 ? 2 : 1, o = 0;
     g_ds_said[0] = 0;
-    for (int i = DS_ROW0; i < DS_END; i += DS_ROW) {
-        if (a < n && a < 16 && is_vassal(a) && ctl[i + DS_CIV]) {
+    for (unsigned r = 0; r < diplomacy_rows(); r++) {
+        void *label = diplomacy_row_civ(form, r);
+        if (a < n && a < 16 && is_vassal(a) && label) {
             ee_player *pl = player_at(a);
             const char *civ = wstring_text(player_civ_name_at(pl)), *st = sysf("diplo_vassal", pl, NULL, NULL, NULL);
             char text[256];
@@ -583,7 +579,7 @@ internal int diplo_screen_vassals(ee_ui_form *form) {
             __attribute__((aligned(8))) uint8_t line[GAME_STRING_ROOM];
             wstring_init(line);
             wstring_set(line, text);
-            label_set_text(ctl[i + DS_CIV], line);
+            label_set_text(label, line);
             wstring_free(line);
             if (o < (int)sizeof g_ds_said) o += snprintf(g_ds_said + o, sizeof g_ds_said - o, "P%d: %s\n", a, text);
             set++;

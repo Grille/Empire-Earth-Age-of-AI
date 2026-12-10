@@ -123,7 +123,7 @@ internal void mb_make(ee_ui_form *form, ee_ui_control *list) {
     ee_ui_label_text *bt = ui_button_get_text((ee_ui_button *)b);
     if (bt) {   // the lists' yellow
         ui_label_text_set_r(bt, 0.99607843f); ui_label_text_set_g(bt, 0.96862745f); ui_label_text_set_b(bt, 0.1254902f);
-        ui_label_text_set_colored(bt, 1);
+        ui_label_text_set_transparent(bt, 1);
     }
     ui_button_on_click(b, ev);
     action_release(ev);   // the button keeps its own reference

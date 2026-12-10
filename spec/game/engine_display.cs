@@ -86,6 +86,41 @@ unsafe struct DX7Rasterizer
     [slot(14)]
     extern int32 draw_terrain(void* mesh, uint32 screen, int8 p3);
 
+    /// Draw(GEText *, GERectangle const &, GESurface *): a text clipped to the rectangle - UIForm::DrawClippedText's;
+    /// by its font's glyph textures when the font has them (GEFont.bitmap: a form without gdi_text), else GDI on the
+    /// surface (GetDC, TextOut)
+    [slot(15)]
+    extern int32 draw_text_clipped(GEText* text, void* rect, void* surface);
+
+    /// Draw(GEText *, GESurface *)
+    [slot(16)]
+    extern int32 draw_text(GEText* text, void* surface);
+
+    /// Draw(GERhombus *, K): a filled quad - 4 pre-transformed vertices, DrawIndexedPrimitiveVB (the interface's
+    /// backgrounds, a control's own)
+    [slot(17)]
+    extern int32 draw_rhombus(GERhombus* r, uint32 screen);
+
+    /// Draw(GEPoint *, K, K)
+    [slot(18)]
+    extern int32 draw_points(void* points, uint32 count, uint32 screen);
+
+    /// Draw(GELine *, K, K): count lines (GERasterizer::Draw(GELine *, K) passes 1)
+    [slot(20)]
+    extern int32 draw_lines(GELine* lines, uint32 count, uint32 screen);
+
+    /// Draw(GEBitmap *, K): a picture, a textured quad
+    [slot(21)]
+    extern int32 draw_bitmap(GEBitmap* b, uint32 screen);
+
+    /// GetDirtyRectangleSupport(K): the interface may draw only its dirty rectangles
+    [slot(33)]
+    extern char8 get_dirty_rectangle_support(uint32 screen);
+
+    /// GetTextureManager(K): the screen's textures (Low-Level Engine's GERasterizer, not virtual)
+    [export("Low-Level Engine.dll", "?GetTextureManager@GERasterizer@@QBEPAVGETextureManager@@K@Z")]
+    extern GETextureManager* get_texture_manager(uint32 screen);
+
     /// Draw(GEModel *, K, M, bool): a model with its children (DrawModelHierarchy)
     [slot(19)]
     extern int32 draw_model(void* model, uint32 screen, float32 p3, int8 p4);
@@ -764,6 +799,101 @@ unsafe struct GEText
     /// rectangle filled behind it (GDI's OPAQUE - textlog's bkmode 2)
     [offset(0x4C), found(c)]
     uint8 transparent;
+
+    /// its alignment in its rectangle (SetAlignment)
+    [offset(0x48), found(c)]
+    uint32 aligned;
+
+    /// thiscall(memory of game_new(0x50), GEFont*)
+    [export("Low-Level Engine.dll", "??0GEText@@QAE@PAVGEFont@@@Z")]
+    extern void* init(GEFont* font);
+
+    [export("Low-Level Engine.dll", "??1GEText@@QAE@XZ")]
+    extern void destroy();
+
+    /// a UWideString
+    [export("Low-Level Engine.dll", "?SetText@GEText@@QAEXABVUWideString@@@Z")]
+    extern void set_text(void* text);
+
+    /// a GEColor (red, green, blue: floats 0..1)
+    [export("Low-Level Engine.dll", "?SetFgColor@GEText@@QAEXABVGEColor@@@Z")]
+    extern void set_fg_color(float32* rgb);
+
+    [export("Low-Level Engine.dll", "?SetAlignment@GEText@@QAEXK@Z")]
+    extern void set_alignment(uint32 alignment);
+
+    [export("Low-Level Engine.dll", "?SetIsTransparent@GEText@@QAEX_N@Z")]
+    extern void set_is_transparent(char8 on);
+}
+
+/// a filled rectangle the engine draws (GERhombus, Low-Level Engine.dll, 0x18 bytes: +0 its vertices, +4 .. +0x10 its
+/// rectangle): one colour or one per corner (a gradient), an opacity - the rasterizer's draw_rhombus draws it
+/// (UIControl's background is one; the editor makes its own, 0x58A72D)
+[size(0x18), c_type("ee_rhombus")]
+unsafe struct GERhombus
+{
+    [export("Low-Level Engine.dll", "??0GERhombus@@QAE@XZ")]
+    extern void* init();
+
+    [export("Low-Level Engine.dll", "??1GERhombus@@QAE@XZ")]
+    extern void destroy();
+
+    /// a GEColor (red, green, blue: floats 0..1)
+    [export("Low-Level Engine.dll", "?SetColor@GERhombus@@QAEXABVGEColor@@@Z")]
+    extern void set_color(float32* rgb);
+
+    /// the corners' colours (GEColors)
+    [export("Low-Level Engine.dll", "?SetColorPerVertex@GERhombus@@QAEXABVGEColor@@000@Z")]
+    extern void set_color_per_vertex(float32* c1, float32* c2, float32* c3, float32* c4);
+
+    [export("Low-Level Engine.dll", "?SetOpacity@GERhombus@@QAEXM@Z")]
+    extern void set_opacity(float32 opacity);
+
+    /// a GERectangle (bottom, left, right, top: the screen's pixels)
+    [export("Low-Level Engine.dll", "?SetRectangle@GERhombus@@QAEXABVGERectangle@@@Z")]
+    extern void set_rectangle(void* rect);
+}
+
+/// a line the engine draws (GELine, Low-Level Engine.dll, 0xC bytes: a vertex buffer per screen), one pixel wide - the
+/// rasterizer's draw_lines draws an array of them
+[size(0xC), c_type("ee_line")]
+unsafe struct GELine
+{
+    /// thiscall(memory, GE2DPoint* from, GE2DPoint* to, GEColor* from_rgb, GEColor* to_rgb, float) - the float not read
+    /// (the exe's lines pass it: 0x646ECA, 0x59AD0B)
+    [export("Low-Level Engine.dll", "??0GELine@@QAE@AAVGE2DPoint@@0AAVGEColor@@1M@Z")]
+    extern void* init(float32* from, float32* to, float32* from_rgb, float32* to_rgb, float32 f);
+
+    [export("Low-Level Engine.dll", "??1GELine@@QAE@XZ")]
+    extern void destroy();
+}
+
+/// a picture the engine draws (GEBitmap, Low-Level Engine.dll, 0x30 bytes: a textured quad) - UIControlsTable's
+/// CreateBitmap makes a database control's: the texture loaded (GETextureManager.load_texture by its file name, the
+/// manager the rasterizer's for the screen), a new GEBitmap, set_texture, then compute_stretched_coords_and_scale for
+/// its rectangle; the rasterizer's draw_bitmap draws it
+[size(0x30), c_type("ee_bitmap")]
+unsafe struct GEBitmap
+{
+    [export("Low-Level Engine.dll", "??0GEBitmap@@QAE@XZ")]
+    extern void* init();
+
+    [export("Low-Level Engine.dll", "?SetTexture@GEBitmap@@QAEXPAVGETexture@@K@Z")]
+    extern void set_texture(GETexture* texture, uint32 screen);
+
+    /// (GERectangle* to, GERectangle* stretched, GERectangle* texture's part, screen)
+    [export("Low-Level Engine.dll", "?ComputeStretchedCoordsAndScale@GEBitmap@@QAEXABVGERectangle@@00K@Z")]
+    extern void compute_stretched_coords_and_scale(void* rect, void* stretched, void* part, uint32 screen);
+}
+
+/// the textures of a screen (GETextureManager, Low-Level Engine.dll): one per file, shared
+[c_type("ee_texture_mgr")]
+unsafe struct GETextureManager
+{
+    /// thiscall(manager, UString* file name ("textures\EEGenericBack_Gold"), GETextureDescription*): the texture,
+    /// loaded once
+    [export("Low-Level Engine.dll", "?LoadTexture@GETextureManager@@QAEPAVGETexture@@ABVUString@@ABUGETextureDescription@@@Z")]
+    extern GETexture* load_texture(void* name, void* desc);
 }
 
 /// a model as the engine loaded it from its .cem (GEModel, Low-Level Engine.dll: a unit's EEUnit.model), the same

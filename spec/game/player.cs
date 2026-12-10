@@ -140,6 +140,13 @@ unsafe struct EEPlayer
     [offset((ee)0x9E4, (aoc)0x9DC), found(c)]
     fixed int32 stance[17];
 
+    /// the tribute's fee, a fraction of what is given (0.4 at the player's reset 0x557182, 0x55A736; an upgrade
+    /// effect of kind 0x26 - Commercial Law, Paper Money: "-50% Tribute Cost" - sets it, 0x5BA67E): the diplomacy
+    /// screen takes amount x (fee + 1.0001), rounded, from the sender's stock at the click (0x5C52E3, 0x5C5737) and
+    /// gives back sum + round(sum x fee) (0x5C53A4)
+    [offset((ee)0xA38, (aoc)0xA30), found(c)]
+    float32 tribute_fee;
+
     /// orders the attention's activities
     [offset((ee)0xA28, (aoc)0xA20), found(c)]
     int32 strategy;
@@ -449,6 +456,11 @@ unsafe struct EEPlayer
     [slot(46), address((ee)0x0055BE18, (aoc)0x0056B08A)]
     extern void stock_take(int32 resource, int32 amount);
 
+    /// its stance towards other (stance[other's index]); between players that are not the world only. A mutual
+    /// alliance made or ended: both players' units out of the sight grid and back in (shared sight between mutual
+    /// allies: 0x55F342, 0x55EFAE), their objects' +0x31C stamped with the clock (0x55CBA4), the wonder bonuses of
+    /// kinds 4 and 5 counted again (0x530D4B, 0x559472), the local player's view copied (when it is one of them), the
+    /// minimap rebuilt (0x5150F2); a selected unit of other's dropped when the player turns hostile (0x55BB9F)
     [address((ee)0x0055B8E1, (aoc)0x0056AB41)]
     extern void set_diplomacy(EEPlayer* other, int32 stance, int32 flag);
 

@@ -13,6 +13,7 @@ spelling - ee_complex_unit):
   a [vtable_site]  patch_n(hook): the class's vtable slot (vt_S) while it holds fn_S_x
   [vtable], [size] vt_S, size_S
   [import_slot]    data_P_x found again by its DLL and name in the exe file's import table (gen.c's spec_imports)
+  [export]         fn_P_x, P_x(o, ...): an engine DLL's function found by its exported name in the loaded DLL (spec_imports)
 The load-time check (spec_check, game_build's after spec_select - before any patch): every function and place in the
 code in the exe's code section, every data place in its image, a [vtable] its class's RTTI name, a slot with the
 class's own function holding it, a [call_site] a call of its function - spec_<file>_check, the failures by name.
@@ -243,6 +244,15 @@ class Gen:
         fn_t = self.fn_type(t, m, P, obj)
         label = '%s.%s' % (t.name, m.name)
         slot, addr, over = m.attr('slot'), m.attr('address'), m.attr('overrides')
+        exp = m.attr('export')
+        if exp:   # an engine DLL's function by its exported name, nothing else
+            if slot or addr or over or m.attr('call_site') or m.attr('vtable_site'):
+                raise Fail('%s: an [export] is found by its name alone - no [slot], [address], [overrides] or sites' % m.where)
+            fv = 'fn_' + self.name(P, m.name)
+            self.lines.append('internal %s %s;' % (fn_t, fv))
+            self.wrapper(t, m, self.name(P, m.name), obj, fv, this)
+            self.imports.append('spec_export((void **)&%s, "%s", "%s", "%s")' % (fv, exp[1][0], exp[1][1], label))
+            return
         if slot:   # the virtual function: called through the object's vtable
             sv = 'slot_' + self.name(P, m.name)
             self.lines.append('internal uint32_t %s;' % sv)
@@ -367,7 +377,8 @@ def main():
             '    fprintf(log, "# spec: build %d hasn\'t got %d:", g_exe_build, g_spec_missing);']
     gen += ['    if (*k_spec_%s_missing[g_exe_build]) fprintf(log, " %%s", k_spec_%s_missing[g_exe_build]);' % (s, s) for s in stems]
     gen += ['    fputc(10, log);', '}',
-            '// the import slots ([import_slot]) found by name in the exe file (exe.c\'s spec_import): after spec_select,',
+            '// the import slots ([import_slot]) found by name in the exe file (exe.c\'s spec_import), the engine DLLs\'',
+            '// functions ([export]) in the loaded DLLs (spec_export): after spec_select,',
             '// before spec_check; the failures',
             'internal int spec_imports(void) {', '    int bad = 0;']
     gen += ['    bad += %s;' % c for c in imports]

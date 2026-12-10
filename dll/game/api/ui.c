@@ -107,6 +107,13 @@ internal inline const char *edit_text(void *edit) { return ((const char *(__this
 internal inline void label_set_text(void *label, void *wstr) {
     ((void (__thiscall *)(void *, void *, char))*(void **)data_ui_imports_iat_text_label_set_text)(label, wstr, 1);
 }
+// THE GAME'S DIPLOMACY SCREEN (form 27, ui.ds_row_first ...): its rows, one per other player by index (the local one
+// left out), and a row's civilization label (NULL: none)
+internal inline unsigned diplomacy_rows(void) { return (value_ui_ds_rows_end - value_ui_ds_row_first) / value_ui_ds_row; }
+internal inline void *diplomacy_row_civ(ee_ui_form *f, unsigned row) {
+    uint8_t **ctl = f ? ui_form_get_controls(f) : NULL;
+    return ctl && row < diplomacy_rows() ? ctl[value_ui_ds_row_first + row * value_ui_ds_row + value_ui_ds_row_civ] : NULL;
+}
 // THE SCENARIO EDITOR'S CONTROLS (engine/editor_search.c): an edit box made as the trigger screen makes its own
 // (0x57ED81: UIEditBox's constructor with the editor's font, then the exe's UIEditBox vtable) - rect a GERectangle
 // {bottom, left, right, top} in the form's coordinates, index the form's running control index (the box takes one);
@@ -146,7 +153,7 @@ internal inline ee_ui_control *text_label_new(unsigned id, const void *text, voi
     ui_label_text_set_r(t, 0.99607843f);
     ui_label_text_set_g(t, 0.96862745f);
     ui_label_text_set_b(t, 0.1254902f);
-    ui_label_text_set_colored(t, 1);
+    ui_label_text_set_transparent(t, 1);
     return label;
 }
 // a drop-down list as the map panel makes its own, without lines (combo_box_append): not added to its form yet. The
@@ -169,7 +176,7 @@ internal inline void combo_box_style(ui_combo_box *box) {
     ui_label_text_set_r(t, 0.99607843f);
     ui_label_text_set_g(t, 0.96862745f);
     ui_label_text_set_b(t, 0.1254902f);
-    ui_label_text_set_colored(t, 1);
+    ui_label_text_set_transparent(t, 1);
     const float blue[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
     ((void (__thiscall *)(ui_combo_box *, const float *))*(void **)data_ui_imports_iat_combo_box_set_list_box_selected_bg_color)(box, blue);
 }
@@ -191,7 +198,7 @@ internal inline void ui_check_box_label_yellow(ui_check_box *box) {
     ui_label_text_set_r(t, 0.99607843f);
     ui_label_text_set_g(t, 0.96862745f);
     ui_label_text_set_b(t, 0.1254902f);
-    ui_label_text_set_colored(t, 1);
+    ui_label_text_set_transparent(t, 1);
 }
 // a control's event for a trigger (UIControl::GetTriggerEvent: its map by code - ui.trigger_select, trigger_button_up
 // ...), NULL none

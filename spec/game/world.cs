@@ -317,9 +317,10 @@ unsafe struct EEWorld
     [offset(0x9A4), found(c), guess]
     block gatherer_counts;
 
-    /// records of 0x18 bytes, each a vector of player indices at +4: the standard victory check 0x531913 ends the game
-    /// when one is left
-    [offset(0x9B4), found(c), guess]
+    /// the teams: EETeam records held in the vector itself (0x18 bytes each: its vtable, the players' indices a vector
+    /// at +4, a victory tracker at +0x14) - set_stance's team_join and team_split keep them; the standard victory check
+    /// (victory_check) ends the game when one is left
+    [offset(0x9B4), found(c)]
     vector alliances;
 
     /// the time of day, 0..1 (0 is 6 o'clock): set_time_of_day 0x531292 (AoC 0x53C301) stores its argument here;
@@ -350,8 +351,22 @@ unsafe struct EEWorld
     [address((ee)0x0052E2B7, (aoc)0x005391F2)]
     extern void player_out(int32 won, int32 index);
 
+    /// from's stance towards to (EEPlayer.set_diplomacy); an enemy stance turned allied where to is allied already (a
+    /// mutual alliance new) team_join, an allied one turned enemy where to was allied (a mutual alliance broken)
+    /// team_split - EEMSetDiplomaticStance's execute and the scenario's Diplomacy effect (each player towards each
+    /// other, one way; allied also calls the computer player's call_off_attacks) call it
     [address((ee)0x0052D5D7, (aoc)0x005384DD)]
     extern void set_stance(int32 from, int32 to, int32 stance);
+
+    /// a team of a and b made, then the teams whose members are all mutually allied with both merged into it (which
+    /// teams merge exactly: not read)
+    [address((ee)0x0052D27F, (aoc)0x00538185)]
+    extern void team_join(int32 a, int32 b);
+
+    /// each team holding both a and b taken apart and its pieces added again (0x52D075)
+    [address((ee)0x00530F24, (aoc)0x0053BF76)]
+    extern void team_split(int32 a, int32 b);
+
 
     /// thiscall(world, index, player): players[index] set (an old one there released first) - the game start's after
     /// a player's construction
@@ -378,8 +393,10 @@ unsafe struct EEWorld
     [address((ee)0x0052F26A, (aoc)0x0053A255)]
     extern void new_influence(EEMap* map);
 
-    /// thiscall(world): the victory check, every step (0x546DE2): with the standard victory a player without objects
-    /// (+0xB14 < 1) is out; in every mode the game ends when no human player is left in
+    /// thiscall(world): the victory check, every step (0x546DE2): with the standard victory a team whose victory tracker
+    /// (EETeam +0x14's vf1: a wonder's count down) says so wins, and a player without objects (+0xB14 < 1) is out; in
+    /// every mode the game ends when no human player is left in; with the standard victory and one team left its
+    /// members win, everyone else out
     [address((ee)0x00531913, (aoc)0x0053C9B4)]
     [call_site("victory_check", (ee)0x00546DE2, (aoc)0x00553290)]
     extern int32 victory_check();

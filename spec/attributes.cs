@@ -71,6 +71,15 @@ public sealed class import_slot : Attribute
     public import_slot(string dll, string name) { }
 }
 
+// a function of an engine DLL the exe does not import: the DLL and its exported (mangled) name. The load finds it in
+// the loaded DLL by that name (each build ships its own DLL, the name is the same); a name not found is a failure of
+// the load-time check
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class export : Attribute
+{
+    public export(string dll, string name) { }
+}
+
 // a number of the game's that is no address: a virtual function's slot index, an object's size, a place relative to
 // an engine DLL's base (each build ships its own DLLs: the mod adds the DLL's base)
 [AttributeUsage(AttributeTargets.Field)]

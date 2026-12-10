@@ -291,9 +291,9 @@ internal inline uint8_t *world_setup_2_at(const ee_world *o) { return (uint8_t *
 // against its head +0x9A8 and returns the node's +0x10
 // (the AoC decompilation: mResourceUsers, a resource unit -> its gatherers)
 internal inline uint8_t *world_gatherer_counts_at(const ee_world *o) { return (uint8_t *)o + of_world_gatherer_counts; }
-// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
-// records of 0x18 bytes, each a vector of player indices at +4: the standard victory check 0x531913 ends the game
-// when one is left
+// the teams: EETeam records held in the vector itself (0x18 bytes each: its vtable, the players' indices a vector
+// at +4, a victory tracker at +0x14) - set_stance's team_join and team_split keep them; the standard victory check
+// (victory_check) ends the game when one is left
 internal inline uint8_t *world_alliances_at(const ee_world *o) { return (uint8_t *)o + of_world_alliances; }
 // the time of day, 0..1 (0 is 6 o'clock): set_time_of_day 0x531292 (AoC 0x53C301) stores its argument here;
 // EEComputerPlayer::vf9 0x43DED9 and 0x53FC80 read it (both builds' +0xB74)
@@ -324,9 +324,22 @@ internal inline void world_settle(ee_world *world) { fn_world_settle(world); }
 typedef void (__thiscall *world_player_out_fn)(ee_world *, int, int);
 internal world_player_out_fn fn_world_player_out;
 internal inline void world_player_out(ee_world *world, int won, int index) { fn_world_player_out(world, won, index); }
+// from's stance towards to (EEPlayer.set_diplomacy); an enemy stance turned allied where to is allied already (a
+// mutual alliance new) team_join, an allied one turned enemy where to was allied (a mutual alliance broken)
+// team_split - EEMSetDiplomaticStance's execute and the scenario's Diplomacy effect (each player towards each
+// other, one way; allied also calls the computer player's call_off_attacks) call it
 typedef void (__thiscall *world_set_stance_fn)(ee_world *, int, int, int);
 internal world_set_stance_fn fn_world_set_stance;
 internal inline void world_set_stance(ee_world *world, int from, int to, int stance) { fn_world_set_stance(world, from, to, stance); }
+// a team of a and b made, then the teams whose members are all mutually allied with both merged into it (which
+// teams merge exactly: not read)
+typedef void (__thiscall *world_team_join_fn)(ee_world *, int, int);
+internal world_team_join_fn fn_world_team_join;
+internal inline void world_team_join(ee_world *world, int a, int b) { fn_world_team_join(world, a, b); }
+// each team holding both a and b taken apart and its pieces added again (0x52D075)
+typedef void (__thiscall *world_team_split_fn)(ee_world *, int, int);
+internal world_team_split_fn fn_world_team_split;
+internal inline void world_team_split(ee_world *world, int a, int b) { fn_world_team_split(world, a, b); }
 // thiscall(world, index, player): players[index] set (an old one there released first) - the game start's after
 // a player's construction
 typedef void (__thiscall *world_set_player_fn)(ee_world *, int, ee_player *);
@@ -349,8 +362,10 @@ internal inline void world_recount(ee_world *world, char all) { ((world_recount_
 typedef void (__thiscall *world_new_influence_fn)(ee_world *, ee_map *);
 internal world_new_influence_fn fn_world_new_influence;
 internal inline void world_new_influence(ee_world *world, ee_map *map) { fn_world_new_influence(world, map); }
-// thiscall(world): the victory check, every step (0x546DE2): with the standard victory a player without objects
-// (+0xB14 < 1) is out; in every mode the game ends when no human player is left in
+// thiscall(world): the victory check, every step (0x546DE2): with the standard victory a team whose victory tracker
+// (EETeam +0x14's vf1: a wonder's count down) says so wins, and a player without objects (+0xB14 < 1) is out; in
+// every mode the game ends when no human player is left in; with the standard victory and one team left its
+// members win, everyone else out
 typedef int (__thiscall *world_victory_check_fn)(ee_world *);
 internal world_victory_check_fn fn_world_victory_check;
 internal inline int world_victory_check(ee_world *world) { return fn_world_victory_check(world); }
@@ -487,6 +502,8 @@ internal int spec_world_select(int build) {
         fn_world_settle = (world_settle_fn)0x0053B8AC;
         fn_world_player_out = (world_player_out_fn)0x0052E2B7;
         fn_world_set_stance = (world_set_stance_fn)0x0052D5D7;
+        fn_world_team_join = (world_team_join_fn)0x0052D27F;
+        fn_world_team_split = (world_team_split_fn)0x00530F24;
         fn_world_set_player = (world_set_player_fn)0x0053BA03;
         slot_world_set_player_count = 7;
         slot_world_change_pop_total = 8;
@@ -582,6 +599,8 @@ internal int spec_world_select(int build) {
         fn_world_settle = (world_settle_fn)0x00548072;
         fn_world_player_out = (world_player_out_fn)0x005391F2;
         fn_world_set_stance = (world_set_stance_fn)0x005384DD;
+        fn_world_team_join = (world_team_join_fn)0x00538185;
+        fn_world_team_split = (world_team_split_fn)0x0053BF76;
         fn_world_set_player = (world_set_player_fn)0x005481C9;
         slot_world_set_player_count = 7;
         slot_world_change_pop_total = 8;
@@ -626,6 +645,8 @@ internal int spec_world_check(void) {
     bad += spec_code((uintptr_t)fn_world_settle, "EEWorld.settle");
     bad += spec_code((uintptr_t)fn_world_player_out, "EEWorld.player_out");
     bad += spec_code((uintptr_t)fn_world_set_stance, "EEWorld.set_stance");
+    bad += spec_code((uintptr_t)fn_world_team_join, "EEWorld.team_join");
+    bad += spec_code((uintptr_t)fn_world_team_split, "EEWorld.team_split");
     bad += spec_code((uintptr_t)fn_world_set_player, "EEWorld.set_player");
     bad += spec_code((uintptr_t)fn_world_new_influence, "EEWorld.new_influence");
     bad += spec_code((uintptr_t)fn_world_victory_check, "EEWorld.victory_check");

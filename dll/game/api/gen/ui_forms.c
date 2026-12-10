@@ -10,6 +10,10 @@ internal inline void *button_object_init(ee_button_object *button_object) { retu
 // class EECBUIListBox (eecbui_list_box)
 // control type 1011 (dbuicontrols.dat +0x110): EEUIManager.create_control makes it
 // UILBString's, the base's
+// how many lines it shows
+internal inline uint32_t eecbui_list_box_get_visible_lines(const eecbui_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines); }
+internal inline void eecbui_list_box_set_visible_lines(eecbui_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines) = v; }
+internal inline uint32_t *eecbui_list_box_visible_lines_at(const eecbui_list_box *o) { return (uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines); }
 // UIControl's, the base's
 // what set_display_mode set (UIControl::SetDisplayMode: 0 hides it)
 internal inline uint32_t eecbui_list_box_get_mode_now(const eecbui_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_mode_now); }
@@ -51,6 +55,24 @@ internal inline uint32_t *eecbui_list_box_id_at(const eecbui_list_box *o) { retu
 internal inline uint32_t eecbui_list_box_get_border(const eecbui_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eecbui_list_box_set_border(eecbui_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eecbui_list_box_border_at(const eecbui_list_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eecbui_list_box_get_kind(const eecbui_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eecbui_list_box_set_kind(eecbui_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eecbui_list_box_kind_at(const eecbui_list_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eecbui_list_box_get_help_string_id(const eecbui_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eecbui_list_box_set_help_string_id(eecbui_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eecbui_list_box_help_string_id_at(const eecbui_list_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eecbui_list_box_get_dirty_now(const eecbui_list_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eecbui_list_box_set_dirty_now(eecbui_list_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eecbui_list_box_dirty_now_at(const eecbui_list_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eecbui_list_box_get_always_dirty_on(const eecbui_list_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eecbui_list_box_set_always_dirty_on(eecbui_list_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eecbui_list_box_always_dirty_on_at(const eecbui_list_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (9 arguments, not typed yet)
 typedef void *(__thiscall *eecbui_list_box_init_fn)(eecbui_list_box *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eecbui_list_box_init_fn fn_eecbui_list_box_init;
@@ -142,6 +164,24 @@ internal inline uint32_t *eeuib_color_id_at(const eeuib_color *o) { return (uint
 internal inline uint32_t eeuib_color_get_border(const eeuib_color *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuib_color_set_border(eeuib_color *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuib_color_border_at(const eeuib_color *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuib_color_get_kind(const eeuib_color *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuib_color_set_kind(eeuib_color *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuib_color_kind_at(const eeuib_color *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuib_color_get_help_string_id(const eeuib_color *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuib_color_set_help_string_id(eeuib_color *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuib_color_help_string_id_at(const eeuib_color *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuib_color_get_dirty_now(const eeuib_color *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuib_color_set_dirty_now(eeuib_color *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuib_color_dirty_now_at(const eeuib_color *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuib_color_get_always_dirty_on(const eeuib_color *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuib_color_set_always_dirty_on(eeuib_color *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuib_color_always_dirty_on_at(const eeuib_color *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (5 arguments, not typed yet)
 typedef void *(__thiscall *eeuib_color_init_fn)(eeuib_color *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuib_color_init_fn fn_eeuib_color_init;
@@ -227,6 +267,24 @@ internal inline uint32_t *eeuib_saved_group_id_at(const eeuib_saved_group *o) { 
 internal inline uint32_t eeuib_saved_group_get_border(const eeuib_saved_group *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuib_saved_group_set_border(eeuib_saved_group *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuib_saved_group_border_at(const eeuib_saved_group *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuib_saved_group_get_kind(const eeuib_saved_group *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuib_saved_group_set_kind(eeuib_saved_group *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuib_saved_group_kind_at(const eeuib_saved_group *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuib_saved_group_get_help_string_id(const eeuib_saved_group *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuib_saved_group_set_help_string_id(eeuib_saved_group *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuib_saved_group_help_string_id_at(const eeuib_saved_group *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuib_saved_group_get_dirty_now(const eeuib_saved_group *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuib_saved_group_set_dirty_now(eeuib_saved_group *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuib_saved_group_dirty_now_at(const eeuib_saved_group *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuib_saved_group_get_always_dirty_on(const eeuib_saved_group *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuib_saved_group_set_always_dirty_on(eeuib_saved_group *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuib_saved_group_always_dirty_on_at(const eeuib_saved_group *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (3 arguments, not typed yet)
 typedef void *(__thiscall *eeuib_saved_group_init_fn)(eeuib_saved_group *, uint32_t, uint32_t, uint32_t);
 internal eeuib_saved_group_init_fn fn_eeuib_saved_group_init;
@@ -320,6 +378,24 @@ internal inline uint32_t *eeuib_upgrade_id_at(const eeuib_upgrade *o) { return (
 internal inline uint32_t eeuib_upgrade_get_border(const eeuib_upgrade *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuib_upgrade_set_border(eeuib_upgrade *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuib_upgrade_border_at(const eeuib_upgrade *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuib_upgrade_get_kind(const eeuib_upgrade *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuib_upgrade_set_kind(eeuib_upgrade *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuib_upgrade_kind_at(const eeuib_upgrade *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuib_upgrade_get_help_string_id(const eeuib_upgrade *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuib_upgrade_set_help_string_id(eeuib_upgrade *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuib_upgrade_help_string_id_at(const eeuib_upgrade *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuib_upgrade_get_dirty_now(const eeuib_upgrade *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuib_upgrade_set_dirty_now(eeuib_upgrade *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuib_upgrade_dirty_now_at(const eeuib_upgrade *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuib_upgrade_get_always_dirty_on(const eeuib_upgrade *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuib_upgrade_set_always_dirty_on(eeuib_upgrade *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuib_upgrade_always_dirty_on_at(const eeuib_upgrade *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // the improvement it buys (enum improvement; 16 the garrison button) - the unit panel's attribute buttons
 // (EEUIFMGAttribute); button_up makes EEAUpgradeImprovement(the selection's first unit, it, 1, in a game)
 internal inline int eeuib_upgrade_get_attr(const eeuib_upgrade *o) { return *(int *)((uint8_t *)o + of_eeuib_upgrade_attr); }
@@ -421,6 +497,24 @@ internal inline uint32_t *eeuic_chat_line_id_at(const eeuic_chat_line *o) { retu
 internal inline uint32_t eeuic_chat_line_get_border(const eeuic_chat_line *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_chat_line_set_border(eeuic_chat_line *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_chat_line_border_at(const eeuic_chat_line *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_chat_line_get_kind(const eeuic_chat_line *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_chat_line_set_kind(eeuic_chat_line *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_chat_line_kind_at(const eeuic_chat_line *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_chat_line_get_help_string_id(const eeuic_chat_line *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_chat_line_set_help_string_id(eeuic_chat_line *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_chat_line_help_string_id_at(const eeuic_chat_line *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_chat_line_get_dirty_now(const eeuic_chat_line *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_chat_line_set_dirty_now(eeuic_chat_line *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_chat_line_dirty_now_at(const eeuic_chat_line *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_chat_line_get_always_dirty_on(const eeuic_chat_line *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_chat_line_set_always_dirty_on(eeuic_chat_line *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_chat_line_always_dirty_on_at(const eeuic_chat_line *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // what its texts are clipped to when drawn (a GERectangle: bottom, left, right, top; both builds' draw_text)
 internal inline uint8_t *eeuic_chat_line_clip_at(const eeuic_chat_line *o) { return (uint8_t *)o + of_eeuic_chat_line_clip; }
 // its title as drawn (the sender's name in the sender's colour; copy_data makes it of the text set, +0xB4, its
@@ -516,6 +610,24 @@ internal inline uint32_t *eeuic_command_units_id_at(const eeuic_command_units *o
 internal inline uint32_t eeuic_command_units_get_border(const eeuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_command_units_set_border(eeuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_command_units_border_at(const eeuic_command_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_command_units_get_kind(const eeuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_command_units_set_kind(eeuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_command_units_kind_at(const eeuic_command_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_command_units_get_help_string_id(const eeuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_command_units_set_help_string_id(eeuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_command_units_help_string_id_at(const eeuic_command_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_command_units_get_dirty_now(const eeuic_command_units *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_command_units_set_dirty_now(eeuic_command_units *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_command_units_dirty_now_at(const eeuic_command_units *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_command_units_get_always_dirty_on(const eeuic_command_units *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_command_units_set_always_dirty_on(eeuic_command_units *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_command_units_always_dirty_on_at(const eeuic_command_units *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // the point on the map under the right button's press (vf34: the cursor's ray met with the ground, 0x66326E);
 // mouse_move meets the cursor's ray with the plane at its z (both builds' mouse_move)
 internal inline vec3 eeuic_command_units_get_press_at(const eeuic_command_units *o) { return *(vec3 *)((uint8_t *)o + of_eeuic_command_units_press_at); }
@@ -615,6 +727,24 @@ internal inline uint32_t *eeuic_ping_id_at(const eeuic_ping *o) { return (uint32
 internal inline uint32_t eeuic_ping_get_border(const eeuic_ping *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_ping_set_border(eeuic_ping *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_ping_border_at(const eeuic_ping *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_ping_get_kind(const eeuic_ping *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_ping_set_kind(eeuic_ping *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_ping_kind_at(const eeuic_ping *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_ping_get_help_string_id(const eeuic_ping *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_ping_set_help_string_id(eeuic_ping *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_ping_help_string_id_at(const eeuic_ping *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_ping_get_dirty_now(const eeuic_ping *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_ping_set_dirty_now(eeuic_ping *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_ping_dirty_now_at(const eeuic_ping *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_ping_get_always_dirty_on(const eeuic_ping *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_ping_set_always_dirty_on(eeuic_ping *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_ping_always_dirty_on_at(const eeuic_ping *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (4 arguments, not typed yet)
 typedef void *(__thiscall *eeuic_ping_init_fn)(eeuic_ping *, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuic_ping_init_fn fn_eeuic_ping_init;
@@ -693,6 +823,24 @@ internal inline uint32_t *eeuic_portrait_id_at(const eeuic_portrait *o) { return
 internal inline uint32_t eeuic_portrait_get_border(const eeuic_portrait *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_portrait_set_border(eeuic_portrait *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_portrait_border_at(const eeuic_portrait *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_portrait_get_kind(const eeuic_portrait *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_portrait_set_kind(eeuic_portrait *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_portrait_kind_at(const eeuic_portrait *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_portrait_get_help_string_id(const eeuic_portrait *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_portrait_set_help_string_id(eeuic_portrait *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_portrait_help_string_id_at(const eeuic_portrait *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_portrait_get_dirty_now(const eeuic_portrait *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_portrait_set_dirty_now(eeuic_portrait *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_portrait_dirty_now_at(const eeuic_portrait *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_portrait_get_always_dirty_on(const eeuic_portrait *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_portrait_set_always_dirty_on(eeuic_portrait *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_portrait_always_dirty_on_at(const eeuic_portrait *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (5 arguments, not typed yet)
 typedef void *(__thiscall *eeuic_portrait_init_fn)(eeuic_portrait *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuic_portrait_init_fn fn_eeuic_portrait_init;
@@ -774,6 +922,24 @@ internal inline uint32_t *eeuic_select_units_id_at(const eeuic_select_units *o) 
 internal inline uint32_t eeuic_select_units_get_border(const eeuic_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_select_units_set_border(eeuic_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_select_units_border_at(const eeuic_select_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_select_units_get_kind(const eeuic_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_select_units_set_kind(eeuic_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_select_units_kind_at(const eeuic_select_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_select_units_get_help_string_id(const eeuic_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_select_units_set_help_string_id(eeuic_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_select_units_help_string_id_at(const eeuic_select_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_select_units_get_dirty_now(const eeuic_select_units *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_select_units_set_dirty_now(eeuic_select_units *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_select_units_dirty_now_at(const eeuic_select_units *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_select_units_get_always_dirty_on(const eeuic_select_units *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_select_units_set_always_dirty_on(eeuic_select_units *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_select_units_always_dirty_on_at(const eeuic_select_units *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (5 arguments, not typed yet)
 typedef void *(__thiscall *eeuic_select_units_init_fn)(eeuic_select_units *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuic_select_units_init_fn fn_eeuic_select_units_init;
@@ -861,6 +1027,24 @@ internal inline uint32_t *icon_bar_id_at(const ee_icon_bar *o) { return (uint32_
 internal inline uint32_t icon_bar_get_border(const ee_icon_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void icon_bar_set_border(ee_icon_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *icon_bar_border_at(const ee_icon_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t icon_bar_get_kind(const ee_icon_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void icon_bar_set_kind(ee_icon_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *icon_bar_kind_at(const ee_icon_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t icon_bar_get_help_string_id(const ee_icon_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void icon_bar_set_help_string_id(ee_icon_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *icon_bar_help_string_id_at(const ee_icon_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t icon_bar_get_dirty_now(const ee_icon_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void icon_bar_set_dirty_now(ee_icon_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *icon_bar_dirty_now_at(const ee_icon_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t icon_bar_get_always_dirty_on(const ee_icon_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void icon_bar_set_always_dirty_on(ee_icon_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *icon_bar_always_dirty_on_at(const ee_icon_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // the control's place on the screen, as its draw_polygons draws the cards: their top, the first's left edge (the
 // next ones to its right); bottom - top its height (draw_polygons 0x643CBB, AoC 0x65A36B)
 internal inline float icon_bar_get_screen_bottom(const ee_icon_bar *o) { return *(float *)((uint8_t *)o + of_icon_bar_screen_bottom); }
@@ -1025,6 +1209,24 @@ internal inline uint32_t *eeuic_won_net_games_box_id_at(const eeuic_won_net_game
 internal inline uint32_t eeuic_won_net_games_box_get_border(const eeuic_won_net_games_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_won_net_games_box_set_border(eeuic_won_net_games_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_won_net_games_box_border_at(const eeuic_won_net_games_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_won_net_games_box_get_kind(const eeuic_won_net_games_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_won_net_games_box_set_kind(eeuic_won_net_games_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_won_net_games_box_kind_at(const eeuic_won_net_games_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_won_net_games_box_get_help_string_id(const eeuic_won_net_games_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_won_net_games_box_set_help_string_id(eeuic_won_net_games_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_won_net_games_box_help_string_id_at(const eeuic_won_net_games_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_won_net_games_box_get_dirty_now(const eeuic_won_net_games_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_won_net_games_box_set_dirty_now(eeuic_won_net_games_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_won_net_games_box_dirty_now_at(const eeuic_won_net_games_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_won_net_games_box_get_always_dirty_on(const eeuic_won_net_games_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_won_net_games_box_set_always_dirty_on(eeuic_won_net_games_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_won_net_games_box_always_dirty_on_at(const eeuic_won_net_games_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (8 arguments, not typed yet)
 typedef void *(__thiscall *eeuic_won_net_games_box_init_fn)(eeuic_won_net_games_box *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuic_won_net_games_box_init_fn fn_eeuic_won_net_games_box_init;
@@ -1116,6 +1318,24 @@ internal inline uint32_t *eeuic_won_net_rooms_box_id_at(const eeuic_won_net_room
 internal inline uint32_t eeuic_won_net_rooms_box_get_border(const eeuic_won_net_rooms_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_won_net_rooms_box_set_border(eeuic_won_net_rooms_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_won_net_rooms_box_border_at(const eeuic_won_net_rooms_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_won_net_rooms_box_get_kind(const eeuic_won_net_rooms_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_won_net_rooms_box_set_kind(eeuic_won_net_rooms_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_won_net_rooms_box_kind_at(const eeuic_won_net_rooms_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_won_net_rooms_box_get_help_string_id(const eeuic_won_net_rooms_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_won_net_rooms_box_set_help_string_id(eeuic_won_net_rooms_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_won_net_rooms_box_help_string_id_at(const eeuic_won_net_rooms_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_won_net_rooms_box_get_dirty_now(const eeuic_won_net_rooms_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_won_net_rooms_box_set_dirty_now(eeuic_won_net_rooms_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_won_net_rooms_box_dirty_now_at(const eeuic_won_net_rooms_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_won_net_rooms_box_get_always_dirty_on(const eeuic_won_net_rooms_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_won_net_rooms_box_set_always_dirty_on(eeuic_won_net_rooms_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_won_net_rooms_box_always_dirty_on_at(const eeuic_won_net_rooms_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (8 arguments, not typed yet)
 typedef void *(__thiscall *eeuic_won_net_rooms_box_init_fn)(eeuic_won_net_rooms_box *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuic_won_net_rooms_box_init_fn fn_eeuic_won_net_rooms_box_init;
@@ -1206,6 +1426,24 @@ internal inline uint32_t *eeuic_won_net_stat_box_id_at(const eeuic_won_net_stat_
 internal inline uint32_t eeuic_won_net_stat_box_get_border(const eeuic_won_net_stat_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuic_won_net_stat_box_set_border(eeuic_won_net_stat_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuic_won_net_stat_box_border_at(const eeuic_won_net_stat_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuic_won_net_stat_box_get_kind(const eeuic_won_net_stat_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuic_won_net_stat_box_set_kind(eeuic_won_net_stat_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuic_won_net_stat_box_kind_at(const eeuic_won_net_stat_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuic_won_net_stat_box_get_help_string_id(const eeuic_won_net_stat_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuic_won_net_stat_box_set_help_string_id(eeuic_won_net_stat_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuic_won_net_stat_box_help_string_id_at(const eeuic_won_net_stat_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuic_won_net_stat_box_get_dirty_now(const eeuic_won_net_stat_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuic_won_net_stat_box_set_dirty_now(eeuic_won_net_stat_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuic_won_net_stat_box_dirty_now_at(const eeuic_won_net_stat_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuic_won_net_stat_box_get_always_dirty_on(const eeuic_won_net_stat_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuic_won_net_stat_box_set_always_dirty_on(eeuic_won_net_stat_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuic_won_net_stat_box_always_dirty_on_at(const eeuic_won_net_stat_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (8 arguments, not typed yet)
 typedef void *(__thiscall *eeuic_won_net_stat_box_init_fn)(eeuic_won_net_stat_box *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuic_won_net_stat_box_init_fn fn_eeuic_won_net_stat_box_init;
@@ -1318,6 +1556,24 @@ internal inline uint32_t *eeuifeb_cancel_id_at(const eeuifeb_cancel *o) { return
 internal inline uint32_t eeuifeb_cancel_get_border(const eeuifeb_cancel *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifeb_cancel_set_border(eeuifeb_cancel *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifeb_cancel_border_at(const eeuifeb_cancel *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuifeb_cancel_get_kind(const eeuifeb_cancel *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuifeb_cancel_set_kind(eeuifeb_cancel *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuifeb_cancel_kind_at(const eeuifeb_cancel *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuifeb_cancel_get_help_string_id(const eeuifeb_cancel *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuifeb_cancel_set_help_string_id(eeuifeb_cancel *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuifeb_cancel_help_string_id_at(const eeuifeb_cancel *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuifeb_cancel_get_dirty_now(const eeuifeb_cancel *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuifeb_cancel_set_dirty_now(eeuifeb_cancel *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuifeb_cancel_dirty_now_at(const eeuifeb_cancel *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuifeb_cancel_get_always_dirty_on(const eeuifeb_cancel *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuifeb_cancel_set_always_dirty_on(eeuifeb_cancel *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuifeb_cancel_always_dirty_on_at(const eeuifeb_cancel *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (2 arguments, not typed yet)
 typedef void *(__thiscall *eeuifeb_cancel_init_fn)(eeuifeb_cancel *, uint32_t, uint32_t);
 internal eeuifeb_cancel_init_fn fn_eeuifeb_cancel_init;
@@ -1388,6 +1644,24 @@ internal inline uint32_t *eeuifebok_id_at(const eeuifebok *o) { return (uint32_t
 internal inline uint32_t eeuifebok_get_border(const eeuifebok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifebok_set_border(eeuifebok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifebok_border_at(const eeuifebok *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuifebok_get_kind(const eeuifebok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuifebok_set_kind(eeuifebok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuifebok_kind_at(const eeuifebok *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuifebok_get_help_string_id(const eeuifebok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuifebok_set_help_string_id(eeuifebok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuifebok_help_string_id_at(const eeuifebok *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuifebok_get_dirty_now(const eeuifebok *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuifebok_set_dirty_now(eeuifebok *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuifebok_dirty_now_at(const eeuifebok *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuifebok_get_always_dirty_on(const eeuifebok *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuifebok_set_always_dirty_on(eeuifebok *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuifebok_always_dirty_on_at(const eeuifebok *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (2 arguments, not typed yet)
 typedef void *(__thiscall *eeuifebok_init_fn)(eeuifebok *, uint32_t, uint32_t);
 internal eeuifebok_init_fn fn_eeuifebok_init;
@@ -1467,6 +1741,55 @@ internal inline float *eeuif_error_top_at(const eeuif_error *o) { return (float 
 internal inline enum ui_form_id eeuif_error_get_id(const eeuif_error *o) { return *(enum ui_form_id *)((uint8_t *)o + of_ui_form_id); }
 internal inline void eeuif_error_set_id(eeuif_error *o, enum ui_form_id v) { *(enum ui_form_id *)((uint8_t *)o + of_ui_form_id) = v; }
 internal inline enum ui_form_id *eeuif_error_id_at(const eeuif_error *o) { return (enum ui_form_id *)((uint8_t *)o + of_ui_form_id); }
+// its layout (UILayoutUtility, 0x20 bytes): the left, right, top and bottom values (floats +0 .. +0xC), then their
+// kinds (+0x10 .. +0x1C: 0 from the left / top edge, 1 the centre plus, 2 the centre minus, 3 from the right /
+// bottom edge, 4 a fraction of the window, 5 relative) - open and relayout_form make the rectangle (bottom ..
+// top) of it against the window (UILayoutUtility::CalculateRectangle). EEUIFError's: fractions 0.2885, 0.7129,
+// 0.3412, 0.6589 - a box in the middle
+internal inline uint8_t *eeuif_error_layout_at(const eeuif_error *o) { return (uint8_t *)o + of_ui_form_layout; }
+// its backgrounds (UIBackground*), sorted by their +0x38 (AddBackground; a background's constructor adds itself)
+internal inline uint8_t *eeuif_error_backgrounds_at(const eeuif_error *o) { return (uint8_t *)o + of_ui_form_backgrounds; }
+// its manager (UIControl::GetRasterizer and GetScreenIndex read the rasterizer and the screen through it)
+internal inline ee_uim *eeuif_error_get_manager(const eeuif_error *o) { return *(ee_uim **)((uint8_t *)o + of_ui_form_manager); }
+internal inline void eeuif_error_set_manager(eeuif_error *o, ee_uim *v) { *(ee_uim **)((uint8_t *)o + of_ui_form_manager) = v; }
+internal inline ee_uim **eeuif_error_manager_at(const eeuif_error *o) { return (ee_uim **)((uint8_t *)o + of_ui_form_manager); }
+// the help text's label (a UITextLabel; SetHelpTextLabel): SetMouseOverControl puts the control's get_help_string
+// in it, UpdateHelpText shows it after help_delay - a popup at the mouse with use_tool_tips
+internal inline ee_ui_control *eeuif_error_get_help_label(const eeuif_error *o) { return *(ee_ui_control **)((uint8_t *)o + of_ui_form_help_label); }
+internal inline void eeuif_error_set_help_label(eeuif_error *o, ee_ui_control *v) { *(ee_ui_control **)((uint8_t *)o + of_ui_form_help_label) = v; }
+internal inline ee_ui_control **eeuif_error_help_label_at(const eeuif_error *o) { return (ee_ui_control **)((uint8_t *)o + of_ui_form_help_label); }
+// what runs at its close and its open (UIEvent*)
+internal inline ee_ui_event *eeuif_error_get_close_event(const eeuif_error *o) { return *(ee_ui_event **)((uint8_t *)o + of_ui_form_close_event); }
+internal inline void eeuif_error_set_close_event(eeuif_error *o, ee_ui_event *v) { *(ee_ui_event **)((uint8_t *)o + of_ui_form_close_event) = v; }
+internal inline ee_ui_event **eeuif_error_close_event_at(const eeuif_error *o) { return (ee_ui_event **)((uint8_t *)o + of_ui_form_close_event); }
+internal inline ee_ui_event *eeuif_error_get_open_event(const eeuif_error *o) { return *(ee_ui_event **)((uint8_t *)o + of_ui_form_open_event); }
+internal inline void eeuif_error_set_open_event(eeuif_error *o, ee_ui_event *v) { *(ee_ui_event **)((uint8_t *)o + of_ui_form_open_event) = v; }
+internal inline ee_ui_event **eeuif_error_open_event_at(const eeuif_error *o) { return (ee_ui_event **)((uint8_t *)o + of_ui_form_open_event); }
+// run by every copy_data - every frame of the interface while it is shown (SetFormUpdateEvent)
+internal inline ee_ui_event *eeuif_error_get_update_event(const eeuif_error *o) { return *(ee_ui_event **)((uint8_t *)o + of_ui_form_update_event); }
+internal inline void eeuif_error_set_update_event(eeuif_error *o, ee_ui_event *v) { *(ee_ui_event **)((uint8_t *)o + of_ui_form_update_event) = v; }
+internal inline ee_ui_event **eeuif_error_update_event_at(const eeuif_error *o) { return (ee_ui_event **)((uint8_t *)o + of_ui_form_update_event); }
+// the size the UI database designed it for (dbuiforms +0xE8 / +0xEC; GetDesignedWidth / Height): its rows'
+// rectangles and fonts are scaled from it to the window. A form made in code is 0 here: it scales itself
+// (EEUIFError from game_window's height)
+internal inline uint32_t eeuif_error_get_designed_width(const eeuif_error *o) { return *(uint32_t *)((uint8_t *)o + of_ui_form_designed_width); }
+internal inline void eeuif_error_set_designed_width(eeuif_error *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_form_designed_width) = v; }
+internal inline uint32_t *eeuif_error_designed_width_at(const eeuif_error *o) { return (uint32_t *)((uint8_t *)o + of_ui_form_designed_width); }
+internal inline uint32_t eeuif_error_get_designed_height(const eeuif_error *o) { return *(uint32_t *)((uint8_t *)o + of_ui_form_designed_height); }
+internal inline void eeuif_error_set_designed_height(eeuif_error *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_form_designed_height) = v; }
+internal inline uint32_t *eeuif_error_designed_height_at(const eeuif_error *o) { return (uint32_t *)((uint8_t *)o + of_ui_form_designed_height); }
+// ms the mouse rests on a control before its help text shows (SetHelpTextTimeDelay)
+internal inline uint32_t eeuif_error_get_help_delay(const eeuif_error *o) { return *(uint32_t *)((uint8_t *)o + of_ui_form_help_delay); }
+internal inline void eeuif_error_set_help_delay(eeuif_error *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_form_help_delay) = v; }
+internal inline uint32_t *eeuif_error_help_delay_at(const eeuif_error *o) { return (uint32_t *)((uint8_t *)o + of_ui_form_help_delay); }
+// the help text as a popup at the mouse (SetUseToolTips), else in help_label where it stands
+internal inline uint8_t eeuif_error_get_tool_tips_on(const eeuif_error *o) { return *(uint8_t *)((uint8_t *)o + of_ui_form_tool_tips_on); }
+internal inline void eeuif_error_set_tool_tips_on(eeuif_error *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_form_tool_tips_on) = v; }
+internal inline uint8_t *eeuif_error_tool_tips_on_at(const eeuif_error *o) { return (uint8_t *)((uint8_t *)o + of_ui_form_tool_tips_on); }
+// its texts drawn by GDI (the constructor's last argument; GetUseGDIForText) - else by glyph textures
+internal inline uint8_t eeuif_error_get_gdi_text(const eeuif_error *o) { return *(uint8_t *)((uint8_t *)o + of_ui_form_gdi_text); }
+internal inline void eeuif_error_set_gdi_text(eeuif_error *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_form_gdi_text) = v; }
+internal inline uint8_t *eeuif_error_gdi_text_at(const eeuif_error *o) { return (uint8_t *)((uint8_t *)o + of_ui_form_gdi_text); }
 // its constructor (1 argument, not typed yet)
 typedef void *(__thiscall *eeuif_error_init_fn)(eeuif_error *, uint32_t);
 internal eeuif_error_init_fn fn_eeuif_error_init;
@@ -1547,6 +1870,24 @@ internal inline uint32_t *eeuifmg_attribute_id_at(const eeuifmg_attribute *o) { 
 internal inline uint32_t eeuifmg_attribute_get_border(const eeuifmg_attribute *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifmg_attribute_set_border(eeuifmg_attribute *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifmg_attribute_border_at(const eeuifmg_attribute *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuifmg_attribute_get_kind(const eeuifmg_attribute *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuifmg_attribute_set_kind(eeuifmg_attribute *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuifmg_attribute_kind_at(const eeuifmg_attribute *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuifmg_attribute_get_help_string_id(const eeuifmg_attribute *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuifmg_attribute_set_help_string_id(eeuifmg_attribute *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuifmg_attribute_help_string_id_at(const eeuifmg_attribute *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuifmg_attribute_get_dirty_now(const eeuifmg_attribute *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuifmg_attribute_set_dirty_now(eeuifmg_attribute *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuifmg_attribute_dirty_now_at(const eeuifmg_attribute *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuifmg_attribute_get_always_dirty_on(const eeuifmg_attribute *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuifmg_attribute_set_always_dirty_on(eeuifmg_attribute *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuifmg_attribute_always_dirty_on_at(const eeuifmg_attribute *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (8 arguments, not typed yet)
 typedef void *(__thiscall *eeuifmg_attribute_init_fn)(eeuifmg_attribute *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuifmg_attribute_init_fn fn_eeuifmg_attribute_init;
@@ -1570,6 +1911,10 @@ internal inline int eeuifmg_attribute_update_keyboard(eeuifmg_attribute *eeuifmg
 // class EEUIFMGErrorLog (eeuifmg_error_log)
 // control type 1003 (dbuicontrols.dat +0x110): EEUIManager.create_control makes it
 // UILBString's, the base's
+// how many lines it shows
+internal inline uint32_t eeuifmg_error_log_get_visible_lines(const eeuifmg_error_log *o) { return *(uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines); }
+internal inline void eeuifmg_error_log_set_visible_lines(eeuifmg_error_log *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines) = v; }
+internal inline uint32_t *eeuifmg_error_log_visible_lines_at(const eeuifmg_error_log *o) { return (uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines); }
 // UIControl's, the base's
 // what set_display_mode set (UIControl::SetDisplayMode: 0 hides it)
 internal inline uint32_t eeuifmg_error_log_get_mode_now(const eeuifmg_error_log *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_mode_now); }
@@ -1611,6 +1956,24 @@ internal inline uint32_t *eeuifmg_error_log_id_at(const eeuifmg_error_log *o) { 
 internal inline uint32_t eeuifmg_error_log_get_border(const eeuifmg_error_log *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifmg_error_log_set_border(eeuifmg_error_log *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifmg_error_log_border_at(const eeuifmg_error_log *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuifmg_error_log_get_kind(const eeuifmg_error_log *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuifmg_error_log_set_kind(eeuifmg_error_log *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuifmg_error_log_kind_at(const eeuifmg_error_log *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuifmg_error_log_get_help_string_id(const eeuifmg_error_log *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuifmg_error_log_set_help_string_id(eeuifmg_error_log *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuifmg_error_log_help_string_id_at(const eeuifmg_error_log *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuifmg_error_log_get_dirty_now(const eeuifmg_error_log *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuifmg_error_log_set_dirty_now(eeuifmg_error_log *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuifmg_error_log_dirty_now_at(const eeuifmg_error_log *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuifmg_error_log_get_always_dirty_on(const eeuifmg_error_log *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuifmg_error_log_set_always_dirty_on(eeuifmg_error_log *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuifmg_error_log_always_dirty_on_at(const eeuifmg_error_log *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (6 arguments, not typed yet)
 typedef void *(__thiscall *eeuifmg_error_log_init_fn)(eeuifmg_error_log *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuifmg_error_log_init_fn fn_eeuifmg_error_log_init;
@@ -1740,6 +2103,24 @@ internal inline uint32_t *eeuifmg_status_bar_id_at(const eeuifmg_status_bar *o) 
 internal inline uint32_t eeuifmg_status_bar_get_border(const eeuifmg_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifmg_status_bar_set_border(eeuifmg_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifmg_status_bar_border_at(const eeuifmg_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuifmg_status_bar_get_kind(const eeuifmg_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuifmg_status_bar_set_kind(eeuifmg_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuifmg_status_bar_kind_at(const eeuifmg_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuifmg_status_bar_get_help_string_id(const eeuifmg_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuifmg_status_bar_set_help_string_id(eeuifmg_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuifmg_status_bar_help_string_id_at(const eeuifmg_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuifmg_status_bar_get_dirty_now(const eeuifmg_status_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuifmg_status_bar_set_dirty_now(eeuifmg_status_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuifmg_status_bar_dirty_now_at(const eeuifmg_status_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuifmg_status_bar_get_always_dirty_on(const eeuifmg_status_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuifmg_status_bar_set_always_dirty_on(eeuifmg_status_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuifmg_status_bar_always_dirty_on_at(const eeuifmg_status_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 typedef int (__thiscall *eeuifmg_status_bar_copy_data_fn)(eeuifmg_status_bar *);
 internal eeuifmg_status_bar_copy_data_fn fn_eeuifmg_status_bar_copy_data;
 internal inline int eeuifmg_status_bar_copy_data(eeuifmg_status_bar *eeuifmg_status_bar) { return fn_eeuifmg_status_bar_copy_data(eeuifmg_status_bar); }
@@ -1826,6 +2207,24 @@ internal inline uint32_t *status_button_id_at(const ee_status_button *o) { retur
 internal inline uint32_t status_button_get_border(const ee_status_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void status_button_set_border(ee_status_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *status_button_border_at(const ee_status_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t status_button_get_kind(const ee_status_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void status_button_set_kind(ee_status_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *status_button_kind_at(const ee_status_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t status_button_get_help_string_id(const ee_status_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void status_button_set_help_string_id(ee_status_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *status_button_help_string_id_at(const ee_status_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t status_button_get_dirty_now(const ee_status_button *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void status_button_set_dirty_now(ee_status_button *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *status_button_dirty_now_at(const ee_status_button *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t status_button_get_always_dirty_on(const ee_status_button *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void status_button_set_always_dirty_on(ee_status_button *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *status_button_always_dirty_on_at(const ee_status_button *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // the number queued drawn on it (GEText, "this->mBuildQueue" in the constructor's assertion, 0x6571F7): copy_data
 // writes queued into it, draw_text draws it into the button's rectangle (UIControl.bottom ..) while queue_shown
 internal inline ee_text *status_button_get_queue_text(const ee_status_button *o) { return *(ee_text **)((uint8_t *)o + of_status_button_queue_text); }
@@ -1953,6 +2352,55 @@ internal inline float *main_form_top_at(const ee_main_form *o) { return (float *
 internal inline enum ui_form_id main_form_get_id(const ee_main_form *o) { return *(enum ui_form_id *)((uint8_t *)o + of_ui_form_id); }
 internal inline void main_form_set_id(ee_main_form *o, enum ui_form_id v) { *(enum ui_form_id *)((uint8_t *)o + of_ui_form_id) = v; }
 internal inline enum ui_form_id *main_form_id_at(const ee_main_form *o) { return (enum ui_form_id *)((uint8_t *)o + of_ui_form_id); }
+// its layout (UILayoutUtility, 0x20 bytes): the left, right, top and bottom values (floats +0 .. +0xC), then their
+// kinds (+0x10 .. +0x1C: 0 from the left / top edge, 1 the centre plus, 2 the centre minus, 3 from the right /
+// bottom edge, 4 a fraction of the window, 5 relative) - open and relayout_form make the rectangle (bottom ..
+// top) of it against the window (UILayoutUtility::CalculateRectangle). EEUIFError's: fractions 0.2885, 0.7129,
+// 0.3412, 0.6589 - a box in the middle
+internal inline uint8_t *main_form_layout_at(const ee_main_form *o) { return (uint8_t *)o + of_ui_form_layout; }
+// its backgrounds (UIBackground*), sorted by their +0x38 (AddBackground; a background's constructor adds itself)
+internal inline uint8_t *main_form_backgrounds_at(const ee_main_form *o) { return (uint8_t *)o + of_ui_form_backgrounds; }
+// its manager (UIControl::GetRasterizer and GetScreenIndex read the rasterizer and the screen through it)
+internal inline ee_uim *main_form_get_manager(const ee_main_form *o) { return *(ee_uim **)((uint8_t *)o + of_ui_form_manager); }
+internal inline void main_form_set_manager(ee_main_form *o, ee_uim *v) { *(ee_uim **)((uint8_t *)o + of_ui_form_manager) = v; }
+internal inline ee_uim **main_form_manager_at(const ee_main_form *o) { return (ee_uim **)((uint8_t *)o + of_ui_form_manager); }
+// the help text's label (a UITextLabel; SetHelpTextLabel): SetMouseOverControl puts the control's get_help_string
+// in it, UpdateHelpText shows it after help_delay - a popup at the mouse with use_tool_tips
+internal inline ee_ui_control *main_form_get_help_label(const ee_main_form *o) { return *(ee_ui_control **)((uint8_t *)o + of_ui_form_help_label); }
+internal inline void main_form_set_help_label(ee_main_form *o, ee_ui_control *v) { *(ee_ui_control **)((uint8_t *)o + of_ui_form_help_label) = v; }
+internal inline ee_ui_control **main_form_help_label_at(const ee_main_form *o) { return (ee_ui_control **)((uint8_t *)o + of_ui_form_help_label); }
+// what runs at its close and its open (UIEvent*)
+internal inline ee_ui_event *main_form_get_close_event(const ee_main_form *o) { return *(ee_ui_event **)((uint8_t *)o + of_ui_form_close_event); }
+internal inline void main_form_set_close_event(ee_main_form *o, ee_ui_event *v) { *(ee_ui_event **)((uint8_t *)o + of_ui_form_close_event) = v; }
+internal inline ee_ui_event **main_form_close_event_at(const ee_main_form *o) { return (ee_ui_event **)((uint8_t *)o + of_ui_form_close_event); }
+internal inline ee_ui_event *main_form_get_open_event(const ee_main_form *o) { return *(ee_ui_event **)((uint8_t *)o + of_ui_form_open_event); }
+internal inline void main_form_set_open_event(ee_main_form *o, ee_ui_event *v) { *(ee_ui_event **)((uint8_t *)o + of_ui_form_open_event) = v; }
+internal inline ee_ui_event **main_form_open_event_at(const ee_main_form *o) { return (ee_ui_event **)((uint8_t *)o + of_ui_form_open_event); }
+// run by every copy_data - every frame of the interface while it is shown (SetFormUpdateEvent)
+internal inline ee_ui_event *main_form_get_update_event(const ee_main_form *o) { return *(ee_ui_event **)((uint8_t *)o + of_ui_form_update_event); }
+internal inline void main_form_set_update_event(ee_main_form *o, ee_ui_event *v) { *(ee_ui_event **)((uint8_t *)o + of_ui_form_update_event) = v; }
+internal inline ee_ui_event **main_form_update_event_at(const ee_main_form *o) { return (ee_ui_event **)((uint8_t *)o + of_ui_form_update_event); }
+// the size the UI database designed it for (dbuiforms +0xE8 / +0xEC; GetDesignedWidth / Height): its rows'
+// rectangles and fonts are scaled from it to the window. A form made in code is 0 here: it scales itself
+// (EEUIFError from game_window's height)
+internal inline uint32_t main_form_get_designed_width(const ee_main_form *o) { return *(uint32_t *)((uint8_t *)o + of_ui_form_designed_width); }
+internal inline void main_form_set_designed_width(ee_main_form *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_form_designed_width) = v; }
+internal inline uint32_t *main_form_designed_width_at(const ee_main_form *o) { return (uint32_t *)((uint8_t *)o + of_ui_form_designed_width); }
+internal inline uint32_t main_form_get_designed_height(const ee_main_form *o) { return *(uint32_t *)((uint8_t *)o + of_ui_form_designed_height); }
+internal inline void main_form_set_designed_height(ee_main_form *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_form_designed_height) = v; }
+internal inline uint32_t *main_form_designed_height_at(const ee_main_form *o) { return (uint32_t *)((uint8_t *)o + of_ui_form_designed_height); }
+// ms the mouse rests on a control before its help text shows (SetHelpTextTimeDelay)
+internal inline uint32_t main_form_get_help_delay(const ee_main_form *o) { return *(uint32_t *)((uint8_t *)o + of_ui_form_help_delay); }
+internal inline void main_form_set_help_delay(ee_main_form *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_form_help_delay) = v; }
+internal inline uint32_t *main_form_help_delay_at(const ee_main_form *o) { return (uint32_t *)((uint8_t *)o + of_ui_form_help_delay); }
+// the help text as a popup at the mouse (SetUseToolTips), else in help_label where it stands
+internal inline uint8_t main_form_get_tool_tips_on(const ee_main_form *o) { return *(uint8_t *)((uint8_t *)o + of_ui_form_tool_tips_on); }
+internal inline void main_form_set_tool_tips_on(ee_main_form *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_form_tool_tips_on) = v; }
+internal inline uint8_t *main_form_tool_tips_on_at(const ee_main_form *o) { return (uint8_t *)((uint8_t *)o + of_ui_form_tool_tips_on); }
+// its texts drawn by GDI (the constructor's last argument; GetUseGDIForText) - else by glyph textures
+internal inline uint8_t main_form_get_gdi_text(const ee_main_form *o) { return *(uint8_t *)((uint8_t *)o + of_ui_form_gdi_text); }
+internal inline void main_form_set_gdi_text(ee_main_form *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_form_gdi_text) = v; }
+internal inline uint8_t *main_form_gdi_text_at(const ee_main_form *o) { return (uint8_t *)((uint8_t *)o + of_ui_form_gdi_text); }
 // the top bar's text: 0 the age, 1 the game clock, 2 "FPS: n" (votes 6/7)
 internal inline int main_form_get_top_bar(const ee_main_form *o) { return *(int *)((uint8_t *)o + of_main_form_top_bar); }
 internal inline void main_form_set_top_bar(ee_main_form *o, int v) { *(int *)((uint8_t *)o + of_main_form_top_bar) = v; }
@@ -2050,6 +2498,24 @@ internal inline uint32_t *eeui_file_combo_box_id_at(const eeui_file_combo_box *o
 internal inline uint32_t eeui_file_combo_box_get_border(const eeui_file_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeui_file_combo_box_set_border(eeui_file_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeui_file_combo_box_border_at(const eeui_file_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeui_file_combo_box_get_kind(const eeui_file_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeui_file_combo_box_set_kind(eeui_file_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeui_file_combo_box_kind_at(const eeui_file_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeui_file_combo_box_get_help_string_id(const eeui_file_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeui_file_combo_box_set_help_string_id(eeui_file_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeui_file_combo_box_help_string_id_at(const eeui_file_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeui_file_combo_box_get_dirty_now(const eeui_file_combo_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeui_file_combo_box_set_dirty_now(eeui_file_combo_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeui_file_combo_box_dirty_now_at(const eeui_file_combo_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeui_file_combo_box_get_always_dirty_on(const eeui_file_combo_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeui_file_combo_box_set_always_dirty_on(eeui_file_combo_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeui_file_combo_box_always_dirty_on_at(const eeui_file_combo_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (17 arguments, not typed yet)
 typedef void *(__thiscall *eeui_file_combo_box_init_fn)(eeui_file_combo_box *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeui_file_combo_box_init_fn fn_eeui_file_combo_box_init;
@@ -2098,6 +2564,24 @@ internal inline uint32_t *eeui_mini_map_id_at(const eeui_mini_map *o) { return (
 internal inline uint32_t eeui_mini_map_get_border(const eeui_mini_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeui_mini_map_set_border(eeui_mini_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeui_mini_map_border_at(const eeui_mini_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeui_mini_map_get_kind(const eeui_mini_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeui_mini_map_set_kind(eeui_mini_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeui_mini_map_kind_at(const eeui_mini_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeui_mini_map_get_help_string_id(const eeui_mini_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeui_mini_map_set_help_string_id(eeui_mini_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeui_mini_map_help_string_id_at(const eeui_mini_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeui_mini_map_get_dirty_now(const eeui_mini_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeui_mini_map_set_dirty_now(eeui_mini_map *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeui_mini_map_dirty_now_at(const eeui_mini_map *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeui_mini_map_get_always_dirty_on(const eeui_mini_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeui_mini_map_set_always_dirty_on(eeui_mini_map *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeui_mini_map_always_dirty_on_at(const eeui_mini_map *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // the minimap's picture's top left in the form's pixels: a point on it is (the mouse - this) / (the window's size x
 // 1/800, 1/600) (0x65EAFA, AoC 0x6760EC; the scale's operands hooks.minimap_fx_ops / fy_ops)
 internal inline float eeui_mini_map_get_origin_x(const eeui_mini_map *o) { return *(float *)((uint8_t *)o + of_eeui_mini_map_origin_x); }
@@ -2199,6 +2683,24 @@ internal inline uint32_t *eeuipgs_line_graph_id_at(const eeuipgs_line_graph *o) 
 internal inline uint32_t eeuipgs_line_graph_get_border(const eeuipgs_line_graph *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuipgs_line_graph_set_border(eeuipgs_line_graph *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuipgs_line_graph_border_at(const eeuipgs_line_graph *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t eeuipgs_line_graph_get_kind(const eeuipgs_line_graph *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void eeuipgs_line_graph_set_kind(eeuipgs_line_graph *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *eeuipgs_line_graph_kind_at(const eeuipgs_line_graph *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t eeuipgs_line_graph_get_help_string_id(const eeuipgs_line_graph *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void eeuipgs_line_graph_set_help_string_id(eeuipgs_line_graph *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *eeuipgs_line_graph_help_string_id_at(const eeuipgs_line_graph *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t eeuipgs_line_graph_get_dirty_now(const eeuipgs_line_graph *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void eeuipgs_line_graph_set_dirty_now(eeuipgs_line_graph *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *eeuipgs_line_graph_dirty_now_at(const eeuipgs_line_graph *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t eeuipgs_line_graph_get_always_dirty_on(const eeuipgs_line_graph *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void eeuipgs_line_graph_set_always_dirty_on(eeuipgs_line_graph *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *eeuipgs_line_graph_always_dirty_on_at(const eeuipgs_line_graph *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its constructor (5 arguments, not typed yet)
 typedef void *(__thiscall *eeuipgs_line_graph_init_fn)(eeuipgs_line_graph *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal eeuipgs_line_graph_init_fn fn_eeuipgs_line_graph_init;
@@ -2273,12 +2775,36 @@ internal inline uint32_t *uib_map_id_at(const uib_map *o) { return (uint32_t *)(
 internal inline uint32_t uib_map_get_border(const uib_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void uib_map_set_border(uib_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *uib_map_border_at(const uib_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t uib_map_get_kind(const uib_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void uib_map_set_kind(uib_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *uib_map_kind_at(const uib_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t uib_map_get_help_string_id(const uib_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void uib_map_set_help_string_id(uib_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *uib_map_help_string_id_at(const uib_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t uib_map_get_dirty_now(const uib_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void uib_map_set_dirty_now(uib_map *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *uib_map_dirty_now_at(const uib_map *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t uib_map_get_always_dirty_on(const uib_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void uib_map_set_always_dirty_on(uib_map *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *uib_map_always_dirty_on_at(const uib_map *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 typedef void (__thiscall *uib_map_button_up_fn)(uib_map *);
 internal uib_map_button_up_fn fn_uib_map_button_up;
 internal inline void uib_map_button_up(uib_map *uib_map) { fn_uib_map_button_up(uib_map); }
 
 // class UIBitmap (ui_bitmap)
 // made in 0x59B710, 0x5D23E7
+// a picture, Low-Level Engine.dll's UIBitmap (0xB0 bytes): a control that draws a GEBitmap, its mouse functions empty
+// - the one to derive a control of the mod's own from (a copy of this vtable, draw_polygons / draw_text / copy_data
+// / the mouse slots its own): the interface draws a control by copy_data (the state to draw), draw_polygons
+// (polygons, through get_rasterizer: GERhombus, GELine, GEBitmap - pre-transformed vertices in the screen's pixels,
+// y down, not clipped) and draw_text (UIForm::DrawClippedText). The exe's copy of its vtable (the DLL's functions
+// through its import thunks)
 // UIControl's, the base's
 // what set_display_mode set (UIControl::SetDisplayMode: 0 hides it)
 internal inline uint32_t ui_bitmap_get_mode_now(const ui_bitmap *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_mode_now); }
@@ -2320,6 +2846,44 @@ internal inline uint32_t *ui_bitmap_id_at(const ui_bitmap *o) { return (uint32_t
 internal inline uint32_t ui_bitmap_get_border(const ui_bitmap *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_bitmap_set_border(ui_bitmap *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_bitmap_border_at(const ui_bitmap *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_bitmap_get_kind(const ui_bitmap *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_bitmap_set_kind(ui_bitmap *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_bitmap_kind_at(const ui_bitmap *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_bitmap_get_help_string_id(const ui_bitmap *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_bitmap_set_help_string_id(ui_bitmap *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_bitmap_help_string_id_at(const ui_bitmap *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_bitmap_get_dirty_now(const ui_bitmap *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_bitmap_set_dirty_now(ui_bitmap *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_bitmap_dirty_now_at(const ui_bitmap *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_bitmap_get_always_dirty_on(const ui_bitmap *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_bitmap_set_always_dirty_on(ui_bitmap *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_bitmap_always_dirty_on_at(const ui_bitmap *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+// its picture (a GEBitmap, NULL none), and the copy draw_polygons draws (copy_data takes it)
+internal inline ee_bitmap *ui_bitmap_get_bitmap(const ui_bitmap *o) { return *(ee_bitmap **)((uint8_t *)o + of_ui_bitmap_bitmap); }
+internal inline void ui_bitmap_set_bitmap(ui_bitmap *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_ui_bitmap_bitmap) = v; }
+internal inline ee_bitmap **ui_bitmap_bitmap_at(const ui_bitmap *o) { return (ee_bitmap **)((uint8_t *)o + of_ui_bitmap_bitmap); }
+internal inline ee_bitmap *ui_bitmap_get_bitmap_drawn(const ui_bitmap *o) { return *(ee_bitmap **)((uint8_t *)o + of_ui_bitmap_bitmap_drawn); }
+internal inline void ui_bitmap_set_bitmap_drawn(ui_bitmap *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_ui_bitmap_bitmap_drawn) = v; }
+internal inline ee_bitmap **ui_bitmap_bitmap_drawn_at(const ui_bitmap *o) { return (ee_bitmap **)((uint8_t *)o + of_ui_bitmap_bitmap_drawn); }
+// thiscall(memory of game_new(0xB0), id, GEBitmap* or NULL, GERectangle* rect, form, index): then into its form
+// (UIForm::AddControl, its index's slot free)
+typedef void *(__thiscall *ui_bitmap_init_fn)(ui_bitmap *, uint32_t, ee_bitmap *, void *, ee_ui_form *, uint32_t);
+internal ui_bitmap_init_fn fn_ui_bitmap_init;
+internal inline void *ui_bitmap_init(ui_bitmap *ui_bitmap, uint32_t id, ee_bitmap *bitmap, void *rect, ee_ui_form *form, uint32_t index) { return fn_ui_bitmap_init(ui_bitmap, id, bitmap, rect, form, index); }
+// UIBitmap's own CopyData and DrawPolygons (the latter control_draw_polygons, then its bitmap through the
+// rasterizer's draw_bitmap): what a derived control calls first in its own
+typedef int (__thiscall *ui_bitmap_bitmap_copy_data_fn)(ui_bitmap *);
+internal ui_bitmap_bitmap_copy_data_fn fn_ui_bitmap_bitmap_copy_data;
+internal inline int ui_bitmap_bitmap_copy_data(ui_bitmap *ui_bitmap) { return fn_ui_bitmap_bitmap_copy_data(ui_bitmap); }
+typedef int (__thiscall *ui_bitmap_bitmap_draw_polygons_fn)(ui_bitmap *);
+internal ui_bitmap_bitmap_draw_polygons_fn fn_ui_bitmap_bitmap_draw_polygons;
+internal inline int ui_bitmap_bitmap_draw_polygons(ui_bitmap *ui_bitmap) { return fn_ui_bitmap_bitmap_draw_polygons(ui_bitmap); }
 
 // class ee_ui_label (ee_ui_label)
 // a check box's label (UICheckBox.label)
@@ -2341,10 +2905,10 @@ internal inline float *ui_label_text_b_at(const ee_ui_label_text *o) { return (f
 internal inline void *ui_label_text_get_font(const ee_ui_label_text *o) { return *(void **)((uint8_t *)o + of_ui_label_text_font); }
 internal inline void ui_label_text_set_font(ee_ui_label_text *o, void *v) { *(void **)((uint8_t *)o + of_ui_label_text_font) = v; }
 internal inline void **ui_label_text_font_at(const ee_ui_label_text *o) { return (void **)((uint8_t *)o + of_ui_label_text_font); }
-// 1: the colour is used
-internal inline uint8_t ui_label_text_get_colored(const ee_ui_label_text *o) { return *(uint8_t *)((uint8_t *)o + of_ui_label_text_colored); }
-internal inline void ui_label_text_set_colored(ee_ui_label_text *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_label_text_colored) = v; }
-internal inline uint8_t *ui_label_text_colored_at(const ee_ui_label_text *o) { return (uint8_t *)((uint8_t *)o + of_ui_label_text_colored); }
+// GEText.transparent: 1 drawn without a background behind it (GEText::SetIsTransparent)
+internal inline uint8_t ui_label_text_get_transparent(const ee_ui_label_text *o) { return *(uint8_t *)((uint8_t *)o + of_ui_label_text_transparent); }
+internal inline void ui_label_text_set_transparent(ee_ui_label_text *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_label_text_transparent) = v; }
+internal inline uint8_t *ui_label_text_transparent_at(const ee_ui_label_text *o) { return (uint8_t *)((uint8_t *)o + of_ui_label_text_transparent); }
 
 // class UICheckBox (ui_check_box)
 // made in 0x56575B, 0x5672AC, 0x569046, 0x56E14F, 0x571B93, 0x57ED81, 0x583705, 0x58D3E1
@@ -2406,6 +2970,24 @@ internal inline uint32_t *ui_check_box_id_at(const ui_check_box *o) { return (ui
 internal inline uint32_t ui_check_box_get_border(const ui_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_check_box_set_border(ui_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_check_box_border_at(const ui_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_check_box_get_kind(const ui_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_check_box_set_kind(ui_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_check_box_kind_at(const ui_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_check_box_get_help_string_id(const ui_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_check_box_set_help_string_id(ui_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_check_box_help_string_id_at(const ui_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_check_box_get_dirty_now(const ui_check_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_check_box_set_dirty_now(ui_check_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_check_box_dirty_now_at(const ui_check_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_check_box_get_always_dirty_on(const ui_check_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_check_box_set_always_dirty_on(ui_check_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_check_box_always_dirty_on_at(const ui_check_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its label (the editor's own boxes: yellow, 0x56575B)
 internal inline ee_ui_label *ui_check_box_get_label(const ui_check_box *o) { return *(ee_ui_label **)((uint8_t *)o + of_ui_check_box_label); }
 internal inline void ui_check_box_set_label(ui_check_box *o, ee_ui_label *v) { *(ee_ui_label **)((uint8_t *)o + of_ui_check_box_label) = v; }
@@ -2458,6 +3040,24 @@ internal inline uint32_t *ui_combo_box_id_at(const ui_combo_box *o) { return (ui
 internal inline uint32_t ui_combo_box_get_border(const ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_combo_box_set_border(ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_combo_box_border_at(const ui_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_combo_box_get_kind(const ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_combo_box_set_kind(ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_combo_box_kind_at(const ui_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_combo_box_get_help_string_id(const ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_combo_box_set_help_string_id(ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_combo_box_help_string_id_at(const ui_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_combo_box_get_dirty_now(const ui_combo_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_combo_box_set_dirty_now(ui_combo_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_combo_box_dirty_now_at(const ui_combo_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_combo_box_get_always_dirty_on(const ui_combo_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_combo_box_set_always_dirty_on(ui_combo_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_combo_box_always_dirty_on_at(const ui_combo_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // the box its text is shown in (SetTextBoxBgOpacity: its vf24)
 internal inline ee_ui_control *ui_combo_box_get_text_box(const ui_combo_box *o) { return *(ee_ui_control **)((uint8_t *)o + of_ui_combo_box_text_box); }
 internal inline void ui_combo_box_set_text_box(ui_combo_box *o, ee_ui_control *v) { *(ee_ui_control **)((uint8_t *)o + of_ui_combo_box_text_box) = v; }
@@ -2515,12 +3115,34 @@ internal inline uint32_t *ui_edit_box_id_at(const ui_edit_box *o) { return (uint
 internal inline uint32_t ui_edit_box_get_border(const ui_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_edit_box_set_border(ui_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_edit_box_border_at(const ui_edit_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_edit_box_get_kind(const ui_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_edit_box_set_kind(ui_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_edit_box_kind_at(const ui_edit_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_edit_box_get_help_string_id(const ui_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_edit_box_set_help_string_id(ui_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_edit_box_help_string_id_at(const ui_edit_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_edit_box_get_dirty_now(const ui_edit_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_edit_box_set_dirty_now(ui_edit_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_edit_box_dirty_now_at(const ui_edit_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_edit_box_get_always_dirty_on(const ui_edit_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_edit_box_set_always_dirty_on(ui_edit_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_edit_box_always_dirty_on_at(const ui_edit_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // class UIFullBackground (ui_full_background)
 // made in 0x58E400
 
 // class UILBString (uilb_string)
 // made in 0x56B75E, 0x571B93
+// a list of lines, Low-Level Engine.dll's UILBString (UIListBox<UWideString>, 0x13C bytes): its scroll bar built in
+// (a line's height the font's plus 1), a click on a line its select event (trigger 0x3EB) - AppendLine, DeleteLine,
+// DeleteAllEntries, GetCurrentSelection, ChangeSelectionIndex (ui_imports). One column: the DLL has no list of
+// several (the exe's EECBUIListBox and WON.net boxes draw their own)
 // UIControl's, the base's
 // what set_display_mode set (UIControl::SetDisplayMode: 0 hides it)
 internal inline uint32_t uilb_string_get_mode_now(const uilb_string *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_mode_now); }
@@ -2562,6 +3184,34 @@ internal inline uint32_t *uilb_string_id_at(const uilb_string *o) { return (uint
 internal inline uint32_t uilb_string_get_border(const uilb_string *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void uilb_string_set_border(uilb_string *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *uilb_string_border_at(const uilb_string *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t uilb_string_get_kind(const uilb_string *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void uilb_string_set_kind(uilb_string *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *uilb_string_kind_at(const uilb_string *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t uilb_string_get_help_string_id(const uilb_string *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void uilb_string_set_help_string_id(uilb_string *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *uilb_string_help_string_id_at(const uilb_string *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t uilb_string_get_dirty_now(const uilb_string *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void uilb_string_set_dirty_now(uilb_string *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *uilb_string_dirty_now_at(const uilb_string *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t uilb_string_get_always_dirty_on(const uilb_string *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void uilb_string_set_always_dirty_on(uilb_string *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *uilb_string_always_dirty_on_at(const uilb_string *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+// how many lines it shows
+internal inline uint32_t uilb_string_get_visible_lines(const uilb_string *o) { return *(uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines); }
+internal inline void uilb_string_set_visible_lines(uilb_string *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines) = v; }
+internal inline uint32_t *uilb_string_visible_lines_at(const uilb_string *o) { return (uint32_t *)((uint8_t *)o + of_uilb_string_visible_lines); }
+// thiscall(memory of game_new(0x13C), id, vector<UWideString>* lines (an empty one: all zeroes), GEFont*, flag,
+// GERectangle* rect, form, index, border) - the editor's (0x56B7A8): (0x7DA, empty, ui.font_edit, 0, rect, form,
+// index, 3). flag is kept at +0x12C (the database's type 9 passes 0, type 10 1)
+typedef void *(__thiscall *uilb_string_init_fn)(uilb_string *, uint32_t, void *, ee_font *, char, void *, ee_ui_form *, uint32_t, uint32_t);
+internal uilb_string_init_fn fn_uilb_string_init;
+internal inline void *uilb_string_init(uilb_string *uilb_string, uint32_t id, void *lines, ee_font *font, char flag, void *rect, ee_ui_form *form, uint32_t index, uint32_t border) { return fn_uilb_string_init(uilb_string, id, lines, font, flag, rect, form, index, border); }
 
 // class UIRBMap (uirb_map)
 // made in 0x59198C
@@ -2624,6 +3274,24 @@ internal inline uint32_t *uirb_map_id_at(const uirb_map *o) { return (uint32_t *
 internal inline uint32_t uirb_map_get_border(const uirb_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void uirb_map_set_border(uirb_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *uirb_map_border_at(const uirb_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t uirb_map_get_kind(const uirb_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void uirb_map_set_kind(uirb_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *uirb_map_kind_at(const uirb_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t uirb_map_get_help_string_id(const uirb_map *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void uirb_map_set_help_string_id(uirb_map *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *uirb_map_help_string_id_at(const uirb_map *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t uirb_map_get_dirty_now(const uirb_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void uirb_map_set_dirty_now(uirb_map *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *uirb_map_dirty_now_at(const uirb_map *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t uirb_map_get_always_dirty_on(const uirb_map *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void uirb_map_set_always_dirty_on(uirb_map *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *uirb_map_always_dirty_on_at(const uirb_map *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // class UIRadioButton (ui_radio_button)
 // made in 0x56B75E, 0x56E14F, 0x571B93, 0x57ED81, 0x58A70E, 0x590734
@@ -2685,6 +3353,24 @@ internal inline uint32_t *ui_radio_button_id_at(const ui_radio_button *o) { retu
 internal inline uint32_t ui_radio_button_get_border(const ui_radio_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_radio_button_set_border(ui_radio_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_radio_button_border_at(const ui_radio_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_radio_button_get_kind(const ui_radio_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_radio_button_set_kind(ui_radio_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_radio_button_kind_at(const ui_radio_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_radio_button_get_help_string_id(const ui_radio_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_radio_button_set_help_string_id(ui_radio_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_radio_button_help_string_id_at(const ui_radio_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_radio_button_get_dirty_now(const ui_radio_button *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_radio_button_set_dirty_now(ui_radio_button *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_radio_button_dirty_now_at(const ui_radio_button *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_radio_button_get_always_dirty_on(const ui_radio_button *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_radio_button_set_always_dirty_on(ui_radio_button *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_radio_button_always_dirty_on_at(const ui_radio_button *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // class UIScrollBar (ui_scroll_bar)
 // made in 0x59DE62
@@ -2729,6 +3415,24 @@ internal inline uint32_t *ui_scroll_bar_id_at(const ui_scroll_bar *o) { return (
 internal inline uint32_t ui_scroll_bar_get_border(const ui_scroll_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_scroll_bar_set_border(ui_scroll_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_scroll_bar_border_at(const ui_scroll_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_scroll_bar_get_kind(const ui_scroll_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_scroll_bar_set_kind(ui_scroll_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_scroll_bar_kind_at(const ui_scroll_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_scroll_bar_get_help_string_id(const ui_scroll_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_scroll_bar_set_help_string_id(ui_scroll_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_scroll_bar_help_string_id_at(const ui_scroll_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_scroll_bar_get_dirty_now(const ui_scroll_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_scroll_bar_set_dirty_now(ui_scroll_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_scroll_bar_dirty_now_at(const ui_scroll_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_scroll_bar_get_always_dirty_on(const ui_scroll_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_scroll_bar_set_always_dirty_on(ui_scroll_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_scroll_bar_always_dirty_on_at(const ui_scroll_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // class UISlider (ui_slider)
 // made in 0x5672AC, 0x569046, 0x56E14F, 0x571B93, 0x590734
@@ -2773,6 +3477,24 @@ internal inline uint32_t *ui_slider_id_at(const ui_slider *o) { return (uint32_t
 internal inline uint32_t ui_slider_get_border(const ui_slider *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_slider_set_border(ui_slider *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_slider_border_at(const ui_slider *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_slider_get_kind(const ui_slider *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_slider_set_kind(ui_slider *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_slider_kind_at(const ui_slider *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_slider_get_help_string_id(const ui_slider *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_slider_set_help_string_id(ui_slider *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_slider_help_string_id_at(const ui_slider *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_slider_get_dirty_now(const ui_slider *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_slider_set_dirty_now(ui_slider *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_slider_dirty_now_at(const ui_slider *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_slider_get_always_dirty_on(const ui_slider *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_slider_set_always_dirty_on(ui_slider *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_slider_always_dirty_on_at(const ui_slider *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // class UIStatusBar (ui_status_bar)
 // made in 0x5D23E7
@@ -2817,6 +3539,24 @@ internal inline uint32_t *ui_status_bar_id_at(const ui_status_bar *o) { return (
 internal inline uint32_t ui_status_bar_get_border(const ui_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_status_bar_set_border(ui_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_status_bar_border_at(const ui_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_status_bar_get_kind(const ui_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_status_bar_set_kind(ui_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_status_bar_kind_at(const ui_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_status_bar_get_help_string_id(const ui_status_bar *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_status_bar_set_help_string_id(ui_status_bar *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_status_bar_help_string_id_at(const ui_status_bar *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_status_bar_get_dirty_now(const ui_status_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_status_bar_set_dirty_now(ui_status_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_status_bar_dirty_now_at(const ui_status_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_status_bar_get_always_dirty_on(const ui_status_bar *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_status_bar_set_always_dirty_on(ui_status_bar *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_status_bar_always_dirty_on_at(const ui_status_bar *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // class UITextLabel (ui_text_label)
 // made in 0x560EC7, 0x563EB8, 0x56575B, 0x5672AC, 0x5685A3, 0x569046, 0x56B75E, 0x56D39A, 0x56E14F, 0x56EA99, 0x571B93, 0x572A2A, 0x57ED81, 0x583705, 0x58A70E, 0x58D3E1, 0x5900BB, 0x590734, 0x59198C, 0x594C3F, 0x59B710, 0x64AAB7, 0x6526E7
@@ -2861,6 +3601,24 @@ internal inline uint32_t *ui_text_label_id_at(const ui_text_label *o) { return (
 internal inline uint32_t ui_text_label_get_border(const ui_text_label *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_text_label_set_border(ui_text_label *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_text_label_border_at(const ui_text_label *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_text_label_get_kind(const ui_text_label *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_text_label_set_kind(ui_text_label *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_text_label_kind_at(const ui_text_label *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_text_label_get_help_string_id(const ui_text_label *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_text_label_set_help_string_id(ui_text_label *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_text_label_help_string_id_at(const ui_text_label *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_text_label_get_dirty_now(const ui_text_label *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_text_label_set_dirty_now(ui_text_label *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_text_label_dirty_now_at(const ui_text_label *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_text_label_get_always_dirty_on(const ui_text_label *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_text_label_set_always_dirty_on(ui_text_label *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_text_label_always_dirty_on_at(const ui_text_label *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 // its text (a GEText, its font the label's: ChangeFont sets it here and in the one at +0x104) - a combo box's
 // text box (UIComboBox.text_box) is one: the setup screen's lists' font
 internal inline ee_ui_label_text *ui_text_label_get_text(const ui_text_label *o) { return *(ee_ui_label_text **)((uint8_t *)o + of_ui_text_label_text); }
@@ -2927,6 +3685,24 @@ internal inline uint32_t *ui_tri_state_check_box_id_at(const ui_tri_state_check_
 internal inline uint32_t ui_tri_state_check_box_get_border(const ui_tri_state_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_tri_state_check_box_set_border(ui_tri_state_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_tri_state_check_box_border_at(const ui_tri_state_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
+internal inline uint32_t ui_tri_state_check_box_get_kind(const ui_tri_state_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+internal inline void ui_tri_state_check_box_set_kind(ui_tri_state_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
+internal inline uint32_t *ui_tri_state_check_box_kind_at(const ui_tri_state_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_kind); }
+// the resource string its help text is (SetStringTableID; UIControl's get_help_string reads it from the
+// manager's resource file)
+internal inline uint32_t ui_tri_state_check_box_get_help_string_id(const ui_tri_state_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+internal inline void ui_tri_state_check_box_set_help_string_id(ui_tri_state_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_help_string_id) = v; }
+internal inline uint32_t *ui_tri_state_check_box_help_string_id_at(const ui_tri_state_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_help_string_id); }
+// to be drawn again: UIForm::CopyData adds a shown control's rectangle as dirty while it is set and calls its
+// copy_data, which clears it unless always_dirty - the interface draws only what is dirty
+internal inline uint8_t ui_tri_state_check_box_get_dirty_now(const ui_tri_state_check_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+internal inline void ui_tri_state_check_box_set_dirty_now(ui_tri_state_check_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_dirty_now) = v; }
+internal inline uint8_t *ui_tri_state_check_box_dirty_now_at(const ui_tri_state_check_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_dirty_now); }
+// drawn every frame (SetAlwaysDirty): for content that moves
+internal inline uint8_t ui_tri_state_check_box_get_always_dirty_on(const ui_tri_state_check_box *o) { return *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
+internal inline void ui_tri_state_check_box_set_always_dirty_on(ui_tri_state_check_box *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on) = v; }
+internal inline uint8_t *ui_tri_state_check_box_always_dirty_on_at(const ui_tri_state_check_box *o) { return (uint8_t *)((uint8_t *)o + of_ui_control_always_dirty_on); }
 
 // the running build's values (spec_select, with addr_select): how many it hasn't got
 internal int spec_ui_forms_select(int build) {
@@ -3281,12 +4057,14 @@ internal int spec_ui_forms_select(int build) {
         fn_uib_map_button_up = (uib_map_button_up_fn)0x00591697;
         vt_ui_bitmap = 0x008300EC;
         size_ui_bitmap = 0xB0;
+        of_ui_bitmap_bitmap = 0xA8;
+        of_ui_bitmap_bitmap_drawn = 0xAC;
         of_ui_label_text = 0x108;
         of_ui_label_text_r = 0x14;
         of_ui_label_text_g = 0x18;
         of_ui_label_text_b = 0x1C;
         of_ui_label_text_font = 0x44;
-        of_ui_label_text_colored = 0x4C;
+        of_ui_label_text_transparent = 0x4C;
         vt_ui_check_box = 0x0082D948;
         size_ui_check_box = 0x10C;
         of_ui_check_box_label = 0x104;
@@ -3302,6 +4080,7 @@ internal int spec_ui_forms_select(int build) {
         size_ui_full_background = 0x2C;
         vt_uilb_string = 0x0082DE2C;
         size_uilb_string = 0x13C;
+        of_uilb_string_visible_lines = 0x11C;
         vt_uirb_map = 0x0082FB34;
         size_uirb_map = 0x114;
         vt_ui_radio_button = 0x0082DD74;
@@ -3668,12 +4447,14 @@ internal int spec_ui_forms_select(int build) {
         fn_uib_map_button_up = (uib_map_button_up_fn)0x005A18F1;
         vt_ui_bitmap = 0x008459F0;
         size_ui_bitmap = 0xB0;
+        of_ui_bitmap_bitmap = 0xA8;
+        of_ui_bitmap_bitmap_drawn = 0xAC;
         of_ui_label_text = 0x108;
         of_ui_label_text_r = 0x14;
         of_ui_label_text_g = 0x18;
         of_ui_label_text_b = 0x1C;
         of_ui_label_text_font = 0x44;
-        of_ui_label_text_colored = 0x4C;
+        of_ui_label_text_transparent = 0x4C;
         vt_ui_check_box = 0x008431F8;
         size_ui_check_box = 0x10C;
         of_ui_check_box_label = 0x104;
@@ -3689,6 +4470,7 @@ internal int spec_ui_forms_select(int build) {
         size_ui_full_background = 0x2C;
         vt_uilb_string = 0x008436DC;
         size_uilb_string = 0x13C;
+        of_uilb_string_visible_lines = 0x11C;
         vt_uirb_map = 0x00845404;
         size_uirb_map = 0x114;
         vt_ui_radio_button = 0x00843624;

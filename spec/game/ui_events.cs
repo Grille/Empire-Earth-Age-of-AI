@@ -580,6 +580,7 @@ unsafe struct EEUIEDSAlliedCheckBox
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x00830A40, (aoc)0x00846334)]
 unsafe struct EEUIEDSCancel
 {
+    /// the tributes given back (0x5C53A4: each resource's sum and its fee through 0x5C5672), then EEUserInterface.pop(0)
     [address((ee)0x005C5DFA, (aoc)0x005D674A), overrides(typeof(UIEvent))]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
@@ -588,6 +589,7 @@ unsafe struct EEUIEDSCancel
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x00830A54, (aoc)0x00846348)]
 unsafe struct EEUIEDSClearTribute
 {
+    /// the tributes given back (0x5C53A4), every tribute button "0"; the screen stays open
     [address((ee)0x005C5CA8, (aoc)0x005D65F8), overrides(typeof(UIEvent))]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
@@ -604,6 +606,9 @@ unsafe struct EEUIEDSCustomChatCheckBox
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x00830A68, (aoc)0x0084635C)]
 unsafe struct EEUIEDSOKButton
 {
+    /// for each other player: EEMPayTribute when a tribute button is not 0, EEMSetDiplomaticStance where the Allied
+    /// box differs from stance[i] == 0 (not with game.teams_locked), EEMSelectCustomPlayerForChat where the chat box
+    /// differs; then EEUserInterface.pop(0)
     [address((ee)0x005C5995, (aoc)0x005D622F), overrides(typeof(UIEvent))]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
@@ -612,10 +617,15 @@ unsafe struct EEUIEDSOKButton
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x00834F5C, (aoc)0x0084B008)]
 unsafe struct EEUIEDSOpen
 {
-    /// the diplomacy screen (form 27) filled when it opens: from control 19 on a row of 11 per other player (by index,
-    /// the local one left out; 15 rows) - its colour, the chat check box, its name, its civilization, its stance
-    /// towards you (a UITextLabel: string 0x7349 allied, 0x734A enemy), your Allied check box, five tribute boxes;
-    /// a row without a player, or one out of the game, hidden
+    /// the diplomacy screen (form 27, ui.ds_row_first ...) filled at each push - its only event in the UI database
+    /// (dbuiformevents 15 "DS Open"); it makes the buttons' events itself (OK, Clear, Cancel; the tribute buttons' left
+    /// and right click, triggers 1008 and 1014; the check boxes' a no-op 0x628E89: only OK reads them). The local
+    /// player's line: its name and civilization in its colour, its stock as it is now (not kept up to date while the
+    /// screen is open). A row per other player by index: none there hidden; one out, lost or without a connection only
+    /// its status; else the chat box ticked by chat_to_player[i], its stance towards you (stance[you] 0: 0x7349), your
+    /// Allied box by your stance[i] == 0 (disabled with game.teams_locked), the tribute buttons emptied - without a
+    /// refund: OK and Cancel are its only ways out (no Escape, no hotkey; the game's end pops it, the tributes then
+    /// lost)
     [address((ee)0x005C3A3A, (aoc)0x005D4165), overrides(typeof(UIEvent))]
     [vtable_site("diplomacy_open")]
     extern uint32 execute(UIForm* form, uint32 arg);
@@ -625,6 +635,11 @@ unsafe struct EEUIEDSOpen
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x00830A90, (aoc)0x00846384)]
 unsafe struct EEUIEDSTributeLClick
 {
+    /// a tribute button's amount raised by 100 (500 with Shift: ISKeyboard 0xE1), at most 99999 and what the stock
+    /// shown pays with the fee (0x5C52E3); the difference times (EEPlayer.tribute_fee + 1.0001), rounded, taken from the
+    /// stock at once (0x5C5672: the stock's label moved, an EEMAddRemoveResources sent) - the label is not the stock: an
+    /// amount spent meanwhile is never taken (EEMAddRemoveResources takes nothing it can't), yet OK pays it and Cancel
+    /// gives it back
     [address((ee)0x005C5737, (aoc)0x005D5FD1), overrides(typeof(UIEvent))]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
@@ -633,6 +648,7 @@ unsafe struct EEUIEDSTributeLClick
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x00830A7C, (aoc)0x00846370)]
 unsafe struct EEUIEDSTributeRClick
 {
+    /// the amount lowered by 100 (500 with Shift), not below 0; the difference given back as the left click takes it
     [address((ee)0x005C5879, (aoc)0x005D6113), overrides(typeof(UIEvent))]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
@@ -1272,6 +1288,9 @@ unsafe struct EEUIEMGDisplayCivBuilder
 [@base(typeof(UIEvent)), size((ee)0xC, (aoc)0xC), vtable((ee)0x0083545C, (aoc)0x0084B530)]
 unsafe struct EEUIEMGDisplayDiplomacy
 {
+    /// the top bar's diplomacy button (control row 247; no hotkey makes this event): with a local player,
+    /// EEUserInterface.push(GetFormByID(27)) - the game's only way to the screen. The game is not paused (no
+    /// game_functions.pause_for_screen), the game screen goes on drawing round it
     [address((ee)0x00649A41, (aoc)0x0065FF92), overrides(typeof(UIEvent))]
     extern uint32 execute(UIForm* form, uint32 arg);
 }

@@ -117,6 +117,14 @@ internal uint32_t exe_import_slot(const char *dll, const char *name) {   // the 
     }
     return 0;
 }
+// an engine DLL's function by its exported name ([export]): the DLL is the exe's import, loaded before the mod; NULL and a
+// failure where it hasn't got the name
+internal int spec_export(void **fn, const char *dll, const char *name, const char *what) {
+    g_spec_checked++;
+    HMODULE m = GetModuleHandleA(dll);
+    *fn = m ? (void *)GetProcAddress(m, name) : NULL;
+    return *fn ? 0 : spec_fail(what);
+}
 internal int spec_import(uint32_t *slot, const char *dll, const char *name, const char *what) {
     if (!*slot) return 0;   // a slot the build hasn't got
     g_spec_checked++;
