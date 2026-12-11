@@ -1457,14 +1457,13 @@ internal void epoch_text_n(int e, char *out, int cap) {   // epoch e (0 Prehisto
 }
 internal void epoch_text(ee_player *pl, char *out, int cap) { epoch_text_n(current_epoch(pl), out, cap); }
 
-// is the local player (0x918E84) in the audience of AI pl's line k said to `other`? Allies: both stances allied.
+// is the local player (0x918E84) in the audience of AI pl's line k said to `other`? Allies: both stances allied (not neutral).
 internal int line_heard(ee_player *pl, enum line_kind k, ee_player *other) {
     if (spectating()) return k_lines[k].aud == A_ALL;   // (the rest it reads along: persona_say_line)
-    unsigned h = local_player_index();
     ee_player *me = local_player();
     if (!me || me == pl || k_lines[k].aud == A_ALL) return 1;
     if (k_lines[k].aud == A_NAME) return other == me;
-    return !player_get_stance(pl, h) && !player_get_stance(me, player_get_index(pl) & 15);
+    return is_ally(pl, me) && is_ally(me, pl);
 }
 
 // say a line of situation k (other = them, third = enemy); returns 1 if said (heard or not: the situation is

@@ -64,6 +64,14 @@ internal int relation_of(int a, int b) {
     return player_get_stance(pa, b) ? REL_ENEMY : neutral_of(a, b) ? REL_NEUTRAL : REL_ALLIED;
 }
 
+// o is pl's ally: pl allied towards o and neither neutral towards the other - the AI's own side (its eyes, its cover,
+// its walls). is_enemy (game/players.c) is the game's stance: at war - a neutral is neither
+internal int is_ally(ee_player *pl, ee_player *o) {
+    if (!pl || !o || o == pl) return 0;
+    int a = player_get_index(pl), b = player_get_index(o);
+    return b >= 0 && b < 16 && !player_get_stance(pl, b) && !neutral_of(a, b) && !neutral_of(b, a);
+}
+
 // every marked pair's stance in the game's array set to v
 internal void nt_write(int v) {
     int left = g_neutral.n;

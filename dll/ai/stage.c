@@ -138,7 +138,7 @@ internal void stage_own(ee_player *pl, ivec2 c, int r, ivec2 x, int xr) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
         ivec2 p = unit_get_tile(u);
-        if (!o || player_get_index(o) <= 0 || !cv_alive(u) || is_enemy(pl, o) || cv_mil(it.td) != 1 || ivec2_dist2(p, c) > r * r ||
+        if (!o || player_get_index(o) <= 0 || !cv_alive(u) || (o != pl && !is_ally(pl, o)) || cv_mil(it.td) != 1 || ivec2_dist2(p, c) > r * r ||
             (xr && ivec2_dist2(p, x) <= xr * xr)) continue;
         st_side_add(&g_sgs_own, u);
     }

@@ -667,9 +667,9 @@ internal int block_member(int i) {
     if (!p || is_out(p)) return 0;
     return !(g_rm.map[0] && !g_block_observer && i >= 1 && i <= g_rm.humans);   // alike on every PC (not the local one)
 }
-internal int allied_with(int a, int b) {   // allied both ways (stance 0 each way)
+internal int allied_with(int a, int b) {   // allied both ways (stance 0 each way, neither neutral: game/neutral.c)
     void *pa = player_at(a), *pb = player_at(b);
-    return pa && pb && !stance_of(pa, b) && !stance_of(pb, a);
+    return pa && pb && !stance_of(pa, b) && !stance_of(pb, a) && !neutral_of(a, b) && !neutral_of(b, a);
 }
 internal int mutual(int a, int b) { return block_member(a) && block_member(b) && allied_with(a, b); }
 internal void blocks_compute(int *blk) {

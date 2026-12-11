@@ -445,7 +445,7 @@ internal void vis_unit(ee_unit *u, void *ctx) {
     struct vis_scan *s = ctx;
     ee_player *o = unit_get_owner(u);
     if (!unit_alive(u) || !o || !unit_on_map(u)) return;
-    if (o == s->pl || (s->allies && player_get_index(o) > 0 && !is_enemy(s->pl, o))) { if (s->ne < 4000) s->eye[s->ne++] = unit_get_tile(u); }
+    if (o == s->pl || (s->allies && player_get_index(o) > 0 && is_ally(s->pl, o))) { if (s->ne < 4000) s->eye[s->ne++] = unit_get_tile(u); }   // a neutral shares no sight
     else if ((s->target ? o == s->target : is_enemy(s->pl, o)) && player_get_index(o) > 0 && s->nu < 4000) s->u[s->nu++] = u;
 }
 internal void *g_vis_find[16];

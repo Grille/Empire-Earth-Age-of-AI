@@ -298,7 +298,7 @@ internal float cv_zone(ee_player *pl, ivec2 p, float *radius) {
     for (struct grid_it it = grid_it_box(p.x, p.y, ro, 1); grid_it_next(&it); ) {   // own and allied, to the edge + 4
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
-        if (!o || player_get_index(o) <= 0 || !cv_alive(u) || is_enemy(pl, o)) continue;
+        if (!o || player_get_index(o) <= 0 || !cv_alive(u) || (o != pl && !is_ally(pl, o))) continue;
         int fam = unit_type_get_class_id(it.td), d2 = ivec2_dist2(unit_get_tile(u), p);
         float rg, at;
         if (class_is_building(fam)) {
@@ -481,7 +481,7 @@ internal void cover_death(ee_unit *dead, int k) {
     else switch (mt_line(pl, t)) { case MB_INF: line = 'i'; break; case MB_RNG: line = 'r'; break; case MB_CAV: line = 'c'; break; case MB_SIE: line = 's'; break; default: break; }
     for (struct grid_it it = grid_it_box(p.x, p.y, 6, 1); grid_it_next(&it); ) {
         ee_player *o = unit_get_owner(it.u);
-        if (it.u != dead && o && player_get_index(o) > 0 && !is_enemy(pl, o) && cv_alive(it.u) && cv_mil(it.td) &&
+        if (it.u != dead && o && player_get_index(o) > 0 && (o == pl || is_ally(pl, o)) && cv_alive(it.u) && cv_mil(it.td) &&
             ivec2_dist2(unit_get_tile(it.u), p) <= 36) nb++;
     }
     float loc = cv_local(pl, p, 10, 0);

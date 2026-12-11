@@ -126,7 +126,7 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
     int a = pidx(pa), b = pidx(pb);
     const char *n = m->name;
     uint32_t now = game_time();
-    int war = stance_of(pa, b) && stance_of(pb, a), ally = !stance_of(pa, b) && !stance_of(pb, a);
+    int war = stance_of(pa, b) && stance_of(pb, a), ally = allied_with(a, b);
     uint32_t since = win > 0 && win * 60000.0 < now ? now - (uint32_t)(win * 60000.0) : 0;
     int whole = !(win > 0);
     double r = 0;
