@@ -1615,3 +1615,216 @@ close = {
     pl = "Zamknij",
     ru = "Закрыть",
 }
+// the players list: its columns, a relation, a vassal and a lord (THE DIPLOMACY SCREEN above)
+ds_player = {
+    en = "Player",
+    de = "Spieler",
+    fr = "Joueur",
+    es = "Jugador",
+    it = "Giocatore",
+    pt_br = "Jogador",
+    pl = "Gracz",
+    ru = "Игрок",
+}
+ds_your_stance = {
+    en = "Your stance",
+    de = "Ihre Haltung",
+    fr = "Votre attitude",
+    es = "Su actitud",
+    it = "Vostra posizione",
+    pt_br = "Sua postura",
+    pl = "Twoja postawa",
+    ru = "Ваша позиция",
+}
+ds_their_stance = {
+    en = "Their stance",
+    de = "Seine Haltung",
+    fr = "Son attitude",
+    es = "Actitud de él",
+    it = "Sua posizione",
+    pt_br = "Postura deles",
+    pl = "Ich postawa",
+    ru = "Их позиция",
+}
+ds_opinion = {
+    en = "Opinion of you",
+    de = "Meinung von Ihnen",
+    fr = "Opinion de vous",
+    es = "Opinión de usted",
+    it = "Opinione di voi",
+    pt_br = "Opinião sobre você",
+    pl = "Opinia o tobie",
+    ru = "Мнение о вас",
+}
+ds_relation = {
+    en = "Relation",
+    de = "Beziehung",
+    fr = "Relation",
+    es = "Relación",
+    it = "Rapporto",
+    pt_br = "Relação",
+    pl = "Stosunki",
+    ru = "Отношения",
+}
+ds_opinion_col = {
+    en = "Opinion",
+    de = "Meinung",
+    fr = "Opinion",
+    es = "Opinión",
+    it = "Opinione",
+    pt_br = "Opinião",
+    pl = "Opinia",
+    ru = "Мнение",
+}
+allied = {
+    en = "Allied",
+    de = "Verbündet",
+    fr = "Allié",
+    es = "Aliado",
+    it = "Alleato",
+    pt_br = "Aliado",
+    pl = "Sojusznik",
+    ru = "Союзник",
+}
+neutral = {
+    en = "Neutral",
+    de = "Neutral",
+    fr = "Neutre",
+    es = "Neutral",
+    it = "Neutrale",
+    pt_br = "Neutro",
+    pl = "Neutralny",
+    ru = "Нейтралитет",
+}
+at_war = {
+    en = "At war",
+    de = "Im Krieg",
+    fr = "En guerre",
+    es = "En guerra",
+    it = "In guerra",
+    pt_br = "Em guerra",
+    pl = "Wojna",
+    ru = "Война",
+}
+defeated = {
+    en = "Defeated",
+    de = "Besiegt",
+    fr = "Vaincu",
+    es = "Derrotado",
+    it = "Sconfitto",
+    pt_br = "Derrotado",
+    pl = "Pokonany",
+    ru = "Побеждён",
+}
+your_vassal = {
+    en = "Your vassal",
+    de = "Ihr Vasall",
+    fr = "Votre vassal",
+    es = "Su vasallo",
+    it = "Vostro vassallo",
+    pt_br = "Seu vassalo",
+    pl = "Twój wasal",
+    ru = "Ваш вассал",
+}
+your_lord = {
+    en = "Your lord",
+    de = "Ihr Lehnsherr",
+    fr = "Votre suzerain",
+    es = "Su señor",
+    it = "Vostro signore",
+    pt_br = "Seu senhor",
+    pl = "Twój suweren",
+    ru = "Ваш сюзерен",
+}
+// the details of the player selected: whom it is allied with, neutral towards, at war with
+ds_allied_with = {
+    en = "Allied with",
+    de = "Verbündet mit",
+    fr = "Allié avec",
+    es = "Aliado con",
+    it = "Alleato con",
+    pt_br = "Aliado com",
+    pl = "Sojusz z",
+    ru = "Союз с",
+}
+ds_neutral_with = {
+    en = "Neutral towards",
+    de = "Neutral gegenüber",
+    fr = "Neutre envers",
+    es = "Neutral con",
+    it = "Neutrale verso",
+    pt_br = "Neutro com",
+    pl = "Neutralny wobec",
+    ru = "Нейтралитет с",
+}
+ds_at_war_with = {
+    en = "At war with",
+    de = "Im Krieg mit",
+    fr = "En guerre contre",
+    es = "En guerra con",
+    it = "In guerra con",
+    pt_br = "Em guerra com",
+    pl = "Wojna z",
+    ru = "Война с",
+}
+ds_nobody = {
+    en = "nobody",
+    de = "niemandem",
+    fr = "personne",
+    es = "nadie",
+    it = "nessuno",
+    pt_br = "ninguém",
+    pl = "nikt",
+    ru = "никто",
+}
+// an opinion in words, as mod/system.eeai's opinion1..5 (-100..-51, -50..-16, -15..15, 16..50, 51..100)
+op_hostile = {
+    en = "hostile",
+    de = "feindselig",
+    fr = "hostile",
+    es = "hostil",
+    it = "ostile",
+    pt_br = "hostil",
+    pl = "wrogi",
+    ru = "враждебно",
+}
+op_unfriendly = {
+    en = "unfriendly",
+    de = "unfreundlich",
+    fr = "inamical",
+    es = "poco amistoso",
+    it = "scortese",
+    pt_br = "pouco amigável",
+    pl = "nieprzyjazny",
+    ru = "недружелюбно",
+}
+op_indifferent = {
+    en = "indifferent",
+    de = "gleichgültig",
+    fr = "indifférent",
+    es = "indiferente",
+    it = "indifferente",
+    pt_br = "indiferente",
+    pl = "obojętny",
+    ru = "безразлично",
+}
+op_friendly = {
+    en = "friendly",
+    de = "freundlich",
+    fr = "amical",
+    es = "amistoso",
+    it = "amichevole",
+    pt_br = "amigável",
+    pl = "przyjazny",
+    ru = "дружелюбно",
+}
+op_trusting = {
+    en = "trusting",
+    de = "vertrauensvoll",
+    fr = "confiant",
+    es = "confiado",
+    it = "fiducioso",
+    pt_br = "confiante",
+    pl = "ufny",
+    ru = "доверчиво",
+}

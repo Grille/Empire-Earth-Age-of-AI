@@ -52,7 +52,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 - A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a
   chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
-  in place of the game's screen from the Diplomacy button - for now only its frame: the game's gold panel and Close.
+  in place of the game's screen from the Diplomacy button - so far the players: a row each with its colour, name, the
+  relation (allied, neutral, at war; both sides' when they differ) and an AI's opinion of you; a click on one shows
+  its civilization, lord or vassals and whom it is allied with, neutral towards, at war with.
 
 ### Fixes
 

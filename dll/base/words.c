@@ -27,6 +27,8 @@ internal const char *const k_words[] = {
     "map_v_lots", "map_v_north_south", "map_v_poles", "map_v_mixed", "map_v_tiny", "map_v_huge", "map_v_one_continent", "map_v_old_new_world", "map_v_donut", "map_v_archipelago", "map_v_landlocked", "map_v_lakeland", "map_v_planets", "map_v_new_planet", "map_v_nothing", "map_v_food", "map_v_food_metal", "map_v_standard", "map_v_island", "map_v_custom",
     "map_size_enormous", "map_size_colossal", "map_size_titanic",          // map_sizes.c: the sizes past Gigantic
     "diplomacy", "close",                                                  // screens/diplomacy.c
+    "ds_player", "ds_your_stance", "ds_their_stance", "ds_opinion", "ds_opinion_col", "ds_relation", "allied", "neutral", "at_war", "defeated", "your_vassal", "your_lord",
+    "ds_allied_with", "ds_neutral_with", "ds_at_war_with", "ds_nobody", "op_hostile", "op_unfriendly", "op_indifferent", "op_friendly", "op_trusting",
     "size", "amount",                                                      // shared: others are it (map_forest_size, map_forests)
 };
 #define N_WORDS (int)(sizeof k_words / sizeof *k_words)

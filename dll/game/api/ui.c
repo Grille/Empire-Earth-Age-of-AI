@@ -156,6 +156,11 @@ internal inline ee_ui_control *text_label_new(unsigned id, const void *text, voi
     ui_label_text_set_transparent(t, 1);
     return label;
 }
+// a text label's text (a UWideString) set anew: UITextLabel::SetText(text, true) through the exe's import - the
+// public SetText(text) is this with true
+internal inline void text_label_set_text(ee_ui_control *label, const void *wstr) {
+    ((void (__thiscall *)(ee_ui_control *, const void *, int))*(void **)data_ui_imports_iat_text_label_set_text)(label, wstr, 1);
+}
 // a drop-down list as the map panel makes its own, without lines (combo_box_append): not added to its form yet. The
 // constructor takes the vector of lines by value and frees it: an empty one is all zeroes
 internal inline ee_ui_control *combo_box_new(unsigned id, void *font, const float rect[4], ee_ui_form *form, int *index) {
