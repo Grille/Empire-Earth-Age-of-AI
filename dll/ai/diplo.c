@@ -1916,6 +1916,14 @@ internal void __thiscall hook_ingame_chat(ee_chat_msg *msg) {
     if (from && text && victory_word(text))
         refused = !claim_victory(from, "the chat word");
     chat_msg_execute(msg);
+    if (text) {   // the talk with each player: what this PC's player saw of it (the game's filter)
+        int sender = local ? me : 0;
+        for (int i = 1; !sender && i < nplayers(); i++) {
+            void *p = player_at(i);
+            if (p && player_get_msg_id(p) == chat_msg_get_from(msg)) sender = i;
+        }
+        if (sender) talk_chat(sender, text);
+    }
     if (local && text && !refused && own_player()) llm_player_chat(text);
     if (!refused || from != me) return;
     // not yet: a system line under the player's own, naming who still holds out
@@ -1932,19 +1940,6 @@ internal void __thiscall hook_ingame_chat(ee_chat_msg *msg) {
     ee_game_data *opt = game_data();
     system_line(line, opt ? game_data_get_line_ms(opt) * 2 : 20000);
     if (g_log) fprintf(g_log, "# victory: refusal shown: %s\n", line);
-}
-internal void chat_send(const char *text) {   // a chat line from the local player, as the chat box sends it (tests)
-    void *net = game_server();
-    if (!net) return;
-    __attribute__((aligned(8))) uint8_t u[GAME_STRING_ROOM];
-    wstring_init(u);
-    wstring_set(u, text);
-    void *msg = msg_chat_alloc();
-    if (msg) {
-        chat_msg_init(msg, u);
-        server_send_all(net, msg);
-    }
-    wstring_free(u);
 }
 
 // diplo: the stance matrix; diplo A B S: player A takes stance S (0 allied, 1 enemy) towards B, as the stance

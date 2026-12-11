@@ -15,14 +15,22 @@
 // civilization, a lord or vassal, its opinion of you, the two stances when they differ - and whom it is allied with, neutral towards, at war with (its
 // own stances: who is allied with whom). Read from the game and the mod's diplomacy twice a second, by the form's
 // update event (every frame of the UI while the screen is shown, on the UI's thread): only a text that changed is set.
+// THE CHAT (step 3): under the details, the talk with the player selected (voice/chat.c THE TALK: what you saw of it
+// and wrote to it, its lines to others you read along, the mod's hints), the newest at the bottom, wrapped to the
+// pane's width; under it a line to write in and Send (or Enter). A line goes out as the game's own chat line - every
+// PC, the language model's answer, a human's screen as ever - to that player alone: your chat's recipients set to it
+// (the chat form's and the game's diplomacy screen's messages) before the line and back to what they were after it,
+// the messages carried out in order. A line to an AI alone is to that AI, whatever it names (voice/llm.c).
 #define DS_LEFT 0.1f   // its place: fractions of the window
 #define DS_RIGHT 0.9f
 #define DS_TOP 0.08f
 #define DS_BOTTOM 0.92f
-#define DS_CONTROLS 160   // its control slots
+#define DS_CONTROLS 200   // its control slots
 #define DS_ROWS 15        // the players' rows: every player but the world and you
 #define DS_DETAILS 8      // the selected player's lines
 #define DS_REFRESH_MS 500
+#define DS_CHAT 14        // the chat's lines at most (as many as fit are shown)
+#define DS_CHAT_LH 25     // a line's height (design pixels)
 enum { DS_BULLET, DS_NAME, DS_RELATION, DS_OPINION, DS_COLS };
 #define DS_TEXT 256
 
@@ -38,6 +46,13 @@ internal struct {
     } row[DS_ROWS];
     ee_ui_control *det[DS_DETAILS];
     char det_text[DS_DETAILS][DS_TEXT];
+    ee_ui_control *chat[DS_CHAT], *input, *send, *measure;
+    char chat_text[DS_CHAT][DS_TEXT];
+    int chat_n;          // chat lines placed (as fit)
+    float chat_top;      // the chat's top: under the details (window pixels)
+    LONG chat_seq;       // the talk's g_talk_seq as shown
+    int chat_with;       // ... of that player (-1: to be read)
+    int enter_was;       // Enter down at the edit box's last keyboard update
     int rows;            // rows in use, as placed
     int sel;             // the player selected (0: none)
     int sel_placed;      // ... as the rows' frames show it
@@ -47,6 +62,9 @@ internal struct {
     uint32_t refreshed;  // os_ticks of the last refresh (0: at the next frame)
 } g_ds;
 internal void *g_ds_close_vt[UI_EVENT_SLOTS], *g_ds_escape_vt[UI_EVENT_SLOTS], *g_ds_row_vt[UI_EVENT_SLOTS], *g_ds_update_vt[UI_EVENT_SLOTS];
+internal void *g_ds_send_vt[UI_EVENT_SLOTS];
+internal void *g_ds_edit_vt[48];   // the input line's vtable (+1): UIEditBox's, its UpdateKeyboard the mod's
+internal ui_control_update_keyboard_fn g_ds_edit_keyboard;
 
 // THE SCALE, as the game's own screens have theirs: designed for 1024 x 768 (dbuiforms' size of the diplomacy screen
 // and the menus), everything - texts, margins, the buttons' bevels, the gold panel's frame - grown with the window's
@@ -70,12 +88,21 @@ internal void ds_close(void) {
 internal uint32_t __thiscall ds_on_close(void *ev, ee_ui_form *form, uint32_t arg) { (void)ev; (void)form; (void)arg; ds_close(); return 0; }
 
 // THE LAYOUT, in the design's pixels (THE SCALE): the list from the left margin - its columns' left edges and the
-// list's right one -, rows of DS_ROW_H; the details right of it
+// list's right one, at most half the panel (a 4:3 window narrows it) -, rows of DS_ROW_H; the details and the chat
+// right of it, the line to write in and Send over Close
 #define DS_MARGIN 28
-#define DS_ROW_H 34
+#define DS_ROW_H 30
 #define DS_LIST_W 570
-#define DS_DET_X 610
+#define DS_GAP 40       // between the list and the details
+#define DS_BTN_W 180    // Send
+#define DS_BTN_H 42
 internal const float k_ds_col_x[DS_COLS + 1] = { 4, 26, 256, 430, DS_LIST_W };
+// the list's width in the design's pixels, for the window placed
+internal float ds_list_w(void) {
+    float inner = (DS_RIGHT - DS_LEFT) * (float)g_ds.w / ds_scale() - 2 * DS_MARGIN;
+    return inner * 0.5f < DS_LIST_W ? inner * 0.5f : DS_LIST_W;
+}
+internal float ds_col_x(int c) { return k_ds_col_x[c] * ds_list_w() / DS_LIST_W; }
 // a GERectangle (bottom, left, right, top) in the window's pixels
 internal void ds_rect(float *rc, float left, float top, float right, float bottom) { rc[0] = bottom, rc[1] = left, rc[2] = right, rc[3] = top; }
 internal const float k_ds_none[4] = { 1, 0, 1, 0 };   // a row not in use: shrunk to the corner's pixel
@@ -92,12 +119,12 @@ internal void ds_place_rows(void) {
         float rc[4], y = y0 + ds_px(DS_ROW_H) * (float)i;
         int on = i < g_ds.rows;
         if (!g_ds.row[i].button) continue;
-        ds_rect(rc, x0, y, x0 + ds_px(DS_LIST_W), y + ds_px(DS_ROW_H - 4));
+        ds_rect(rc, x0, y, x0 + ds_px(ds_list_w()), y + ds_px(DS_ROW_H - 2));
         ui_control_set_rectangle(g_ds.row[i].button, on ? rc : (float *)k_ds_none);
         ui_control_set_border(g_ds.row[i].button, on && g_ds.row[i].player == g_ds.sel ? bevel : 0);
         for (int c = 0; c < DS_COLS; c++) {
             if (!g_ds.row[i].cell[c]) continue;
-            ds_rect(rc, x0 + ds_px(k_ds_col_x[c]), y + ds_px(4), x0 + ds_px(k_ds_col_x[c + 1]) - ds_px(4), y + ds_px(DS_ROW_H - 4));
+            ds_rect(rc, x0 + ds_px(ds_col_x(c)), y + ds_px(3), x0 + ds_px(ds_col_x(c + 1)) - ds_px(4), y + ds_px(DS_ROW_H - 3));
             ui_control_set_rectangle(g_ds.row[i].cell[c], on ? rc : (float *)k_ds_none);
             ui_control_change_font(g_ds.row[i].cell[c], ds_body_font());
         }
@@ -130,12 +157,27 @@ internal void ds_place(void) {
     float x0 = l + m, hy = t + m + ds_px(70), rc[4];
     for (int c = 0; c < DS_COLS; c++) {
         if (!g_ds.head[c]) continue;
-        ds_rect(rc, x0 + ds_px(k_ds_col_x[c]), hy, x0 + ds_px(k_ds_col_x[c + 1]) - ds_px(4), hy + ds_px(28));
+        ds_rect(rc, x0 + ds_px(ds_col_x(c)), hy, x0 + ds_px(ds_col_x(c + 1)) - ds_px(4), hy + ds_px(28));
         ui_control_set_rectangle(g_ds.head[c], rc);
         ui_control_change_font(g_ds.head[c], ds_head_font());
     }
     for (int i = 0; i < DS_DETAILS; i++)
         if (g_ds.det[i]) ui_control_change_font(g_ds.det[i], i == 0 ? ds_name_font() : ds_body_font());
+    // the line to write in over Close's row, from the details' left to Send at the right
+    float dx = x0 + ds_px(ds_list_w() + DS_GAP), sx = r - m - ds_px(DS_BTN_W), sb = b - m - ds_px(DS_BTN_H + 12);
+    if (g_ds.input) {
+        ds_rect(rc, dx, sb - ds_px(DS_BTN_H - 4), sx - ds_px(16), sb - ds_px(4));
+        edit_box_set_rectangle(g_ds.input, rc);
+        ui_control_change_font(g_ds.input, ds_body_font());
+    }
+    if (g_ds.send) {
+        ds_rect(rc, sx, sb - ds_px(DS_BTN_H), r - m, sb);
+        ui_control_set_rectangle(g_ds.send, rc);
+        ui_control_set_border(g_ds.send, bevel);
+        ui_control_change_font(g_ds.send, ui_font_numbers(ds_font_px(26)));
+    }
+    for (int i = 0; i < DS_CHAT; i++) if (g_ds.chat[i]) ui_control_change_font(g_ds.chat[i], ds_body_font());
+    if (g_ds.measure) ui_control_change_font(g_ds.measure, ds_body_font());
     g_ds.det_placed = -1;
     ds_place_rows();
 }
@@ -148,7 +190,7 @@ internal void ds_place_details(void) {
     if (shown == g_ds.det_placed) return;
     g_ds.det_placed = shown;
     float l = DS_LEFT * (float)g_ds.w, r = DS_RIGHT * (float)g_ds.w, t = DS_TOP * (float)g_ds.h, m = ds_px(DS_MARGIN);
-    float dx = l + m + ds_px(DS_DET_X), dy = t + m + ds_px(70), rc[4];
+    float dx = l + m + ds_px(ds_list_w() + DS_GAP), dy = t + m + ds_px(70), rc[4];
     for (int i = 0; i < DS_DETAILS; i++) {
         if (!g_ds.det[i]) continue;
         if (!(shown >> i & 1)) { ui_control_set_rectangle(g_ds.det[i], (float *)k_ds_none); continue; }
@@ -157,6 +199,18 @@ internal void ds_place_details(void) {
         ui_control_set_rectangle(g_ds.det[i], rc);
         dy += hh + ds_px(i == 0 || i == 4 ? 14 : 4);   // a gap after the name and before the lists
     }
+    // the chat under them, down to the bottom row: as many lines as fit
+    float b = DS_BOTTOM * (float)g_ds.h - m - ds_px(2 * (DS_BTN_H + 12)), lh = ds_px(DS_CHAT_LH);
+    g_ds.chat_top = dy + ds_px(16);
+    int n = (int)((b - g_ds.chat_top) / lh);
+    g_ds.chat_n = n < 0 ? 0 : n > DS_CHAT ? DS_CHAT : n;
+    for (int i = 0; i < DS_CHAT; i++) {
+        if (!g_ds.chat[i]) continue;
+        float y = g_ds.chat_top + lh * (float)i;
+        ds_rect(rc, dx, y, r - m, y + lh);
+        ui_control_set_rectangle(g_ds.chat[i], i < g_ds.chat_n ? rc : (float *)k_ds_none);
+    }
+    g_ds.chat_with = -1;   // wrapped anew for the lines' count
 }
 
 // a label's text set when it changed (cache: its last, DS_TEXT)
@@ -165,7 +219,7 @@ internal void ds_set(ee_ui_control *label, char *cache, const char *text) {
     os_strcpyn(cache, text, DS_TEXT);
     __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
     wstring_init_text(w, text);
-    text_label_set_text(label, w);
+    label_set_text(label, w);
     wstring_free(w);
 }
 
@@ -196,6 +250,126 @@ internal void ds_who(char *out, size_t cap, const char *title, int j, int rel) {
         n += snprintf(out + n, cap - (size_t)n, "%s%s", any++ ? ", " : "", player_name(pk));
     }
     if (!any && n > 0 && (size_t)n < cap) snprintf(out + n, cap - (size_t)n, "%s", word("ds_nobody"));
+}
+
+// THE CHAT'S LINES. A text's width in the body's font: measured by a label kept for it (not shown) - an estimate when
+// it measures nothing
+internal float ds_width(const char *s) {
+    float w = ui_label_measure(g_ds.measure, s);
+    return w > 0 || !*s ? w : (float)strlen(s) * ds_px(19) * 0.5f;
+}
+// s cut into lines of at most width px at its spaces (a word wider than a line cut where it must); the count
+internal int ds_wrap(const char *s, float width, char (*out)[DS_TEXT], int max) {
+    int n = 0;
+    while (*s == ' ') s++;
+    while (*s && n < max) {
+        char buf[DS_TEXT];
+        int fit = 0, end = 0;
+        for (;;) {
+            int nx = end;
+            while (s[nx] == ' ') nx++;
+            while (s[nx] && s[nx] != ' ') nx++;
+            if (nx == end || nx >= DS_TEXT) break;
+            memcpy(buf, s, (size_t)nx);
+            buf[nx] = 0;
+            if (fit && ds_width(buf) > width) break;
+            fit = end = nx;
+            if (!s[nx]) break;
+        }
+        if (!fit) fit = (int)strnlen(s, DS_TEXT - 1);
+        memcpy(out[n], s, (size_t)fit);
+        out[n++][fit] = 0;
+        s += fit;
+        while (*s == ' ') s++;
+    }
+    return n;
+}
+// the talk with player j as the chat shows it, when it or the player changed: lines from the newest back until the
+// chat is full, a line "name: text" (between two others: "name -> name: text"), the mod's hints grey
+internal void ds_chat_fill(int j) {
+    LONG seq = g_talk_seq;
+    if (j == g_ds.chat_with && seq == g_ds.chat_seq) return;
+    g_ds.chat_with = j, g_ds.chat_seq = seq;
+    static char vis[DS_CHAT][DS_TEXT];   // bottom up (the UI's thread alone)
+    static uint8_t sys[DS_CHAT];
+    int got = 0, me = own_player();
+    float width = g_ds.chat[0] ? ui_control_get_right(g_ds.chat[0]) - ui_control_get_left(g_ds.chat[0]) : 0;
+    if (j >= 1 && j <= 15 && width > 0) {
+        const struct talk_log *t = &g_talk_with[j];
+        LONG n = t->n;
+        for (LONG e = n - 1; e >= 0 && e >= n - TALK_LINES && got < g_ds.chat_n; e--) {
+            const struct talk_line *l = &t->line[e % TALK_LINES];
+            char full[TALK_LEN + 160], part[8][DS_TEXT];
+            ee_player *pf = l->from != TALK_SYSTEM ? player_at(l->from) : NULL, *pt = l->to ? player_at(l->to) : NULL;
+            if (l->from == TALK_SYSTEM) snprintf(full, sizeof full, "%s", l->text);
+            else if (pt && l->to != me && l->from != me && l->to != l->from) snprintf(full, sizeof full, "%s -> %s: %s", pf ? player_name(pf) : "?", player_name(pt), l->text);
+            else snprintf(full, sizeof full, "%s: %s", pf ? player_name(pf) : "?", l->text);
+            int k = ds_wrap(full, width, part, 8);
+            while (k-- > 0 && got < g_ds.chat_n) {
+                os_strcpyn(vis[got], part[k], DS_TEXT);
+                sys[got++] = l->from == TALK_SYSTEM;
+            }
+        }
+        if (!n) { os_strcpyn(vis[got], word("ds_talk_empty"), DS_TEXT); sys[got++] = 1; }
+    }
+    for (int i = 0; i < DS_CHAT; i++) {   // bottom up: line i from the top shows vis[chat_n - 1 - i]
+        int v = g_ds.chat_n - 1 - i;
+        int on = i < g_ds.chat_n && v < got;
+        ee_ui_label_text *lt = g_ds.chat[i] ? ui_label_get_text((ee_ui_label *)g_ds.chat[i]) : NULL;
+        if (lt) {
+            float c = on && sys[v] ? 0.4f : 0;
+            ui_label_text_set_r(lt, c); ui_label_text_set_g(lt, c); ui_label_text_set_b(lt, c);
+        }
+        ds_set(g_ds.chat[i], g_ds.chat_text[i], on ? vis[v] : "");
+    }
+}
+
+// the line written sent to the player selected (Send, Enter): your chat's recipients set to it alone, the line, the
+// recipients back - the line taken out of the box
+internal void ds_send_text(const char *text) {
+    int j = g_ds.sel, me = own_player();
+    ee_player *pm = local_player(), *pj = j ? player_at(j) : NULL;
+    char t[TALK_LEN];
+    os_strcpyn(t, text ? text : "", sizeof t);
+    for (int n = (int)strlen(t); n > 0 && t[n - 1] == ' '; ) t[--n] = 0;
+    const char *s = t;
+    while (*s == ' ') s++;
+    if (!*s || !pm || !pj || j == me || is_out(pj)) return;
+    int type = player_get_chat_to(pm), was[16], same = type == 3;
+    for (int k = 0; k < 16; k++) {
+        was[k] = player_get_chat_to_player(pm, k) != 0;
+        if (k < nplayers() && was[k] != (k == j)) same = 0;
+    }
+    if (!same) {
+        if (type != 3) chat_type_send(3);
+        for (int k = 0; k < nplayers(); k++) if (was[k] != (k == j)) chat_pick_send(k, k == j);
+    }
+    chat_send(s);
+    if (!same) {
+        for (int k = 0; k < nplayers(); k++) if (was[k] != (k == j)) chat_pick_send(k, was[k]);
+        if (type != 3) chat_type_send(type);
+    }
+    if (g_log) log_locked("# diplomacy screen: to P%d%s: %s\n", j, same ? "" : " (the recipients set and back)", s);
+}
+internal void ds_send(void) {
+    if (!g_ds.input) return;
+    const char *t = edit_text(g_ds.input);
+    char line[TALK_LEN];
+    os_strcpyn(line, t ? t : "", sizeof line);
+    __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
+    wstring_init_text(w, "");
+    edit_box_set_text(g_ds.input, w);
+    wstring_free(w);
+    ds_send_text(line);
+}
+internal uint32_t __thiscall ds_on_send(void *ev, ee_ui_form *form, uint32_t arg) { (void)ev; (void)form; (void)arg; ds_send(); return 0; }
+// the line's keyboard (while it has it): Enter sends
+internal int __thiscall ds_edit_keyboard(ee_ui_control *box) {
+    int enter = ui_enter_key_pressed();
+    int r = g_ds_edit_keyboard(box);
+    if (box == g_ds.input && enter && !g_ds.enter_was) ds_send();
+    g_ds.enter_was = enter;
+    return r;
 }
 
 // the rows and the details from the game as it is now (the UI's thread, the update event)
@@ -259,12 +433,15 @@ internal void ds_refresh(void) {
     if (pj) ds_who(t, sizeof t, "ds_at_war_with", j, REL_ENEMY); else t[0] = 0;
     ds_set(g_ds.det[7], g_ds.det_text[7], t);
     ds_place_details();
+    ds_chat_fill(j);
 }
 
-// the form's update event: every frame while it is shown - a refresh twice a second, or at once when asked (0)
+// the form's update event: every frame while it is shown - a refresh twice a second, or at once when asked (0); the
+// chat at once when the talk has a new line
 internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
     uint32_t now = os_ticks();
+    if (g_ds.chat_seq != g_talk_seq && g_ds.w) ds_chat_fill(g_ds.sel);
     if (g_ds.refreshed && now - g_ds.refreshed < DS_REFRESH_MS) return 0;
     g_ds.refreshed = now ? now : 1;
     ds_refresh();
@@ -318,6 +495,34 @@ internal int ds_make_list(ee_ui_form *f, int *index) {
     }
     for (int i = 0; i < DS_DETAILS; i++)
         if (!(g_ds.det[i] = ds_label(f, index, "", i == 0 ? ds_name_font() : ds_body_font()))) return 0;
+    for (int i = 0; i < DS_CHAT; i++)
+        if (!(g_ds.chat[i] = ds_label(f, index, "", ds_body_font()))) return 0;
+    if (!(g_ds.measure = ds_label(f, index, "", ds_body_font()))) return 0;
+    // the line to write in: an edit box of the mod's own kind (its keyboard: Enter sends), the dialogs' look
+    void **kb = edit_box_vtable_copy(g_ds_edit_vt, (int)(sizeof g_ds_edit_vt / sizeof *g_ds_edit_vt));
+    ee_ui_control *box = kb ? edit_box_line_new((unsigned)*index + 100, TALK_LEN - 1, k_ds_none, f, index) : NULL;
+    if (!box) return 0;
+    g_ds_edit_keyboard = (ui_control_update_keyboard_fn)*kb;
+    *kb = (void *)ds_edit_keyboard;
+    *(void ***)box = g_ds_edit_vt + 1;
+    ui_control_set_bg_opacity(box, 0.4f);
+    ui_form_put(f, box);
+    g_ds.input = box;
+    ee_ui_control *send = button_new((unsigned long)*index + 100, NULL, NULL, NULL, k_ds_none, f, (unsigned long)*index, 1);
+    void *ev = send ? ui_event_own(g_ds_send_vt, (void *)ds_on_send) : NULL;
+    if (!ev) return 0;
+    (*index)++;
+    wstring_init_text(w, word("ds_send"));
+    button_set_text(send, w, ui_font_numbers(ds_font_px(26)));
+    wstring_free(w);
+    ds_text_black(ui_button_get_text((ee_ui_button *)send));
+    static float brown[3] = { 0.61f, 0.46f, 0 };
+    ui_button_set_focused_text_color((ee_ui_button *)send, brown);
+    ui_button_on_click(send, ev);
+    action_release(ev);
+    ui_form_put(f, send);
+    g_ds.send = send;
+    g_ds.chat_with = -1;
     return 1;
 }
 
@@ -388,8 +593,9 @@ internal void diplomacy_screen_install(void) {
                        ok ? "hooked" : "NOT hooked - the exe differs");
 }
 
-// dscreen [close | game | select P | rows]: the mod's diplomacy screen shown (whatever the setting) or closed, or the game's
-// shown, a player selected as a click on its row, the rows' and details' texts - a test's way to it without the mouse
+// dscreen [close | game | select P | rows | say TEXT]: the mod's diplomacy screen shown (whatever the setting) or closed, or
+// the game's shown, a player selected as a click on its row, the rows', details' and chat's texts, a chat line sent -
+// a test's way to it without the mouse
 internal void cmd_dscreen(char *out, const char *args) {
     if (!strncmp(args, "close", 5)) { ds_close(); REPLY("ok: closed (if it was the top)\n"); return; }
     if (!strncmp(args, "select", 6)) {   // select P: as a click on P's row
@@ -403,6 +609,14 @@ internal void cmd_dscreen(char *out, const char *args) {
             REPLY("P%-2d %-24s | %-24s | %s%s\n", g_ds.row[i].player, g_ds.row[i].text[DS_NAME], g_ds.row[i].text[DS_RELATION],
                   g_ds.row[i].text[DS_OPINION], g_ds.row[i].player == g_ds.sel ? "   <- selected" : "");
         for (int i = 0; i < DS_DETAILS; i++) REPLY("  %s\n", g_ds.det_text[i]);
+        REPLY("chat (%d lines):\n", g_ds.chat_n);
+        for (int i = 0; i < g_ds.chat_n; i++) REPLY("  | %s\n", g_ds.chat_text[i]);
+        if (g_ds.input) { const char *t = edit_text(g_ds.input); REPLY("input: %s\n", t ? t : ""); }
+        return;
+    }
+    if (!strncmp(args, "say ", 4)) {   // say TEXT: TEXT sent to the player selected, as Send does (TEXT "-": the box's own, as Enter)
+        if (!strcmp(args + 4, "-")) ds_send(); else ds_send_text(args + 4);
+        REPLY("ok: sent to P%d (if it can be)\n", g_ds.sel);
         return;
     }
     if (!local_player()) { REPLY("error: no local player (not in a game)\n"); return; }

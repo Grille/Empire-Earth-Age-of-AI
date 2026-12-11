@@ -215,6 +215,34 @@ internal inline void server_order_seq_add(ee_server *net, int d) {
 // a cheat message built in mem (game_new(value_messages_size_cheat_msg))
 internal inline void *msg_chat_alloc(void) { return game_new(value_messages_size_msg_chat); }
 internal inline void *msg_cheat_alloc(void) { return game_new(value_messages_size_cheat_msg); }
+// a chat line from the local player, as the chat box sends it: every PC shows it to those the sender's chat reaches
+// (its EEPlayer.chat_to then: the recipients' messages sent before it are carried out before it)
+internal inline void chat_send(const char *text) {
+    ee_server *net = game_server();
+    if (!net) return;
+    __attribute__((aligned(8))) uint8_t u[GAME_STRING_ROOM];
+    wstring_init(u);
+    wstring_set(u, text);
+    void *msg = msg_chat_alloc();
+    if (msg) {
+        chat_msg_init(msg, u);
+        server_send_all(net, msg);
+    }
+    wstring_free(u);
+}
+// the local player's chat recipients, as the chat form's choice (type: 0 everyone, 1 the allies, 2 the enemies, 3 those
+// ticked) and the diplomacy screen's ticks (a player ticked or not) send them - every PC sets the sender's
+// EEPlayer.chat_to / chat_to_player when it carries them out
+internal inline void chat_type_send(int type) {
+    ee_server *net = game_server();
+    ee_chat_type_msg *m = net ? game_new(size_eem_select_player_chat_type) : NULL;
+    if (m && chat_type_msg_init(m, type)) server_send_all(net, m);
+}
+internal inline void chat_pick_send(int player, int on) {
+    ee_server *net = game_server();
+    ee_chat_pick_msg *m = net ? game_new(size_eem_select_custom_player_for_chat) : NULL;
+    if (m && chat_pick_msg_init(m, player, (char)on)) server_send_all(net, m);
+}
 // the selection: its unit ids packed into a message (the original of select.c's hook), a double-click's message built,
 // carried out on the player, the selected group's count (the group's vtable)
 // a selection message made as the lasso makes one (game_new, init with its kind, the derived kind's vtable): kind 0x4F

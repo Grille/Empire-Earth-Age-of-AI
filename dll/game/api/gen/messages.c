@@ -1455,7 +1455,8 @@ internal inline void stock_msg_execute(ee_stock_msg *stock_msg) { fn_stock_msg_e
 
 // class EEMSelectPlayerChatType (ee_chat_type_msg)
 // the sender's chat's recipients chosen (EEMSelectPlayerChatType, kind 0xA1): the chat form's radio buttons send it
-// (EEUIECEChangeSendMessageType 0x5C23B7), 0x668783 with 0; its execute sets EEWorld.player(from).chat_to
+// (EEUIECEChangeSendMessageType 0x5C23B7: game_new(0x14), AoC's alike), 0x668783 with 0; its execute sets
+// EEWorld.player(from).chat_to
 // EEMessage's, the base's
 // NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
 // copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
@@ -1968,6 +1969,7 @@ internal int spec_messages_select(int build) {
         of_stock_msg_add = 0x1C;
         fn_stock_msg_execute = (stock_msg_execute_fn)0x004B3357;
         vt_eem_select_player_chat_type = 0x008286B4;
+        size_eem_select_player_chat_type = 0x14;
         fn_chat_type_msg_init = (chat_type_msg_init_fn)0x005C2A78;
         of_chat_type_msg_type = 0x10;
         fn_chat_type_msg_execute = (chat_type_msg_execute_fn)0x004BCC9F;
@@ -2144,6 +2146,7 @@ internal int spec_messages_select(int build) {
         of_stock_msg_add = 0x1C;
         fn_stock_msg_execute = (stock_msg_execute_fn)0x004BB264;
         vt_eem_select_player_chat_type = 0x0083D37C;
+        size_eem_select_player_chat_type = 0x14;
         fn_chat_type_msg_init = (chat_type_msg_init_fn)0x005D2B36;
         of_chat_type_msg_type = 0x10;
         fn_chat_type_msg_execute = (chat_type_msg_execute_fn)0x004C59AC;

@@ -53,5 +53,6 @@ internal int llm_ai_offer(int from, int to, int kind, int third);
 internal PRINTF_LIKE(2, 3) void llm_happened(int ai, const char *fmt, ...);
 internal int llm_peace_answer(ee_player *pl, int ai, int j, uint32_t now);
 internal void llm_player_chat(const char *text);
+internal void talk_chat(int from, const char *text);   // a chat line player `from` sent (every PC): into the talk logs
 internal int llm_propose(int ai, int h, int kind, int third, uint32_t now);
 internal int llm_unbound(void);

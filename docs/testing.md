@@ -509,8 +509,11 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   fired; the menus' clicks by the mouse often don't take headless). The game setup screen: main menu 512,268, the
   single-player menu 748,143 by `vclick` (form 12, 6, then 26); its map type list is 179, Start 10.
 - `mapoptions`: the setup screen's Age of AI options button clicked (shown only with that type chosen).
-- `dscreen [close | game]`: the mod's diplomacy screen (screens/diplomacy.c) shown whatever `diplomacy_screen` says,
-  or closed (when it is the top form), or the game's own (form 27) shown - to compare: `shot` then.
+- `dscreen [close | game | select P | rows | say TEXT]`: the mod's diplomacy screen (screens/diplomacy.c) shown whatever
+  `diplomacy_screen` says, or closed (when it is the top form), or the game's own (form 27) shown - to compare: `shot`
+  then; `select P` as a click on P's row, `rows` the rows', details' and chat's texts and the line written, `say TEXT`
+  TEXT sent to the player selected as Send does (`say -`: the line written, as Enter - Enter itself comes through the
+  keyboard device, not from the pipe; `wtype` types into the line after a `vclick` on it).
 - `neutral [A B allied|neutral|enemy]`: A's stance towards B set (game/neutral.c - the neutral stance: the game's 0
   without an ally's teams, sight, gates and healing), then each player's relation towards each, the flips refused off
   the simulation's thread and the pairs whose sight is shared.

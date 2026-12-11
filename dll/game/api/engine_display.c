@@ -493,6 +493,14 @@ internal inline void text_set_string(ee_text *t, const char *s) {
     wstring_set(text_string_at(t), s);
     (*(text_compute_extent_fn *)data_engine_display_iat_text_compute_extent)(t);
 }
+// the width in pixels a text takes in a label's font: the label's GEText given the text and measured
+// (GEText::ComputeExtent) - a label kept for measuring, not shown: its own text is replaced
+internal inline float ui_label_measure(ee_ui_control *label, const char *s) {
+    ee_text *t = label ? (ee_text *)(void *)ui_label_get_text((ee_ui_label *)label) : NULL;
+    if (!t) return 0;
+    text_set_string(t, s);
+    return text_get_extent_right(t) - text_get_extent_left(t);
+}
 internal inline void *gate_class_of(ee_unit_type *t) {
     return rt_dynamic_cast(t, 0, (void *)(uintptr_t)data_engine_display_rtti_unit_class, (void *)(uintptr_t)data_engine_display_rtti_gate_class, 0);
 }

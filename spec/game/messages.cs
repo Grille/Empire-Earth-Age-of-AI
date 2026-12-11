@@ -535,8 +535,9 @@ unsafe struct EEMAddRemoveResources
 }
 
 /// the sender's chat's recipients chosen (EEMSelectPlayerChatType, kind 0xA1): the chat form's radio buttons send it
-/// (EEUIECEChangeSendMessageType 0x5C23B7), 0x668783 with 0; its execute sets EEWorld.player(from).chat_to
-[@base(typeof(EEMessage)), c_type("ee_chat_type_msg"), vtable((ee)0x008286B4, (aoc)0x0083D37C)]
+/// (EEUIECEChangeSendMessageType 0x5C23B7: game_new(0x14), AoC's alike), 0x668783 with 0; its execute sets
+/// EEWorld.player(from).chat_to
+[@base(typeof(EEMessage)), c_type("ee_chat_type_msg"), size((ee)0x14, (aoc)0x14), vtable((ee)0x008286B4, (aoc)0x0083D37C)]
 unsafe struct EEMSelectPlayerChatType
 {
     /// thiscall(memory, type): ref_count 1, kind 0xA1, for_slot and from 0xFF, its vtable

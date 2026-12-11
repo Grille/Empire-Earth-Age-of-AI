@@ -54,7 +54,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
   in place of the game's screen from the Diplomacy button - so far the players: a row each with its colour, name, the
   relation (allied, neutral, at war; both sides' when they differ) and an AI's opinion of you; a click on one shows
-  its civilization, lord or vassals and whom it is allied with, neutral towards, at war with.
+  its civilization, lord or vassals and whom it is allied with, neutral towards, at war with; under it the chat with
+  that player - what it said to you and you to it, its words to others you read along - and a line to write to it
+  alone (Send or Enter), which an AI answers with the language model on.
+- A chat line that reaches one AI alone is that AI's to answer, even when it names another player (it was left
+  unanswered with a "can't reach" hint before).
 
 ### Fixes
 

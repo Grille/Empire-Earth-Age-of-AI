@@ -1666,6 +1666,26 @@ ds_relation = {
     pl = "Stosunki",
     ru = "Отношения",
 }
+ds_send = {
+    en = "Send",
+    de = "Senden",
+    fr = "Envoyer",
+    es = "Enviar",
+    it = "Invia",
+    pt_br = "Enviar",
+    pl = "Wyślij",
+    ru = "Отправить",
+}
+ds_talk_empty = {
+    en = "Nothing said yet.",
+    de = "Noch nichts gesagt.",
+    fr = "Rien n'a encore été dit.",
+    es = "Aún no se ha dicho nada.",
+    it = "Ancora nulla di detto.",
+    pt_br = "Nada foi dito ainda.",
+    pl = "Jeszcze nic nie powiedziano.",
+    ru = "Пока ничего не сказано.",
+}
 ds_opinion_col = {
     en = "Opinion",
     de = "Meinung",

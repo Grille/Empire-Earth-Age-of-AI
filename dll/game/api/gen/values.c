@@ -1526,6 +1526,7 @@ internal uint32_t of_stock_msg_player;
 internal uint32_t of_stock_msg_resource;
 internal uint32_t of_stock_msg_add;
 internal uint32_t vt_eem_select_player_chat_type;
+internal uint32_t size_eem_select_player_chat_type;
 internal uint32_t of_chat_type_msg_type;
 internal uint32_t vt_eem_select_custom_player_for_chat;
 internal uint32_t size_eem_select_custom_player_for_chat;

@@ -29,10 +29,61 @@ internal const char *const k_epoch_names[15] = { "Prehistoric", "Stone", "Copper
 internal const char *epoch_name(int e) { return e >= 0 && e < 15 ? k_epoch_names[e] : "?"; }
 
 
+// THE TALK WITH EACH PLAYER (the diplomacy screen's chat, screens/diplomacy.c): what this PC's player saw of a player
+// and wrote to it, by that player - its chat lines (the game's filter: those that reached him), an AI's lines to him
+// and its lines to others he reads along, the game's line on its change of stance, a hint of the mod about a line he
+// wrote to it (the language model off ...); his own lines in the log of each player they reached. The debug chat is
+// left out. Kept for the game, not saved (a loaded game's starts empty). Written by the simulation's thread and the
+// language model's answers (llm_poll: the simulation's too), read by the UI's: a line's text goes in before the count
+// that shows it; a line overwritten while read shows garbled until the next read.
+#define TALK_LINES 64
+#define TALK_LEN 400
+enum { TALK_SYSTEM = 0xFF };   // a line's from: the mod's hint
+struct talk_line { uint8_t from, to; char text[TALK_LEN]; };   // to: the player spoken to (0: everyone)
+internal struct talk_log { volatile LONG n; struct talk_line line[TALK_LINES]; } g_talk_with[16];
+internal volatile LONG g_talk_seq;   // raised by every line: the screen reads again when it changed
+internal int g_talk_alone;            // the player his last chat line reached alone (a hint about it goes there)
+internal int g_talk_skip;            // set around a debug line: not part of the talk
+internal void talk_add(int with, int from, int to, const char *text) {
+    if (with < 1 || with > 15 || !text || !*text) return;
+    struct talk_log *t = &g_talk_with[with];
+    struct talk_line *l = &t->line[t->n % TALK_LINES];
+    l->from = (uint8_t)from, l->to = (uint8_t)to;
+    os_strcpyn(l->text, text, sizeof l->text);
+    os_barrier();
+    os_atomic_inc(&t->n);
+    os_atomic_inc(&g_talk_seq);
+}
+internal void talk_new_game(void) {
+    for (int i = 0; i < 16; i++) g_talk_with[i].n = 0;
+    g_talk_alone = 0;
+    os_atomic_inc(&g_talk_seq);
+}
+internal int chat_reaches(void *pm, void *pj);   // (llm.c: the game's chat filter)
+// a chat line of player `from` (hook_ingame_chat, every PC): his own into the log of each player it reached, another's
+// into its sender's if it reached him
+internal void talk_chat(int from, const char *text) {
+    int me = own_player(), n = 0, only = 0;
+    ee_player *pf = player_at(from), *pm = player_at(me);
+    if (!pf || !pm || !me) return;
+    if (from != me) {
+        if (chat_reaches(pf, pm)) talk_add(from, from, me, text);
+        return;
+    }
+    for (int j = 1; j < nplayers(); j++) {
+        ee_player *pj = player_at(j);
+        if (j == me || !pj || !chat_reaches(pm, pj)) continue;
+        talk_add(j, me, j, text);
+        n++, only = j;
+    }
+    g_talk_alone = n == 1 ? only : 0;
+}
+
 // one chat line from player pl (name and colour from the player), shown for ms milliseconds
 internal void chat_line(ee_player *pl, const char *text, int ms) {
     void *ui = game_get_ui();
     if (!pl || !ui || !*text) return;
+    if (!g_talk_skip) talk_add(player_get_index(pl) & 15, player_get_index(pl) & 15, 0, text);
     __attribute__((aligned(8))) uint8_t s[GAME_STRING_ROOM];
     wstring_init(s);
     wstring_set(s, text);
@@ -55,6 +106,9 @@ internal void chat_line_to(ee_player *pl, ee_player *to, const char *text, int m
     const char *a = pl ? player_get_name(pl) : NULL, *b = to ? player_get_name(to) : NULL;
     if (!a || !b || !*a || !*b || pl == to) { chat_line(pl, text, ms); return; }
     if (!ui || !*text) return;
+    int ia = player_get_index(pl) & 15, ib = player_get_index(to) & 15;
+    talk_add(ia, ia, ib, text);
+    if (ib != own_player()) talk_add(ib, ia, ib, text);
     char title[128];
     snprintf(title, sizeof title, "%.56s%s%.56s", a, CHAT_ARROW, b);
     struct chat_to *e = NULL;
@@ -180,6 +234,8 @@ internal void chat_stance_line(ee_player *pl, int stance) {
     resource_string(res, 0x7B71, verb);
     resource_string(res, stance ? 0x734A : 0x7349, word);
     wstring_format(line, "%s %s %s", ((void *)player_get_name(pl)), (void *)string_text(verb), (void *)string_text(word));
+    const char *shown = string_text(line);
+    if (shown) talk_add(player_get_index(pl) & 15, player_get_index(pl) & 15, 0, shown);
     ui_show_line(ui, player_color_at(pl), player_name_at(pl), line, game_data_get_line_ms(opt));
     wstring_free(line);
     wstring_free(word);
@@ -206,7 +262,9 @@ internal int ai_say(ee_player *pl, enum chat_kind kind, const char *fmt, ...) {
     va_start(ap, fmt);
     vsnprintf(buf, sizeof buf, fmt, ap);
     va_end(ap);
+    g_talk_skip = kind != CHAT_SAY;
     chat_line(pl, buf, g_chat_ms);
+    g_talk_skip = 0;
     g_chat_lines[idx]++;
     if (g_log) fprintf(g_log, "# chat: P%u at %.1f min: %s\n", idx, now / 60000.0, buf);
     return 1;
@@ -221,6 +279,7 @@ internal volatile int g_speed_steps = 1;   // the + and - keys above the game's 
 internal volatile int g_speed_fast;        // that was used in this session (not reset with a game: hook_speed_send)
 internal void chat_new_game(void) {
     g_speed_steps = 1;
+    talk_new_game();
     for (int i = 0; i < 16; i++) { g_chat_epoch[i] = -1; g_chat_status[i] = g_chat_last[i] = 0; }
     memset(g_chat_kind_last, 0, sizeof g_chat_kind_last);
     memset(g_chat_lines, 0, sizeof g_chat_lines);

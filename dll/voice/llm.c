@@ -1436,12 +1436,14 @@ internal int chat_reaches(void *pm, void *pj) {
 // a system line for the local player about his chat line (single player only: in multiplayer the humans read it)
 internal void llm_chat_hint(const char *text) {
     if (g_mp) return;
+    if (g_talk_alone) talk_add(g_talk_alone, TALK_SYSTEM, own_player(), text);
     ee_game_data *opt = game_data();
     system_line(text, opt ? game_data_get_line_ms(opt) : 15000);
     if (g_log) fprintf(g_log, "# llm: hint for the player: %s\n", text);
 }
-// the local player wrote `text` in the chat: one AI that gets it (the chat filter) answers - the one it names first,
-// else the last one he heard within 5 minutes, else the only one that gets it. In single player a line nobody will
+// the local player wrote `text` in the chat: one AI that gets it (the chat filter) answers - the only one that gets it
+// (written to it: the diplomacy screen's chat sends so), else the one it names first, else the last one he heard
+// within 5 minutes. In single player a line nobody will
 // answer gets a system line saying why (with the AI voice off: once per game).
 internal void llm_player_chat(const char *text) {
     if (!text || !*text || victory_word(text) || g_texts_missing) return;   // no texts: no hints either
@@ -1467,6 +1469,7 @@ internal void llm_player_chat(const char *text) {
         int w = word_in(text, player_name(pi));
         if (w >= 0 && w < at) { at = w; to = i; }
     }
+    if (got == 1) to = only;   // whatever it names: a line to one AI alone is to it
     if (!to)   // it names an AI the filter keeps it from: no other one answers in its place
         for (int i = 1; i < nplayers(); i++) {
             void *pi = player_at(i);
