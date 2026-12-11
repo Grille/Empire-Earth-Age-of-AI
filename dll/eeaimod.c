@@ -41,6 +41,7 @@ struct ustring;
 #pragma GCC diagnostic pop
 #include "game/api/api.c"         // the game's code and objects: typed functions, data accessors, hooks (game/api/)
 #include "game/players.c"
+#include "game/neutral.c"    // the neutral stance: the game's 0 without an ally's privileges
 #include "game/tech.c"      // a tech node's children (kept differently by build)
 #include "game/random.c"
 #include "voice/say.h"   // the AI's door to what it says (voice/)
@@ -503,6 +504,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     editor_orders_hide();   // the editor's selected units' orders not drawn over a game (the editor's panel draws them again)
     units_first_new_game();
     danger_new_game();
+    neutral_new_game();
     landing_new_game();
     navy_new_game();
     bunker_new_game();
@@ -1138,6 +1140,7 @@ internal void install(HMODULE self) {
         mapgen_install();
         mapgen_button_install();
     }
+    if (!g_set.vanilla_compatible) neutral_install(g_log);
     diplomacy_screen_install();
     map_sizes_install();
     llm_install();

@@ -367,6 +367,16 @@ unsafe struct EEWorld
     [address((ee)0x00530F24, (aoc)0x0053BF76)]
     extern void team_split(int32 a, int32 b);
 
+    /// the teams made from the stances - the game's start (0x52E7C8) when the world holds none (a loaded game has its
+    /// saved ones): every player its own team, then team_join for each pair i < j whose i is allied towards j, one way
+    [address((ee)0x0052DF23, (aoc)0x00538E5E)]
+    extern void teams_build();
+
+    /// a team taken apart and its members put into teams again by their stances, each to a team whose members it is
+    /// mutually allied with (read loosely) - a player out (0x530C2F) and team_split, for each team they break
+    [address((ee)0x0052D075, (aoc)0x00537F7B)]
+    extern void team_refit(void* team);
+
 
     /// thiscall(world, index, player): players[index] set (an old one there released first) - the game start's after
     /// a player's construction

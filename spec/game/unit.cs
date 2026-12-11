@@ -1368,6 +1368,21 @@ static unsafe class unit_functions
     [address((ee)0x0062D5A4, (aoc)0x00642489), cdecl]
     static extern float32 unit_distance(EEUnit* a, EEUnit* b);
 
+    /// stdcall(gate): a unit of a player whose stance towards the gate's owner is enemy, alive, within its reach of
+    /// the gate (1) - the gate stays shut (the AoC decompilation's EEUCGate::AreEnemiesNear)
+    [address((ee)0x00602D70, (aoc)0x006113A9), stdcall]
+    static extern char8 gate_enemies_near(EEUnit* gate);
+
+    /// stdcall(gate): a unit of its owner's, or of a player its owner is allied towards, near the gate (1) - it opens
+    /// (the AoC decompilation's EEUCGate::IsPasserNear)
+    [address((ee)0x00602ECD, (aoc)0x00611506), stdcall]
+    static extern char8 gate_passer_near(EEUnit* gate);
+
+    /// cdecl(healer, unit): the healer heals the unit - it can heal, the unit is hurt to its heal share, not the
+    /// healer, its own or its owner allied towards the healer's (1); the heal search and the right click (0x403CF1)
+    [address((ee)0x00630E07, (aoc)0x00646BF2), cdecl]
+    static extern int32 unit_healable(EEUnit* healer, EEUnit* u);
+
     /// cdecl(unit, player index, count): the scenario's Owner effect (0x5ACC11: count 0) - the unit made anew for the
     /// player (0x62F2E5: its type's create, its hit points and state carried over), the old one destroyed (0, 0, 1);
     /// count 1 adds a conversion to the statistics. The new unit (its +0x30); its id comes with the player's adopt

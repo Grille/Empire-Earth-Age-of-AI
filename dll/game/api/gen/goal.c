@@ -63,6 +63,10 @@ internal inline int ee_unit_goal_save(ee_goal *goal, uint32_t p1, uint32_t p2, v
 // new one's reference, 0 - the caller's; it returns with ret 0xC)
 typedef void (__thiscall *goal_replaced_fn)(ee_goal *, ee_unit *, void *, int);
 internal inline void goal_replaced(ee_goal *goal, ee_unit *old, void *repl, int arg) { ((goal_replaced_fn)(*(void ***)goal)[slot_goal_replaced])(goal, old, repl, arg); }
+// vf29: the goal's work at a step - thiscall(goal, unit); the heal goal's adds the healer's heal to its target
+// every 1000 ms counted (0x612EF8)
+typedef void (__thiscall *goal_work_fn)(ee_goal *, ee_unit *);
+internal inline void goal_work(ee_goal *goal, ee_unit *u) { ((goal_work_fn)(*(void ***)goal)[slot_goal_work])(goal, u); }
 // thiscall(goal 0xFBA object, unit) (0x5ED24B)
 typedef char (__thiscall *goal_fits_fn)(ee_goal *, void *);
 internal goal_fits_fn fn_goal_fits;
@@ -501,6 +505,11 @@ internal inline void **heal_goal_0x3c_at(const ee_heal_goal *o) { return (void *
 internal inline ee_unit *heal_goal_get_holder(const ee_heal_goal *o) { return *(ee_unit **)((uint8_t *)o + of_goal_holder); }
 internal inline void heal_goal_set_holder(ee_heal_goal *o, ee_unit *v) { *(ee_unit **)((uint8_t *)o + of_goal_holder) = v; }
 internal inline ee_unit **heal_goal_holder_at(const ee_heal_goal *o) { return (ee_unit **)((uint8_t *)o + of_goal_holder); }
+// its work: the target healed while it is alive, its own or its owner allied towards the healer's
+typedef void (__thiscall *heal_goal_work_fn)(ee_heal_goal *, ee_unit *);
+internal heal_goal_work_fn fn_heal_goal_work;
+internal inline void heal_goal_work(ee_heal_goal *heal_goal, ee_unit *u) { fn_heal_goal_work(heal_goal, u); }
+internal inline int patch_heal_work(heal_goal_work_fn h) { return patch_vtable(vt_eeug_heal_unit, (int)slot_goal_work, (uintptr_t)fn_heal_goal_work, (void *)h); }
 
 // class EECalamityClass (ee_calamity)
 // a power (a calamity: dbcalamity.dat's record; the manager's list by the tech's calamity, tech data +0x44)
@@ -833,6 +842,7 @@ internal int spec_goal_select(int build) {
         slot_goal_save = 22;
         fn_ee_unit_goal_save = (goal_save_fn)0x006286AF;
         slot_goal_replaced = 27;
+        slot_goal_work = 29;
         fn_goal_fits = (goal_fits_fn)0x0060FE7E;
         call_goal_fits = 0x005ED9BF;
         fn_goal_move_at_game = (goal_move_at_game_fn)0x00614D47;
@@ -876,6 +886,7 @@ internal int spec_goal_select(int build) {
         of_cast_goal_caster = 0x20;
         of_cast_goal_tech = 0x30;
         vt_eeug_heal_unit = 0x00831C04;
+        fn_heal_goal_work = (heal_goal_work_fn)0x00612EF8;
         vt_ee_calamity_class = 0x00827EA8;
         of_calamity_cost = 0x20;
         vt_ee_calamity_manager = 0x00827EF8;
@@ -933,6 +944,7 @@ internal int spec_goal_select(int build) {
         slot_goal_save = 22;
         fn_ee_unit_goal_save = (goal_save_fn)0x0063C7BD;
         slot_goal_replaced = 27;
+        slot_goal_work = 29;
         fn_goal_fits = (goal_fits_fn)0x006226CF;
         call_goal_fits = 0x005FBA9C;
         fn_goal_move_at_game = (goal_move_at_game_fn)0x00627742;
@@ -976,6 +988,7 @@ internal int spec_goal_select(int build) {
         of_cast_goal_caster = 0x20;
         of_cast_goal_tech = 0x30;
         vt_eeug_heal_unit = 0x00847630;
+        fn_heal_goal_work = (heal_goal_work_fn)0x00625789;
         vt_ee_calamity_class = 0x0083C6C4;
         of_calamity_cost = 0x20;
         vt_ee_calamity_manager = 0x0083C714;
@@ -1058,6 +1071,8 @@ internal int spec_goal_check(void) {
     bad += spec_code((uintptr_t)fn_location_goal_init, "EEUGLocation.init");
     bad += spec_vtable(vt_eeug_cast_calamity, ".?AVEEUGCastCalamity@@", "EEUGCastCalamity [vtable]");
     bad += spec_vtable(vt_eeug_heal_unit, ".?AVEEUGHealUnit@@", "EEUGHealUnit [vtable]");
+    bad += spec_code((uintptr_t)fn_heal_goal_work, "EEUGHealUnit.work");
+    bad += spec_slot(vt_eeug_heal_unit, slot_goal_work, (uintptr_t)fn_heal_goal_work, "EEUGHealUnit.work [slot]");
     bad += spec_vtable(vt_ee_calamity_class, ".?AVEECalamityClass@@", "EECalamityClass [vtable]");
     bad += spec_vtable(vt_ee_calamity_manager, ".?AVEECalamityManager@@", "EECalamityManager [vtable]");
     bad += spec_code(data_goal_fn_goal_cast_ctor, "goal.fn_goal_cast_ctor");

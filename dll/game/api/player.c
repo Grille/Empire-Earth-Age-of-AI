@@ -177,6 +177,43 @@ internal inline int patch_civ_powers(has_civ_power_fn has, has_civ_power_fn *has
     *apply_orig = (apply_civ_attribute_fn)oa;
     return 1;
 }
+// THE NEUTRAL STANCE (game/neutral.c): the game's code that decides what only allies get - the teams that win together,
+// shared sight, gates, healing - sent to hooks at the functions' starts, each original through *orig. 0: a build
+// without the function, or its first bytes not as expected (another hook)
+internal inline int patch_fn_entry(const void *fn, const uint8_t *prologue, int n, void *hook, void *orig) {
+    return fn && patch_entry((uintptr_t)fn, prologue, n, hook, (void **)orig);
+}
+// push ebp; mov ebp, esp; and its next instruction (both builds alike)
+internal inline int patch_set_stance(world_set_stance_fn h, world_set_stance_fn *orig) {
+    static const uint8_t p[6] = { 0x55, 0x8B, 0xEC, 0x8B, 0x45, 0x0C };   // mov eax, [ebp + 0xC]
+    return patch_fn_entry((const void *)fn_world_set_stance, p, 6, (void *)h, orig);
+}
+internal inline int patch_teams_build(world_teams_build_fn h, world_teams_build_fn *orig) {
+    static const uint8_t p[6] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x38 };   // sub esp, 0x38
+    return patch_fn_entry((const void *)fn_world_teams_build, p, 6, (void *)h, orig);
+}
+internal inline int patch_team_refit(world_team_refit_fn h, world_team_refit_fn *orig) {
+    static const uint8_t p[6] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x60 };   // sub esp, 0x60
+    return patch_fn_entry((const void *)fn_world_team_refit, p, 6, (void *)h, orig);
+}
+internal inline int patch_allied_both(player_allied_both_fn h, player_allied_both_fn *orig) {
+    static const uint8_t p[6] = { 0x8B, 0x44, 0x24, 0x04, 0x3B, 0xC1 };   // mov eax, [esp + 4]; cmp eax, ecx (a jz follows)
+    return patch_fn_entry((const void *)fn_player_allied_both, p, 6, (void *)h, orig);
+}
+// EEComplexUnit's (a gate is one): push ebx; push esi; mov esi, ecx; mov edx / eax, [esi + 0x2C] (AoC's other register)
+internal inline int patch_lets_pass(unit_lets_pass_fn h, unit_lets_pass_fn *orig) {
+    static const uint8_t ee[7] = { 0x53, 0x56, 0x8B, 0xF1, 0x8B, 0x56, 0x2C }, aoc[7] = { 0x53, 0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x2C };
+    return patch_fn_entry((const void *)fn_ee_complex_unit_lets_pass, build_is("aoc") ? aoc : ee, 7, (void *)h, orig);
+}
+internal inline int patch_gate_scans(gate_enemies_near_fn enemies, gate_enemies_near_fn *enemies_orig, gate_passer_near_fn passer, gate_passer_near_fn *passer_orig) {
+    static const uint8_t p[6] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x34 };   // sub esp, 0x34 (both)
+    return patch_fn_entry((const void *)fn_gate_enemies_near, p, 6, (void *)enemies, enemies_orig)
+        && patch_fn_entry((const void *)fn_gate_passer_near, p, 6, (void *)passer, passer_orig);
+}
+internal inline int patch_healable(unit_healable_fn h, unit_healable_fn *orig) {
+    static const uint8_t p[6] = { 0x55, 0x8B, 0xEC, 0x51, 0x51, 0x53 };   // push ecx; push ecx; push ebx
+    return patch_fn_entry((const void *)fn_unit_healable, p, 6, (void *)h, orig);
+}
 // the player's civilization's attributes, (level << 6) | id: [0] the first, [1] past the last (a vector's); NULL in a
 // build without them
 internal inline uint16_t **player_civ_attributes(ee_player *pl) {

@@ -340,6 +340,16 @@ internal inline void world_team_join(ee_world *world, int a, int b) { fn_world_t
 typedef void (__thiscall *world_team_split_fn)(ee_world *, int, int);
 internal world_team_split_fn fn_world_team_split;
 internal inline void world_team_split(ee_world *world, int a, int b) { fn_world_team_split(world, a, b); }
+// the teams made from the stances - the game's start (0x52E7C8) when the world holds none (a loaded game has its
+// saved ones): every player its own team, then team_join for each pair i < j whose i is allied towards j, one way
+typedef void (__thiscall *world_teams_build_fn)(ee_world *);
+internal world_teams_build_fn fn_world_teams_build;
+internal inline void world_teams_build(ee_world *world) { fn_world_teams_build(world); }
+// a team taken apart and its members put into teams again by their stances, each to a team whose members it is
+// mutually allied with (read loosely) - a player out (0x530C2F) and team_split, for each team they break
+typedef void (__thiscall *world_team_refit_fn)(ee_world *, void *);
+internal world_team_refit_fn fn_world_team_refit;
+internal inline void world_team_refit(ee_world *world, void *team) { fn_world_team_refit(world, team); }
 // thiscall(world, index, player): players[index] set (an old one there released first) - the game start's after
 // a player's construction
 typedef void (__thiscall *world_set_player_fn)(ee_world *, int, ee_player *);
@@ -504,6 +514,8 @@ internal int spec_world_select(int build) {
         fn_world_set_stance = (world_set_stance_fn)0x0052D5D7;
         fn_world_team_join = (world_team_join_fn)0x0052D27F;
         fn_world_team_split = (world_team_split_fn)0x00530F24;
+        fn_world_teams_build = (world_teams_build_fn)0x0052DF23;
+        fn_world_team_refit = (world_team_refit_fn)0x0052D075;
         fn_world_set_player = (world_set_player_fn)0x0053BA03;
         slot_world_set_player_count = 7;
         slot_world_change_pop_total = 8;
@@ -601,6 +613,8 @@ internal int spec_world_select(int build) {
         fn_world_set_stance = (world_set_stance_fn)0x005384DD;
         fn_world_team_join = (world_team_join_fn)0x00538185;
         fn_world_team_split = (world_team_split_fn)0x0053BF76;
+        fn_world_teams_build = (world_teams_build_fn)0x00538E5E;
+        fn_world_team_refit = (world_team_refit_fn)0x00537F7B;
         fn_world_set_player = (world_set_player_fn)0x005481C9;
         slot_world_set_player_count = 7;
         slot_world_change_pop_total = 8;
@@ -647,6 +661,8 @@ internal int spec_world_check(void) {
     bad += spec_code((uintptr_t)fn_world_set_stance, "EEWorld.set_stance");
     bad += spec_code((uintptr_t)fn_world_team_join, "EEWorld.team_join");
     bad += spec_code((uintptr_t)fn_world_team_split, "EEWorld.team_split");
+    bad += spec_code((uintptr_t)fn_world_teams_build, "EEWorld.teams_build");
+    bad += spec_code((uintptr_t)fn_world_team_refit, "EEWorld.team_refit");
     bad += spec_code((uintptr_t)fn_world_set_player, "EEWorld.set_player");
     bad += spec_code((uintptr_t)fn_world_new_influence, "EEWorld.new_influence");
     bad += spec_code((uintptr_t)fn_world_victory_check, "EEWorld.victory_check");

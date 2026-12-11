@@ -455,6 +455,12 @@ internal inline void ee_player_stock_take(ee_player *player, int resource, int a
 typedef void (__thiscall *player_set_diplomacy_fn)(ee_player *, ee_player *, int, int);
 internal player_set_diplomacy_fn fn_player_set_diplomacy;
 internal inline void player_set_diplomacy(ee_player *player, ee_player *other, int stance, int flag) { fn_player_set_diplomacy(player, other, stance, flag); }
+// other is this player or both are allied towards each other (1, else 0) - what shared sight asks: the sight
+// grid's 11 callers (0x511B5B, 0x5129CE, EEComplexUnit vf15 0x5EA210 and vf26 0x5EF0E4 ...; each with both
+// players' sight sharing on, +0xB3F), the loaded game's sight (0x53EFC5) and an area effect's friends (0x664A89)
+typedef int (__thiscall *player_allied_both_fn)(ee_player *, ee_player *);
+internal player_allied_both_fn fn_player_allied_both;
+internal inline int player_allied_both(ee_player *player, ee_player *other) { return fn_player_allied_both(player, other); }
 // thiscall(player, float rgb[3]): its colour (+0x438.. and a darker copy +0x444..) - the game start's after the
 // construction (from ui_functions.game_color_rgb)
 typedef void (__thiscall *player_set_color_fn)(ee_player *, float *);
@@ -1551,6 +1557,7 @@ internal int spec_player_select(int build) {
         slot_player_stock_take = 46;
         fn_ee_player_stock_take = (player_stock_take_fn)0x0055BE18;
         fn_player_set_diplomacy = (player_set_diplomacy_fn)0x0055B8E1;
+        fn_player_allied_both = (player_allied_both_fn)0x00513B62;
         fn_player_set_color = (player_set_color_fn)0x00526B3A;
         slot_player_adopt = 1;
         slot_player_tech_researched = 41;
@@ -1897,6 +1904,7 @@ internal int spec_player_select(int build) {
         slot_player_stock_take = 46;
         fn_ee_player_stock_take = (player_stock_take_fn)0x0056B08A;
         fn_player_set_diplomacy = (player_set_diplomacy_fn)0x0056AB41;
+        fn_player_allied_both = (player_allied_both_fn)0x0051C10D;
         fn_player_set_color = (player_set_color_fn)0x00531872;
         slot_player_adopt = 1;
         slot_player_tech_researched = 41;
@@ -2164,6 +2172,7 @@ internal int spec_player_check(void) {
     bad += spec_code((uintptr_t)fn_ee_player_stock_add, "EEPlayer.stock_add");
     bad += spec_code((uintptr_t)fn_ee_player_stock_take, "EEPlayer.stock_take");
     bad += spec_code((uintptr_t)fn_player_set_diplomacy, "EEPlayer.set_diplomacy");
+    bad += spec_code((uintptr_t)fn_player_allied_both, "EEPlayer.allied_both");
     bad += spec_code((uintptr_t)fn_player_set_color, "EEPlayer.set_color");
     bad += spec_code((uintptr_t)fn_player_drop, "EEPlayer.drop");
     bad += spec_code((uintptr_t)fn_player_queue_improvement, "EEPlayer.queue_improvement");

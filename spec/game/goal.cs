@@ -61,6 +61,11 @@ unsafe struct EEUnitGoal
     [slot(27)]
     extern void replaced(EEUnit* old, void* repl, int32 arg);
 
+    /// vf29: the goal's work at a step - thiscall(goal, unit); the heal goal's adds the healer's heal to its target
+    /// every 1000 ms counted (0x612EF8)
+    [slot(29)]
+    extern void work(EEUnit* u);
+
     /// thiscall(goal 0xFBA object, unit) (0x5ED24B)
     [address((ee)0x0060FE7E, (aoc)0x006226CF)]
     // in 0x5ED24B: goal_fits on a dynamic_cast, unchecked
@@ -239,6 +244,10 @@ unsafe struct EEUGCastCalamity
 [@base(typeof(EEUnitGoal)), c_type("ee_heal_goal"), vtable((ee)0x00831C04, (aoc)0x00847630)]
 unsafe struct EEUGHealUnit
 {
+    /// its work: the target healed while it is alive, its own or its owner allied towards the healer's
+    [address((ee)0x00612EF8, (aoc)0x00625789), overrides(typeof(EEUnitGoal))]
+    [vtable_site("heal_work")]
+    extern void work(EEUnit* u);
 }
 
 /// a power (a calamity: dbcalamity.dat's record; the manager's list by the tech's calamity, tech data +0x44)

@@ -464,6 +464,12 @@ unsafe struct EEPlayer
     [address((ee)0x0055B8E1, (aoc)0x0056AB41)]
     extern void set_diplomacy(EEPlayer* other, int32 stance, int32 flag);
 
+    /// other is this player or both are allied towards each other (1, else 0) - what shared sight asks: the sight
+    /// grid's 11 callers (0x511B5B, 0x5129CE, EEComplexUnit vf15 0x5EA210 and vf26 0x5EF0E4 ...; each with both
+    /// players' sight sharing on, +0xB3F), the loaded game's sight (0x53EFC5) and an area effect's friends (0x664A89)
+    [address((ee)0x00513B62, (aoc)0x0051C10D)]
+    extern int32 allied_both(EEPlayer* other);
+
     /// thiscall(player, float rgb[3]): its colour (+0x438.. and a darker copy +0x444..) - the game start's after the
     /// construction (from ui_functions.game_color_rgb)
     [address((ee)0x00526B3A, (aoc)0x00531872)]

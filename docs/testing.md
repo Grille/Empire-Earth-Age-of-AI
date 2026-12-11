@@ -511,6 +511,9 @@ task: a poll left running after its caller gave up keeps sending commands to wha
 - `mapoptions`: the setup screen's Age of AI options button clicked (shown only with that type chosen).
 - `dscreen [close | game]`: the mod's diplomacy screen (screens/diplomacy.c) shown whatever `diplomacy_screen` says,
   or closed (when it is the top form), or the game's own (form 27) shown - to compare: `shot` then.
+- `neutral [A B allied|neutral|enemy]`: A's stance towards B set (game/neutral.c - the neutral stance: the game's 0
+  without an ally's teams, sight, gates and healing), then each player's relation towards each, the flips refused off
+  the simulation's thread and the pairs whose sight is shared.
 - `mapkeep <seed>`: the next Age of AI map from that seed, as the dialog's "play this map" - a multiplayer test's host
   (no setup screen there): `RUN=mp<stamp>_0 eectl.py "mapkeep 4242"` before its Start, it goes with the options.
 

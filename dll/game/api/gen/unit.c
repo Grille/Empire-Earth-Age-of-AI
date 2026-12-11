@@ -1292,6 +1292,21 @@ internal inline int patch_wall_joints(wall_joints_fn h, int *of) { return patch_
 typedef float (__cdecl *unit_distance_fn)(ee_unit *, ee_unit *);
 internal unit_distance_fn fn_unit_distance;
 internal inline float unit_distance(ee_unit *a, ee_unit *b) { return fn_unit_distance(a, b); }
+// stdcall(gate): a unit of a player whose stance towards the gate's owner is enemy, alive, within its reach of
+// the gate (1) - the gate stays shut (the AoC decompilation's EEUCGate::AreEnemiesNear)
+typedef char (__stdcall *gate_enemies_near_fn)(ee_unit *);
+internal gate_enemies_near_fn fn_gate_enemies_near;
+internal inline char gate_enemies_near(ee_unit *gate) { return fn_gate_enemies_near(gate); }
+// stdcall(gate): a unit of its owner's, or of a player its owner is allied towards, near the gate (1) - it opens
+// (the AoC decompilation's EEUCGate::IsPasserNear)
+typedef char (__stdcall *gate_passer_near_fn)(ee_unit *);
+internal gate_passer_near_fn fn_gate_passer_near;
+internal inline char gate_passer_near(ee_unit *gate) { return fn_gate_passer_near(gate); }
+// cdecl(healer, unit): the healer heals the unit - it can heal, the unit is hurt to its heal share, not the
+// healer, its own or its owner allied towards the healer's (1); the heal search and the right click (0x403CF1)
+typedef int (__cdecl *unit_healable_fn)(ee_unit *, ee_unit *);
+internal unit_healable_fn fn_unit_healable;
+internal inline int unit_healable(ee_unit *healer, ee_unit *u) { return fn_unit_healable(healer, u); }
 // cdecl(unit, player index, count): the scenario's Owner effect (0x5ACC11: count 0) - the unit made anew for the
 // player (0x62F2E5: its type's create, its hit points and state carried over), the old one destroyed (0, 0, 1);
 // count 1 adds a conversion to the statistics. The new unit (its +0x30); its id comes with the player's adopt
@@ -1629,6 +1644,9 @@ internal int spec_unit_select(int build) {
         calls_wall_joints[0] = 0x0062A159;
         calls_wall_joints[1] = 0x0066CC55;
         fn_unit_distance = (unit_distance_fn)0x0062D5A4;
+        fn_gate_enemies_near = (gate_enemies_near_fn)0x00602D70;
+        fn_gate_passer_near = (gate_passer_near_fn)0x00602ECD;
+        fn_unit_healable = (unit_healable_fn)0x00630E07;
         fn_unit_give = (unit_give_fn)0x00638670;
         fn_unit_attr_set = (unit_attr_set_fn)0x005B8823;
         return 18;
@@ -1953,6 +1971,9 @@ internal int spec_unit_select(int build) {
         calls_wall_joints[0] = 0x0063EF61;
         calls_wall_joints[1] = 0x00685D52;
         fn_unit_distance = (unit_distance_fn)0x00642489;
+        fn_gate_enemies_near = (gate_enemies_near_fn)0x006113A9;
+        fn_gate_passer_near = (gate_passer_near_fn)0x00611506;
+        fn_unit_healable = (unit_healable_fn)0x00646BF2;
         fn_unit_give = (unit_give_fn)0x0064E7DA;
         fn_unit_attr_set = (unit_attr_set_fn)0x005C8F28;
         return 3;
@@ -2125,6 +2146,9 @@ internal int spec_unit_check(void) {
     bad += spec_call(calls_wall_joints[0], (uintptr_t)fn_wall_joints, "unit_functions.wall_joints [call_site wall_joints 0]");
     bad += spec_call(calls_wall_joints[1], (uintptr_t)fn_wall_joints, "unit_functions.wall_joints [call_site wall_joints 1]");
     bad += spec_code((uintptr_t)fn_unit_distance, "unit_functions.unit_distance");
+    bad += spec_code((uintptr_t)fn_gate_enemies_near, "unit_functions.gate_enemies_near");
+    bad += spec_code((uintptr_t)fn_gate_passer_near, "unit_functions.gate_passer_near");
+    bad += spec_code((uintptr_t)fn_unit_healable, "unit_functions.unit_healable");
     bad += spec_code((uintptr_t)fn_unit_give, "unit_functions.unit_give");
     bad += spec_code((uintptr_t)fn_unit_attr_set, "unit_functions.unit_attr_set");
     return bad;

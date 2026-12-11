@@ -637,6 +637,7 @@ internal void execute(const char *cmd, char *out) {
     else if (!strcmp(verb, "mapoptions")) cmd_mapoptions(out, args);
     else if (!strcmp(verb, "mapkeep")) cmd_mapkeep(out, args);
     else if (!strcmp(verb, "dscreen")) cmd_dscreen(out, args);
+    else if (!strcmp(verb, "neutral")) cmd_neutral(out, args);
     else if (!strcmp(verb, "ddpoke")) cmd_ddpoke(out, args);
     else if (!strcmp(verb, "watch")) { unsigned a = 0; int l = 4; sscanf(args, "%x %d", &a, &l); watch_set(a, l); REPLY("ok: watching %08x len %d\n", a, l); }
     else if (!strcmp(verb, "speed")) {
@@ -797,6 +798,7 @@ internal int sim_started(void);
 internal void god_orders_step(void);   // engine/editor_orders.c
 internal void safe_point(void) {
     if (sim_started()) {
+        neutral_safe_point();   // the simulation's thread noted: the neutral stance's flips (game/neutral.c)
         god_orders_step();   // IN GODVIEW TOO: the one selected unit's orders drawn - paused too
         diplo_safe_point();
         upgrade_stragglers();
