@@ -66,7 +66,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   the two go to war or the giver hasn't got it. Peace is the neutral stance: no shared sight, no ally's privileges.
   A treaty proposed to you - by another human, or an AI's offer of an alliance, of peace or its capitulation (vassal
   and tribute) - shows in the Treaty tab with Accept and Reject; the player's row and the tab carry a star while it
-  waits, and a system line tells you it came.
+  waits, and a system line tells you it came. With the language model deciding (`[llm] llm_decide = 1`) an AI
+  decides your treaty itself and answers in its own words in the chat, its rules' verdict (or the price they would
+  ask) as its advisers' advice; asked in the chat it may propose a treaty of its own - tributes both ways, peace, an
+  alliance - which waits in your Treaty tab. No answer from the model: the rules decide as before.
 - A chat line that reaches one AI alone is that AI's to answer, even when it names another player (it was left
   unanswered with a "can't reach" hint before).
 

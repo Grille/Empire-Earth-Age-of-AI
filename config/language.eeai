@@ -2156,6 +2156,16 @@ ds_tr_rejected = {
     pl = "Odrzucono",
     ru = "Отклонено",
 }
+ds_tr_thinking = {
+    en = "Considering it ...",
+    de = "Wird überlegt ...",
+    fr = "Réflexion en cours ...",
+    es = "Lo está pensando ...",
+    it = "Ci sta pensando ...",
+    pt_br = "Pensando no assunto ...",
+    pl = "Zastanawia się ...",
+    ru = "Обдумывает ...",
+}
 ds_in_proposes = {
     en = "proposes:",
     de = "schlägt vor:",

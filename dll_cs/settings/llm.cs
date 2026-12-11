@@ -27,7 +27,9 @@ class llm
     /// 0 = words only, the rules decide everything
     /// with decide=1 the rules' own moves towards you - an alliance offer, a betrayal, a capitulation, a rebellion -
     /// are put to the model first: it makes them in its own words, or declines (you never learn of it); no answer: the
-    /// rules go ahead
+    /// rules go ahead; your treaty proposals on the mod's diplomacy screen too: it accepts or refuses in its own words,
+    /// the rules' verdict as its advisers' (with constrained=1 what they call impossible stays refused), and in the chat
+    /// it may propose a treaty of its own
     bool llm_decide = false;
     /// The AIs talk to each other (1; single player): a line one AI says to another (war, betrayal, an alliance offer, a
     /// capitulation) opens an exchange of up to llm_ai_talk_turns messages (4; any number - an AI may end it sooner with [end]),

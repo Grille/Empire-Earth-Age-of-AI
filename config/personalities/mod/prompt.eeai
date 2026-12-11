@@ -188,6 +188,17 @@ prompt = {
     peace_answer => ("(Not a chat line: {them} offers you peace right now - their stance towards you is allied. "
         "Decide: accept with the tool make_peace, or refuse. Say your answer to them in your own words, one or two "
         "sentences, in {language_name}.)"),
+    // [llm] llm_decide: the local player proposes a treaty on the diplomacy screen ({treaty}: its items; {verdict}:
+    // treaty_good, treaty_short or treaty_never)
+    // in braces: {them} {treaty} {verdict} {language_name}
+    treaty_answer => ("(Not a chat line: {them} proposes a treaty to you: {treaty}. Your advisers say {verdict} "
+        "Decide: accept it with the tool accept_treaty - it is carried out at once -, or refuse it by calling no tool. "
+        "Say your answer to {them} in your own words, one or two sentences, in {language_name}.)"),
+    treaty_good => "it is a good deal for you.",
+    // in braces: {price}
+    treaty_short => "it is not enough for you - with {price} more for you it would be.",
+    // in braces: {reason}
+    treaty_never => "you should not accept it: {reason}.",
     // [llm] llm_ai_talk: the opening message of a talk between AIs ({usual}: " The usual line would be ..." when there is one)
     // in braces: {situation} {them} {language_name} {usual}
     talk_open => ("(Not a chat line - an event of the game: {situation}. Write {them} a message about it, in your own "
@@ -238,6 +249,13 @@ prompt = {
         "on until they accept."),
     // in braces: {what} {them}
     tool_refuse => "Refuse the {what} of {them}.",
+    // in braces: {them} {tribute_room}
+    tool_propose_treaty => ("Propose {them} a treaty, when you want to trade or make a deal: what you give them once "
+        "(give_food ... give_iron{tribute_room}), what you want from them once (want_food ... want_iron), peace "
+        "(only while at war: no more war, no alliance either) and an alliance. They accept or reject it as a whole, "
+        "nothing is paid before."),
+    // in braces: {them}
+    tool_accept_treaty => "Accept the treaty {them} proposes to you: it is carried out at once.",
     // events in the AI's memory of its exchange with the local player
     // in braces: {them}
     ev_made_peace => "You made peace with {them}: you are allies now.",
@@ -258,6 +276,16 @@ prompt = {
     ev_offers_peace => "{them} set their stance towards you to allied: they offer peace.",
     // in braces: {them} {total}
     ev_tribute_in => "{them} sent you a tribute: {total} resources in all.",
+    // in braces: {them} {treaty}
+    ev_treaty_accepted => "{them} proposed you a treaty: {treaty}. You accepted it - it is carried out.",
+    // in braces: {them} {treaty}
+    ev_treaty_refused => "{them} proposed you a treaty: {treaty}. You refused it.",
+    // in braces: {them} {treaty}
+    ev_treaty_proposed => "You proposed {them} a treaty: {treaty}. They decide on it.",
+    // in braces: {them} {treaty}
+    ev_treaty_they_accepted => "{them} accepted your treaty: {treaty}. It is carried out.",
+    // in braces: {them} {treaty}
+    ev_treaty_they_rejected => "{them} rejected your treaty: {treaty}.",
     // events in the memory of a talk between AIs (third person)
     // in braces: {me} {what} {them}
     ev3_accepted => "{me} accepted the {what} of {them}",

@@ -57,3 +57,5 @@ internal void talk_note(int with, const char *text);   // a line of the mod's in
 internal void talk_chat(int from, const char *text);   // a chat line player `from` sent (every PC): into the talk logs
 internal int llm_propose(int ai, int h, int kind, int third, uint32_t now);
 internal int llm_unbound(void);
+// the local player's treaty proposal to AI ai (ai/treaty.c): 1 its model decides it (treaty_llm_done), 0 the rules do
+internal int llm_treaty(int ai, int h, const char *what, const char *verdict);

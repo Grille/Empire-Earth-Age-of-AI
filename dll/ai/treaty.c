@@ -17,6 +17,12 @@
 // treaty as he saw it: what is accepted is what was shown), checked again and carried out then. An AI's STANDING OFFER
 // (diplo.c: an alliance, a capitulation, a block's peace) shows there too: Accept turns his stance allied, as the game's
 // screen did - diplo_tick does the rest as ever (TR_OFFER_ACCEPT); Reject takes it off (TR_OFFER_REJECT).
+// THE LANGUAGE MODEL ([llm] llm_decide=1, single player: voice/llm.c DECIDE): the local player's proposal to an AI is
+// put to the model first, the rules' verdict as its advisers' (llm_treaty) - the treaty waits in g_tr_llm meanwhile,
+// "considers it" on the screen; its answer (treaty_llm_done) is checked again, a refusal the rules call hard holds
+// while [llm] llm_constrained=1 (such a treaty is never put to it), its words are its answer in the chat. No answer
+// in time: the rules decide. In the chat the model may propose a treaty of its own (the tool propose_treaty: tributes
+// both ways, peace, an alliance) - it waits for his answer as any proposal to a human.
 //
 // THE RULES' ANSWER (treaty_score), in the opinion's points, from the AI's side - accepted when the sum is above 0:
 //   tribute to it: + total / tribute_worth (as a tribute raises its opinion: diplo_tribute); each minute: 0.7 x that of
@@ -47,6 +53,8 @@ internal struct { uint8_t from, to, res, left; int32_t amount; uint32_t next; } 
 internal struct { LONG seq; char text[200]; int accepted, price, res; LONG ask_seq; } g_tr_answer[16][16];
 internal unsigned g_tr_n[4];   // proposals, accepted, refused, not possible (the pipe)
 internal volatile LONG g_tr_game;   // raised by a game's start: the screen forgets the treaties written
+// [ai]: the local player's proposal the language model decides for AI ai since at (0: none)
+internal struct { struct treaty t; uint32_t at; } g_tr_llm[16];
 
 internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_stone", "res_gold", "res_iron" };
 // an item in words: "500 Gold", "50 Gold each minute (10 min)", "Peace", "War on Khan Temur", "Becomes vassal"
@@ -105,6 +113,13 @@ internal void tr_answer(int from, int to, const char *text, int accepted, int as
     int me = own_player();
     if (me == from) talk_note(to, text);
     else if (me == to) talk_note(from, text);
+}
+
+// the screen's line for from's proposal to `to` while to's model considers it (no line in the chat)
+internal void tr_status(int from, int to, const char *text) {
+    os_strcpyn(g_tr_answer[from][to].text, text, sizeof g_tr_answer[from][to].text);
+    g_tr_answer[from][to].accepted = 0;
+    os_atomic_inc(&g_tr_answer[from][to].seq);
 }
 
 // why the treaty can't be carried out as it stands (a word's key), NULL: it can
@@ -323,6 +338,11 @@ internal void treaty_answer_seen(const struct treaty *t) {
     g_tr_pend[h][p].at = 0;
     os_atomic_inc(&g_tr_pend_seq);
     treaty_text(&pend, what, sizeof what);
+    char ev[900];
+    if (mod_ai(p) && h == own_player()) {   // the AI's memory of its exchange with him (the language model)
+        tsub(ev, sizeof ev, t->op == TR_REJECT ? "ev_treaty_they_rejected" : "ev_treaty_they_accepted", pp, ph, "treaty", what, NULL);
+        llm_happened(p, "%s", ev);
+    }
     if (t->op == TR_REJECT) {
         g_tr_n[2]++;
         tr_answer(p, h, word("ds_tr_refused"), 0, 0);
@@ -345,6 +365,93 @@ internal void treaty_answer_seen(const struct treaty *t) {
     snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
     tr_answer(p, h, line, 1, 0);
     if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
+}
+
+// an AI's answer carried out (yes: accepted; words: the language model's are its answer, else its personality's line)
+internal void tr_decided(const struct treaty *t, int yes, int words, const char *refusal, const char *what) {
+    ee_player *pf = player_at(t->from), *pt = player_at(t->to);
+    char line[800];
+    int ally = 0, peace = 0;
+    for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
+    if (yes) {
+        g_tr_n[1]++;
+        treaty_carry_out(t);
+        snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
+        tr_answer(t->from, t->to, line, 1, 0);
+        if (ally && !words) persona_say(pt, L_OFFER_ACCEPTED, pf, NULL);
+        else if (peace && !words) persona_say(pt, L_PEACE_ACCEPT, pf, NULL);
+        return;
+    }
+    g_tr_n[2]++;
+    tr_answer(t->from, t->to, refusal, 0, 0);
+    if ((ally || peace) && !words) persona_say(pt, L_PEACE_REFUSE, pf, NULL);
+    if (ally || peace) hist_refused(t->to, t->from);
+}
+// the rules' answer to a proposal to an AI (every PC alike)
+internal void treaty_rules_answer(const struct treaty *t, const char *what) {
+    ee_player *pf = player_at(t->from), *pt = player_at(t->to);
+    const char *hard = NULL;
+    float s = treaty_score(t, t->to, &hard);
+    char line[800] = "";
+    if (hard) snprintf(line, sizeof line, "%s: %s", word("ds_tr_refused"), word(hard));
+    else if (s <= 0) {
+        int res = 5, price = tr_price(s, pf, pt, &res);
+        snprintf(line, sizeof line, "%s (%s: %d %s)", word("ds_tr_refused"), word("ds_tr_price"), price, word(k_tr_res[res]));
+    }
+    tr_decided(t, s > 0, 0, line, what);
+    if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - score %.1f%s%s: %s\n", t->from, t->to, game_time() / 60000.0, what, s,
+                       hard ? ", " : "", hard ? hard : "", s > 0 ? "accepted" : "refused");
+}
+// the local player's proposal to AI t->to put to its language model (llm_treaty), the rules' verdict as advice: 1 it
+// decides (g_tr_llm[t->to] waits for its answer), 0 the rules decide - no model deciding, or a refusal the rules call
+// hard while the model is bound by them
+internal int treaty_to_model(const struct treaty *t, const char *what) {
+    ee_player *pf = player_at(t->from), *pt = player_at(t->to);
+    const char *hard = NULL;
+    float s = treaty_score(t, t->to, &hard);
+    char verdict[300], price[64];
+    if (hard && !llm_unbound()) return 0;
+    if (hard) tsub(verdict, sizeof verdict, "treaty_never", pt, pf, "reason", word(hard), NULL);
+    else if (s > 0) tsub(verdict, sizeof verdict, "treaty_good", pt, pf, NULL);
+    else {
+        int res = 5, n = tr_price(s, pf, pt, &res);
+        snprintf(price, sizeof price, "%d %s", n, word(k_tr_res[res]));
+        tsub(verdict, sizeof verdict, "treaty_short", pt, pf, "price", price, NULL);
+    }
+    if (!llm_treaty(t->to, t->from, what, verdict)) return 0;
+    g_tr_llm[t->to].t = *t;
+    g_tr_llm[t->to].at = game_time() ? game_time() : 1;
+    tr_status(t->from, t->to, word("ds_tr_thinking"));
+    if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - put to the model (score %.1f%s%s)\n", t->from, t->to,
+                       game_time() / 60000.0, what, s, hard ? ", " : "", hard ? hard : "");
+    return 1;
+}
+// the language model's answer for AI ai (voice/llm.c, the game's thread, single player): yes 1 accept, 0 refuse, -1 no
+// answer (the rules decide); words: it said something (its answer in the chat). what: the treaty in words. -1 nothing
+// waits, 0 refused, 1 accepted, 2 not possible any more, 3 the rules decided
+internal int treaty_llm_done(int ai, int yes, int words, char *what, int cap) {
+    if (ai < 1 || ai > 15 || !g_tr_llm[ai].at) return -1;
+    struct treaty t = g_tr_llm[ai].t;
+    g_tr_llm[ai].at = 0;
+    treaty_text(&t, what, cap);
+    if (yes < 0) { treaty_rules_answer(&t, what); return 3; }
+    const char *bad = treaty_check(&t), *hard = NULL;
+    char line[800];
+    if (!bad && !llm_unbound()) {   // bound by the rules: their hard refusals hold (things change in seconds)
+        treaty_score(&t, ai, &hard);
+        bad = hard;
+    }
+    if (bad) {
+        g_tr_n[3]++;
+        snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad));
+        tr_answer(t.from, ai, line, 0, 0);
+        if (g_log) fprintf(g_log, "# treaty: P%d's model on P%d's: %s - not possible any more (%s)\n", ai, t.from, what, bad);
+        return 2;
+    }
+    tr_decided(&t, yes, words, word("ds_tr_refused"), what);
+    if (g_log) fprintf(g_log, "# treaty: P%d's model on P%d's at %.1f min: %s - %s\n", ai, t.from, game_time() / 60000.0, what,
+                       yes ? "accepted" : "refused");
+    return yes;
 }
 
 // the message carried out (every PC): a proposal answered by the rules, or "what would it take" asked
@@ -398,28 +505,8 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
         if (g_log) fprintf(g_log, "# treaty: P%d to P%d (human) at %.1f min: %s - waits for the answer\n", t.from, t.to, game_time() / 60000.0, what);
         return;
     }
-    const char *hard = NULL;
-    float s = treaty_score(&t, t.to, &hard);
-    int ally = 0, peace = 0;
-    for (int i = 0; i < t.n; i++) ally |= t.item[i].kind == TI_ALLIANCE, peace |= t.item[i].kind == TI_PEACE;
-    if (s > 0) {
-        g_tr_n[1]++;
-        treaty_carry_out(&t);
-        snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
-        tr_answer(t.from, t.to, line, 1, 0);
-        if (ally) persona_say(pt, L_OFFER_ACCEPTED, pf, NULL);
-        else if (peace) persona_say(pt, L_PEACE_ACCEPT, pf, NULL);
-    } else {
-        g_tr_n[2]++;
-        int res = 5, price = hard ? 0 : tr_price(s, pf, pt, &res);
-        if (hard) snprintf(line, sizeof line, "%s: %s", word("ds_tr_refused"), word(hard));
-        else snprintf(line, sizeof line, "%s (%s: %d %s)", word("ds_tr_refused"), word("ds_tr_price"), price, word(k_tr_res[res]));
-        tr_answer(t.from, t.to, line, 0, 0);
-        if (ally || peace) persona_say(pt, L_PEACE_REFUSE, pf, NULL);
-        if (ally || peace) hist_refused(t.to, t.from);
-    }
-    if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - score %.1f%s%s: %s\n", t.from, t.to, game_time() / 60000.0, what, s,
-                       hard ? ", " : "", hard ? hard : "", s > 0 ? "accepted" : "refused");
+    if (t.from == own_player() && !g_tr_llm[t.to].at && treaty_to_model(&t, what)) return;
+    treaty_rules_answer(&t, what);
 }
 
 // sent from this PC (the screen; its player is t->from): 0 not sent
@@ -430,6 +517,7 @@ internal void treaty_new_game(void) {
     memset(g_tr_answer, 0, sizeof g_tr_answer);
     memset(g_tr_n, 0, sizeof g_tr_n);
     memset(g_tr_pend, 0, sizeof g_tr_pend);
+    memset(g_tr_llm, 0, sizeof g_tr_llm);
     os_atomic_inc(&g_tr_game);
 }
 internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen); }

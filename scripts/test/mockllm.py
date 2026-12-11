@@ -34,7 +34,13 @@ class H(BaseHTTPRequestHandler):
         # rotates - a call with words, a call without words (content null), a call written into the content as text
         offered = [t['function']['name'] for t in req.get('tools', [])]
         call = None
-        if 'make_peace' in offered and re.search(r'offers you peace|frieden|peace', last, re.I) and not re.search(r'kein|no peace', last, re.I):
+        if 'accept_treaty' in offered:   # his treaty: accepted when the advisers call it a good deal
+            call = ('accept_treaty', {}) if 'good deal' in last else None
+            if not call:
+                msg = {'role': 'assistant', 'content': 'Mock: diesen Vertrag nicht.'}
+        elif 'propose_treaty' in offered and re.search(r'vertrag|treaty|handel|trade', last, re.I):
+            call = ('propose_treaty', {'give_wood': 200, 'want_gold': 100, 'peace': True})
+        elif 'make_peace' in offered and re.search(r'offers you peace|frieden|peace', last, re.I) and not re.search(r'kein|no peace', last, re.I):
             call = ('make_peace', {})
         elif 'declare_war' in offered and re.search(r'krieg|war\b', last, re.I):
             call = ('declare_war', {})
@@ -53,6 +59,8 @@ class H(BaseHTTPRequestHandler):
             else:
                 msg = {'role': 'assistant', 'content': 'Mock als Text: ' + call[0] + ' <tool_call>' +
                        json.dumps({'name': call[0], 'arguments': call[1]}) + '</tool_call>'}
+        elif 'accept_treaty' in offered:
+            pass
         elif offered or 'offers you peace' in last:
             msg = {'role': 'assistant', 'content': 'Mock: nein (angeboten: %s)' % ','.join(offered)}
         time.sleep(DELAY)
