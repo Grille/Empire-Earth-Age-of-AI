@@ -10,8 +10,13 @@
 // simulation's: deterministic), what an accepted treaty does inside the simulation, so every PC changes the same
 // stances and stocks at the same step. Nothing is taken from anyone before a treaty is accepted (the game's own screen
 // took a tribute at the click and gave it back on Cancel - and minted resources when the stock had changed meanwhile).
-// For now to a computer player only (a human's answer: step 5, with the AIs' own proposals); "what would it take" is a
-// message too (TR_ASK: the rules run on the simulation's thread, not the screen's).
+// "What would it take" is a message too (TR_ASK: the rules run on the simulation's thread, not the screen's), for a
+// computer player only.
+// A PROPOSAL TO A HUMAN waits for his answer (g_tr_pend, saved with the game; a newer one from the same player takes
+// its place): his screen shows it with Accept and Reject, his answer is a message too (TR_ACCEPT, TR_REJECT - the
+// treaty as he saw it: what is accepted is what was shown), checked again and carried out then. An AI's STANDING OFFER
+// (diplo.c: an alliance, a capitulation, a block's peace) shows there too: Accept turns his stance allied, as the game's
+// screen did - diplo_tick does the rest as ever (TR_OFFER_ACCEPT); Reject takes it off (TR_OFFER_REJECT).
 //
 // THE RULES' ANSWER (treaty_score), in the opinion's points, from the AI's side - accepted when the sum is above 0:
 //   tribute to it: + total / tribute_worth (as a tribute raises its opinion: diplo_tribute); each minute: 0.7 x that of
@@ -30,9 +35,12 @@
 #define TREATY_MINUTES 10   // a tribute each minute: for so many minutes
 #define TREATY_PAYS 32
 enum { TI_NONE, TI_TRIBUTE, TI_TRIBUTE_MIN, TI_PEACE, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_KINDS };
-enum { TR_PROPOSE, TR_ASK };
+enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT };
 struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; res 2..6 (food..iron)
 struct treaty { uint8_t from, to, n, op; struct treaty_item item[TREATY_ITEMS]; };
+// [to][from]: from's proposal waiting for human to's answer since at (0: none; saved with the game)
+internal struct { struct treaty t; uint32_t at; } g_tr_pend[16][16];
+internal volatile LONG g_tr_pend_seq;   // raised by every change of g_tr_pend and of an answer to an offer (the screen)
 // a tribute each minute still to pay (saved with the game)
 internal struct { uint8_t from, to, res, left; int32_t amount; uint32_t next; } g_tr_pay[TREATY_PAYS];
 // the last answer to player from's treaty with to, for the screen: its text, raised seq; TR_ASK's tribute (0 none)
@@ -64,6 +72,13 @@ internal void treaty_text(const struct treaty *t, char *out, int cap) {
         ee_player *pb = player_at(t->item[i].by);
         o += snprintf(out + o, (size_t)(cap - o), "%s%s: %s", i ? "; " : "", pb ? player_name(pb) : "?", s);
     }
+}
+
+// a line in the talk of a and b, for whichever of them plays at this PC
+internal void talk_note_for(int a, int b, const char *text) {
+    int me = own_player();
+    if (me == a) talk_note(b, text);
+    else if (me == b) talk_note(a, text);
 }
 
 // what a tribute costs its giver: the amount and the game's tribute fee (EEPlayer.tribute_fee: 0.4, the upgrades halve it)
@@ -270,6 +285,68 @@ internal int tr_price(float s, ee_player *pf, ee_player *pt, int *res) {
     return ((int)((1.0f - s) * tribute_worth(pt)) + 49) / 50 * 50;
 }
 
+// a human's answer (every PC): t.from the human, t.to the proposer - to its proposal (the items as he saw them) or to
+// an AI's standing offer
+internal void treaty_answer_seen(const struct treaty *t) {
+    int h = t->from, p = t->to;
+    ee_player *ph = player_at(h), *pp = player_at(p);
+    uint32_t now = game_time();
+    char what[600], line[800];
+    if (t->op == TR_OFFER_ACCEPT || t->op == TR_OFFER_REJECT) {
+        if (!g_offer_t[p][h] || !mod_ai(p)) {
+            if (g_log) fprintf(g_log, "# treaty: P%d answers P%d's offer - none stands\n", h, p);
+            return;
+        }
+        int capit = g_offer_kind[p][h] == 1;
+        if (t->op == TR_OFFER_ACCEPT) {   // his stance allied, as the game's screen set it: diplo_tick completes the offer
+            relation_set(h, p, REL_ALLIED);
+            if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's %s at %.1f min\n", h, p, capit ? "capitulation" : "offer", now / 60000.0);
+        } else {
+            g_offer_t[p][h] = 0;
+            if (capit) memset(g_promise[p], 0, sizeof g_promise[p]);
+            else g_offer_ignored[p][h]++;   // (the next offer later, as for one left unanswered)
+            hist_refused(h, p);
+            opinion_add(p, h, -3);
+            snprintf(line, sizeof line, "%s", word("ds_tr_rejected"));
+            talk_note_for(h, p, line);
+            if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's %s at %.1f min\n", h, p, capit ? "capitulation" : "offer", now / 60000.0);
+        }
+        os_atomic_inc(&g_tr_pend_seq);
+        return;
+    }
+    struct treaty pend = g_tr_pend[h][p].t;
+    int stands = g_tr_pend[h][p].at && pend.n == t->n && !memcmp(pend.item, t->item, sizeof *t->item * t->n);
+    if (!stands) {
+        if (g_log) fprintf(g_log, "# treaty: P%d answers P%d's proposal - it no longer stands as shown\n", h, p);
+        return;
+    }
+    g_tr_pend[h][p].at = 0;
+    os_atomic_inc(&g_tr_pend_seq);
+    treaty_text(&pend, what, sizeof what);
+    if (t->op == TR_REJECT) {
+        g_tr_n[2]++;
+        tr_answer(p, h, word("ds_tr_refused"), 0, 0);
+        for (int i = 0; i < pend.n; i++)
+            if (pend.item[i].kind == TI_PEACE || pend.item[i].kind == TI_ALLIANCE) { hist_refused(h, p); break; }
+        if (mod_ai(p)) opinion_add(p, h, -3);
+        if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
+        return;
+    }
+    const char *bad = treaty_check(&pend);
+    if (bad || !ph || !pp) {
+        g_tr_n[3]++;
+        snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad ? bad : "ds_tr_r_player"));
+        tr_answer(p, h, line, 0, 0);
+        if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s - not possible any more (%s)\n", h, p, now / 60000.0, what, bad ? bad : "out");
+        return;
+    }
+    g_tr_n[1]++;
+    treaty_carry_out(&pend);
+    snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
+    tr_answer(p, h, line, 1, 0);
+    if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
+}
+
 // the message carried out (every PC): a proposal answered by the rules, or "what would it take" asked
 internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
     struct treaty t;
@@ -284,7 +361,8 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
     char what[600], line[800];
     treaty_text(&t, what, sizeof what);
     const char *bad = treaty_check(&t);
-    if (!bad && !mod_ai(t.to)) bad = "ds_tr_r_human";
+    if (t.op >= TR_ACCEPT) { treaty_answer_seen(&t); return; }
+    if (!bad && !mod_ai(t.to) && t.op == TR_ASK) bad = "ds_tr_r_human";
     if (t.op == TR_ASK) {
         const char *hard = NULL;
         float s = bad ? -1000 : treaty_score(&t, t.to, &hard);
@@ -304,6 +382,20 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
         snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad));
         tr_answer(t.from, t.to, line, 0, 0);
         if (g_log) fprintf(g_log, "# treaty: P%d to P%d: %s - not possible (%s)\n", t.from, t.to, what, bad);
+        return;
+    }
+    if (!mod_ai(t.to)) {   // a human answers himself: it waits for him
+        g_tr_pend[t.to][t.from].t = t;
+        g_tr_pend[t.to][t.from].at = game_time() ? game_time() : 1;
+        os_atomic_inc(&g_tr_pend_seq);
+        int me = own_player();
+        if (me == t.to) {
+            snprintf(line, sizeof line, "%s %s %s", player_name(pf), word("ds_in_proposes"), what);
+            talk_note(t.from, line);
+            snprintf(line, sizeof line, "%s %s", player_name(pf), word("ds_in_proposes_see"));
+            block_line(t.to, line);
+        }
+        if (g_log) fprintf(g_log, "# treaty: P%d to P%d (human) at %.1f min: %s - waits for the answer\n", t.from, t.to, game_time() / 60000.0, what);
         return;
     }
     const char *hard = NULL;
@@ -337,6 +429,7 @@ internal void treaty_new_game(void) {
     memset(g_tr_pay, 0, sizeof g_tr_pay);
     memset(g_tr_answer, 0, sizeof g_tr_answer);
     memset(g_tr_n, 0, sizeof g_tr_n);
+    memset(g_tr_pend, 0, sizeof g_tr_pend);
     os_atomic_inc(&g_tr_game);
 }
 internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen); }
@@ -345,6 +438,13 @@ internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen)
 internal void cmd_treaty(char *out, const char *args) {
     (void)args;
     REPLY("proposals %u: accepted %u, refused %u, not possible %u\n", g_tr_n[0], g_tr_n[1], g_tr_n[2], g_tr_n[3]);
+    char what[600];
+    for (int a = 1; a < 16; a++)
+        for (int b = 1; b < 16; b++)
+            if (g_tr_pend[a][b].at) {
+                treaty_text(&g_tr_pend[a][b].t, what, sizeof what);
+                REPLY("  waiting for P%d since %.1f min, from P%d: %s\n", a, g_tr_pend[a][b].at / 60000.0, b, what);
+            }
     for (int k = 0; k < TREATY_PAYS; k++)
         if (g_tr_pay[k].left) REPLY("  P%d -> P%d: %d of res %d each minute, %d left, next at %.1f min\n", g_tr_pay[k].from, g_tr_pay[k].to,
                                     g_tr_pay[k].amount, g_tr_pay[k].res, g_tr_pay[k].left, g_tr_pay[k].next / 60000.0);

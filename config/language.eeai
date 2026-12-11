@@ -2077,14 +2077,14 @@ ds_tr_r_vassal = {
     ru = "вассалом может стать только компьютерный игрок, который им ещё не является",
 }
 ds_tr_r_human = {
-    en = "only with computer players for now",
-    de = "vorerst nur mit Computerspielern",
-    fr = "pour l'instant seulement avec les joueurs ordinateur",
-    es = "por ahora solo con jugadores de la computadora",
-    it = "per ora solo con i giocatori del computer",
-    pt_br = "por enquanto só com jogadores do computador",
-    pl = "na razie tylko z graczami komputerowymi",
-    ru = "пока только с компьютерными игроками",
+    en = "only a computer player can be asked - ask a person in the chat",
+    de = "nur ein Computerspieler kann gefragt werden - fragen Sie einen Menschen im Chat",
+    fr = "seul un joueur ordinateur peut être interrogé - demandez à une personne dans la discussion",
+    es = "solo se puede preguntar a un jugador de la computadora - pregunte a una persona en el chat",
+    it = "si può chiedere solo a un giocatore del computer - chiedi a una persona nella chat",
+    pt_br = "só um jogador do computador pode ser perguntado - pergunte a uma pessoa na conversa",
+    pl = "można zapytać tylko gracza komputerowego - człowieka zapytaj na czacie",
+    ru = "спросить можно только компьютерного игрока - человека спросите в чате",
 }
 ds_tr_r_lord = {
     en = "a vassal leaves that to its lord",
@@ -2125,6 +2125,66 @@ ds_tr_r_soon = {
     pt_br = "cedo demais após a declaração de guerra",
     pl = "zbyt wcześnie po wypowiedzeniu wojny",
     ru = "слишком скоро после объявления войны",
+}
+ds_accept = {
+    en = "Accept",
+    de = "Annehmen",
+    fr = "Accepter",
+    es = "Aceptar",
+    it = "Accetta",
+    pt_br = "Aceitar",
+    pl = "Przyjmij",
+    ru = "Принять",
+}
+ds_reject = {
+    en = "Reject",
+    de = "Ablehnen",
+    fr = "Refuser",
+    es = "Rechazar",
+    it = "Rifiuta",
+    pt_br = "Recusar",
+    pl = "Odrzuć",
+    ru = "Отклонить",
+}
+ds_tr_rejected = {
+    en = "Rejected",
+    de = "Abgelehnt",
+    fr = "Refusé",
+    es = "Rechazado",
+    it = "Rifiutato",
+    pt_br = "Recusado",
+    pl = "Odrzucono",
+    ru = "Отклонено",
+}
+ds_in_proposes = {
+    en = "proposes:",
+    de = "schlägt vor:",
+    fr = "propose :",
+    es = "propone:",
+    it = "propone:",
+    pt_br = "propõe:",
+    pl = "proponuje:",
+    ru = "предлагает:",
+}
+ds_in_proposes_see = {
+    en = "proposes a treaty (Diplomacy, Treaty)",
+    de = "schlägt einen Vertrag vor (Diplomatie, Vertrag)",
+    fr = "propose un traité (Diplomatie, Traité)",
+    es = "propone un tratado (Diplomacia, Tratado)",
+    it = "propone un trattato (Diplomazia, Trattato)",
+    pt_br = "propõe um tratado (Diplomacia, Tratado)",
+    pl = "proponuje traktat (Dyplomacja, Traktat)",
+    ru = "предлагает договор (Дипломатия, Договор)",
+}
+ds_in_offers_vs = {
+    en = "offers an alliance against",
+    de = "bietet ein Bündnis an gegen",
+    fr = "propose une alliance contre",
+    es = "ofrece una alianza contra",
+    it = "offre un'alleanza contro",
+    pt_br = "oferece uma aliança contra",
+    pl = "proponuje sojusz przeciw",
+    ru = "предлагает союз против",
 }
 ds_opinion_col = {
     en = "Opinion",

@@ -64,6 +64,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   would do; "What would it take?" asks that before proposing and adds it. Nothing is paid before a treaty is
   accepted (the game's own screen took a tribute at once and gave it back on Cancel); a tribute each minute ends when
   the two go to war or the giver hasn't got it. Peace is the neutral stance: no shared sight, no ally's privileges.
+  A treaty proposed to you - by another human, or an AI's offer of an alliance, of peace or its capitulation (vassal
+  and tribute) - shows in the Treaty tab with Accept and Reject; the player's row and the tab carry a star while it
+  waits, and a system line tells you it came.
 - A chat line that reaches one AI alone is that AI's to answer, even when it names another player (it was left
   unanswered with a "can't reach" hint before).
 

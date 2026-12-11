@@ -34,7 +34,7 @@ internal const char *const k_words[] = {
     "res_stone", "res_gold", "res_iron", "ds_ti_each_minute", "ds_ti_peace", "ds_ti_alliance", "ds_ti_war_on", "ds_ti_vassal",
     "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_pay_ended", "ds_tr_r_player", "ds_tr_r_empty",
     "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_vassal", "ds_tr_r_human",
-    "ds_tr_r_lord", "ds_tr_r_never", "ds_tr_r_block", "ds_tr_r_soon",
+    "ds_tr_r_lord", "ds_tr_r_never", "ds_tr_r_block", "ds_tr_r_soon", "ds_accept", "ds_reject", "ds_tr_rejected", "ds_in_proposes", "ds_in_proposes_see", "ds_in_offers_vs",
     "size", "amount",                                                      // shared: others are it (map_forest_size, map_forests)
 };
 #define N_WORDS (int)(sizeof k_words / sizeof *k_words)

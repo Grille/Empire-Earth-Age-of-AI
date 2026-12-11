@@ -517,10 +517,12 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   a tab shown; the treaty with the player selected: `tr pick G I A` (the who list's line G, the what list's line I -
   0-4 a resource once, 5-9 each minute, 10 peace, 11 alliance, then war on each other player, vassal last -, amount A
   typed, then Add), `tr add me|them KIND [X] [A]` (KIND tribute|minute|peace|alliance|war|vassal; X a resource 2-6
-  food..iron, or war's player), `tr del I`, `tr propose`, `tr ask` (What would it take?), `tr clear`; `rows` shows
-  the treaty's lines and its answer too.
-- `treaty`: the treaties' counts (proposed, accepted, refused, not possible - ai/treaty.c) and the tributes each
-  minute still running.
+  food..iron, or war's player), `tr del I`, `tr propose`, `tr ask` (What would it take?), `tr clear`, `tr accept` /
+  `tr reject` (a proposal to you, or an AI's standing offer - `diplo offer A B C`, `diplo capit A B` stage one), `tr
+  from` (the treaty written, sent as the selected player's proposal to you); `rows` shows the treaty's lines, its
+  answer and a proposal to you too.
+- `treaty`: the treaties' counts (proposed, accepted, refused, not possible - ai/treaty.c), the proposals waiting
+  for a human's answer and the tributes each minute still running.
 - `neutral [A B allied|neutral|enemy]`: A's stance towards B set (game/neutral.c - the neutral stance: the game's 0
   without an ally's teams, sight, gates and healing), then each player's relation towards each, the flips refused off
   the simulation's thread and the pairs whose sight is shared.

@@ -29,6 +29,9 @@
 // rules on every PC alike), "What would it take?" asks the AI its price - added to the treaty as your tribute -, Clear
 // empties it. A treaty written per player (kept while you look at another), emptied when accepted; the answer under
 // the items and, grey, in the chat.
+// INCOMING (step 5): a treaty another player proposed to you, or an AI's standing offer (an alliance, its
+// capitulation, a block's peace: diplo.c), takes the Treaty tab's place while it waits - who proposes, its items,
+// Accept and Reject (the answer a message: ai/treaty.c); the player's row and the tab marked with a star meanwhile.
 #define DS_LEFT 0.1f   // its place: fractions of the window
 #define DS_RIGHT 0.9f
 #define DS_TOP 0.08f
@@ -42,7 +45,8 @@
 enum { DS_BULLET, DS_NAME, DS_RELATION, DS_OPINION, DS_COLS };
 #define DS_TEXT 256
 enum { DS_TAB_OVERVIEW, DS_TAB_CHAT, DS_TAB_TREATY, DS_TABS };   // a tab's controls: the form's group tab + 1 (0: always)
-#define DS_GROUPS (DS_TABS + 1)
+#define DS_G_INCOMING (DS_TABS + 1)   // the Treaty tab's other face: a proposal to you
+#define DS_GROUPS (DS_TABS + 2)
 #define DS_TAB_H 36
 #define DS_ITEMS 40       // the treaty's list of what: its lines at most
 
@@ -90,6 +94,13 @@ internal struct {
     char status_now[16][DS_TEXT];          // the answer line per player
     LONG ans_seen[16], ask_seen[16];       // g_tr_answer's seq and ask_seq as read
     LONG game;           // g_tr_game as read
+    // a proposal to you (INCOMING)
+    ee_ui_control *in_head, *in_line[TREATY_ITEMS], *in_accept, *in_reject;
+    void *in_accept_click, *in_reject_click;
+    char in_head_text[DS_TEXT], in_text[TREATY_ITEMS][DS_TEXT];
+    int in_shown;        // the player selected has one: 1 a treaty, 2 a standing offer (0 none) - the face shown
+    struct treaty in_t;  // ... as shown (accepted as shown)
+    int tab_mark;        // the Treaty tab's star shown
 } g_ds;
 internal struct treaty g_ds_draft[16];   // the treaty written with each player (the UI's thread alone)
 internal void *g_ds_close_vt[UI_EVENT_SLOTS], *g_ds_escape_vt[UI_EVENT_SLOTS], *g_ds_row_vt[UI_EVENT_SLOTS], *g_ds_update_vt[UI_EVENT_SLOTS];
@@ -324,6 +335,27 @@ internal void ds_place_pane(void) {
         if (g_ds.tr_del[i]) ui_control_change_font(g_ds.tr_del[i], ds_body_font());
     }
     g_ds.tr_placed = -1;
+    // INCOMING: who proposes, the items, Accept and Reject on the bottom row
+    if (g_ds.in_head) {
+        ds_rect(rc, dx, ct, r, ct + ds_px(30));
+        ui_control_set_rectangle(g_ds.in_head, rc);
+        ui_control_change_font(g_ds.in_head, ds_head_font());
+    }
+    for (int i = 0; i < TREATY_ITEMS; i++) {
+        if (!g_ds.in_line[i]) continue;
+        float y = ct + ds_px(44) + tl * (float)i;
+        ds_rect(rc, dx + ds_px(16), y, r, y + tl);
+        ui_control_set_rectangle(g_ds.in_line[i], y + tl <= cb ? rc : (float *)k_ds_none);
+        ui_control_change_font(g_ds.in_line[i], ds_body_font());
+    }
+    ee_ui_control *ib[2] = { g_ds.in_accept, g_ds.in_reject };
+    for (int i = 0; i < 2; i++) {
+        if (!ib[i]) continue;
+        ds_rect(rc, i ? dx + w * 0.52f : dx, ds_row_y(), i ? r : dx + w * 0.48f, ds_row_y() + ds_px(DS_BTN_H));
+        ui_control_set_rectangle(ib[i], rc);
+        ui_control_set_border(ib[i], bevel);
+        ui_control_change_font(ib[i], ui_font_numbers(ds_font_px(22)));
+    }
     if (g_ds.status) {
         ds_rect(rc, dx, cb - ds_px(28), r, cb);
         ui_control_set_rectangle(g_ds.status, rc);
@@ -494,7 +526,8 @@ internal int __thiscall ds_edit_keyboard(ee_ui_control *box) {
 internal void ds_tab_set(int i) {
     if (i < 0 || i >= DS_TABS) return;
     g_ds.tab_on = i;
-    for (int k = 0; k < DS_TABS; k++) ui_form_group_hide(g_ds.form, (unsigned)(1 + k), k != i);
+    for (int k = 0; k < DS_TABS; k++) ui_form_group_hide(g_ds.form, (unsigned)(1 + k), k != i || (k == DS_TAB_TREATY && g_ds.in_shown));
+    ui_form_group_hide(g_ds.form, DS_G_INCOMING, i != DS_TAB_TREATY || !g_ds.in_shown);
     unsigned long bevel = ds_font_px(2) ? ds_font_px(2) : 1;
     for (int k = 0; k < DS_TABS; k++) if (g_ds.tab[k]) ui_control_set_border(g_ds.tab[k], k == i ? 0 : bevel);
 }
@@ -661,6 +694,88 @@ internal void ds_tr_fill(int j) {
     const char *st = d && g_ds.status_now[j][0] ? g_ds.status_now[j] : d && !d->n ? word("ds_tr_hint") : "";
     ds_set(g_ds.status, g_ds.status_text, st);
 }
+// INCOMING: what player j proposes to you now - a treaty waiting for your answer (1), an AI's standing offer (2, as
+// items: its alliance or peace, its capitulation - vassal and tribute), or nothing (0); head: who proposes
+internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
+    int me = own_player();
+    ee_player *pj = j >= 1 && j <= 15 ? player_at(j) : NULL;
+    memset(t, 0, sizeof *t);
+    if (head) head[0] = 0;
+    if (!pj || me < 1 || me > 15 || is_out(pj)) return 0;
+    if (g_tr_pend[me][j].at) {
+        *t = g_tr_pend[me][j].t;
+        if (head) snprintf(head, (size_t)cap, "%s %s", player_name(pj), word("ds_in_proposes"));
+        return 1;
+    }
+    if (!mod_ai(j) || !g_offer_t[j][me] || !stance_of(pj, me)) return 0;
+    t->from = (uint8_t)j, t->to = (uint8_t)me;
+    int kind = g_offer_kind[j][me], vs = g_offer_vs[j][me];
+    struct treaty_item it = { 0 };
+    it.by = (uint8_t)j;
+    if (kind == 1) {
+        it.kind = TI_VASSAL;
+        t->item[t->n++] = it;
+        for (int res = 2; res < 7 && t->n < TREATY_ITEMS; res++)
+            if (g_promise[j][res] > 0) {
+                struct treaty_item tr = { TI_TRIBUTE, (uint8_t)j, (uint8_t)res, 0, g_promise[j][res] };
+                t->item[t->n++] = tr;
+            }
+    } else {
+        it.kind = kind == 0 && vs ? TI_ALLIANCE : TI_PEACE;
+        t->item[t->n++] = it;
+    }
+    if (head) {
+        if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), player_name(player_at(vs)));
+        else snprintf(head, (size_t)cap, "%s %s", player_name(pj), word("ds_in_proposes"));
+    }
+    return 2;
+}
+// the incoming face for player j: shown instead of the treaty written while j proposes something, its lines
+internal void ds_in_fill(int j) {
+    char head[DS_TEXT], t[DS_TEXT], what[DS_TEXT];
+    struct treaty in;
+    int k = ds_incoming(j, &in, head, sizeof head), me = own_player();
+    if (k != g_ds.in_shown) {
+        g_ds.in_shown = k;
+        ds_tab_set(g_ds.tab_on);
+    }
+    g_ds.in_t = in;
+    ds_set(g_ds.in_head, g_ds.in_head_text, head);
+    for (int i = 0; i < TREATY_ITEMS; i++) {
+        t[0] = 0;
+        if (k && i < in.n) {
+            const struct treaty_item *it = &in.item[i];
+            treaty_item_text(it, what, sizeof what);
+            if (it->kind == TI_PEACE || it->kind == TI_ALLIANCE) snprintf(t, sizeof t, "%s", what);
+            else snprintf(t, sizeof t, "%s: %s", it->by == me ? word("ds_you") : player_name(player_at(it->by)), what);
+        }
+        ds_set(g_ds.in_line[i], g_ds.in_text[i], t);
+    }
+    // the Treaty tab starred while j proposes and another tab is shown
+    int mark = k && g_ds.tab_on != DS_TAB_TREATY;
+    if (mark != g_ds.tab_mark && g_ds.tab[DS_TAB_TREATY]) {
+        g_ds.tab_mark = mark;
+        __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
+        snprintf(t, sizeof t, "%s%s", word("ds_tab_treaty"), mark ? " *" : "");
+        wstring_init_text(w, t);
+        button_set_text(g_ds.tab[DS_TAB_TREATY], w, ui_font_numbers(ds_font_px(22)));
+        wstring_free(w);
+        ds_text_black(ui_button_get_text((ee_ui_button *)g_ds.tab[DS_TAB_TREATY]));
+    }
+}
+// Accept, Reject: the answer to what is shown, as the mod's message
+internal void ds_in_answer(int yes) {
+    int j = g_ds.sel, me = own_player();
+    if (!g_ds.in_shown || j < 1 || j > 15 || me < 1) return;
+    struct treaty t = g_ds.in_t;
+    t.from = (uint8_t)me, t.to = (uint8_t)j;
+    if (g_ds.in_shown == 2) t.n = 0, t.op = (uint8_t)(yes ? TR_OFFER_ACCEPT : TR_OFFER_REJECT);
+    else t.op = (uint8_t)(yes ? TR_ACCEPT : TR_REJECT);
+    int sent = treaty_send(&t);
+    os_strcpyn(g_ds.status_now[j], word(!sent ? "ds_tr_not_sent" : yes ? "ds_tr_accepted" : "ds_tr_rejected"), DS_TEXT);
+    if (g_log) log_locked("# diplomacy screen: %s P%d's %s%s\n", yes ? "accepted" : "rejected", j, g_ds.in_shown == 2 ? "offer" : "treaty", sent ? "" : " - NOT sent");
+}
+
 // the tabs' and the treaty's buttons (one event kind: the event names the button)
 internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)form; (void)arg;
@@ -669,6 +784,8 @@ internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t a
     if (ev == g_ds.add_click) ds_tr_add_picked();
     if (ev == g_ds.propose_click) ds_tr_send(TR_PROPOSE);
     if (ev == g_ds.ask_click) ds_tr_send(TR_ASK);
+    if (ev == g_ds.in_accept_click) ds_in_answer(1);
+    if (ev == g_ds.in_reject_click) ds_in_answer(0);
     if (ev == g_ds.clear_click && g_ds.sel >= 1 && g_ds.sel <= 15) {
         g_ds_draft[g_ds.sel].n = 0;
         g_ds.status_now[g_ds.sel][0] = 0;
@@ -701,7 +818,9 @@ internal void ds_refresh(void) {
         ee_ui_label_text *bt = g_ds.row[i].cell[DS_BULLET] ? ui_label_get_text((ee_ui_label *)g_ds.row[i].cell[DS_BULLET]) : NULL;
         if (bt) { ui_label_text_set_r(bt, rgb[0]); ui_label_text_set_g(bt, rgb[1]); ui_label_text_set_b(bt, rgb[2]); }
         ds_set(g_ds.row[i].cell[DS_BULLET], g_ds.row[i].text[DS_BULLET], "\x95");   // a bullet (cp1252, cp1251 alike)
-        ds_set(g_ds.row[i].cell[DS_NAME], g_ds.row[i].text[DS_NAME], player_name(pj));
+        struct treaty in;
+        snprintf(t, sizeof t, "%s%s", player_name(pj), ds_incoming(j, &in, NULL, 0) ? " *" : "");   // it proposes something
+        ds_set(g_ds.row[i].cell[DS_NAME], g_ds.row[i].text[DS_NAME], t);
         ds_relation(t, sizeof t, me, j);
         ds_set(g_ds.row[i].cell[DS_RELATION], g_ds.row[i].text[DS_RELATION], t);
         if (is_out(pj)) os_strcpyn(t, word("defeated"), sizeof t);
@@ -742,6 +861,7 @@ internal void ds_refresh(void) {
     ds_tr_answers();
     ds_tr_items(j);
     ds_tr_fill(j);
+    ds_in_fill(j);
 }
 
 // the form's update event: every frame while it is shown - a refresh twice a second, or at once when asked (0); the
@@ -872,6 +992,11 @@ internal int ds_make_list(ee_ui_form *f, int *index) {
     if (!(g_ds.propose = ds_button(f, index, word("ds_propose"), tg, &g_ds.propose_click))) return 0;
     if (!(g_ds.ask = ds_button(f, index, word("ds_ask"), tg, &g_ds.ask_click))) return 0;
     if (!(g_ds.clear = ds_button(f, index, word("ds_clear"), tg, &g_ds.clear_click))) return 0;
+    if (!(g_ds.in_head = ds_label(f, index, "", ds_head_font(), DS_G_INCOMING))) return 0;
+    for (int i = 0; i < TREATY_ITEMS; i++)
+        if (!(g_ds.in_line[i] = ds_label(f, index, "", ds_body_font(), DS_G_INCOMING))) return 0;
+    if (!(g_ds.in_accept = ds_button(f, index, word("ds_accept"), DS_G_INCOMING, &g_ds.in_accept_click))) return 0;
+    if (!(g_ds.in_reject = ds_button(f, index, word("ds_reject"), DS_G_INCOMING, &g_ds.in_reject_click))) return 0;
     return 1;
 }
 
@@ -949,7 +1074,8 @@ internal void diplomacy_screen_install(void) {
 // shown (whatever the setting) or closed, or the game's shown, a player selected as a click on its row, the rows',
 // details', chat's and treaty's texts, a chat line sent, a tab shown; tr pick G I A (the lists' lines G and I picked,
 // amount A typed, Add), tr add me|them KIND [RES|P] [A] (KIND tribute|minute|peace|alliance|war|vassal, RES 2-6 food..iron),
-// tr del I, tr propose, tr ask, tr clear - a test's way to it without the mouse
+// tr del I, tr propose, tr ask, tr clear, tr accept, tr reject (a proposal to you), tr from (the treaty written sent as
+// the player selected's to you) - a test's way to it without the mouse
 internal void cmd_dscreen(char *out, const char *args) {
     if (!strncmp(args, "tab ", 4)) {
         int t = !strcmp(args + 4, "chat") ? DS_TAB_CHAT : !strcmp(args + 4, "treaty") ? DS_TAB_TREATY : DS_TAB_OVERVIEW;
@@ -986,7 +1112,15 @@ internal void cmd_dscreen(char *out, const char *args) {
         else if (!strcmp(a, "propose")) ds_tr_send(TR_PROPOSE);
         else if (!strcmp(a, "ask")) ds_tr_send(TR_ASK);
         else if (!strcmp(a, "clear")) ds_on_button(g_ds.clear_click, NULL, 0);
-        else { REPLY("error: tr pick|add|del|propose|ask|clear\n"); return; }
+        else if (!strcmp(a, "from")) {   // the treaty written, sent as the player selected's proposal to you (tests: a proposal to a human)
+            struct treaty t = g_ds_draft[j];
+            t.from = (uint8_t)j, t.to = (uint8_t)me, t.op = TR_PROPOSE;
+            if (j < 1 || j > 15 || !t.n || !treaty_send(&t)) { REPLY("error: nothing written, or not sent\n"); return; }
+            g_ds_draft[j].n = 0;
+        } else if (!strcmp(a, "accept") || !strcmp(a, "reject")) {
+            if (!g_ds.in_shown) { REPLY("error: P%d proposes nothing to you (as last shown)\n", j); return; }
+            ds_in_answer(a[0] == 'a');
+        } else { REPLY("error: tr pick|add|del|propose|ask|clear|accept|reject\n"); return; }
         REPLY("ok: the treaty with P%d has %d items\n", j, j >= 1 && j <= 15 ? g_ds_draft[j].n : 0);
         return;
     }
@@ -1008,6 +1142,10 @@ internal void cmd_dscreen(char *out, const char *args) {
         REPLY("tab %d; treaty (%d lines fit):\n", g_ds.tab_on, g_ds.tr_lines);
         for (int i = 0; i < TREATY_ITEMS; i++) if (g_ds.tr_text[i][0]) REPLY("  [%d] %s\n", i, g_ds.tr_text[i]);
         REPLY("  answer: %s\n", g_ds.status_text);
+        if (g_ds.in_shown) {
+            REPLY("incoming (%s): %s\n", g_ds.in_shown == 2 ? "standing offer" : "treaty", g_ds.in_head_text);
+            for (int i = 0; i < TREATY_ITEMS; i++) if (g_ds.in_text[i][0]) REPLY("  %s\n", g_ds.in_text[i]);
+        }
         if (g_ds.item) REPLY("  lists: who %u, what %u of %d\n", ui_combo_box_get_current_selection((ui_combo_box *)g_ds.giver),
                               ui_combo_box_get_current_selection((ui_combo_box *)g_ds.item), g_ds.items_n);
         return;
