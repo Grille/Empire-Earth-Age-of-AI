@@ -1392,8 +1392,10 @@ internal void leads_release(int ai) {
     if (ai <= 0 || ai >= 16) return;
     if (g_ld[ai].phase) ld_release((unsigned)ai, "its attack is called off - back to the game", g_ld[ai].last);
 }
+internal void treaty_pays(void);   // (treaty.c)
 internal void diplo_safe_point(void) {
     victory_off_pass();
+    treaty_pays();   // the tributes each minute: by game time, on every PC
     for (int i = 1; i < 16; i++) {   // attacks made of citizens: called off whatever the stance
         if (!g_cancel_cit_queue[i]) continue;
         LONG q = os_atomic_xchg(&g_cancel_cit_queue[i], 0);
@@ -1549,7 +1551,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         int s = stance_of(pj, (int)ai), mine = stance_of(pl, j);
         if (!g_diplo_seen[ai]) {
             g_opinion[ai][j] = mine ? -10.0f : 20.0f;
-            if (!mine && !s) g_ally_since[ai][j] = now ? now : 1;
+            if (!mine && !s && !neutral_of((int)ai, j) && !neutral_of(j, (int)ai)) g_ally_since[ai][j] = now ? now : 1;
         }
         if (g_diplo_seen[ai] && !mine && g_own_prev[ai][j]) diplo_cancel_attacks((int)ai, j);   // the AI made peace
         g_own_prev[ai][j] = mine;
@@ -1578,7 +1580,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
             g_peace_due[ai][j] = now + 4000 + (uint32_t)((ai * 5 + (unsigned)j) % 5) * 1000;
             g_peace_refused[ai][j] = 0;
         }
-        if (!s && !mine && !g_ally_since[ai][j]) g_ally_since[ai][j] = now ? now : 1;
+        if (!s && !mine && !g_ally_since[ai][j] && !neutral_of((int)ai, j) && !neutral_of(j, (int)ai)) g_ally_since[ai][j] = now ? now : 1;   // (a neutral pair: no alliance - a war is no betrayal)
         g_diplo_prev[ai][j] = s;
         if (g_diplo_due[ai][j] && now >= g_diplo_due[ai][j]) {
             g_diplo_due[ai][j] = 0;

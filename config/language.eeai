@@ -1686,6 +1686,446 @@ ds_talk_empty = {
     pl = "Jeszcze nic nie powiedziano.",
     ru = "Пока ничего не сказано.",
 }
+ds_tab_overview = {
+    en = "Overview",
+    de = "Übersicht",
+    fr = "Aperçu",
+    es = "Resumen",
+    it = "Panoramica",
+    pt_br = "Visão geral",
+    pl = "Przegląd",
+    ru = "Обзор",
+}
+ds_tab_chat = {
+    en = "Chat",
+    de = "Chat",
+    fr = "Discussion",
+    es = "Chat",
+    it = "Chat",
+    pt_br = "Conversa",
+    pl = "Czat",
+    ru = "Чат",
+}
+ds_tab_treaty = {
+    en = "Treaty",
+    de = "Vertrag",
+    fr = "Traité",
+    es = "Tratado",
+    it = "Trattato",
+    pt_br = "Tratado",
+    pl = "Traktat",
+    ru = "Договор",
+}
+ds_you = {
+    en = "You",
+    de = "Sie",
+    fr = "Vous",
+    es = "Usted",
+    it = "Voi",
+    pt_br = "Você",
+    pl = "Ty",
+    ru = "Вы",
+}
+ds_add = {
+    en = "Add",
+    de = "Hinzufügen",
+    fr = "Ajouter",
+    es = "Añadir",
+    it = "Aggiungi",
+    pt_br = "Adicionar",
+    pl = "Dodaj",
+    ru = "Добавить",
+}
+ds_propose = {
+    en = "Propose",
+    de = "Vorschlagen",
+    fr = "Proposer",
+    es = "Proponer",
+    it = "Proponi",
+    pt_br = "Propor",
+    pl = "Zaproponuj",
+    ru = "Предложить",
+}
+ds_ask = {
+    en = "What would it take?",
+    de = "Was wäre nötig?",
+    fr = "Que faudrait-il ?",
+    es = "¿Qué haría falta?",
+    it = "Cosa servirebbe?",
+    pt_br = "O que seria preciso?",
+    pl = "Czego potrzeba?",
+    ru = "Что нужно?",
+}
+ds_clear = {
+    en = "Clear",
+    de = "Leeren",
+    fr = "Effacer",
+    es = "Borrar",
+    it = "Svuota",
+    pt_br = "Limpar",
+    pl = "Wyczyść",
+    ru = "Очистить",
+}
+ds_tr_hint = {
+    en = "Add what each side gives, then Propose.",
+    de = "Fügen Sie hinzu, was jede Seite gibt, dann Vorschlagen.",
+    fr = "Ajoutez ce que chaque camp donne, puis Proposer.",
+    es = "Añada lo que da cada parte y luego Proponer.",
+    it = "Aggiungi ciò che dà ciascuna parte, poi Proponi.",
+    pt_br = "Adicione o que cada lado dá e depois Propor.",
+    pl = "Dodaj, co daje każda strona, potem Zaproponuj.",
+    ru = "Добавьте, что даёт каждая сторона, затем Предложить.",
+}
+ds_tr_full = {
+    en = "the treaty is full",
+    de = "der Vertrag ist voll",
+    fr = "le traité est plein",
+    es = "el tratado está lleno",
+    it = "il trattato è pieno",
+    pt_br = "o tratado está cheio",
+    pl = "traktat jest pełny",
+    ru = "договор заполнен",
+}
+ds_tr_proposed = {
+    en = "Proposed - waiting for the answer",
+    de = "Vorgeschlagen - die Antwort steht aus",
+    fr = "Proposé - en attente de la réponse",
+    es = "Propuesto - esperando la respuesta",
+    it = "Proposto - in attesa della risposta",
+    pt_br = "Proposto - aguardando a resposta",
+    pl = "Zaproponowano - czekam na odpowiedź",
+    ru = "Предложено - ждём ответа",
+}
+ds_tr_asked = {
+    en = "Asked - waiting for the answer",
+    de = "Gefragt - die Antwort steht aus",
+    fr = "Demandé - en attente de la réponse",
+    es = "Preguntado - esperando la respuesta",
+    it = "Chiesto - in attesa della risposta",
+    pt_br = "Perguntado - aguardando a resposta",
+    pl = "Zapytano - czekam na odpowiedź",
+    ru = "Спросили - ждём ответа",
+}
+ds_tr_added = {
+    en = "- added to the treaty",
+    de = "- dem Vertrag hinzugefügt",
+    fr = "- ajouté au traité",
+    es = "- añadido al tratado",
+    it = "- aggiunto al trattato",
+    pt_br = "- adicionado ao tratado",
+    pl = "- dodano do traktatu",
+    ru = "- добавлено в договор",
+}
+ds_tr_not_sent = {
+    en = "Could not be sent",
+    de = "Konnte nicht gesendet werden",
+    fr = "N'a pas pu être envoyé",
+    es = "No se pudo enviar",
+    it = "Impossibile inviare",
+    pt_br = "Não foi possível enviar",
+    pl = "Nie udało się wysłać",
+    ru = "Не удалось отправить",
+}
+res_food = {
+    en = "Food",
+    de = "Nahrung",
+    fr = "Nourriture",
+    es = "Alimento",
+    it = "Cibo",
+    pt_br = "Comida",
+    pl = "Żywność",
+    ru = "Пища",
+}
+res_wood = {
+    en = "Wood",
+    de = "Holz",
+    fr = "Bois",
+    es = "Madera",
+    it = "Legno",
+    pt_br = "Madeira",
+    pl = "Drewno",
+    ru = "Дерево",
+}
+res_stone = {
+    en = "Stone",
+    de = "Stein",
+    fr = "Pierre",
+    es = "Piedra",
+    it = "Pietra",
+    pt_br = "Pedra",
+    pl = "Kamień",
+    ru = "Камень",
+}
+res_gold = {
+    en = "Gold",
+    de = "Gold",
+    fr = "Or",
+    es = "Oro",
+    it = "Oro",
+    pt_br = "Ouro",
+    pl = "Złoto",
+    ru = "Золото",
+}
+res_iron = {
+    en = "Iron",
+    de = "Eisen",
+    fr = "Fer",
+    es = "Hierro",
+    it = "Ferro",
+    pt_br = "Ferro",
+    pl = "Żelazo",
+    ru = "Железо",
+}
+ds_ti_each_minute = {
+    en = "each minute",
+    de = "pro Minute",
+    fr = "par minute",
+    es = "por minuto",
+    it = "al minuto",
+    pt_br = "por minuto",
+    pl = "na minutę",
+    ru = "в минуту",
+}
+ds_ti_peace = {
+    en = "Peace",
+    de = "Frieden",
+    fr = "Paix",
+    es = "Paz",
+    it = "Pace",
+    pt_br = "Paz",
+    pl = "Pokój",
+    ru = "Мир",
+}
+ds_ti_alliance = {
+    en = "Alliance",
+    de = "Bündnis",
+    fr = "Alliance",
+    es = "Alianza",
+    it = "Alleanza",
+    pt_br = "Aliança",
+    pl = "Sojusz",
+    ru = "Союз",
+}
+ds_ti_war_on = {
+    en = "War on",
+    de = "Krieg gegen",
+    fr = "Guerre contre",
+    es = "Guerra contra",
+    it = "Guerra contro",
+    pt_br = "Guerra contra",
+    pl = "Wojna z",
+    ru = "Война с",
+}
+ds_ti_vassal = {
+    en = "Becomes a vassal",
+    de = "Wird Vasall",
+    fr = "Devient vassal",
+    es = "Se vuelve vasallo",
+    it = "Diventa vassallo",
+    pt_br = "Torna-se vassalo",
+    pl = "Zostaje wasalem",
+    ru = "Становится вассалом",
+}
+ds_tr_accepted = {
+    en = "Accepted",
+    de = "Angenommen",
+    fr = "Accepté",
+    es = "Aceptado",
+    it = "Accettato",
+    pt_br = "Aceito",
+    pl = "Przyjęto",
+    ru = "Принято",
+}
+ds_tr_refused = {
+    en = "Refused",
+    de = "Abgelehnt",
+    fr = "Refusé",
+    es = "Rechazado",
+    it = "Rifiutato",
+    pt_br = "Recusado",
+    pl = "Odrzucono",
+    ru = "Отклонено",
+}
+ds_tr_impossible = {
+    en = "Not possible",
+    de = "Nicht möglich",
+    fr = "Impossible",
+    es = "No es posible",
+    it = "Non è possibile",
+    pt_br = "Não é possível",
+    pl = "Niemożliwe",
+    ru = "Невозможно",
+}
+ds_tr_would_accept = {
+    en = "It would accept it as it stands",
+    de = "Würde ihn so annehmen",
+    fr = "Il l'accepterait tel quel",
+    es = "Lo aceptaría tal como está",
+    it = "Lo accetterebbe così",
+    pt_br = "Aceitaria assim",
+    pl = "Przyjąłby go w tej postaci",
+    ru = "Принял бы его как есть",
+}
+ds_tr_price = {
+    en = "Its price",
+    de = "Sein Preis",
+    fr = "Son prix",
+    es = "Su precio",
+    it = "Il suo prezzo",
+    pt_br = "Seu preço",
+    pl = "Jego cena",
+    ru = "Его цена",
+}
+ds_tr_pay_ended = {
+    en = "Tribute ended",
+    de = "Tribut beendet",
+    fr = "Tribut terminé",
+    es = "Tributo terminado",
+    it = "Tributo terminato",
+    pt_br = "Tributo encerrado",
+    pl = "Trybut zakończony",
+    ru = "Дань прекращена",
+}
+ds_tr_r_player = {
+    en = "a player is not in the game",
+    de = "ein Spieler ist nicht im Spiel",
+    fr = "un joueur n'est pas dans la partie",
+    es = "un jugador no está en la partida",
+    it = "un giocatore non è in partita",
+    pt_br = "um jogador não está na partida",
+    pl = "gracza nie ma w grze",
+    ru = "игрока нет в игре",
+}
+ds_tr_r_empty = {
+    en = "the treaty is empty",
+    de = "der Vertrag ist leer",
+    fr = "le traité est vide",
+    es = "el tratado está vacío",
+    it = "il trattato è vuoto",
+    pt_br = "o tratado está vazio",
+    pl = "traktat jest pusty",
+    ru = "договор пуст",
+}
+ds_tr_r_teams = {
+    en = "the teams are fixed",
+    de = "die Teams stehen fest",
+    fr = "les équipes sont fixées",
+    es = "los equipos son fijos",
+    it = "le squadre sono fisse",
+    pt_br = "as equipes são fixas",
+    pl = "drużyny są stałe",
+    ru = "команды закреплены",
+}
+ds_tr_r_amount = {
+    en = "an amount is wrong",
+    de = "eine Menge stimmt nicht",
+    fr = "une quantité est erronée",
+    es = "una cantidad es incorrecta",
+    it = "una quantità è errata",
+    pt_br = "uma quantidade está errada",
+    pl = "błędna ilość",
+    ru = "неверное количество",
+}
+ds_tr_r_pay = {
+    en = "not enough resources",
+    de = "nicht genug Rohstoffe",
+    fr = "pas assez de ressources",
+    es = "no hay suficientes recursos",
+    it = "risorse insufficienti",
+    pt_br = "recursos insuficientes",
+    pl = "za mało surowców",
+    ru = "недостаточно ресурсов",
+}
+ds_tr_r_peace = {
+    en = "there is no war to end",
+    de = "es gibt keinen Krieg zu beenden",
+    fr = "il n'y a pas de guerre à finir",
+    es = "no hay guerra que terminar",
+    it = "non c'è guerra da finire",
+    pt_br = "não há guerra a terminar",
+    pl = "nie ma wojny do zakończenia",
+    ru = "нет войны, которую можно закончить",
+}
+ds_tr_r_allied = {
+    en = "already allied",
+    de = "schon verbündet",
+    fr = "déjà alliés",
+    es = "ya son aliados",
+    it = "già alleati",
+    pt_br = "já são aliados",
+    pl = "już sojusznicy",
+    ru = "уже союзники",
+}
+ds_tr_r_at_war = {
+    en = "already at war with that player",
+    de = "schon im Krieg mit diesem Spieler",
+    fr = "déjà en guerre contre ce joueur",
+    es = "ya en guerra con ese jugador",
+    it = "già in guerra con quel giocatore",
+    pt_br = "já em guerra com esse jogador",
+    pl = "już w wojnie z tym graczem",
+    ru = "уже воюет с этим игроком",
+}
+ds_tr_r_vassal = {
+    en = "only a computer player that is no vassal can become one",
+    de = "nur ein Computerspieler, der kein Vasall ist, kann einer werden",
+    fr = "seul un joueur ordinateur non vassal peut le devenir",
+    es = "solo un jugador de la computadora que no sea vasallo puede serlo",
+    it = "solo un giocatore del computer non vassallo può diventarlo",
+    pt_br = "só um jogador do computador que não seja vassalo pode sê-lo",
+    pl = "tylko gracz komputerowy, który nie jest wasalem, może nim zostać",
+    ru = "вассалом может стать только компьютерный игрок, который им ещё не является",
+}
+ds_tr_r_human = {
+    en = "only with computer players for now",
+    de = "vorerst nur mit Computerspielern",
+    fr = "pour l'instant seulement avec les joueurs ordinateur",
+    es = "por ahora solo con jugadores de la computadora",
+    it = "per ora solo con i giocatori del computer",
+    pt_br = "por enquanto só com jogadores do computador",
+    pl = "na razie tylko z graczami komputerowymi",
+    ru = "пока только с компьютерными игроками",
+}
+ds_tr_r_lord = {
+    en = "a vassal leaves that to its lord",
+    de = "ein Vasall überlässt das seinem Lehnsherrn",
+    fr = "un vassal laisse cela à son suzerain",
+    es = "un vasallo deja eso a su señor",
+    it = "un vassallo lo lascia al suo signore",
+    pt_br = "um vassalo deixa isso ao seu senhor",
+    pl = "wasal zostawia to swemu panu",
+    ru = "вассал оставляет это своему сюзерену",
+}
+ds_tr_r_never = {
+    en = "never against its lord",
+    de = "nie gegen seinen Lehnsherrn",
+    fr = "jamais contre son suzerain",
+    es = "nunca contra su señor",
+    it = "mai contro il suo signore",
+    pt_br = "nunca contra seu senhor",
+    pl = "nigdy przeciw swemu panu",
+    ru = "никогда против своего сюзерена",
+}
+ds_tr_r_block = {
+    en = "its allies will not have it",
+    de = "seine Verbündeten lassen es nicht zu",
+    fr = "ses alliés s'y opposent",
+    es = "sus aliados no lo permiten",
+    it = "i suoi alleati non lo permettono",
+    pt_br = "seus aliados não permitem",
+    pl = "jego sojusznicy na to nie pozwolą",
+    ru = "его союзники против",
+}
+ds_tr_r_soon = {
+    en = "too soon after the declaration of war",
+    de = "zu bald nach der Kriegserklärung",
+    fr = "trop tôt après la déclaration de guerre",
+    es = "demasiado pronto tras la declaración de guerra",
+    it = "troppo presto dopo la dichiarazione di guerra",
+    pt_br = "cedo demais após a declaração de guerra",
+    pl = "zbyt wcześnie po wypowiedzeniu wojny",
+    ru = "слишком скоро после объявления войны",
+}
 ds_opinion_col = {
     en = "Opinion",
     de = "Meinung",

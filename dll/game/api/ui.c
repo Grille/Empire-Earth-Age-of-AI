@@ -192,6 +192,14 @@ internal inline void combo_box_style(ui_combo_box *box) {
 internal inline void combo_box_append(ui_combo_box *box, void *wstr) {
     ((void (__thiscall *)(ui_combo_box *, void *))*(void **)data_ui_imports_iat_combo_box_append_line)(box, wstr);
 }
+// its lines all taken out
+internal inline void combo_box_clear(ui_combo_box *box) {
+    ((void (__thiscall *)(ui_combo_box *))*(void **)data_ui_imports_iat_combo_box_delete_all_entries)(box);
+}
+// its width (its text box's and its list's; the height stays the font's at its making), its place by ui_control_set_location
+internal inline void combo_box_change_width(ui_combo_box *box, unsigned long w) {
+    ((void (__thiscall *)(ui_combo_box *, unsigned long))*(void **)data_ui_imports_iat_combo_box_change_width)(box, w);
+}
 internal inline void combo_box_select(ui_combo_box *box, unsigned line) {
     ((void (__thiscall *)(ui_combo_box *, unsigned long))*(void **)data_ui_imports_iat_combo_box_set_current_selection)(box, line);
 }
@@ -309,15 +317,16 @@ internal inline void ui_form_add_control(ee_ui_form *form, ee_ui_control *c, uns
 }
 // A FORM OF THE MOD'S OWN, made as the game makes its message boxes (EEUIFError.init): UIForm's code constructor - no
 // row of the UI database, so no id (all ones, as theirs) - in the game's heap, UIForm's own bytes and extra more of
-// the caller's after them (zeroed), controls_n control slots in one group, its texts by GDI as theirs. The manager
+// the caller's after them (zeroed), controls_n control slots in groups groups (group 0 shown, the others hidden:
+// ui_form_group_hide), its texts by GDI as theirs. The manager
 // never lists it (GetFormByID): shown by ui_form_show, its controls kept from one showing to the next; its maker keeps
 // it (the UI may still hold it). NULL: no memory
-internal inline ee_ui_form *ui_form_new(unsigned extra, unsigned controls_n) {
+internal inline ee_ui_form *ui_form_new(unsigned extra, unsigned controls_n, unsigned groups) {
     ee_uim *m = (ee_uim *)ui_manager();
     ee_ui_form *f = m ? game_new(size_ui_form + extra) : NULL;
     if (!f) return NULL;
     memset(f, 0, size_ui_form + extra);
-    ui_form_init(f, controls_n, 1, m, 0xFFFFFFFFu, 1);
+    ui_form_init(f, controls_n, groups ? groups : 1, m, 0xFFFFFFFFu, 1);
     ee_ui_group *g = ui_form_get_groups(f) ? ui_form_get_groups(f)[0] : NULL;
     if (g) ui_group_set_hidden(g, 0);   // made hidden: its controls neither drawn nor under the mouse
     return f;
@@ -351,6 +360,13 @@ internal inline int ui_form_gold_panel(ee_ui_form *f) {
 // a control into a form made in code: into its slot (its index) and the form's group 0 (drawn and under the mouse
 // in the group's order: the later over the earlier)
 internal inline void ui_form_put(ee_ui_form *f, ee_ui_control *c) { ui_form_add_control(f, c, 0); }
+// into group g of a form of the mod's own (UIForm::AddControl: its slot by the control's index, the group's list)
+internal inline void ui_form_put_in(ee_ui_form *f, ee_ui_control *c, unsigned g) { ui_form_add_control(f, c, g); }
+// a group's controls hidden (neither drawn nor under the mouse) or shown
+internal inline void ui_form_group_hide(ee_ui_form *f, unsigned g, int hidden) {
+    ee_ui_group *grp = f && g < ui_form_get_groups_n(f) && ui_form_get_groups(f) ? ui_form_get_groups(f)[g] : NULL;
+    if (grp) ui_group_set_hidden(grp, hidden ? 1 : 0);
+}
 // shown over the screen there is (EEUserInterface.push: on the UI's thread, the game goes on), taken down (the top
 // form popped - ours when it is the top)
 internal inline void ui_form_show(ee_ui_form *f) { ui_push(game_get_ui(), f); }

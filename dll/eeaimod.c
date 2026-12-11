@@ -63,6 +63,7 @@ internal void game_synced_personalities(void);   // OpenEE64: the game's persona
 internal void persona_assign(ee_player *pl);
 internal void persona_tick(ee_player *pl, unsigned idx, uint32_t now);   // voice/persona.c THE SHOWN NAME
 internal void diplo_new_game(void);
+internal void treaty_new_game(void);
 internal void chat_new_game(void);
 internal void llm_new_game(void);
 internal void shipturns_new_game(void);   // engine/shiproute.c
@@ -483,6 +484,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
         mod_msg_on(MOD_MSG_TEST, modmsg_test_seen);
     }
     diplo_new_game();
+    treaty_new_game();
     gate_chains_new_game();
     chat_new_game();
     llm_new_game();
@@ -607,6 +609,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "voice/persona.c"
 #include "voice/texts.c"
 #include "ai/diplo.c"
+#include "ai/treaty.c"
 #include "game_script/relations.c"
 #include "game_script/units.c"
 #include "game_script/texfix.c"   // texfix.eeai
@@ -1077,6 +1080,7 @@ internal void install(HMODULE self) {
     defence_install(g_autotest ? g_ini : NULL);
     counter_fire_install();
     diplo_install(g_autotest ? g_ini : NULL);
+    treaty_install();
     }
     chat_install();
     persona_install(g_autotest ? g_ini : NULL);

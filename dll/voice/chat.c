@@ -54,6 +54,7 @@ internal void talk_add(int with, int from, int to, const char *text) {
     os_atomic_inc(&t->n);
     os_atomic_inc(&g_talk_seq);
 }
+internal void talk_note(int with, const char *text) { talk_add(with, TALK_SYSTEM, own_player(), text); }
 internal void talk_new_game(void) {
     for (int i = 0; i < 16; i++) g_talk_with[i].n = 0;
     g_talk_alone = 0;

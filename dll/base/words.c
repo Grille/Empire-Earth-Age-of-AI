@@ -29,6 +29,12 @@ internal const char *const k_words[] = {
     "diplomacy", "close",                                                  // screens/diplomacy.c
     "ds_player", "ds_your_stance", "ds_their_stance", "ds_opinion", "ds_opinion_col", "ds_relation", "ds_send", "ds_talk_empty", "allied", "neutral", "at_war", "defeated", "your_vassal", "your_lord",
     "ds_allied_with", "ds_neutral_with", "ds_at_war_with", "ds_nobody", "op_hostile", "op_unfriendly", "op_indifferent", "op_friendly", "op_trusting",
+    "ds_tab_overview", "ds_tab_chat", "ds_tab_treaty", "ds_you", "ds_add", "ds_propose", "ds_ask", "ds_clear",
+    "ds_tr_hint", "ds_tr_full", "ds_tr_proposed", "ds_tr_asked", "ds_tr_added", "ds_tr_not_sent", "res_food", "res_wood",
+    "res_stone", "res_gold", "res_iron", "ds_ti_each_minute", "ds_ti_peace", "ds_ti_alliance", "ds_ti_war_on", "ds_ti_vassal",
+    "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_pay_ended", "ds_tr_r_player", "ds_tr_r_empty",
+    "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_vassal", "ds_tr_r_human",
+    "ds_tr_r_lord", "ds_tr_r_never", "ds_tr_r_block", "ds_tr_r_soon",
     "size", "amount",                                                      // shared: others are it (map_forest_size, map_forests)
 };
 #define N_WORDS (int)(sizeof k_words / sizeof *k_words)

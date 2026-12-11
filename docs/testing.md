@@ -513,7 +513,14 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   `diplomacy_screen` says, or closed (when it is the top form), or the game's own (form 27) shown - to compare: `shot`
   then; `select P` as a click on P's row, `rows` the rows', details' and chat's texts and the line written, `say TEXT`
   TEXT sent to the player selected as Send does (`say -`: the line written, as Enter - Enter itself comes through the
-  keyboard device, not from the pipe; `wtype` types into the line after a `vclick` on it).
+  keyboard device, not from the pipe; `wtype` types into the line after a `vclick` on it); `tab overview|chat|treaty`
+  a tab shown; the treaty with the player selected: `tr pick G I A` (the who list's line G, the what list's line I -
+  0-4 a resource once, 5-9 each minute, 10 peace, 11 alliance, then war on each other player, vassal last -, amount A
+  typed, then Add), `tr add me|them KIND [X] [A]` (KIND tribute|minute|peace|alliance|war|vassal; X a resource 2-6
+  food..iron, or war's player), `tr del I`, `tr propose`, `tr ask` (What would it take?), `tr clear`; `rows` shows
+  the treaty's lines and its answer too.
+- `treaty`: the treaties' counts (proposed, accepted, refused, not possible - ai/treaty.c) and the tributes each
+  minute still running.
 - `neutral [A B allied|neutral|enemy]`: A's stance towards B set (game/neutral.c - the neutral stance: the game's 0
   without an ally's teams, sight, gates and healing), then each player's relation towards each, the flips refused off
   the simulation's thread and the pairs whose sight is shared.

@@ -56,7 +56,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   relation (allied, neutral, at war; both sides' when they differ) and an AI's opinion of you; a click on one shows
   its civilization, lord or vassals and whom it is allied with, neutral towards, at war with; under it the chat with
   that player - what it said to you and you to it, its words to others you read along - and a line to write to it
-  alone (Send or Enter), which an AI answers with the language model on.
+  alone (Send or Enter), which an AI answers with the language model on. The right side has three tabs: Overview,
+  Chat and Treaty. A treaty with a computer player is put together item by item - a tribute of a resource once or
+  each minute for 10 minutes (from you or from it), peace, an alliance, war on a third player, it becoming your
+  vassal - and proposed: the AI answers by its personality's rules (what the treaty is worth to it, its opinion, its
+  pride after a declaration of war, its allies' say) and, when it refuses for the price alone, names the tribute that
+  would do; "What would it take?" asks that before proposing and adds it. Nothing is paid before a treaty is
+  accepted (the game's own screen took a tribute at once and gave it back on Cancel); a tribute each minute ends when
+  the two go to war or the giver hasn't got it. Peace is the neutral stance: no shared sight, no ally's privileges.
 - A chat line that reaches one AI alone is that AI's to answer, even when it names another player (it was left
   unanswered with a "can't reach" hint before).
 
