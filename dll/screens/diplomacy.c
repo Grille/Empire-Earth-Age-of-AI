@@ -57,6 +57,21 @@ enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
 // (UIForm::UpdateMouseLocation 0x10072CAF), a label too: a frame in a group of the buttons over it took their clicks
 // (the player 2026-12-12: the players' names and Close under the backdrop) - the frames' group 0, looked at last
 enum { DS_G_FRAMES, DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_GROUPS };
+// THE COLUMNS SCROLL (the player 2026-12-12: the players, the timeline and the items each on their own): a column shows
+// what fits of what it holds - whole rows, lines, buttons (a control can't be cut) -, the wheel over it scrolls it, a
+// slim bar in the gap beside it while it holds more (its thumb dragged, a click above or below it a page). The
+// timeline counts from its newest line (back), a new line keeps what you scrolled back to in view; the others from
+// their top
+enum { DS_P_ROWS, DS_P_CHAT, DS_P_ITEMS, DS_PANES };
+#define DS_BAR_W 8   // the bar's width (design pixels), 4 off the column in the gap
+struct ds_pane {
+    float x0, x1, top, bottom;   // the column's area in the window's pixels (the bar beside x1)
+    int pos;                     // steps scrolled: from the top - with back from the bottom
+    int back;
+    int total, shown;            // steps it holds, steps that fit
+    float thumb_t, thumb_b;      // the thumb as placed
+    ee_ui_control *track, *thumb;
+};
 
 internal struct {
     ee_ui_form *form;
@@ -113,6 +128,12 @@ internal struct {
     int giver_placed;    // ... as the buttons' bevels show it (-1: to be set)
     int declare_on;      // Declare war placed (-1: to be placed)
     uint32_t declare_armed;   // os_ticks of the first click (0: not armed)
+    // the scrolling
+    struct ds_pane pane[DS_PANES];
+    int chat_player;     // the player the timeline was last filled for
+    int drag;            // a bar's thumb held: its pane + 1 (0 none)
+    float drag_dy;       // ... the mouse's place on it
+    int mouse_was;       // the left button down at the last frame
 } g_ds;
 internal struct treaty g_ds_draft[16];   // the treaty written with each player (the UI's thread alone)
 internal void *g_ds_close_vt[UI_EVENT_SLOTS], *g_ds_escape_vt[UI_EVENT_SLOTS], *g_ds_row_vt[UI_EVENT_SLOTS], *g_ds_update_vt[UI_EVENT_SLOTS];
@@ -230,14 +251,50 @@ internal void ds_put_edit(ee_ui_control *e, float left, float top, float right, 
     ui_control_change_font(e, ds_body_font());
 }
 
-// THE PLAYERS: the rows under the title and their frames (the selected one's a button's bevel, the others none), the
-// legend at the column's foot
+// a column's first step shown, counted from its top
+internal int ds_pane_first(const struct ds_pane *p) {
+    int room = p->total - p->shown;
+    return room <= 0 ? 0 : p->back ? room - p->pos : p->pos;
+}
+internal void ds_pane_clamp(struct ds_pane *p) {
+    int room = p->total - p->shown;
+    if (p->pos > room) p->pos = room;
+    if (p->pos < 0) p->pos = 0;
+}
+// its bar: the track the column's height beside it, the thumb its share where it stands - none while all of it fits
+internal void ds_pane_bar(int k) {
+    struct ds_pane *p = &g_ds.pane[k];
+    ds_pane_clamp(p);
+    if (p->total <= p->shown || p->shown <= 0 || p->bottom <= p->top) {
+        ds_hide(p->track); ds_hide(p->thumb);
+        p->thumb_t = p->thumb_b = 0;
+        return;
+    }
+    float x = p->x1 + ds_px(4), xr = x + ds_px(DS_BAR_W), h = p->bottom - p->top;
+    float th = h * (float)p->shown / (float)p->total;
+    if (th < ds_px(20)) th = ds_px(20);
+    p->thumb_t = p->top + (h - th) * (float)ds_pane_first(p) / (float)(p->total - p->shown);
+    p->thumb_b = p->thumb_t + th;
+    ds_put(p->track, x, p->top, xr, p->bottom, NULL);
+    ui_control_set_border(p->track, 1);
+    ds_put(p->thumb, x, p->thumb_t, xr, p->thumb_b, NULL);
+    ui_control_set_border(p->thumb, 1);
+}
+
+// THE PLAYERS: the rows under the title and their frames (the selected one's a button's bevel, the others none) - as
+// many as fit over the legend at the column's foot, from the first scrolled to
 internal void ds_place_rows(void) {
     struct ds_cols c = ds_columns();
-    float y0 = c.top + ds_px(56), x0 = c.l0, x1 = c.l1;
+    float y0 = c.top + ds_px(56), x0 = c.l0, x1 = c.l1, rh = ds_px(DS_ROW_H);
+    struct ds_pane *p = &g_ds.pane[DS_P_ROWS];
+    p->x0 = x0, p->x1 = x1, p->top = y0, p->bottom = c.bottom - ds_px(22) * (float)DS_LEGEND - ds_px(6);
+    p->shown = (int)((p->bottom - p->top + ds_px(2)) / rh);   // (a row's frame 2 short of its step)
+    p->total = g_ds.rows, p->back = 0;
+    ds_pane_clamp(p);
+    int first = ds_pane_first(p);
     for (int i = 0; i < DS_ROWS; i++) {
-        float y = y0 + ds_px(DS_ROW_H) * (float)i;
-        int on = i < g_ds.rows;
+        float y = y0 + rh * (float)(i - first);
+        int on = i < g_ds.rows && i >= first && i < first + p->shown;
         if (!g_ds.row[i].button) continue;
         if (!on) {
             ds_hide(g_ds.row[i].button);
@@ -252,6 +309,7 @@ internal void ds_place_rows(void) {
         ds_put(g_ds.row[i].cell[DS_OPINION], x1 - ds_px(44), yt, x1 - ds_px(2), yb, ds_body_font());
     }
     g_ds.sel_placed = g_ds.sel;
+    ds_pane_bar(DS_P_ROWS);
 }
 
 internal int ds_tribute(int kind) { return kind == TI_TRIBUTE || kind == TI_TRIBUTE_MIN; }
@@ -333,7 +391,7 @@ internal void ds_mid_layout(int force) {
         y = ct - ds_px(6);
     } else ds_hide(g_ds.card);   // (in the frames' group, not hidden with the card's)
     if (self) y = c.bottom;
-    // the timeline: as many lines as fit, the last at the bottom
+    // the timeline: as many lines as fit, the last at the bottom (its bar placed with its lines: ds_chat_fill)
     float tt = c.top + ds_px(68), lh = ds_px(DS_CHAT_LH);
     int k = (int)((y - tt) / lh);
     g_ds.chat_n = k < 0 ? 0 : k > DS_CHAT ? DS_CHAT : k;
@@ -342,40 +400,57 @@ internal void ds_mid_layout(int force) {
         if (i < g_ds.chat_n) ds_put(g_ds.chat[i], m0, t, m1, t + lh, ds_body_font());
         else ds_hide(g_ds.chat[i]);
     }
+    struct ds_pane *p = &g_ds.pane[DS_P_CHAT];
+    p->x0 = m0, p->x1 = m1, p->top = y - lh * (float)g_ds.chat_n, p->bottom = y, p->shown = g_ds.chat_n;
     g_ds.chat_with = -1;   // wrapped anew for the lines' count
 }
 
 // THE ITEMS: in two columns, a resource line's and vassalage's the whole width; over the wars who declares them (two
-// buttons, the one chosen in the title's font, the other grey) and "War on:"; Declare war over Close - an item lower
-// than it left out
+// buttons, the one chosen in the title's font, the other grey) and "War on:"; Declare war over Close. Laid out from
+// the top, then shown where they fall in the column scrolled (a step a button's): one cut by its edge left out
 internal void ds_place_items(void) {
     struct ds_cols c = ds_columns();
     float r0 = c.r0, r1 = c.r1, half = (r1 - r0 - ds_px(6)) / 2, y = c.top, lim = c.bottom - ds_px(DS_BTN_H + 10 + DS_BTN_H + 8);
+    float bh = ds_px(DS_BTN_H), step = ds_px(DS_BTN_STEP), it[DS_PAL][2], who = -1, end = c.top;
     int col = 0, wars = 0;
-    for (int i = 0; i < DS_PAL; i++) {
-        if (i >= g_ds.pal_n) { ds_hide(g_ds.pal[i]); continue; }
+    for (int i = 0; i < g_ds.pal_n && i < DS_PAL; i++) {
         int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL;
         if (kind == TI_WAR && !wars++) {
-            if (col) y += ds_px(DS_BTN_STEP), col = 0;
-            y += ds_px(8);
-            ds_put(g_ds.who_head, r0, y, r1, y + ds_px(24), ds_head_font());
-            y += ds_px(28);
-            for (int k = 0; k < 2; k++) {
-                float x = r0 + (half + ds_px(6)) * (float)k;
-                ds_put_button(g_ds.giver[k], x, y, x + half, y + ds_px(DS_BTN_H), ds_pal_font());
-            }
-            y += ds_px(DS_BTN_STEP + 4);
-            ds_put(g_ds.war_head, r0, y, r1, y + ds_px(24), ds_head_font());
-            y += ds_px(28);
+            if (col) y += step, col = 0;
+            who = y += ds_px(8);   // its title, the two buttons, "War on:" (28 + a step + 4 + 28)
+            y += ds_px(28) + step + ds_px(4 + 28);
         }
-        if (full && col) y += ds_px(DS_BTN_STEP), col = 0;
-        float x = r0 + (half + ds_px(6)) * (float)col;
-        if (y + ds_px(DS_BTN_H) > lim) ds_hide(g_ds.pal[i]);
-        else ds_put_button(g_ds.pal[i], x, y, full ? r1 : x + half, y + ds_px(DS_BTN_H), ds_pal_font());
-        if (full) y += ds_px(DS_BTN_STEP);
-        else if (!(col ^= 1)) y += ds_px(DS_BTN_STEP);
+        if (full && col) y += step, col = 0;
+        it[i][0] = r0 + (half + ds_px(6)) * (float)col, it[i][1] = y;
+        end = y + bh;
+        if (full) y += step;
+        else if (!(col ^= 1)) y += step;
     }
-    if (!wars) { ds_hide(g_ds.who_head); ds_hide(g_ds.war_head); ds_hide(g_ds.giver[0]); ds_hide(g_ds.giver[1]); }
+    struct ds_pane *p = &g_ds.pane[DS_P_ITEMS];
+    p->x0 = r0, p->x1 = r1, p->top = c.top, p->bottom = lim, p->back = 0;
+    p->shown = (int)((lim - c.top + 0.5f) / step);
+    p->total = end <= lim + 0.5f ? 0 : (int)ceilf((end - c.top) / step);   // (all fits: no bar)
+    ds_pane_clamp(p);
+    float off = step * (float)ds_pane_first(p);
+#define DS_IN(t, h) ((t) - off >= c.top - 0.5f && (t) - off + (h) <= lim + 0.5f)
+    for (int i = 0; i < DS_PAL; i++) {
+        if (i >= g_ds.pal_n || !DS_IN(it[i][1], bh)) { ds_hide(g_ds.pal[i]); continue; }
+        int full = ds_tribute(g_ds.pal_item[i].kind) || g_ds.pal_item[i].kind == TI_VASSAL;
+        float x = it[i][0], t = it[i][1] - off;
+        ds_put_button(g_ds.pal[i], x, t, full ? r1 : x + half, t + bh, ds_pal_font());
+    }
+    float gy = who + ds_px(28), wy = gy + step + ds_px(4);
+    if (wars && DS_IN(who, ds_px(24))) ds_put(g_ds.who_head, r0, who - off, r1, who - off + ds_px(24), ds_head_font());
+    else ds_hide(g_ds.who_head);
+    for (int k = 0; k < 2; k++) {
+        float x = r0 + (half + ds_px(6)) * (float)k;
+        if (wars && DS_IN(gy, bh)) ds_put_button(g_ds.giver[k], x, gy - off, x + half, gy - off + bh, ds_pal_font());
+        else ds_hide(g_ds.giver[k]);
+    }
+    if (wars && DS_IN(wy, ds_px(24))) ds_put(g_ds.war_head, r0, wy - off, r1, wy - off + ds_px(24), ds_head_font());
+    else ds_hide(g_ds.war_head);
+#undef DS_IN
+    ds_pane_bar(DS_P_ITEMS);
     g_ds.giver_placed = g_ds.declare_on = -1;
 }
 
@@ -507,9 +582,9 @@ internal void ds_chat_show(char (*vis)[DS_TEXT], const uint8_t *sys, int got) {
         ds_set(g_ds.chat[i], g_ds.chat_text[i], on ? vis[v] : "");
     }
 }
-// you selected: your relations, your lord and vassals, the tributes running (top down)
+// you selected: your relations, your lord and vassals, the tributes running (top down from the line scrolled to)
 internal void ds_self_fill(int me) {
-    static char vis[DS_CHAT][DS_TEXT];   // (the UI's thread alone)
+    static char top[(12 + TREATY_PAYS) * 4][DS_TEXT], vis[DS_CHAT][DS_TEXT];   // (the UI's thread alone)
     static uint8_t sys[DS_CHAT];
     char lines[12 + TREATY_PAYS][DS_TEXT], part[4][DS_TEXT];
     int n = 0, got = 0;
@@ -529,35 +604,44 @@ internal void ds_self_fill(int me) {
                  g_tr_pay[k].to == me ? word("ds_you") : pt ? player_name(pt) : "?", g_tr_pay[k].amount, word(k_tr_res[g_tr_pay[k].res & 7]),
                  g_tr_pay[k].left, word("ds_min_left"));
     }
-    // top down: the lines' parts in order, then bottom up for ds_chat_show (the timeline is bottom aligned: blank under them)
-    char top[DS_CHAT][DS_TEXT];
-    for (int i = 0; i < n && got < g_ds.chat_n; i++) {
+    // top down: the lines' parts in order, then from the first scrolled to bottom up for ds_chat_show (blank under them)
+    for (int i = 0; i < n; i++) {
         int k = width > 0 ? ds_wrap(lines[i], width, part, 4) : 0;
-        for (int p = 0; p < k && got < g_ds.chat_n; p++) os_strcpyn(top[got++], part[p], DS_TEXT);
+        for (int p = 0; p < k && got < (int)(sizeof top / sizeof *top); p++) os_strcpyn(top[got++], part[p], DS_TEXT);
     }
+    struct ds_pane *p = &g_ds.pane[DS_P_CHAT];
+    p->back = 0, p->total = got;
+    ds_pane_clamp(p);
+    int first = ds_pane_first(p);
     for (int i = 0; i < g_ds.chat_n; i++) {
-        int t = g_ds.chat_n - 1 - i;   // vis[i]: the line i from the bottom
+        int t = first + g_ds.chat_n - 1 - i;   // vis[i]: the line i from the bottom
         os_strcpyn(vis[i], t < got ? top[t] : "", DS_TEXT);
         sys[i] = 0;
     }
     ds_chat_show(vis, sys, g_ds.chat_n);
+    ds_pane_bar(DS_P_CHAT);
 }
-// the talk with player j as the timeline shows it, when it or the player changed: lines from the newest back until it
-// is full, a line "name: text" (between two others: "name -> name: text"), the mod's lines grey
+// the talk with player j as the timeline shows it, when it or the player changed: all its lines wrapped, from the
+// newest back (TALK_LINES), a line "name: text" (between two others: "name -> name: text"), the mod's lines grey -
+// shown from the one scrolled back to. Lines come while you read older ones: your place moves up with them
 internal void ds_chat_fill(int j) {
     LONG seq = g_talk_seq;
     if (j == g_ds.chat_with && seq == g_ds.chat_seq) return;
+    struct ds_pane *p = &g_ds.pane[DS_P_CHAT];
+    int was = j == g_ds.chat_player ? p->total : -1;
+    if (was < 0) p->pos = 0;   // another player: its newest
+    g_ds.chat_player = j;
     g_ds.chat_with = j, g_ds.chat_seq = seq;
     int me = own_player();
     if (j && j == me) { ds_self_fill(me); return; }
-    static char vis[DS_CHAT][DS_TEXT];   // bottom up (the UI's thread alone)
-    static uint8_t sys[DS_CHAT];
-    int got = 0;
+    static char all[TALK_LINES * 8][DS_TEXT];   // bottom up (the UI's thread alone)
+    static uint8_t sys[TALK_LINES * 8];
+    int got = 0, cap = (int)(sizeof sys);
     float width = ds_chat_width();
     if (j >= 1 && j <= 15 && width > 0) {
         const struct talk_log *t = &g_talk_with[j];
         LONG n = t->n;
-        for (LONG e = n - 1; e >= 0 && e >= n - TALK_LINES && got < g_ds.chat_n; e--) {
+        for (LONG e = n - 1; e >= 0 && e >= n - TALK_LINES && got < cap; e--) {
             const struct talk_line *l = &t->line[e % TALK_LINES];
             char full[TALK_LEN + 160], part[8][DS_TEXT];
             ee_player *pf = l->from != TALK_SYSTEM ? player_at(l->from) : NULL, *pt = l->to ? player_at(l->to) : NULL;
@@ -565,14 +649,18 @@ internal void ds_chat_fill(int j) {
             else if (pt && l->to != me && l->from != me && l->to != l->from) snprintf(full, sizeof full, "%s -> %s: %s", pf ? player_name(pf) : "?", player_name(pt), l->text);
             else snprintf(full, sizeof full, "%s: %s", pf ? player_name(pf) : "?", l->text);
             int k = ds_wrap(full, width, part, 8);
-            while (k-- > 0 && got < g_ds.chat_n) {
-                os_strcpyn(vis[got], part[k], DS_TEXT);
+            while (k-- > 0 && got < cap) {
+                os_strcpyn(all[got], part[k], DS_TEXT);
                 sys[got++] = l->from == TALK_SYSTEM;
             }
         }
-        if (!n && got < DS_CHAT) { os_strcpyn(vis[got], word("ds_talk_empty"), DS_TEXT); sys[got++] = 1; }
+        if (!n) { os_strcpyn(all[got], word("ds_talk_empty"), DS_TEXT); sys[got++] = 1; }
     }
-    ds_chat_show(vis, sys, got);
+    p->back = 1, p->total = got;
+    if (was >= 0 && p->pos > 0 && got > was) p->pos += got - was;
+    ds_pane_clamp(p);
+    ds_chat_show(all + p->pos, sys + p->pos, got - p->pos);
+    ds_pane_bar(DS_P_CHAT);
 }
 
 // the line written sent to the player selected (Send, Enter): your chat's recipients set to it alone, the line, the
@@ -1096,10 +1184,68 @@ internal void ds_refresh(void) {
     ds_chat_fill(j);
 }
 
-// the form's update event: every frame while it is shown - a refresh twice a second, or at once when asked (0); the
-// timeline at once when the talk has a new line
+// column k scrolled by steps (down: towards its end - the timeline's newest), what it shows placed anew; the texts
+// read at the next frame (a row's name fitted to its place)
+internal void ds_scroll(int k, int steps) {
+    struct ds_pane *p = &g_ds.pane[k];
+    int was = p->pos;
+    p->pos += p->back ? -steps : steps;
+    ds_pane_clamp(p);
+    if (p->pos == was) return;
+    if (k == DS_P_ROWS) ds_place_rows();
+    else if (k == DS_P_CHAT) { g_ds.chat_with = -1; ds_chat_fill(g_ds.sel); }
+    else { ds_place_items(); ds_pal_fill(g_ds.sel); }
+    g_ds.refreshed = 0;
+}
+// the column whose bar (b) or area is at the form's x, y (-1 none): the items' only with another player selected
+internal int ds_pane_at(float x, float y, int b) {
+    int self = !g_ds.sel || g_ds.sel == own_player();
+    for (int k = 0; k < DS_PANES; k++) {
+        const struct ds_pane *p = &g_ds.pane[k];
+        if ((k == DS_P_ITEMS && self) || y < p->top || y > p->bottom || x > p->x1 + ds_px(DS_BAR_W + 6)) continue;
+        if (b ? p->total > p->shown && x >= p->x1 + ds_px(2) : x >= p->x0) return k;
+    }
+    return -1;
+}
+// the mouse, every frame: a press on a bar - its thumb held and dragged, beside it a page that way -, the wheel over
+// a column (3 lines a notch, 2 rows or buttons)
+internal void ds_mouse(void) {
+    ee_ui_form *f = g_ds.form;
+    ee_input_mouse *ms = input_mouse();
+    if (!f || !ms || !g_ds.w) return;
+    int down = input_mouse_buttons_at(ms)[0] & 1;
+    float x = ui_form_get_mouse_x(f), y = ui_form_get_mouse_y(f);
+    if (down && !g_ds.mouse_was) {
+        int k = ds_pane_at(x, y, 1);
+        if (k >= 0) {
+            struct ds_pane *p = &g_ds.pane[k];
+            if (y >= p->thumb_t && y <= p->thumb_b) g_ds.drag = k + 1, g_ds.drag_dy = y - p->thumb_t;
+            else ds_scroll(k, (y < p->thumb_t ? -1 : 1) * (p->shown > 1 ? p->shown - 1 : 1));
+        }
+    }
+    if (!down) g_ds.drag = 0;
+    else if (g_ds.drag) {
+        int k = g_ds.drag - 1;
+        struct ds_pane *p = &g_ds.pane[k];
+        float h = p->bottom - p->top, th = p->thumb_b - p->thumb_t;
+        int room = p->total - p->shown;
+        if (h > th && room > 0) {
+            int first = (int)((y - g_ds.drag_dy - p->top) / (h - th) * (float)room + 0.5f);
+            first = first < 0 ? 0 : first > room ? room : first;
+            int want = p->back ? room - first : first;
+            ds_scroll(k, p->back ? p->pos - want : want - p->pos);
+        }
+    }
+    g_ds.mouse_was = down;
+    int n = mouse_wheel_notches(), k = n ? ds_pane_at(x, y, 0) : -1;
+    if (k >= 0) ds_scroll(k, -n * (k == DS_P_CHAT ? 3 : 2));   // (a notch up: back)
+}
+
+// the form's update event: every frame while it is shown - the mouse on the columns; a refresh twice a second, or at
+// once when asked (0); the timeline at once when the talk has a new line
 internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
+    ds_mouse();
     uint32_t now = os_ticks();
     if (g_ds.chat_seq != g_talk_seq && g_ds.w) ds_chat_fill(g_ds.sel);
     if (g_ds.refreshed && now - g_ds.refreshed < DS_REFRESH_MS) return 0;
@@ -1112,6 +1258,7 @@ internal void ds_select(int player) {
     if (player != g_ds.sel) {
         ds_tr_amounts_read(g_ds.sel);   // what was typed for the one before stays its
         g_ds.declare_armed = 0;
+        g_ds.pane[DS_P_ITEMS].pos = 0;   // its items from the top (the timeline: its newest, ds_chat_fill)
     }
     g_ds.sel = player;
     g_ds.refreshed = 0;
@@ -1301,6 +1448,17 @@ internal int ds_make(void) {
     if (esc) ui_form_add_press_hotkey(f, 0x01, esc);   // DIK_ESCAPE; the form takes our reference over (no release)
     g_ds.form = f, g_ds.title = title, g_ds.close = close;
     if (!ds_make_players(f, &index) || !ds_make_conversation(f, &index) || !ds_make_items(f, &index)) return 0;
+    // the columns' bars, labels with a thin frame: the thumb light grey and see-through, over its track (made after
+    // it: drawn under) the backdrop's black a little darker; the items' with the items
+    static const float grey[3] = { 0.65f, 0.65f, 0.65f };
+    for (int k = 0; k < DS_PANES; k++) {
+        unsigned group = k == DS_P_ITEMS ? DS_G_OTHER : DS_G_ALWAYS;
+        if (!(g_ds.pane[k].thumb = ds_label(f, &index, "", ds_body_font(), group))) return 0;
+        ui_control_set_bg_color(g_ds.pane[k].thumb, (void *)grey);
+        ui_control_set_bg_opacity(g_ds.pane[k].thumb, 0.7f);
+        if (!(g_ds.pane[k].track = ds_label(f, &index, "", ds_body_font(), group))) return 0;
+        ui_control_set_bg_opacity(g_ds.pane[k].track, 0.4f);
+    }
     void *up = ui_event_own(g_ds_update_vt, (void *)ds_on_update);
     if (!up) return 0;
     ui_form_set_form_update_event(f, up);   // (it keeps a reference of its own)
@@ -1348,8 +1506,9 @@ internal void ds_type(ee_ui_control *box, const char *text) {
     edit_box_set_text(box, w);
     wstring_free(w);
 }
-// dscreen [close | game | select P | rows | say TEXT | war | tr ...]: the mod's diplomacy screen shown (whatever the
-// setting) or closed, or the game's shown, a player selected as a click on its row, the screen's texts, a chat line
+// dscreen [close | game | select P | rows | say TEXT | war | scroll ... | tr ...]: the mod's diplomacy screen shown (whatever the
+// setting) or closed, or the game's shown, a player selected as a click on its row, the screen's texts, a column scrolled
+// (scroll rows|chat|items N, as the wheel and the bars do), a chat line
 // sent, Declare war clicked (twice declares); tr item I (the items' button I clicked), tr giver me|them (who
 // declares the wars), tr res I (line I's resource stepped), tr add
 // me|them KIND [RES|P] [A] (KIND tribute|minute|peace|alliance|war|vassal, RES 2-6 food..iron), tr amount I A (typed
@@ -1400,6 +1559,16 @@ internal void cmd_dscreen(char *out, const char *args) {
         return;
     }
     if (!strncmp(args, "close", 5)) { ds_close(); REPLY("ok: closed (if it was the top)\n"); return; }
+    if (!strncmp(args, "scroll", 6)) {   // scroll rows|chat|items N: the column scrolled N steps down (back up: N < 0)
+        char which[8] = "";
+        int n = 0;
+        if (sscanf(args + 6, "%7s %d", which, &n) < 2) { REPLY("error: scroll rows|chat|items N\n"); return; }
+        int k = !strcmp(which, "rows") ? DS_P_ROWS : !strcmp(which, "chat") ? DS_P_CHAT : !strcmp(which, "items") ? DS_P_ITEMS : -1;
+        if (k < 0) { REPLY("error: scroll rows|chat|items N\n"); return; }
+        ds_scroll(k, n);
+        REPLY("ok: %s at %d (%s) of %d, %d shown\n", which, g_ds.pane[k].pos, g_ds.pane[k].back ? "back" : "down", g_ds.pane[k].total, g_ds.pane[k].shown);
+        return;
+    }
     if (!strncmp(args, "select", 6)) {   // select P: as a click on P's row
         int p = atoi(args + 6);
         ds_select(player_at(p) ? p : 0);
@@ -1440,6 +1609,11 @@ internal void cmd_dscreen(char *out, const char *args) {
             REPLY(" [%d] %s%s%s%s", i, g_ds.pal_text[i], why ? " (" : "", why ? why + 8 : "", why ? ")" : "");   // (the key past "ds_tr_r_")
         }
         REPLY("\ndeclare: %s\n", g_ds.declare_on ? g_ds.declare_text : "-");
+        static const char *const pn[DS_PANES] = { "rows", "chat", "items" };
+        REPLY("scrolled:");
+        for (int k = 0; k < DS_PANES; k++)
+            REPLY(" %s %d%s of %d (%d shown)", pn[k], g_ds.pane[k].pos, g_ds.pane[k].back ? " back" : "", g_ds.pane[k].total, g_ds.pane[k].shown);
+        REPLY("\n");
         return;
     }
     if (!strncmp(args, "say ", 4)) {   // say TEXT: TEXT sent to the player selected, as Send does (TEXT "-": the box's own, as Enter)
