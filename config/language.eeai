@@ -1616,36 +1616,6 @@ close = {
     ru = "Закрыть",
 }
 // the players list: its columns, a relation, a vassal and a lord (THE DIPLOMACY SCREEN above)
-ds_player = {
-    en = "Player",
-    de = "Spieler",
-    fr = "Joueur",
-    es = "Jugador",
-    it = "Giocatore",
-    pt_br = "Jogador",
-    pl = "Gracz",
-    ru = "Игрок",
-}
-ds_your_stance = {
-    en = "Your stance",
-    de = "Ihre Haltung",
-    fr = "Votre attitude",
-    es = "Su actitud",
-    it = "Vostra posizione",
-    pt_br = "Sua postura",
-    pl = "Twoja postawa",
-    ru = "Ваша позиция",
-}
-ds_their_stance = {
-    en = "Their stance",
-    de = "Seine Haltung",
-    fr = "Son attitude",
-    es = "Actitud de él",
-    it = "Sua posizione",
-    pt_br = "Postura deles",
-    pl = "Ich postawa",
-    ru = "Их позиция",
-}
 ds_opinion = {
     en = "Opinion of you",
     de = "Meinung von Ihnen",
@@ -1655,16 +1625,6 @@ ds_opinion = {
     pt_br = "Opinião sobre você",
     pl = "Opinia o tobie",
     ru = "Мнение о вас",
-}
-ds_relation = {
-    en = "Relation",
-    de = "Beziehung",
-    fr = "Relation",
-    es = "Relación",
-    it = "Rapporto",
-    pt_br = "Relação",
-    pl = "Stosunki",
-    ru = "Отношения",
 }
 ds_send = {
     en = "Send",
@@ -1686,36 +1646,6 @@ ds_talk_empty = {
     pl = "Jeszcze nic nie powiedziano.",
     ru = "Пока ничего не сказано.",
 }
-ds_tab_overview = {
-    en = "Overview",
-    de = "Übersicht",
-    fr = "Aperçu",
-    es = "Resumen",
-    it = "Panoramica",
-    pt_br = "Visão geral",
-    pl = "Przegląd",
-    ru = "Обзор",
-}
-ds_tab_chat = {
-    en = "Chat",
-    de = "Chat",
-    fr = "Discussion",
-    es = "Chat",
-    it = "Chat",
-    pt_br = "Conversa",
-    pl = "Czat",
-    ru = "Чат",
-}
-ds_tab_treaty = {
-    en = "Treaty",
-    de = "Vertrag",
-    fr = "Traité",
-    es = "Tratado",
-    it = "Trattato",
-    pt_br = "Tratado",
-    pl = "Traktat",
-    ru = "Договор",
-}
 ds_you = {
     en = "You",
     de = "Sie",
@@ -1725,16 +1655,6 @@ ds_you = {
     pt_br = "Você",
     pl = "Ty",
     ru = "Вы",
-}
-ds_add = {
-    en = "Add",
-    de = "Hinzufügen",
-    fr = "Ajouter",
-    es = "Añadir",
-    it = "Aggiungi",
-    pt_br = "Adicionar",
-    pl = "Dodaj",
-    ru = "Добавить",
 }
 ds_propose = {
     en = "Propose",
@@ -1767,14 +1687,14 @@ ds_clear = {
     ru = "Очистить",
 }
 ds_tr_hint = {
-    en = "Add what each side gives, then Propose.",
-    de = "Fügen Sie hinzu, was jede Seite gibt, dann Vorschlagen.",
-    fr = "Ajoutez ce que chaque camp donne, puis Proposer.",
-    es = "Añada lo que da cada parte y luego Proponer.",
-    it = "Aggiungi ciò che dà ciascuna parte, poi Proponi.",
-    pt_br = "Adicione o que cada lado dá e depois Propor.",
-    pl = "Dodaj, co daje każda strona, potem Zaproponuj.",
-    ru = "Добавьте, что даёт каждая сторона, затем Предложить.",
+    en = "Click the items on the right to add them, then Propose.",
+    de = "Klicken Sie rechts auf die Punkte, um sie hinzuzufügen, dann Vorschlagen.",
+    fr = "Cliquez sur les éléments à droite pour les ajouter, puis Proposer.",
+    es = "Pulse los elementos de la derecha para añadirlos y luego Proponer.",
+    it = "Clicca gli elementi a destra per aggiungerli, poi Proponi.",
+    pt_br = "Clique nos itens à direita para adicioná-los e depois Propor.",
+    pl = "Kliknij elementy po prawej, aby je dodać, potem Zaproponuj.",
+    ru = "Нажмите на пункты справа, чтобы добавить их, затем Предложить.",
 }
 ds_tr_full = {
     en = "the treaty is full",
@@ -2187,14 +2107,14 @@ ds_in_proposes = {
     ru = "предлагает:",
 }
 ds_in_proposes_see = {
-    en = "proposes a treaty (Diplomacy, Treaty)",
-    de = "schlägt einen Vertrag vor (Diplomatie, Vertrag)",
-    fr = "propose un traité (Diplomatie, Traité)",
-    es = "propone un tratado (Diplomacia, Tratado)",
-    it = "propone un trattato (Diplomazia, Trattato)",
-    pt_br = "propõe um tratado (Diplomacia, Tratado)",
-    pl = "proponuje traktat (Dyplomacja, Traktat)",
-    ru = "предлагает договор (Дипломатия, Договор)",
+    en = "proposes a treaty (Diplomacy)",
+    de = "schlägt einen Vertrag vor (Diplomatie)",
+    fr = "propose un traité (Diplomatie)",
+    es = "propone un tratado (Diplomacia)",
+    it = "propone un trattato (Diplomazia)",
+    pt_br = "propõe um tratado (Diplomacia)",
+    pl = "proponuje traktat (Dyplomacja)",
+    ru = "предлагает договор (Дипломатия)",
 }
 ds_in_offers_vs = {
     en = "offers an alliance against",
@@ -2206,15 +2126,125 @@ ds_in_offers_vs = {
     pl = "proponuje sojusz przeciw",
     ru = "предлагает союз против",
 }
-ds_opinion_col = {
-    en = "Opinion",
-    de = "Meinung",
-    fr = "Opinion",
-    es = "Opinión",
-    it = "Opinione",
-    pt_br = "Opinião",
-    pl = "Opinia",
-    ru = "Мнение",
+ds_who_gives = {
+    en = "Who gives:",
+    de = "Wer gibt:",
+    fr = "Qui donne :",
+    es = "Quién da:",
+    it = "Chi dà:",
+    pt_br = "Quem dá:",
+    pl = "Kto daje:",
+    ru = "Кто даёт:",
+}
+ds_counter = {
+    en = "Counter",
+    de = "Gegenangebot",
+    fr = "Contre-offre",
+    es = "Contraoferta",
+    it = "Controproposta",
+    pt_br = "Contraproposta",
+    pl = "Kontroferta",
+    ru = "Встречное",
+}
+ds_declare_war = {
+    en = "Declare war",
+    de = "Krieg erklären",
+    fr = "Déclarer la guerre",
+    es = "Declarar la guerra",
+    it = "Dichiarare guerra",
+    pt_br = "Declarar guerra",
+    pl = "Wypowiedz wojnę",
+    ru = "Объявить войну",
+}
+ds_war_sure = {
+    en = "Sure? Click again",
+    de = "Sicher? Nochmals klicken",
+    fr = "Sûr ? Cliquez encore",
+    es = "¿Seguro? Pulse otra vez",
+    it = "Sicuro? Clicca ancora",
+    pt_br = "Certeza? Clique de novo",
+    pl = "Na pewno? Kliknij znowu",
+    ru = "Точно? Нажмите ещё раз",
+}
+ds_declares_war = {
+    en = "declares war.",
+    de = "erklärt den Krieg.",
+    fr = "déclare la guerre.",
+    es = "declara la guerra.",
+    it = "dichiara guerra.",
+    pt_br = "declara guerra.",
+    pl = "wypowiada wojnę.",
+    ru = "объявляет войну.",
+}
+ds_once = {
+    en = "once",
+    de = "einmal",
+    fr = "une fois",
+    es = "una vez",
+    it = "una volta",
+    pt_br = "uma vez",
+    pl = "raz",
+    ru = "разово",
+}
+ds_per_minute = {
+    en = "/ min",
+    de = "/ Min.",
+    fr = "/ min",
+    es = "/ min",
+    it = "/ min",
+    pt_br = "/ min",
+    pl = "/ min",
+    ru = "/ мин",
+}
+ds_your_offer = {
+    en = "Your offer:",
+    de = "Ihr Angebot:",
+    fr = "Votre offre :",
+    es = "Su oferta:",
+    it = "Vostra offerta:",
+    pt_br = "Sua oferta:",
+    pl = "Twoja oferta:",
+    ru = "Ваше предложение:",
+}
+ds_tr_you_propose = {
+    en = "You propose:",
+    de = "Sie schlagen vor:",
+    fr = "Vous proposez :",
+    es = "Usted propone:",
+    it = "Voi proponete:",
+    pt_br = "Você propõe:",
+    pl = "Proponujesz:",
+    ru = "Вы предлагаете:",
+}
+ds_mark_vassal = {
+    en = "V",
+    de = "V",
+    fr = "V",
+    es = "V",
+    it = "V",
+    pt_br = "V",
+    pl = "W",
+    ru = "В",
+}
+ds_tr_running = {
+    en = "Tributes running:",
+    de = "Laufende Tribute:",
+    fr = "Tributs en cours :",
+    es = "Tributos en curso:",
+    it = "Tributi in corso:",
+    pt_br = "Tributos em curso:",
+    pl = "Trwające trybuty:",
+    ru = "Текущие дани:",
+}
+ds_min_left = {
+    en = "min left",
+    de = "Min. übrig",
+    fr = "min restantes",
+    es = "min restantes",
+    it = "min rimasti",
+    pt_br = "min restantes",
+    pl = "min zostało",
+    ru = "мин осталось",
 }
 allied = {
     en = "Allied",

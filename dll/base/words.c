@@ -27,14 +27,15 @@ internal const char *const k_words[] = {
     "map_v_lots", "map_v_north_south", "map_v_poles", "map_v_mixed", "map_v_tiny", "map_v_huge", "map_v_one_continent", "map_v_old_new_world", "map_v_donut", "map_v_archipelago", "map_v_landlocked", "map_v_lakeland", "map_v_planets", "map_v_new_planet", "map_v_nothing", "map_v_food", "map_v_food_metal", "map_v_standard", "map_v_island", "map_v_custom",
     "map_size_enormous", "map_size_colossal", "map_size_titanic",          // map_sizes.c: the sizes past Gigantic
     "diplomacy", "close",                                                  // screens/diplomacy.c
-    "ds_player", "ds_your_stance", "ds_their_stance", "ds_opinion", "ds_opinion_col", "ds_relation", "ds_send", "ds_talk_empty", "allied", "neutral", "at_war", "defeated", "your_vassal", "your_lord",
+    "ds_opinion", "ds_send", "ds_talk_empty", "allied", "neutral", "at_war", "defeated", "your_vassal", "your_lord",
     "ds_allied_with", "ds_neutral_with", "ds_at_war_with", "ds_nobody", "op_hostile", "op_unfriendly", "op_indifferent", "op_friendly", "op_trusting",
-    "ds_tab_overview", "ds_tab_chat", "ds_tab_treaty", "ds_you", "ds_add", "ds_propose", "ds_ask", "ds_clear",
+    "ds_you", "ds_propose", "ds_ask", "ds_clear",
     "ds_tr_hint", "ds_tr_full", "ds_tr_proposed", "ds_tr_asked", "ds_tr_added", "ds_tr_not_sent", "res_food", "res_wood",
     "res_stone", "res_gold", "res_iron", "ds_ti_each_minute", "ds_ti_peace", "ds_ti_alliance", "ds_ti_war_on", "ds_ti_vassal",
     "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_pay_ended", "ds_tr_r_player", "ds_tr_r_empty",
     "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_vassal", "ds_tr_r_human",
     "ds_tr_r_lord", "ds_tr_r_never", "ds_tr_r_block", "ds_tr_r_soon", "ds_accept", "ds_reject", "ds_tr_rejected", "ds_tr_thinking", "ds_in_proposes", "ds_in_proposes_stance", "ds_in_proposes_see", "ds_in_offers_vs",
+    "ds_who_gives", "ds_counter", "ds_declare_war", "ds_war_sure", "ds_declares_war", "ds_once", "ds_per_minute", "ds_your_offer", "ds_tr_you_propose", "ds_mark_vassal", "ds_tr_running", "ds_min_left",
     "size", "amount",                                                      // shared: others are it (map_forest_size, map_forests)
 };
 #define N_WORDS (int)(sizeof k_words / sizeof *k_words)

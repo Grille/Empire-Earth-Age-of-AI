@@ -45,7 +45,7 @@
 #define TREATY_MINUTES 10   // a tribute each minute: for so many minutes
 #define TREATY_PAYS 32
 enum { TI_NONE, TI_TRIBUTE, TI_TRIBUTE_MIN, TI_PEACE, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_KINDS };
-enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT };
+enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT, TR_WAR };   // TR_WAR: from declares war on to (no items)
 struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; res 2..6 (food..iron)
 struct treaty { uint8_t from, to, n, op; struct treaty_item item[TREATY_ITEMS]; };
 // [to][from]: from's proposal waiting for human to's answer since at (0: none; saved with the game)
@@ -465,6 +465,10 @@ internal void treaty_proposed(const struct treaty *t) {
     treaty_text(t, what, sizeof what);
     const char *bad = treaty_check(t);
     g_tr_n[0]++;
+    if (own_player() == t->from) {   // the proposer's own line in the talk: the answer follows it
+        snprintf(line, sizeof line, "%s %s", word("ds_tr_you_propose"), what);
+        talk_note(t->to, line);
+    }
     if (bad) {
         g_tr_n[3]++;
         snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad));
@@ -527,6 +531,18 @@ internal void treaty_requests(void) {
         }
 }
 
+// A WAR DECLARED (the screen's Declare war, every PC): one-sided, no answer - at war both ways, begun by t->from
+// (game/neutral.c; one way in a scenario, as the game's own stance); diplo.c's diplo_tick sees an AI attacked as ever
+internal void treaty_war_seen(const struct treaty *t) {
+    int a = t->from, b = t->to;
+    if (TEAMS_LOCKED || a == b || is_out(player_at(a)) || is_out(player_at(b)) || relation_of(a, b) == REL_ENEMY) return;
+    if (g_rel_two_sided) relation_war(a, b); else relation_set(a, b, REL_ENEMY);
+    char line[200];
+    snprintf(line, sizeof line, "%s %s", player_name(player_at(a)), word("ds_declares_war"));
+    talk_note_for(a, b, line);
+    if (g_log) fprintf(g_log, "# treaty: P%d declares war on P%d at %.1f min\n", a, b, game_time() / 60000.0);
+}
+
 // the message carried out (every PC): a proposal answered by the rules, or "what would it take" asked
 internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
     struct treaty t;
@@ -539,6 +555,7 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
         return;
     }
     char what[600], line[800];
+    if (t.op == TR_WAR) { treaty_war_seen(&t); return; }
     treaty_text(&t, what, sizeof what);
     const char *bad = treaty_check(&t);
     if (t.op >= TR_ACCEPT) { treaty_answer_seen(&t); return; }

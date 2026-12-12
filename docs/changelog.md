@@ -52,24 +52,28 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 - A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a
   chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
-  in place of the game's screen from the Diplomacy button - so far the players: a row each with its colour, name, the
-  relation (allied, neutral, at war; both sides' when they differ) and an AI's opinion of you; a click on one shows
-  its civilization, lord or vassals and whom it is allied with, neutral towards, at war with; under it the chat with
-  that player - what it said to you and you to it, its words to others you read along - and a line to write to it
-  alone (Send or Enter), which an AI answers with the language model on. The right side has three tabs: Overview,
-  Chat and Treaty. A treaty with a computer player is put together item by item - a tribute of a resource once or
-  each minute for 10 minutes (from you or from it), peace, an alliance, war on a third player, it becoming your
-  vassal - and proposed: the AI answers by its personality's rules (what the treaty is worth to it, its opinion, its
-  pride after a declaration of war, its allies' say) and, when it refuses for the price alone, names the tribute that
-  would do; "What would it take?" asks that before proposing and adds it. Nothing is paid before a treaty is
-  accepted (the game's own screen took a tribute at once and gave it back on Cancel); a tribute each minute ends when
-  the two go to war or the giver hasn't got it. Peace is the neutral stance: no shared sight, no ally's privileges.
-  A treaty proposed to you - by another human, or an AI's offer of an alliance, of peace or its capitulation (vassal
-  and tribute) - shows in the Treaty tab with Accept and Reject; the player's row and the tab carry a star while it
-  waits, and a system line tells you it came. With the language model deciding (`[llm] llm_decide = 1`) an AI
-  decides your treaty itself and answers in its own words in the chat, its rules' verdict (or the price they would
-  ask) as its advisers' advice; asked in the chat it may propose a treaty of its own - tributes both ways, peace, an
-  alliance - which waits in your Treaty tab. No answer from the model: the rules decide as before.
+  in place of the game's screen from the Diplomacy button. Three columns: on the left the players - each name in its
+  colour, a dot before it for the relation of the player selected towards it (green allied, grey neutral, red at
+  war), the selected AI's opinion of it as a number (you selected: each AI's opinion of you), (V) after a vassal, a
+  star while it proposes something to you. In the middle the conversation with the player selected: under its name
+  its civilization, the relation, its lord or vassal and its opinion of you, then one timeline - what it said to you
+  and you to it, its words to others you read along, your proposals, its proposals and the answers - and a line to
+  write to it alone (Send or Enter), which an AI answers with the language model on; you selected: your relations
+  and the tributes running. On the right the items, given by you or by it, a click each into your offer: a resource
+  (100 a click; in the offer's line its amount to type and once or each minute for 10 minutes), it becoming your
+  vassal, peace, an alliance, war on a third player - grey while it can't be, a click says why -, and Declare war
+  (a second click declares it: one-sided, no answer needed). An offer to a computer player is proposed: the AI
+  answers by its personality's rules (what the treaty is worth to it, its opinion, its pride after a declaration of
+  war, its allies' say) and, when it refuses for the price alone, names the tribute that would do; "What would it
+  take?" asks that before proposing and adds it. Nothing is paid before a treaty is accepted (the game's own screen
+  took a tribute at once and gave it back on Cancel); a tribute each minute ends when the two go to war or the giver
+  hasn't got it. Peace is the neutral stance: no shared sight, no ally's privileges. A treaty proposed to you - by
+  another human, or an AI's offer of an alliance, of peace or its capitulation (vassal and tribute) - shows as a card
+  over your offer with Accept, Reject and Counter (its items copied into your offer, to change and propose), and a
+  system line tells you it came. With the language model deciding (`[llm] llm_decide = 1`) an AI decides your treaty
+  itself and answers in its own words in the chat, its rules' verdict (or the price they would ask) as its advisers'
+  advice; asked in the chat it may propose a treaty of its own - tributes both ways, peace, an alliance - which waits
+  as such a card. No answer from the model: the rules decide as before.
 - **Relations go both ways** (not in scenarios): two players are at war, at peace (neutral) or allied, the same for
   both - no more allied on one side and at war on the other. A declaration of war is the war of both at once (the AI
   still answers it with its line and a revenge attack); peace and an alliance take both sides: setting a player
