@@ -71,13 +71,13 @@ internal const uint8_t k_rd_args[RDI_N][49] = {
 internal void *g_rd_vt[RDI_N][49];
 internal volatile LONG g_rd_told[RDI_N][49];
 
-// the stubs' call: logged once per method, with its caller - the method's return address, after the id the stub pushed
-// (NeoEE: dreXmod's calls of GetDC and DrawPrimitive)
+// the stubs' call: logged once per method, with its caller - the method's return address, after the id the stub pushed:
+// the frame's [ebp + 12], past the saved ebp, the return into the stub and the id (&id is a copy: -mstackrealign)
 internal void __cdecl rd_unimplemented(uint32_t id) {
     int i = (int)(id >> 8), s = (int)(id & 0xFF);
     if (i < RDI_N && s < 49 && !InterlockedExchange(&g_rd_told[i][s], 1)) {
         char at[160];
-        crash_addr(at, sizeof at, ((const uintptr_t *)&id)[1]);
+        crash_addr(at, sizeof at, ((const uintptr_t *)__builtin_frame_address(0))[3]);
         log_locked("# render: %s.%s not implemented (called from %s)\n", k_rd_iface[i], k_rd_names[i][s], at);
     }
 }
