@@ -1046,10 +1046,18 @@ internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
 // situations worth a line (every 10 s, after the scan)
 internal struct {   // per AI: what it has said / seen (reset by diplo_new_game)
     int last_epoch[16], last_buildings[16], said_desperate[16], said_greeting[16], said_defeat[16], was_out[16];
+    int hurt[16][2];   // the damage it had taken from the other players at the last two looks (diplo_hurt)
     int attacked[16], was_ahead[16];
     int mood[16];   // -1 losing, 0, 1 winning (lines when it changes)
     uint32_t last_min[16], last_sit[16];
 } g_sit;
+// the damage the player has taken from the other players over the game (the game adds every hit's by the hitter's
+// index: damage_by, the world's 0 left out)
+internal int diplo_hurt(const ee_player *pl, int ai) {
+    int n = 0;
+    for (int j = 1; j < 17; j++) if (j != ai) n += player_get_damage_by(pl, j);
+    return n;
+}
 internal int g_sit_looked;   // AIs past their first look (bits; reset by diplo_new_game, not saved)
 internal void diplo_situations(ee_player *pl, int ai, uint32_t now) {
     if (!g_sit.said_greeting[ai] && now >= 20000 + (uint32_t)ai * 4000u) {   // at the start only, not after a load
@@ -1061,7 +1069,14 @@ internal void diplo_situations(ee_player *pl, int ai, uint32_t now) {
     g_sit.last_epoch[ai] = e;
     if (g_ws.close[ai] >= 5 && !g_sit.attacked[ai]) persona_say(pl, L_UNDER_ATTACK, NULL, NULL);   // when it starts
     g_sit.attacked[ai] = g_ws.close[ai] >= 3;
-    if (g_sit.last_buildings[ai] && g_ws.buildings[ai] < g_sit.last_buildings[ai]) persona_say(pl, L_BUILDING_LOST, NULL, NULL);
+    // a building lost: fewer than at the last look, and hit by another player since the one before - the AI takes
+    // its own down too (clearing ground, spent walls, a town's unbuilt, a Settlement too many), and an ally mourned
+    // those in peace (GitHub issue 13: "That was my favourite building" with no fight anywhere)
+    int hurt = diplo_hurt(pl, ai);
+    if (!g_sit.last_buildings[ai]) g_sit.hurt[ai][0] = g_sit.hurt[ai][1] = hurt;   // the first look (a new game, a load)
+    if (g_sit.last_buildings[ai] && g_ws.buildings[ai] < g_sit.last_buildings[ai] && hurt > g_sit.hurt[ai][1])
+        persona_say(pl, L_BUILDING_LOST, NULL, NULL);
+    g_sit.hurt[ai][1] = g_sit.hurt[ai][0], g_sit.hurt[ai][0] = hurt;
     g_sit.last_buildings[ai] = g_ws.buildings[ai];
     if (!g_sit.said_desperate[ai] && g_ws.peak[ai] >= 10 && g_ws.buildings[ai] * 10 < g_ws.peak[ai] * 4) {
         g_sit.said_desperate[ai] = 1;

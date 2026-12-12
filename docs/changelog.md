@@ -92,6 +92,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - A crash with the mouse at the top or left edge of the screen: the game saves the pixels under its cursor and doesn't
   clip that rectangle there, and the mod's renderer wrote the row above the screen into memory before the picture's
   (GitHub issue 13).
+- An AI no longer mourns a building it took down itself ("That was my favourite building" in peace): the line comes
+  only when another player has hit it (GitHub issue 13).
 - A game whose exe hasn't the 4 GB flag says so, once a session (`ageofai_config.exe`, the Game page: Allow 4 GB):
   with 2 GB a big map runs out of memory, and NVIDIA's driver finds no room for its shader cache and crashes
   (NvMemMapStorage.dll). A crash's line in the log says how full the memory was.
