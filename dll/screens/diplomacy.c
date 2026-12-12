@@ -52,7 +52,11 @@
 #define DS_PAL 20         // the items' buttons: give and ask for resources, peace, an alliance, vassalage, war on up to 13 others
 #define DS_LEGEND 4
 enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
-enum { DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_GROUPS };   // the form's groups: always; another player selected; its proposal to you
+// the form's groups: the frames under the others; always; another player selected; its proposal to you. The mouse
+// looks for its control through the groups from the last down and in a group takes the first shown one under it
+// (UIForm::UpdateMouseLocation 0x10072CAF), a label too: a frame in a group of the buttons over it took their clicks
+// (the player 2026-12-12: the players' names and Close under the backdrop) - the frames' group 0, looked at last
+enum { DS_G_FRAMES, DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_GROUPS };
 
 internal struct {
     ee_ui_form *form;
@@ -315,7 +319,7 @@ internal void ds_mid_layout(int force) {
             ds_put_button(ib[i], x, bt, x + bw, bt + bh, ds_btn_font());
         }
         y = ct - ds_px(6);
-    }
+    } else ds_hide(g_ds.card);   // (in the frames' group, not hidden with the card's)
     if (self) y = c.bottom;
     // the timeline: as many lines as fit, the last at the bottom
     float tt = c.top + ds_px(68), lh = ds_px(DS_CHAT_LH);
@@ -1212,7 +1216,7 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
     g_ds.send = send;
     g_ds.chat_with = -1;
     // the card (its frame first: under its texts)
-    if (!(g_ds.card = ds_frame(f, index, DS_G_CARD))) return 0;
+    if (!(g_ds.card = ds_frame(f, index, DS_G_FRAMES))) return 0;   // (not the card's group: its buttons' clicks)
     if (!(g_ds.in_head = ds_label(f, index, "", ds_head_font(), DS_G_CARD))) return 0;
     for (int i = 0; i < TREATY_ITEMS; i++)
         if (!(g_ds.in_line[i] = ds_label(f, index, "", ds_body_font(), DS_G_CARD))) return 0;
@@ -1256,9 +1260,10 @@ internal int ds_make(void) {
     if (!f) return 0;
     ui_form_place(f, DS_LEFT, DS_RIGHT, DS_TOP, DS_BOTTOM);
     int index = 0;
-    // the backdrop - a label without a text, its background black and see-through, its border the frame (a label takes
-    // no click: the controls over it keep theirs): the first of the form's controls, under all the others
-    if (!(g_ds.backdrop = ds_label(f, &index, "", ds_body_font(), DS_G_ALWAYS))) return 0;
+    // the backdrop - a label without a text, its background black and see-through, its border the frame: the first of
+    // the form's controls, drawn under all the others, in the frames' group (the mouse's last)
+    ui_form_group_hide(f, DS_G_ALWAYS, 0);   // (a form made shows only its group 0)
+    if (!(g_ds.backdrop = ds_label(f, &index, "", ds_body_font(), DS_G_FRAMES))) return 0;
     ui_control_set_bg_opacity(g_ds.backdrop, DS_BACKDROP);
     float none[4] = { 1, 0, 1, 0 };   // placed by ds_place
     __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
@@ -1267,7 +1272,7 @@ internal int ds_make(void) {
     wstring_free(w);
     if (!title) return 0;
     ds_text_white(ui_label_get_text((ee_ui_label *)title));
-    ui_form_put(f, title);
+    ui_form_put_in(f, title, DS_G_ALWAYS);
     ee_ui_control *close = button_new((unsigned long)index + 100, NULL, NULL, NULL, none, f, (unsigned long)index, 1);
     index++;
     void *ev = close ? ui_event_own(g_ds_close_vt, (void *)ds_on_close) : NULL;
@@ -1279,7 +1284,7 @@ internal int ds_make(void) {
     ui_button_set_focused_text_color((ee_ui_button *)close, k_ds_focus);
     ui_button_on_click(close, ev);
     action_release(ev);   // the button keeps its own reference
-    ui_form_put(f, close);
+    ui_form_put_in(f, close, DS_G_ALWAYS);
     void *esc = ui_event_own(g_ds_escape_vt, (void *)ds_on_close);
     if (esc) ui_form_add_press_hotkey(f, 0x01, esc);   // DIK_ESCAPE; the form takes our reference over (no release)
     g_ds.form = f, g_ds.title = title, g_ds.close = close;
