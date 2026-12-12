@@ -71,11 +71,15 @@ internal const uint8_t k_rd_args[RDI_N][49] = {
 internal void *g_rd_vt[RDI_N][49];
 internal volatile LONG g_rd_told[RDI_N][49];
 
-// the stubs' call: logged once per method
+// the stubs' call: logged once per method, with its caller - the method's return address, after the id the stub pushed
+// (NeoEE: dreXmod's calls of GetDC and DrawPrimitive)
 internal void __cdecl rd_unimplemented(uint32_t id) {
     int i = (int)(id >> 8), s = (int)(id & 0xFF);
-    if (i < RDI_N && s < 49 && !InterlockedExchange(&g_rd_told[i][s], 1))
-        log_locked("# render: %s.%s not implemented\n", k_rd_iface[i], k_rd_names[i][s]);
+    if (i < RDI_N && s < 49 && !InterlockedExchange(&g_rd_told[i][s], 1)) {
+        char at[160];
+        crash_addr(at, sizeof at, ((const uintptr_t *)&id)[1]);
+        log_locked("# render: %s.%s not implemented (called from %s)\n", k_rd_iface[i], k_rd_names[i][s], at);
+    }
 }
 // push id; call rd_unimplemented; add esp, 4; mov eax, E_NOTIMPL; ret 4 * args
 internal int rd_vtables(void) {
@@ -1412,10 +1416,18 @@ internal int rd_wrapper_kept_out(void) {
     lstrcpyA(slash, "\\ddraw.dll");
     int there = GetFileAttributesA(folder) != INVALID_FILE_ATTRIBUTES;
     HMODULE in = GetModuleHandleA("ddraw.dll");
+    // Loaded before the mod: NeoEE's exe imports DirectDrawCreate from it (dgVoodoo; only its copy protection's stub calls
+    // it, at the start), so it is in before any DLL of the game folder. That costs nothing: the display DLLs import
+    // only the three functions render_display_loaded takes over, and dgVoodoo does its work only in the DirectDraw it
+    // creates. DDrawCompat is another thing - it hooks the window and GDI as it loads: it draws then.
     if (in && GetModuleFileNameA(in, had, MAX_PATH) && !lstrcmpiA(had, folder)) {
-        if (g_log) fprintf(g_log, "# render: the game folder's ddraw.dll (a wrapper) was loaded before the mod - it draws;"
-                                  " the own renderer needs it moved out of the folder\n");
-        return 0;
+        if (ddrawcompat_loaded()) {
+            if (g_log) fprintf(g_log, "# render: the game folder's ddraw.dll (DDrawCompat) was loaded before the mod - it draws;"
+                                      " the own renderer needs it moved out of the folder\n");
+            return 0;
+        }
+        if (g_log) fprintf(g_log, "# render: the game folder's ddraw.dll (a wrapper, not DDrawCompat) was loaded before the mod"
+                                  " (NeoEE's exe imports it) - left unused: the display DLLs' DirectDraw is the mod's\n");
     }
     UINT s = GetSystemDirectoryA(g_rd_sys_ddraw, MAX_PATH);
     if (!s || s + sizeof "\\ddraw.dll" > MAX_PATH) return 1;

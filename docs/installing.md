@@ -83,7 +83,7 @@ missing from an older `ageofai.ini` takes its built-in default. The DLL writes a
 The game starts borderless (`[display] display_mode`; Alt+Enter for a window, `native` for the game's fullscreen),
 and the mod draws the picture itself (`[display] renderer = own`). A `ddraw.dll` wrapper in the game folder - GOG and
 NeoEE ship dgVoodoo - needn't be removed: the mod doesn't load it unless `renderer = wrapper`
-([game-fixes.md](game-fixes.md#window-and-picture)) - but for NeoEE's, which its exe loads itself (below).
+([game-fixes.md](game-fixes.md#window-and-picture)); NeoEE's exe loads its own itself, and the mod leaves it unused (below).
 
 ## NeoEE
 
@@ -92,10 +92,11 @@ installer). The mod knows NeoEE's `Empire Earth.exe`: the start's log says `# bu
 differs from the GOG version:
 
 - NeoEE's exe has no 4 GB flag; `ageofai_config.exe` sets it as on the GOG exe (checked: the game starts and plays).
-- NeoEE's exe loads its `ddraw.dll` (dgVoodoo) itself, before the mod: the mod's own renderer can't take over there,
-  the game draws through dgVoodoo as without the mod, and what is "the own renderer only" in `ageofai.ini` does
-  nothing - the shadows, the water, the smooth units, the view past 50 tiles (the log: `# render: the game folder's
-  ddraw.dll (a wrapper) was loaded before the mod`).
+- NeoEE's exe loads its `ddraw.dll` (dgVoodoo) itself, before the mod (its copy protection's start calls it). The
+  mod's own renderer draws all the same: the display DLLs' DirectDraw is the mod's, dgVoodoo stays unused (the log:
+  `# render: the game folder's ddraw.dll (a wrapper, not DDrawCompat) was loaded before the mod`). Before 0.3 the game
+  drew through dgVoodoo there, without the own renderer's picture. DDrawCompat put into NeoEE's folder in its place
+  would draw (it works as it loads).
 - NeoEE ships dreXmod 3.4, dgVoodoo as `ddraw.dll` and an English `Language.dll`. dreXmod's FixTnLVertexBuffer does
   what `[display] vertex_sysmem` does (the mod finds it done and leaves it). The mod's `[camera]` settings do what
   dreXmod's camera does and more (a zoom further out): set `<Camera><Enabled>` to false in `dreXmod.config`. Its menu
