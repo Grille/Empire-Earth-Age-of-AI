@@ -162,7 +162,11 @@ internal uint32_t __thiscall ds_on_close(void *ev, ee_ui_form *form, uint32_t ar
 // the panel), the conversation, the items (a fifth) -, Close under the items
 #define DS_MARGIN 24
 #define DS_GAP 16       // between the columns
-#define DS_ROW_H 28
+// every button and box one height, the game's diplomacy screen's (the player 2026-12-12): its OK 55 pixels high at
+// 2560 x 1440, 29.3 of the design's; a stack of them 4 apart, the players' rows 2
+#define DS_BTN_H 29.33f
+#define DS_BTN_STEP (DS_BTN_H + 4)
+#define DS_ROW_H (DS_BTN_H + 2)
 #define DS_SEND_W 130
 // a GERectangle (bottom, left, right, top) in the window's pixels
 internal void ds_rect(float *rc, float left, float top, float right, float bottom) { rc[0] = bottom, rc[1] = left, rc[2] = right, rc[3] = top; }
@@ -256,32 +260,33 @@ internal void ds_mid_layout(int force) {
     ds_put(g_ds.name, m0, c.top, m1, c.top + ds_px(34), ds_name_font());
     ds_put(g_ds.info, m0, c.top + ds_px(36), m1, c.top + ds_px(60), ds_body_font());
     // the line to write in and Send
-    ds_put_edit(g_ds.input, m0, y - ds_px(36), m1 - ds_px(DS_SEND_W + 10), y);
-    ds_put_button(g_ds.send, m1 - ds_px(DS_SEND_W), y - ds_px(38), m1, y, ds_btn_font());
-    y -= ds_px(38 + 10);
-    ds_put_button(g_ds.propose, m0, y - ds_px(34), m0 + w * 0.30f - g, y, ds_btn_font());
-    ds_put_button(g_ds.ask, m0 + w * 0.30f, y - ds_px(34), m0 + w * 0.76f - g, y, ds_btn_font());
-    ds_put_button(g_ds.clear, m0 + w * 0.76f, y - ds_px(34), m1, y, ds_btn_font());
-    y -= ds_px(34 + 4);
+    float bh = ds_px(DS_BTN_H);
+    ds_put_edit(g_ds.input, m0, y - bh, m1 - ds_px(DS_SEND_W + 10), y);
+    ds_put_button(g_ds.send, m1 - ds_px(DS_SEND_W), y - bh, m1, y, ds_btn_font());
+    y -= bh + ds_px(10);
+    ds_put_button(g_ds.propose, m0, y - bh, m0 + w * 0.30f - g, y, ds_btn_font());
+    ds_put_button(g_ds.ask, m0 + w * 0.30f, y - bh, m0 + w * 0.76f - g, y, ds_btn_font());
+    ds_put_button(g_ds.clear, m0 + w * 0.76f, y - bh, m1, y, ds_btn_font());
+    y -= bh + ds_px(4);
     // the last answer or a hint, under your offer's lines: a tribute's text, its amount, once / each minute, take it
     // out; another's text and take it out
     ds_put(g_ds.tr_status, m0 + ds_px(12), y - ds_px(24), m1, y, ds_body_font());
     y -= ds_px(24 + 2);
-    float tl = ds_px(28), oy = y - tl * (float)n;
+    float tl = ds_px(DS_BTN_STEP), oy = y - tl * (float)n;
     for (int i = 0; i < TREATY_ITEMS; i++) {
-        float t = oy + tl * (float)i, b = t + tl - ds_px(2);
+        float t = oy + tl * (float)i, b = t + bh;
         if (i >= n) {
             ds_hide(g_ds.tr_line[i]); ds_hide(g_ds.tr_res[i]); ds_hide(g_ds.tr_mode[i]); ds_hide(g_ds.tr_del[i]);
             if (g_ds.tr_amount[i]) edit_box_set_rectangle(g_ds.tr_amount[i], k_ds_none);
             continue;
         }
         float dl = m1 - ds_px(30);
-        ds_put_button(g_ds.tr_del[i], dl, t + ds_px(1), m1, b, ds_body_font());
+        ds_put_button(g_ds.tr_del[i], dl, t, m1, b, ds_body_font());
         if (trib >> i & 1) {
             float ml = dl - ds_px(6 + 74), al = ml - ds_px(6 + 70), rl = al - ds_px(6 + 84);
-            ds_put_button(g_ds.tr_mode[i], ml, t + ds_px(1), dl - ds_px(6), b, ds_small_font());
-            ds_put_edit(g_ds.tr_amount[i], al, t + ds_px(1), ml - ds_px(6), b);
-            ds_put_button(g_ds.tr_res[i], rl, t + ds_px(1), al - ds_px(6), b, ds_small_font());
+            ds_put_button(g_ds.tr_mode[i], ml, t, dl - ds_px(6), b, ds_small_font());
+            ds_put_edit(g_ds.tr_amount[i], al, t, ml - ds_px(6), b);
+            ds_put_button(g_ds.tr_res[i], rl, t, al - ds_px(6), b, ds_small_font());
             ds_put(g_ds.tr_line[i], m0 + ds_px(12), t, rl - ds_px(6), b, ds_body_font());
         } else {
             ds_hide(g_ds.tr_mode[i]); ds_hide(g_ds.tr_res[i]);
@@ -294,7 +299,7 @@ internal void ds_mid_layout(int force) {
     y = oy - ds_px(28 + 8);
     // the card: who proposes, its items, Accept, Reject, Counter
     if (card >= 0) {
-        float ch = ds_px(8 + 26 + 6 + 34 + 8) + ds_px(24) * (float)card, ct = y - ch, bt = y - ds_px(8 + 34);
+        float ch = ds_px(8 + 26 + 6 + 8) + bh + ds_px(24) * (float)card, ct = y - ch, bt = y - ds_px(8) - bh;
         ds_put(g_ds.card, m0, ct, m1, y, NULL);
         ui_control_set_border(g_ds.card, ds_bevel());
         ds_put(g_ds.in_head, m0 + ds_px(10), ct + ds_px(8), m1 - ds_px(10), ct + ds_px(34), ds_head_font());
@@ -307,7 +312,7 @@ internal void ds_mid_layout(int force) {
         ee_ui_control *ib[3] = { g_ds.in_accept, g_ds.in_reject, g_ds.in_counter };
         for (int i = 0; i < 3; i++) {
             float x = m0 + ds_px(10) + (bw + g) * (float)i;
-            ds_put_button(ib[i], x, bt, x + bw, bt + ds_px(34), ds_btn_font());
+            ds_put_button(ib[i], x, bt, x + bw, bt + bh, ds_btn_font());
         }
         y = ct - ds_px(6);
     }
@@ -329,30 +334,30 @@ internal void ds_mid_layout(int force) {
 // than it left out
 internal void ds_place_items(void) {
     struct ds_cols c = ds_columns();
-    float r0 = c.r0, r1 = c.r1, half = (r1 - r0 - ds_px(6)) / 2, y = c.top, lim = c.bottom - ds_px(40 + 10 + 38 + 8);
+    float r0 = c.r0, r1 = c.r1, half = (r1 - r0 - ds_px(6)) / 2, y = c.top, lim = c.bottom - ds_px(DS_BTN_H + 10 + DS_BTN_H + 8);
     int col = 0, wars = 0;
     for (int i = 0; i < DS_PAL; i++) {
         if (i >= g_ds.pal_n) { ds_hide(g_ds.pal[i]); continue; }
         int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL;
         if (kind == TI_WAR && !wars++) {
-            if (col) y += ds_px(34), col = 0;
+            if (col) y += ds_px(DS_BTN_STEP), col = 0;
             y += ds_px(8);
             ds_put(g_ds.who_head, r0, y, r1, y + ds_px(24), ds_head_font());
             y += ds_px(28);
             for (int k = 0; k < 2; k++) {
                 float x = r0 + (half + ds_px(6)) * (float)k;
-                ds_put_button(g_ds.giver[k], x, y, x + half, y + ds_px(30), ds_pal_font());
+                ds_put_button(g_ds.giver[k], x, y, x + half, y + ds_px(DS_BTN_H), ds_pal_font());
             }
-            y += ds_px(34 + 4);
+            y += ds_px(DS_BTN_STEP + 4);
             ds_put(g_ds.war_head, r0, y, r1, y + ds_px(24), ds_head_font());
             y += ds_px(28);
         }
-        if (full && col) y += ds_px(34), col = 0;
+        if (full && col) y += ds_px(DS_BTN_STEP), col = 0;
         float x = r0 + (half + ds_px(6)) * (float)col;
-        if (y + ds_px(30) > lim) ds_hide(g_ds.pal[i]);
-        else ds_put_button(g_ds.pal[i], x, y, full ? r1 : x + half, y + ds_px(30), ds_pal_font());
-        if (full) y += ds_px(34);
-        else if (!(col ^= 1)) y += ds_px(34);
+        if (y + ds_px(DS_BTN_H) > lim) ds_hide(g_ds.pal[i]);
+        else ds_put_button(g_ds.pal[i], x, y, full ? r1 : x + half, y + ds_px(DS_BTN_H), ds_pal_font());
+        if (full) y += ds_px(DS_BTN_STEP);
+        else if (!(col ^= 1)) y += ds_px(DS_BTN_STEP);
     }
     if (!wars) { ds_hide(g_ds.who_head); ds_hide(g_ds.war_head); ds_hide(g_ds.giver[0]); ds_hide(g_ds.giver[1]); }
     g_ds.giver_placed = g_ds.declare_on = -1;
@@ -371,7 +376,7 @@ internal void ds_place(void) {
     ds_put(g_ds.backdrop, fl, ft, fr, fb, NULL);
     ui_control_set_border(g_ds.backdrop, ds_bevel());
     ds_put(g_ds.title, c.l0, c.top, c.l1, c.top + ds_px(44), ui_font_title(ds_font_px(34)));
-    ds_put_button(g_ds.close, c.r0, c.bottom - ds_px(40), c.r1, c.bottom, ds_btn_font());
+    ds_put_button(g_ds.close, c.r0, c.bottom - ds_px(DS_BTN_H), c.r1, c.bottom, ds_btn_font());
     for (int i = 0; i < DS_LEGEND; i++) {
         float t = c.bottom - ds_px(22) * (float)(DS_LEGEND - i);
         ds_put(g_ds.legend[i], c.l0 + ds_px(4), t, c.l1, t + ds_px(22), ds_small_font());
@@ -950,7 +955,7 @@ internal void ds_pal_fill(int j) {
     if (on != g_ds.declare_on) {
         g_ds.declare_on = on;
         struct ds_cols c = ds_columns();
-        if (on) ds_put_button(g_ds.declare, c.r0, c.bottom - ds_px(40 + 10 + 38), c.r1, c.bottom - ds_px(40 + 10), ds_btn_font());
+        if (on) ds_put_button(g_ds.declare, c.r0, c.bottom - ds_px(DS_BTN_H + 10 + DS_BTN_H), c.r1, c.bottom - ds_px(DS_BTN_H + 10), ds_btn_font());
         else ds_hide(g_ds.declare);
     }
     ds_button_set(g_ds.declare, g_ds.declare_text, word(g_ds.declare_armed ? "ds_war_sure" : "ds_declare_war"), ds_btn_font());
