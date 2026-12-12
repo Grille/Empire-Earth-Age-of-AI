@@ -170,7 +170,8 @@ internal void rf_from_bgra(int f, const uint32_t *src, void *dst, int n) {
     for (int i = 0; i < n; i++) {
         uint32_t v = src[i], r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
         d[i] = f == RF_RGB565 ? (uint16_t)((r >> 3) << 11 | (g >> 2) << 5 | b >> 3)
-                              : (uint16_t)(0x8000 | (r >> 3) << 10 | (g >> 3) << 5 | b >> 3);
+             : f == RF_ARGB4444 ? (uint16_t)((v >> 28) << 12 | (r >> 4) << 8 | (g >> 4) << 4 | b >> 4)
+                                : (uint16_t)(0x8000 | (r >> 3) << 10 | (g >> 3) << 5 | b >> 3);
     }
 }
 
@@ -200,6 +201,9 @@ struct rd_surface {
     ID3D11DepthStencilView *dsv;
     UINT tw, th;                    // a target's and depth buffer's real size (g_uis); else desc's
     float sx, sy;                   // ... over desc's
+    HDC dc;                         // GetDC's (rd_sf_get_dc): a 32-bit bitmap of its pixels while the surface is locked
+    HBITMAP dib, dib_old;
+    uint32_t *dib_px;
 };
 // THE INTERFACE LARGER THAN ITS RESOLUTION ([editor] editor_uiscale): the game is told another size (lw x lh: its layout,
 // its mouse, its surfaces' coordinates) and the picture is drawn at rw x rh. The target and its depth buffer are made
@@ -227,6 +231,7 @@ internal void rd_surface_free(rd_surface *s) {
     rf_target_gone(s->rtv, s->dsv);   // and what is kept to be drawn again in a frame during a step
     if (s->rtv && g_uis.rtv == s->rtv) g_uis.rtv = NULL;
     if (g_cur_forget) g_cur_forget(s);
+    if (s->dc) { SelectObject(s->dc, s->dib_old); DeleteDC(s->dc); DeleteObject(s->dib); }
     D3D_RELEASE(s->srv); D3D_RELEASE(s->rtv); D3D_RELEASE(s->dsv); D3D_RELEASE(s->tex);
     free(s->mem);
     if (s->zbuf) rd_sf_release(s->zbuf);
@@ -886,6 +891,62 @@ internal HRESULT __stdcall rd_sf_unlock(rd_surface *s, RECT *rect) {
     RD_UNLOCK();
     return DD_OK;
 }
+// GetDC / ReleaseDC: GDI on a surface - dreXmod 3.4 (NeoEE) writes its HUD's text into a texture so (then drawn with
+// DrawPrimitive: render_3d.c rd_dev_draw_prim). As DirectDraw does, the surface is locked while the DC is out; the DC
+// holds a top-down 32-bit bitmap of its pixels (rf_to_bgra: a 32-bit surface's bytes as they are, so GDI's writes -
+// alpha 0 where it draws - land as they would in the surface itself), copied back at ReleaseDC and the lock ended (the
+// texture uploaded anew at its next use, a target's rectangle written to the card)
+internal HRESULT __stdcall rd_sf_get_dc(rd_surface *s, HDC *out) {
+    if (!out) return DDERR_INVALIDPARAMS;
+    *out = NULL;
+    if (s->dc) return DDERR_DCALREADYCREATED;
+    if (s->locked) return DDERR_SURFACEBUSY;
+    int w = (int)s->desc.dwWidth, h = (int)s->desc.dwHeight;
+    if (w <= 0 || h <= 0 || s->fmt == RF_NONE || s->kind == RK_ZBUF) return DDERR_INVALIDPIXELFORMAT;
+    DDSURFACEDESC2 d = { 0 };
+    d.dwSize = sizeof d;
+    HRESULT hr = rd_sf_lock(s, NULL, &d, 0, NULL);
+    if (FAILED(hr)) return hr;
+    BITMAPINFO bi = { 0 };
+    bi.bmiHeader.biSize = sizeof bi.bmiHeader;
+    bi.bmiHeader.biWidth = w, bi.bmiHeader.biHeight = -h, bi.bmiHeader.biPlanes = 1, bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    void *px = NULL;
+    HDC dc = CreateCompatibleDC(NULL);
+    HBITMAP dib = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &px, NULL, 0) : NULL;
+    if (!dib || !px) {
+        if (dc) DeleteDC(dc);
+        rd_sf_unlock(s, NULL);
+        return DDERR_OUTOFMEMORY;
+    }
+    for (int y = 0; y < h; y++)
+        rf_to_bgra(s->fmt, (const uint8_t *)d.lpSurface + (size_t)y * d.lPitch, (uint32_t *)px + (size_t)y * w, w, 0, 0);
+    s->dib_old = SelectObject(dc, dib);
+    s->dc = dc, s->dib = dib, s->dib_px = px;
+    *out = dc;
+    return DD_OK;
+}
+internal HRESULT __stdcall rd_sf_release_dc(rd_surface *s, HDC dc) {
+    if (!s->dc || (dc && dc != s->dc)) return DDERR_NODC;
+    GdiFlush();
+    int w = (int)s->desc.dwWidth, h = (int)s->desc.dwHeight;
+    uint8_t *m = s->mem;
+    uint16_t amask = s->fmt == RF_ARGB4444 ? 0xF000 : s->fmt == RF_ARGB1555 ? 0x8000 : 0;   // a 16-bit surface keeps its alpha (GDI knows none)
+    uint16_t *keep = amask ? malloc((size_t)w * 2) : NULL;
+    if (m && (!amask || keep))
+        for (int y = 0; y < h; y++) {
+            uint8_t *row = m + (size_t)y * s->desc.lPitch;
+            if (keep) memcpy(keep, row, (size_t)w * 2);
+            rf_from_bgra(s->fmt, s->dib_px + (size_t)y * w, row, w);
+            if (keep) for (int i = 0; i < w; i++) ((uint16_t *)row)[i] = (uint16_t)((((uint16_t *)row)[i] & ~amask) | (keep[i] & amask));
+        }
+    free(keep);
+    SelectObject(s->dc, s->dib_old);
+    DeleteDC(s->dc);
+    DeleteObject(s->dib);
+    s->dc = NULL, s->dib = NULL, s->dib_old = NULL, s->dib_px = NULL;
+    return rd_sf_unlock(s, NULL);
+}
 internal float rd_unit(uint32_t v, uint32_t mask) {
     if (!mask) return 1.0f;
     unsigned shift = (unsigned)__builtin_ctz(mask);
@@ -1516,8 +1577,8 @@ internal void render_install(const char *autotest_ini) {
     v = g_rd_vt[RDI_SURF];
     v[0] = (void *)rd_sf_qi; v[1] = (void *)rd_sf_addref; v[2] = (void *)rd_sf_release; v[3] = (void *)rd_sf_add_attached;
     v[5] = (void *)rd_sf_blt; v[7] = (void *)rd_sf_bltfast; v[11] = (void *)rd_sf_flip; v[12] = (void *)rd_sf_get_attached;
-    v[14] = (void *)rd_sf_get_caps; v[16] = (void *)rd_sf_get_colorkey; v[21] = (void *)rd_sf_get_pixel_format;
-    v[22] = (void *)rd_sf_get_desc; v[24] = (void *)rd_sf_ok; v[25] = (void *)rd_sf_lock; v[27] = (void *)rd_sf_ok;
+    v[14] = (void *)rd_sf_get_caps; v[16] = (void *)rd_sf_get_colorkey; v[17] = (void *)rd_sf_get_dc; v[21] = (void *)rd_sf_get_pixel_format;
+    v[22] = (void *)rd_sf_get_desc; v[24] = (void *)rd_sf_ok; v[25] = (void *)rd_sf_lock; v[26] = (void *)rd_sf_release_dc; v[27] = (void *)rd_sf_ok;
     v[29] = (void *)rd_sf_set_colorkey; v[32] = (void *)rd_sf_unlock;
     rd3_vtables();
     if (autotest_ini && (g_rd_trace = ini_int("autotest", "render_trace", 0, autotest_ini)) > 0) rd_trace_install();

@@ -2105,6 +2105,157 @@ internal int rd3_face_up_below(rd_device *d, const float *v, uint32_t stride, DW
     }
     return hi - lo < 0.01f && e[2] < lo;
 }
+// DRAWPRIMITIVE WITH THE SCREEN'S COORDINATES: the game draws from vertex buffers only, but dreXmod 3.4 (NeoEE ships it)
+// draws its HUD - the players' panel, the buttons' hotkeys - as rectangles of pre-transformed vertices from its own
+// memory (D3DFVF_XYZRHW | DIFFUSE | SPECULAR | TEX1, a 4-vertex strip each), its text written into the texture with
+// GDI (render.c rd_sf_get_dc). Drawn at once on the device's target, as the 2D pipeline draws (the 3D draws recorded so
+// far first): any list, strip or fan of such vertices, its colour and alpha by stage 0's operations (a texture or the
+// vertex's colour, or both multiplied, or added), the device's blend and alpha test; no depth, no fog, no lighting
+// (the vertices are lit). Direct3D 7 covers a pixel whose centre - at its whole coordinates - lies inside, Direct3D 11
+// the one whose centre at the half does: the vertices go half a pixel on. Others (another position kind) are told
+// once and not drawn. dreXmod places its panel by the desktop's saved mode (EnumDisplaySettingsW, \\.\DISPLAY1,
+// ENUM_REGISTRY_SETTINGS - no mode switch changes it): at a resolution other than the desktop's it lies beside the
+// picture, under any DirectDraw (dgVoodoo's too).
+internal struct {
+    int ready;
+    ID3D11VertexShader *vs;
+    ID3D11PixelShader *ps;
+    ID3D11InputLayout *il;
+    ID3D11Buffer *cb, *vb;
+    UINT vb_cap;   // vertices
+    LONG told;
+} g_rdp;
+typedef struct { float x, y, z, u, v; uint32_t c; } rdp_vertex;
+typedef struct { float sc[4], mode[4]; } rdp_consts;   // sc: x and y to clip space; mode: texture, colour op, alpha op, alpha reference (-1 none)
+internal const char k_rdp_shader[] =
+    "cbuffer c : register(b0) { float4 sc; float4 mode; };\n"
+    "Texture2D t : register(t0); SamplerState s : register(s0);\n"
+    "struct I { float3 p : POSITION; float2 t : TEXCOORD0; float4 c : COLOR0; };\n"
+    "struct V { float4 p : SV_Position; float2 t : TEXCOORD0; float4 c : COLOR0; };\n"
+    "V vs(I i) { V o; o.p = float4((i.p.x + 0.5) * sc.x - 1, 1 - (i.p.y + 0.5) * sc.y, saturate(i.p.z), 1); o.t = i.t; o.c = i.c; return o; }\n"
+    "float4 ps(V i) : SV_Target { float4 c = i.c;"
+    " if (mode.x > 0.5) { float4 x = t.Sample(s, i.t); int co = (int)mode.y, ao = (int)mode.z;"
+    " c.rgb = co == 1 ? x.rgb : co == 2 ? i.c.rgb : co == 3 ? saturate(x.rgb + i.c.rgb) : x.rgb * i.c.rgb;"
+    " c.a = ao == 1 ? x.a : ao == 2 ? i.c.a : ao == 3 ? saturate(x.a + i.c.a) : x.a * i.c.a; }"
+    " if (mode.w >= 0 && c.a < mode.w) discard; return c; }\n";
+internal int rdp_init(void) {
+    if (g_rdp.ready) return g_rdp.ready > 0;
+    g_rdp.ready = -1;
+    ID3DBlob *code = d3d_compile(k_rdp_shader, sizeof k_rdp_shader - 1, "vs", "vs_4_0");
+    HRESULT hr = code ? ID3D11Device_CreateVertexShader(g_d3d.dev, ID3D10Blob_GetBufferPointer(code), ID3D10Blob_GetBufferSize(code), NULL, &g_rdp.vs) : E_FAIL;
+    static const D3D11_INPUT_ELEMENT_DESC el[] = {
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "COLOR", 0, DXGI_FORMAT_B8G8R8A8_UNORM, 0, 20, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+    };
+    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateInputLayout(g_d3d.dev, el, 3, ID3D10Blob_GetBufferPointer(code), ID3D10Blob_GetBufferSize(code), &g_rdp.il);
+    D3D_RELEASE(code);
+    code = SUCCEEDED(hr) ? d3d_compile(k_rdp_shader, sizeof k_rdp_shader - 1, "ps", "ps_4_0") : NULL;
+    hr = code ? ID3D11Device_CreatePixelShader(g_d3d.dev, ID3D10Blob_GetBufferPointer(code), ID3D10Blob_GetBufferSize(code), NULL, &g_rdp.ps) : E_FAIL;
+    D3D_RELEASE(code);
+    D3D11_BUFFER_DESC bd = { sizeof(rdp_consts), D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0 };
+    if (SUCCEEDED(hr)) hr = ID3D11Device_CreateBuffer(g_d3d.dev, &bd, NULL, &g_rdp.cb);
+    if (FAILED(hr)) return rd_fail("DrawPrimitive's pipeline", hr), 0;
+    g_rdp.ready = 1;
+    return 1;
+}
+// stage 0's operation over its two arguments -> the shader's: 0 both multiplied, 1 the texture, 2 the vertex's colour, 3 added
+internal float rdp_op(DWORD op, DWORD a1, DWORD a2) {
+    DWORD tex = D3DTA_TEXTURE;
+    switch (op) {
+    case D3DTOP_SELECTARG1: return (a1 & D3DTA_SELECTMASK) == tex ? 1.0f : 2.0f;
+    case D3DTOP_SELECTARG2: return (a2 & D3DTA_SELECTMASK) == tex ? 1.0f : 2.0f;
+    case D3DTOP_DISABLE: return 2.0f;
+    case D3DTOP_ADD: return 3.0f;
+    default: return 0.0f;   // MODULATE and what else: multiplied
+    }
+}
+internal HRESULT __stdcall rd_dev_draw_prim(rd_device *d, D3DPRIMITIVETYPE type, DWORD fvf, const void *verts, DWORD n, DWORD flags) {
+    (void)flags;
+    InterlockedIncrement(&g_rd_draws);
+    if ((fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW || !verts || !d->target || !d->target->rtv ||
+        !(type == D3DPT_TRIANGLELIST || type == D3DPT_TRIANGLESTRIP || type == D3DPT_TRIANGLEFAN)) {
+        if (!InterlockedExchange(&g_rdp.told, 1))
+            log_locked("# render: Device7.DrawPrimitive of vertex format %08lx, primitive %d, %lu vertices - not drawn (only"
+                       " triangles of pre-transformed vertices onto a target)\n", (unsigned long)fvf, (int)type, (unsigned long)n);
+        return D3D_OK;
+    }
+    DWORD tris = type == D3DPT_TRIANGLELIST ? n / 3 : n >= 3 ? n - 2 : 0;
+    if (!tris) return D3D_OK;
+    DWORD stride = rd_fvf_stride(fvf), off_c = 16, off_t;
+    int has_c = (fvf & D3DFVF_DIFFUSE) != 0, has_t = (fvf & D3DFVF_TEXCOUNT_MASK) != 0;
+    off_t = off_c + (has_c ? 4 : 0) + (fvf & D3DFVF_SPECULAR ? 4 : 0);
+    RD_LOCK();
+    if (!rdp_init() || !rd2_init()) { RD_UNLOCK(); return D3D_OK; }   // (its raster and depth states the 2D pipeline's)
+    UINT nv = (UINT)tris * 3;
+    if (nv > g_rdp.vb_cap) {
+        D3D_RELEASE(g_rdp.vb);
+        UINT cap = nv < 1024 ? 1024 : nv;
+        D3D11_BUFFER_DESC bd = { cap * (UINT)sizeof(rdp_vertex), D3D11_USAGE_DYNAMIC, D3D11_BIND_VERTEX_BUFFER, D3D11_CPU_ACCESS_WRITE, 0, 0 };
+        g_rdp.vb_cap = SUCCEEDED(ID3D11Device_CreateBuffer(g_d3d.dev, &bd, NULL, &g_rdp.vb)) ? cap : 0;
+        if (!g_rdp.vb_cap) { RD_UNLOCK(); return D3D_OK; }
+    }
+    rd3_submit();   // what was drawn before it, first
+    ID3D11DeviceContext *x = g_d3d.ctx;
+    D3D11_MAPPED_SUBRESOURCE ms;
+    if (FAILED(ID3D11DeviceContext_Map(x, (ID3D11Resource *)g_rdp.vb, 0, D3D11_MAP_WRITE_DISCARD, 0, &ms))) { RD_UNLOCK(); return D3D_OK; }
+    rdp_vertex *o = ms.pData;
+    const uint8_t *src = verts;
+    for (DWORD t = 0; t < tris; t++)
+        for (int k = 0; k < 3; k++) {   // the triangle's vertices: a list's own, a strip's (every other one turned back), a fan's about the first
+            DWORD i = type == D3DPT_TRIANGLELIST ? t * 3 + (DWORD)k : type == D3DPT_TRIANGLEFAN ? (k == 0 ? 0 : t + (DWORD)k)
+                    : t + (DWORD)(t & 1 && k ? 3 - k : k);
+            const uint8_t *v = src + (size_t)i * stride;
+            const float *p = (const float *)v;
+            o->x = p[0], o->y = p[1], o->z = p[2];
+            o->c = has_c ? *(const uint32_t *)(v + off_c) : 0xFFFFFFFFu;
+            if (has_t) { const float *uv = (const float *)(v + off_t); o->u = uv[0], o->v = uv[1]; }
+            else o->u = o->v = 0;
+            o++;
+        }
+    ID3D11DeviceContext_Unmap(x, (ID3D11Resource *)g_rdp.vb, 0);
+    rd_surface *tg = d->target, *tx = d->tex[0];
+    ID3D11ShaderResourceView *srv = tx ? rd_gpu_texture(tx, d->rs[D3DRENDERSTATE_COLORKEYENABLE] != 0) : NULL;
+    const DWORD *ts = d->tss[0];
+    // stage 0 off with a texture set: its default (modulate) - the display DLLs turn stage 0 off for their untextured
+    // draws and back on at their next texture (DX7Rasterizer::SetTexture), so a caller that sets only its texture, as
+    // dreXmod does, comes after one of them more often than not; by Direct3D 7's rule it would draw the vertices'
+    // colour, a white rectangle
+    int off = srv && ts[D3DTSS_COLOROP] == D3DTOP_DISABLE;
+    rdp_consts c = { { 2.0f * tg->sx / (float)tg->tw, 2.0f * tg->sy / (float)tg->th, 0, 0 },
+                     { srv ? 1.0f : 0.0f, off ? 0.0f : rdp_op(ts[D3DTSS_COLOROP], ts[D3DTSS_COLORARG1], ts[D3DTSS_COLORARG2]),
+                       off ? 0.0f : rdp_op(ts[D3DTSS_ALPHAOP], ts[D3DTSS_ALPHAARG1], ts[D3DTSS_ALPHAARG2]),
+                       d->rs[D3DRENDERSTATE_ALPHATESTENABLE] ? (float)(d->rs[D3DRENDERSTATE_ALPHAREF] & 255) / 255.0f : -1.0f } };
+    ID3D11DeviceContext_UpdateSubresource(x, (ID3D11Resource *)g_rdp.cb, 0, NULL, &c, 0, 0);
+    uint32_t bk = (d->rs[D3DRENDERSTATE_ALPHABLENDENABLE] ? 1u : 0u) | (d->rs[D3DRENDERSTATE_SRCBLEND] & 15) << 1 | (d->rs[D3DRENDERSTATE_DESTBLEND] & 15) << 5;
+    ID3D11BlendState *blend = rd3_cache(g_rd3.blends, &g_rd3.n_blend, 32, bk, rd3_mk_blend);
+    const D3DVIEWPORT7 *vp7 = &d->viewport;
+    D3D11_VIEWPORT vp = { 0, 0, (float)tg->tw, (float)tg->th, 0, 1 };
+    D3D11_RECT sc = { (LONG)((float)vp7->dwX * tg->sx), (LONG)((float)vp7->dwY * tg->sy),
+                      (LONG)((float)(vp7->dwX + vp7->dwWidth) * tg->sx + 0.5f), (LONG)((float)(vp7->dwY + vp7->dwHeight) * tg->sy + 0.5f) };
+    if (!vp7->dwWidth || !vp7->dwHeight) sc.left = sc.top = 0, sc.right = (LONG)tg->tw, sc.bottom = (LONG)tg->th;
+    UINT strides = sizeof(rdp_vertex), offs = 0;
+    ID3D11DeviceContext_OMSetRenderTargets(x, 1, &tg->rtv, NULL);
+    ID3D11DeviceContext_OMSetBlendState(x, blend, NULL, 0xFFFFFFFF);
+    ID3D11DeviceContext_OMSetDepthStencilState(x, g_rd2.no_depth, 0);
+    ID3D11DeviceContext_RSSetState(x, g_rd2.raster);
+    ID3D11DeviceContext_RSSetViewports(x, 1, &vp);
+    ID3D11DeviceContext_RSSetScissorRects(x, 1, &sc);
+    ID3D11DeviceContext_IASetInputLayout(x, g_rdp.il);
+    ID3D11DeviceContext_IASetVertexBuffers(x, 0, 1, &g_rdp.vb, &strides, &offs);
+    ID3D11DeviceContext_IASetPrimitiveTopology(x, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    ID3D11DeviceContext_VSSetShader(x, g_rdp.vs, NULL, 0);
+    ID3D11DeviceContext_VSSetConstantBuffers(x, 0, 1, &g_rdp.cb);
+    ID3D11DeviceContext_PSSetShader(x, g_rdp.ps, NULL, 0);
+    ID3D11DeviceContext_PSSetConstantBuffers(x, 0, 1, &g_rdp.cb);
+    ID3D11DeviceContext_PSSetShaderResources(x, 0, 1, &srv);
+    ID3D11DeviceContext_PSSetSamplers(x, 0, 1, ts[D3DTSS_MAGFILTER] == D3DTFG_POINT ? &g_d3d.point : &g_d3d.linear);
+    ID3D11DeviceContext_Draw(x, nv, 0);
+    ID3D11ShaderResourceView *none = NULL;
+    ID3D11DeviceContext_PSSetShaderResources(x, 0, 1, &none);
+    RD_UNLOCK();
+    return D3D_OK;
+}
 internal HRESULT __stdcall rd_dev_draw_vb(rd_device *d, D3DPRIMITIVETYPE type, rd_vb *vb, DWORD start, DWORD n, DWORD flags) {
     (void)flags;
     InterlockedIncrement(&g_rd_draws);
@@ -2268,7 +2419,7 @@ internal void rd3_vtables(void) {
     v[11] = (void *)rd_dev_set_transform; v[12] = (void *)rd_dev_get_transform; v[13] = (void *)rd_dev_set_viewport;
     v[15] = (void *)rd_dev_get_viewport; v[16] = (void *)rd_dev_set_material; v[17] = (void *)rd_dev_get_material;
     v[18] = (void *)rd_dev_set_light; v[19] = (void *)rd_dev_get_light; v[20] = (void *)rd_dev_set_rs; v[21] = (void *)rd_dev_get_rs;
-    v[31] = (void *)rd_dev_draw_vb; v[32] = (void *)rd_dev_draw_indexed_vb; v[34] = (void *)rd_dev_get_texture;
+    v[25] = (void *)rd_dev_draw_prim; v[31] = (void *)rd_dev_draw_vb; v[32] = (void *)rd_dev_draw_indexed_vb; v[34] = (void *)rd_dev_get_texture;
     v[35] = (void *)rd_dev_set_texture; v[36] = (void *)rd_dev_get_tss; v[37] = (void *)rd_dev_set_tss;
     v[38] = (void *)rd_dev_validate; v[44] = (void *)rd_dev_light_enable; v[45] = (void *)rd_dev_get_light_enable;
     v = g_rd_vt[RDI_VB];

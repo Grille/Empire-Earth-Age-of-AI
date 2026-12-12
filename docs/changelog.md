@@ -99,6 +99,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   (`units_smooth`) needs the own renderer and is off without it (GitHub issue 12).
 - NeoEE gets the mod's own renderer (its shadows, water, smooth units, the long view): the `ddraw.dll` (dgVoodoo)
   its exe loads before the mod no longer keeps it off - the game's drawing never reached dgVoodoo anyway.
+  dreXmod's HUD shows there too (its players' panel and the buttons' hotkeys: the renderer draws text written with
+  GDI and pre-transformed rectangles now). Like everywhere, dreXmod places it for the desktop's resolution: at
+  another one in the game it lies off the picture.
 
 ### Performance
 
