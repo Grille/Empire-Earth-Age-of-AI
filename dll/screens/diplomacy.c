@@ -14,8 +14,8 @@
 // the UI while the screen is shown, on the UI's thread): only a text that changed is set.
 // THREE COLUMNS (the player 2026-12-12: one negotiation and chat in the middle, the items to pick on the right, the
 // relations part of the players on the left):
-// THE PLAYERS, left: a row for every player, you too - its name in its colour (exactly, as the game's screen has it - the
-// player 2026-12-12: lightened ones looked dull), a dot before it the relation of the player selected towards it (green allied, grey neutral, red at war: the
+// THE PLAYERS, left: a row for every player, you too - its name in its colour (the game's exactly, as its own screen has
+// them - the player 2026-12-12: lightened ones looked dull; a dark one of a personality's own lifted: ds_readable), a dot before it the relation of the player selected towards it (green allied, grey neutral, red at war: the
 // same both ways outside scenarios, game/neutral.c), the selected AI's opinion of it as a number (you selected: each
 // AI's of you), (V) after a vassal's name, a star while it proposes something to you; a legend under them. A click
 // selects the player (its row framed as a button is).
@@ -150,6 +150,23 @@ internal void ds_rel_rgb(int rel, float *rgb) {
 internal float k_ds_focus[3] = { 1, 0.85f, 0.45f };   // a button's text under the mouse
 #define DS_GREY 0.6f        // the mod's lines, the answer, an item that can't be
 #define DS_BACKDROP 0.72f   // the backdrop's opacity (black)
+// a player's colour as the names show it: one of the game's own colours exactly (the player 2026-12-12: "use the
+// game's exact colors" - its dark grey and purple too), a colour of its own (a personality's rgb) too dark to be read
+// on the backdrop lifted (the same day: "more as a failsafe for custom colors than for the buidl in"): scaled until
+// its strongest part is DS_DARK_MIN - its hue and saturation kept, as mixing with white would not (the names came out
+// pale that way) -, black a grey
+#define DS_DARK_MIN 0.6f
+internal void ds_readable(const float *in, float *out) {
+    for (int c = 0; c < 3; c++) out[c] = in[c];
+    for (int k = 0; k < (int)(sizeof k_color_names / sizeof *k_color_names); k++) {
+        const float *t = color_rgb(k);
+        if (t && fabsf(t[0] - in[0]) < 0.002f && fabsf(t[1] - in[1]) < 0.002f && fabsf(t[2] - in[2]) < 0.002f) return;
+    }
+    float v = in[0] > in[1] ? in[0] : in[1];
+    v = v > in[2] ? v : in[2];
+    if (v >= DS_DARK_MIN) return;
+    for (int c = 0; c < 3; c++) out[c] = v < 0.01f ? DS_DARK_MIN : in[c] * DS_DARK_MIN / v;
+}
 
 // Close and Escape: the screen down, when it is the top one (a box of the game's over it stays)
 internal void ds_close(void) {
@@ -1014,7 +1031,7 @@ internal void ds_rows_fill(int me) {
         if (rel >= 0) ds_rel_rgb(rel, rgb), ds_label_rgb(g_ds.row[i].cell[DS_DOT], rgb[0], rgb[1], rgb[2]);
         ds_set(g_ds.row[i].cell[DS_DOT], g_ds.row[i].text[DS_DOT], rel >= 0 ? "\x95" : "");   // a bullet (cp1252, cp1251 alike)
         if (out) rgb[0] = rgb[1] = rgb[2] = 0.5f;
-        else memcpy(rgb, player_color_at(pj), sizeof rgb);
+        else ds_readable((const float *)player_color_at(pj), rgb);
         ds_label_rgb(g_ds.row[i].cell[DS_NAME], rgb[0], rgb[1], rgb[2]);
         struct treaty in;
         char you[64] = "", mark[32] = "";
