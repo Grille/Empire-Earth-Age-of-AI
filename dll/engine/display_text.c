@@ -142,42 +142,6 @@ internal void *text_bitmap_for(void *ras, void *text, void *surf) {
     }
     return obj;
 }
-// A text's glow (game/text_glow.c) under it, on the device as the text's own draw has it: the text drawn 19 times -
-// once in its place, 6 times round half the radius, 12 times round the radius -, each copy in the glow's colour and
-// faint (stage 0: the colour the texture factor's, the alpha the character texture's times the factor's - the own
-// renderer's shader takes both, render_3d.c arg / top). The faint copies add up near the strokes and thin out away
-// from them: a blur of the text - copies of it as solid labels came out a smear (the player 2026-12-12: "the colored
-// blur just makes evrething read as blurry")
-#define TEXT_GLOW_TAPS 19
-internal void text_glow_draw(void *ras, void *text, const float *rect, void *surf, void *dev, const struct text_glow *g) {
-    static float tap[TEXT_GLOW_TAPS][2];
-    if (!tap[1][0] && !tap[1][1])
-        for (int i = 1; i < TEXT_GLOW_TAPS; i++) {
-            float a = i < 7 ? (float)(i - 1) * 6.2831853f / 6 : ((float)(i - 7) + 0.5f) * 6.2831853f / 12, d = i < 7 ? 0.5f : 1;
-            tap[i][0] = cosf(a) * d, tap[i][1] = sinf(a) * d;
-        }
-    void **vt = *(void ***)dev;
-    // COLOROP select arg 2, COLORARG2 the factor; ALPHAOP modulate, ALPHAARG1 the texture, ALPHAARG2 the factor
-    static const DWORD ts_id[5] = { 1, 3, 4, 5, 6 }, ts_val[5] = { 3, 3, 4, 2, 3 };
-    DWORD ts_old[5], tf_old = 0;
-    for (int k = 0; k < 5; k++) {
-        ((HRESULT (__stdcall *)(void *, DWORD, DWORD, DWORD *))vt[36])(dev, 0, ts_id[k], &ts_old[k]);
-        ((HRESULT (__stdcall *)(void *, DWORD, DWORD, DWORD))vt[37])(dev, 0, ts_id[k], ts_val[k]);
-    }
-    ((HRESULT (__stdcall *)(void *, DWORD, DWORD *))vt[21])(dev, 60, &tf_old);   // TEXTUREFACTOR
-    DWORD c[4];
-    float v[4] = { g->alpha, g->rgb[0], g->rgb[1], g->rgb[2] };
-    for (int k = 0; k < 4; k++) c[k] = (DWORD)(clamp01(v[k]) * 255.0f + 0.5f);
-    ((HRESULT (__stdcall *)(void *, DWORD, DWORD))vt[20])(dev, 60, c[0] << 24 | c[1] << 16 | c[2] << 8 | c[3]);
-    long (__thiscall *draw)(void *, void *, void *, void *) = (long (__thiscall *)(void *, void *, void *, void *))g_fc[FC_TEXT_RECT].orig[DISPLAY_DLL(ras)];
-    for (int i = 0; i < TEXT_GLOW_TAPS; i++) {
-        float dx = tap[i][0] * g->radius, dy = tap[i][1] * g->radius;
-        float r[4] = { rect[0] + dy, rect[1] + dx, rect[2] + dx, rect[3] + dy };   // GERectangle: bottom, left, right, top
-        draw(ras, text, r, surf);
-    }
-    ((HRESULT (__stdcall *)(void *, DWORD, DWORD))vt[20])(dev, 60, tf_old);
-    for (int k = 0; k < 5; k++) ((HRESULT (__stdcall *)(void *, DWORD, DWORD, DWORD))vt[37])(dev, 0, ts_id[k], ts_old[k]);
-}
 internal long __thiscall hook_fc_text_rect(void *ras, void *text, void *rect, void *surf) {
     long r;
     void *bmp = text_bitmap_for(ras, text, surf);
@@ -233,8 +197,6 @@ internal long __thiscall hook_fc_text_rect(void *ras, void *text, void *rect, vo
         for (int k = 0; st >= 1 && k < 4; k++) ((HRESULT (__stdcall *)(void *, DWORD, DWORD))vt[20])(dev, rs_id[k], rs_val[k]);
         for (int k = 0; st >= 2 && k < 6; k++) ((HRESULT (__stdcall *)(void *, DWORD, DWORD, DWORD))vt[37])(dev, 0, ts_id[k], ts_val[k]);
     }
-    struct text_glow glow;
-    if (dev && rect && text_glow_of(text, &glow)) text_glow_draw(ras, text, (const float *)rect, surf, dev, &glow);
     FC_TIMED(FC_TEXT_RECT, ((long (__thiscall *)(void *, void *, void *, void *))g_fc[FC_TEXT_RECT].orig[DISPLAY_DLL(ras)])(ras, text, rect, surf));
     if (dev) {
         void **vt = *(void ***)dev;

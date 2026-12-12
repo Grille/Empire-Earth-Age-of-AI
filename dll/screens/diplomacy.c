@@ -213,20 +213,6 @@ internal void ds_put_edit(ee_ui_control *e, float left, float top, float right, 
     ui_control_change_font(e, ds_body_font());
 }
 
-// a name's glow (the player 2026-12-12: "a slight glow ... whitish blurred text underneath", that even the darker
-// colours read well - the names in the players' own colours, the game's blue the darkest): the text drawing's
-// (game/text_glow.c - a blur, where the text goes as textures, as in the game's own image in a window; labels
-// copied under the name, solid as a label's text is, came out a smear). Whitish with a hint of the name's colour
-// (DS_GLOW_WHITE of the way to white), DS_GLOW_R of the design's pixels out, each of its faint copies DS_GLOW_A
-#define DS_GLOW_WHITE 0.75f
-#define DS_GLOW_R 2.0f
-#define DS_GLOW_A 0.05f
-internal void ds_glow_rgb(int i, const float *rgb) {
-    ee_ui_control *c = g_ds.row[i].cell[DS_NAME];
-    float w[3];
-    for (int k = 0; k < 3; k++) w[k] = rgb[k] + (1 - rgb[k]) * DS_GLOW_WHITE;
-    if (c) text_glow_set(ui_label_get_text((ee_ui_label *)c), w, ds_px(DS_GLOW_R), DS_GLOW_A);
-}
 // THE PLAYERS: the rows under the title and their frames (the selected one's a button's bevel, the others none), the
 // legend at the column's foot
 internal void ds_place_rows(void) {
@@ -1030,7 +1016,6 @@ internal void ds_rows_fill(int me) {
         if (out) rgb[0] = rgb[1] = rgb[2] = 0.5f;
         else memcpy(rgb, player_color_at(pj), sizeof rgb);
         ds_label_rgb(g_ds.row[i].cell[DS_NAME], rgb[0], rgb[1], rgb[2]);
-        ds_glow_rgb(i, rgb);
         struct treaty in;
         char you[64] = "", mark[32] = "";
         if (j == me) snprintf(you, sizeof you, " (%s)", word("ds_you"));

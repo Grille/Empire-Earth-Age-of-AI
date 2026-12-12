@@ -44,7 +44,6 @@ struct ustring;
 #include "game/neutral.c"    // the neutral stance: the game's 0 without an ally's privileges
 #include "game/tech.c"      // a tech node's children (kept differently by build)
 #include "game/random.c"
-#include "game/text_glow.c"   // texts of the interface drawn with a soft glow (the mod's screens mark them, the text drawing draws it)
 #include "voice/say.h"   // the AI's door to what it says (voice/)
 
 
