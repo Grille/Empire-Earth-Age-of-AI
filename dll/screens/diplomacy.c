@@ -43,8 +43,7 @@
 #define DS_TOP 0.08f
 #define DS_BOTTOM 0.92f
 #define DS_ROWS 15        // the players' rows: every player but the world
-#define DS_GLOW 16        // a name's glow: copies of it under it (THE PLAYERS)
-#define DS_CONTROLS (220 + DS_ROWS * DS_GLOW)   // its control slots
+#define DS_CONTROLS 220   // its control slots
 #define DS_REFRESH_MS 500
 #define DS_ARM_MS 4000    // Declare war's second click within it
 #define DS_CHAT 22        // the timeline's lines at most (as many as fit are shown)
@@ -63,11 +62,11 @@ internal struct {
     ee_ui_form *form;
     ee_ui_control *backdrop, *title, *close;
     struct {
-        ee_ui_control *button, *cell[DS_COLS], *glow[DS_GLOW];
+        ee_ui_control *button, *cell[DS_COLS];
         void *click;                // its click's event: which row was clicked
         int player;                 // the player it shows (0: none - shrunk to nothing)
         int rel;                    // the dot's relation (-1 none)
-        char text[DS_COLS][DS_TEXT], glow_text[DS_TEXT];
+        char text[DS_COLS][DS_TEXT];
     } row[DS_ROWS];
     ee_ui_control *legend[DS_LEGEND];
     ee_ui_control *name, *info;
@@ -215,22 +214,18 @@ internal void ds_put_edit(ee_ui_control *e, float left, float top, float right, 
 }
 
 // a name's glow (the player 2026-12-12: "a slight glow ... whitish blurred text underneath", that even the darker
-// colours read well - the names in the players' own colours, the game's blue the darkest): the name 16 times under
-// itself, as a label's text has no alpha (GEText's colour is r, g, b) - 8 ways 1.5 of the design's pixels out, then
-// 8 ways 0.75 out, drawn in that order (made after the name: DS_GLOW in ds_make_players). Its colour the name's own
-// (the player 2026-12-12: a grey glow made a dark muted colour look blurred - "maybe brighter but mixed with the
-// color"): the inner ring the colour a third of the way to white, the outer that at half its brightness - the light fading out into the
-// backdrop's dark as a blur would
-internal const float k_ds_glow_dir[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.7f, 0.7f }, { -0.7f, 0.7f }, { 0.7f, -0.7f }, { -0.7f, -0.7f } };
-#define DS_GLOW_WHITE 0.35f   // the inner ring: the colour this far to white
-#define DS_GLOW_OUTER 0.5f   // the outer ring: the inner's this bright
+// colours read well - the names in the players' own colours, the game's blue the darkest): the text drawing's
+// (game/text_glow.c - a blur, where the text goes as textures, as in the game's own image in a window; labels
+// copied under the name, solid as a label's text is, came out a smear). Whitish with a hint of the name's colour
+// (DS_GLOW_WHITE of the way to white), DS_GLOW_R of the design's pixels out, each of its faint copies DS_GLOW_A
+#define DS_GLOW_WHITE 0.75f
+#define DS_GLOW_R 2.0f
+#define DS_GLOW_A 0.05f
 internal void ds_glow_rgb(int i, const float *rgb) {
-    float in[3], out[3];
-    for (int c = 0; c < 3; c++) in[c] = rgb[c] + (1 - rgb[c]) * DS_GLOW_WHITE, out[c] = in[c] * DS_GLOW_OUTER;
-    for (int k = 0; k < DS_GLOW; k++) {
-        const float *v = k < 8 ? out : in;
-        ds_label_rgb(g_ds.row[i].glow[k], v[0], v[1], v[2]);
-    }
+    ee_ui_control *c = g_ds.row[i].cell[DS_NAME];
+    float w[3];
+    for (int k = 0; k < 3; k++) w[k] = rgb[k] + (1 - rgb[k]) * DS_GLOW_WHITE;
+    if (c) text_glow_set(ui_label_get_text((ee_ui_label *)c), w, ds_px(DS_GLOW_R), DS_GLOW_A);
 }
 // THE PLAYERS: the rows under the title and their frames (the selected one's a button's bevel, the others none), the
 // legend at the column's foot
@@ -244,7 +239,6 @@ internal void ds_place_rows(void) {
         if (!on) {
             ds_hide(g_ds.row[i].button);
             for (int k = 0; k < DS_COLS; k++) ds_hide(g_ds.row[i].cell[k]);
-            for (int k = 0; k < DS_GLOW; k++) ds_hide(g_ds.row[i].glow[k]);
             continue;
         }
         ds_put(g_ds.row[i].button, x0, y, x1, y + ds_px(DS_ROW_H - 2), NULL);
@@ -252,10 +246,6 @@ internal void ds_place_rows(void) {
         float yt = y + ds_px(2), yb = y + ds_px(DS_ROW_H - 2);
         ds_put(g_ds.row[i].cell[DS_DOT], x0 + ds_px(4), yt, x0 + ds_px(20), yb, ds_body_font());
         ds_put(g_ds.row[i].cell[DS_NAME], x0 + ds_px(22), yt, x1 - ds_px(46), yb, ds_body_font());
-        for (int k = 0; k < DS_GLOW; k++) {
-            float r = ds_px(k < 8 ? 1.5f : 0.75f), dx = k_ds_glow_dir[k % 8][0] * r, dy = k_ds_glow_dir[k % 8][1] * r;
-            ds_put(g_ds.row[i].glow[k], x0 + ds_px(22) + dx, yt + dy, x1 - ds_px(46) + dx, yb + dy, ds_body_font());
-        }
         ds_put(g_ds.row[i].cell[DS_OPINION], x1 - ds_px(44), yt, x1 - ds_px(2), yb, ds_body_font());
     }
     g_ds.sel_placed = g_ds.sel;
@@ -418,15 +408,6 @@ internal void ds_set(ee_ui_control *label, char *cache, const char *text) {
     wstring_init_text(w, text);
     label_set_text(label, w);
     wstring_free(w);
-}
-// row i's glow the text of its name, when it changed
-internal void ds_glow_set(int i, const char *text) {
-    char cache[DS_TEXT];
-    for (int k = 0; k < DS_GLOW; k++) {
-        os_strcpyn(cache, g_ds.row[i].glow_text, DS_TEXT);
-        ds_set(g_ds.row[i].glow[k], cache, text);
-    }
-    os_strcpyn(g_ds.row[i].glow_text, text, DS_TEXT);
 }
 // a button's text set when it changed, black (its colour after it: the caller's)
 internal void ds_button_set(ee_ui_control *b, char *cache, const char *text, ee_font *font) {
@@ -1058,16 +1039,13 @@ internal void ds_rows_fill(int me) {
         char fit[DS_TEXT];
         ds_fit(fit, t, ds_line_width(g_ds.row[i].cell[DS_NAME]));
         ds_set(g_ds.row[i].cell[DS_NAME], g_ds.row[i].text[DS_NAME], fit);
-        ds_glow_set(i, fit);
         t[0] = 0;
         if (!out && s == me && j != me && mod_ai(j) && me >= 1) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[j][me]));
         else if (!out && s != me && j != s && mod_ai(s)) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[s][j]));
         ds_set(g_ds.row[i].cell[DS_OPINION], g_ds.row[i].text[DS_OPINION], t);
     }
-    for (int i = n; i < DS_ROWS; i++) {
+    for (int i = n; i < DS_ROWS; i++)
         for (int c = 0; c < DS_COLS; c++) ds_set(g_ds.row[i].cell[c], g_ds.row[i].text[c], "");
-        ds_glow_set(i, "");
-    }
 }
 // the conversation's header: the name, then its civilization, the relation, a lord or vassal, its opinion of you
 internal void ds_header_fill(int me) {
@@ -1204,11 +1182,6 @@ internal int ds_make_players(ee_ui_form *f, int *index) {
         g_ds.row[i].button = b;
         for (int c = 0; c < DS_COLS; c++)
             if (!(g_ds.row[i].cell[c] = ds_label(f, index, "", ds_body_font(), DS_G_ALWAYS))) return 0;
-        // the glow after its name: a group's texts are drawn from its last control to its first (the copies came out over
-        // the name when made before it), the inner ring before the outer
-        for (int k = DS_GLOW - 1; k >= 0; k--) {
-            if (!(g_ds.row[i].glow[k] = ds_label(f, index, "", ds_body_font(), DS_G_ALWAYS))) return 0;   // (its colour: ds_glow_rgb)
-        }
     }
     static const int rels[3] = { REL_ALLIED, REL_NEUTRAL, REL_ENEMY };
     char t[DS_TEXT];

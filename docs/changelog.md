@@ -54,7 +54,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
   in place of the game's screen from the Diplomacy button, in that screen's look (dark and see-through: the game
   goes on behind it and stays in view; every button and box as high as its buttons). Three columns: on the left the players - each name in its
-  colour (exactly the game's, with a slight glow of it under it to read the dark ones), a dot before it for the relation of the player selected towards it (green allied, grey neutral, red at
+  colour (exactly the game's, with a soft whitish glow under it to read the dark ones), a dot before it for the relation of the player selected towards it (green allied, grey neutral, red at
   war), the selected AI's opinion of it as a number (you selected: each AI's opinion of you), (V) after a vassal, a
   star while it proposes something to you. In the middle the conversation with the player selected: under its name
   its civilization, the relation, its lord or vassal and its opinion of you, then one timeline - what it said to you
