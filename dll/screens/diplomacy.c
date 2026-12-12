@@ -1281,7 +1281,7 @@ internal int ds_make(void) {
     action_release(ev);   // the button keeps its own reference
     ui_form_put(f, close);
     void *esc = ui_event_own(g_ds_escape_vt, (void *)ds_on_close);
-    if (esc) { ui_form_add_press_hotkey(f, 0x01, esc); action_release(esc); }   // DIK_ESCAPE
+    if (esc) ui_form_add_press_hotkey(f, 0x01, esc);   // DIK_ESCAPE; the form takes our reference over (no release)
     g_ds.form = f, g_ds.title = title, g_ds.close = close;
     if (!ds_make_players(f, &index) || !ds_make_conversation(f, &index) || !ds_make_items(f, &index)) return 0;
     void *up = ui_event_own(g_ds_update_vt, (void *)ds_on_update);

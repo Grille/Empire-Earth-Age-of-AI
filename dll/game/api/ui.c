@@ -68,6 +68,9 @@ internal inline void *key_scroll_new(int dir) {
     ev[3] = (uint32_t)dir;
     return ev;
 }
+// UIForm::AddHotKey takes the caller's reference to its events over (it releases each once it has stored its own,
+// 0x1007009A): the caller releases none of them after - the diplomacy screen's Escape did and crashed the game on
+// the key (2026-12-12: the event freed at once, the key ran freed memory)
 internal inline void ui_form_add_hotkey(void *form, unsigned long key, void *ev) {
     typedef void (__thiscall *AddHotKeyFn)(void *, unsigned long, unsigned long, unsigned long, unsigned long, void *, void *, void *, void *, unsigned long, char);
     (*(AddHotKeyFn *)data_ui_iat_uiform_add_hotkey)(form, key, 0x7FFF, 0x7FFF, 0x7FFF, NULL, ev, NULL, NULL, 0, 1);
