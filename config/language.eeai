@@ -2126,15 +2126,35 @@ ds_in_offers_vs = {
     pl = "proponuje sojusz przeciw",
     ru = "предлагает союз против",
 }
-ds_who_gives = {
-    en = "Who gives:",
-    de = "Wer gibt:",
-    fr = "Qui donne :",
-    es = "Quién da:",
-    it = "Chi dà:",
-    pt_br = "Quem dá:",
-    pl = "Kto daje:",
-    ru = "Кто даёт:",
+ds_war_who = {
+    en = "Declared by:",
+    de = "Erklärt von:",
+    fr = "Déclarée par :",
+    es = "Declarada por:",
+    it = "Dichiarata da:",
+    pt_br = "Declarada por:",
+    pl = "Wypowiada:",
+    ru = "Объявляет:",
+}
+ds_give_res = {
+    en = "Give resources",
+    de = "Ressourcen geben",
+    fr = "Donner des ressources",
+    es = "Dar recursos",
+    it = "Dare risorse",
+    pt_br = "Dar recursos",
+    pl = "Daj surowce",
+    ru = "Дать ресурсы",
+}
+ds_ask_res = {
+    en = "Ask for resources",
+    de = "Ressourcen fordern",
+    fr = "Demander des ressources",
+    es = "Pedir recursos",
+    it = "Chiedere risorse",
+    pt_br = "Pedir recursos",
+    pl = "Zażądaj surowców",
+    ru = "Запросить ресурсы",
 }
 ds_counter = {
     en = "Counter",

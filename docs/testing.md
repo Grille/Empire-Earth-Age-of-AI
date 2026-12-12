@@ -516,8 +516,8 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   one with its reason -, Declare war), `say TEXT` TEXT sent to the player selected as Send does (`say -`: the line
   written, as Enter - Enter itself comes through the keyboard device, not from the pipe; `wtype` types into the line
   after a `vclick` on it), `war` a click on Declare war (the second declares); your offer to the player selected:
-  `tr giver me|them` (who gives), `tr item I` (the items' button I: 0-4 food..iron, 5 vassal, 6 peace, 7 alliance,
-  then war on each other player), `tr add me|them KIND [X] [A]` (KIND tribute|minute|peace|alliance|war|vassal; X a
+  `tr item I` (the items' button I: 0 give resources, 1 ask for resources, 2 peace, 3 alliance, 4 vassal, then war
+  on each other player), `tr giver me|them` (who declares those wars), `tr res I` (line I's resource stepped), `tr add me|them KIND [X] [A]` (KIND tribute|minute|peace|alliance|war|vassal; X a
   resource 2-6 food..iron, or war's player), `tr amount I A` (typed into line I's box), `tr mode I` (once / each
   minute), `tr del I`, `tr propose`, `tr ask` (What would it take?), `tr clear`, `tr accept` / `tr reject` / `tr
   counter` (a proposal to you, or an AI's standing offer - `diplo offer A B C`, `diplo capit A B` stage one), `tr from`

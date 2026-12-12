@@ -23,13 +23,15 @@
 // war declared), the newest at the bottom; a proposal of its to you waiting for your answer (a treaty, or an AI's
 // standing offer: an alliance, a capitulation, a block's peace - diplo.c) a framed card over your offer with Accept,
 // Reject and Counter (its items copied into your offer, to change and propose). Your offer: its items a line each - a
-// tribute with its amount to type and once / each minute to switch -, a button to take one out, Propose, "What would
+// tribute with its resource to step through, its amount to type and once / each minute to switch -, a button to take one out, Propose, "What would
 // it take?" (an AI's price, added as your tribute), Clear; under it the line to write in and Send (or Enter). A line
 // goes out as the game's own chat line - every PC, the language model's answer, a human's screen as ever - to that
 // player alone: your chat's recipients set to it (the chat form's and the game's diplomacy screen's messages) before
 // the line and back to what they were after it. You selected: your relations and the tributes running instead.
-// THE ITEMS, right: who gives (you or the player selected), then a button per item - the five resources (100 a
-// click), vassalage, peace, an alliance, war on each other player - grey while it can't be (ai/treaty.c treaty_check:
+// THE ITEMS, right (the player 2026-12-12: "give resource and receive resource" with the resource chosen in the
+// offer's line): Give resources, Ask for resources (a line of 100 of a resource that giver doesn't give yet - its
+// button in the line steps through the five), peace, an alliance, the player selected becoming your vassal, war on
+// each other player declared by you or by it (a switch over them) - grey while it can't be (ai/treaty.c treaty_check:
 // a click tells why). Declare war under them: a second click within DS_ARM_MS declares it (the mod's message: one-sided,
 // no answer).
 // A treaty written per player (kept while you look at another), emptied when accepted; the answers come back as lines
@@ -45,7 +47,7 @@
 #define DS_CHAT 22        // the timeline's lines at most (as many as fit are shown)
 #define DS_CHAT_LH 24     // a line's height (design pixels)
 #define DS_TEXT 256
-#define DS_PAL 24         // the items' buttons: 5 resources, vassalage, peace, an alliance, war on up to 13 others
+#define DS_PAL 20         // the items' buttons: give and ask for resources, peace, an alliance, vassalage, war on up to 13 others
 #define DS_LEGEND 4
 enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
 enum { DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_GROUPS };   // the form's groups: always; another player selected; its proposal to you
@@ -84,9 +86,11 @@ internal struct {
     int in_shown;        // the player selected has one: 1 a treaty, 2 a standing offer (0 none)
     struct treaty in_t;  // ... as shown (accepted as shown)
     // your offer
-    ee_ui_control *offer_head, *tr_status, *tr_line[TREATY_ITEMS], *tr_amount[TREATY_ITEMS], *tr_mode[TREATY_ITEMS], *tr_del[TREATY_ITEMS];
-    void *tr_mode_click[TREATY_ITEMS], *tr_del_click[TREATY_ITEMS];
-    char offer_text[DS_TEXT], tr_status_text[DS_TEXT], tr_text[TREATY_ITEMS][DS_TEXT], tr_mode_text[TREATY_ITEMS][DS_TEXT];
+    ee_ui_control *offer_head, *tr_status, *tr_line[TREATY_ITEMS], *tr_res[TREATY_ITEMS], *tr_amount[TREATY_ITEMS], *tr_mode[TREATY_ITEMS];
+    ee_ui_control *tr_del[TREATY_ITEMS];
+    void *tr_res_click[TREATY_ITEMS], *tr_mode_click[TREATY_ITEMS], *tr_del_click[TREATY_ITEMS];
+    char offer_text[DS_TEXT], tr_status_text[DS_TEXT], tr_text[TREATY_ITEMS][DS_TEXT], tr_res_text[TREATY_ITEMS][DS_TEXT];
+    char tr_mode_text[TREATY_ITEMS][DS_TEXT];
     int tr_amount_shown[TREATY_ITEMS];   // the amount last written into a line's box (-1: none)
     ee_ui_control *propose, *ask, *clear;
     void *propose_click, *ask_click, *clear_click;
@@ -97,9 +101,9 @@ internal struct {
     ee_ui_control *who_head, *giver[2], *war_head, *pal[DS_PAL], *declare;
     void *giver_click[2], *pal_click[DS_PAL], *declare_click;
     char giver_text[2][DS_TEXT], pal_text[DS_PAL][DS_TEXT], declare_text[DS_TEXT];
-    struct { uint8_t kind, res, third; } pal_item[DS_PAL];
+    struct { uint8_t kind, by, third; } pal_item[DS_PAL];   // by: 0 you, 1 the player selected, 2 who the switch says
     int pal_n, pal_for, pal_mask;          // the items made for that player, those in the game (bits)
-    int giver_them;      // who gives: 0 you, 1 the player selected
+    int giver_them;      // who declares the wars: 0 you, 1 the player selected
     int giver_placed;    // ... as the buttons' bevels show it (-1: to be set)
     int declare_on;      // Declare war placed (-1: to be placed)
     uint32_t declare_armed;   // os_ticks of the first click (0: not armed)
@@ -262,19 +266,20 @@ internal void ds_mid_layout(int force) {
     for (int i = 0; i < TREATY_ITEMS; i++) {
         float t = oy + tl * (float)i, b = t + tl - ds_px(2);
         if (i >= n) {
-            ds_hide(g_ds.tr_line[i]); ds_hide(g_ds.tr_mode[i]); ds_hide(g_ds.tr_del[i]);
+            ds_hide(g_ds.tr_line[i]); ds_hide(g_ds.tr_res[i]); ds_hide(g_ds.tr_mode[i]); ds_hide(g_ds.tr_del[i]);
             if (g_ds.tr_amount[i]) edit_box_set_rectangle(g_ds.tr_amount[i], k_ds_none);
             continue;
         }
         float dl = m1 - ds_px(30);
         ds_put_button(g_ds.tr_del[i], dl, t + ds_px(1), m1, b, ds_body_font());
         if (trib >> i & 1) {
-            float ml = dl - ds_px(6 + 74), al = ml - ds_px(6 + 80);
+            float ml = dl - ds_px(6 + 74), al = ml - ds_px(6 + 70), rl = al - ds_px(6 + 84);
             ds_put_button(g_ds.tr_mode[i], ml, t + ds_px(1), dl - ds_px(6), b, ds_small_font());
             ds_put_edit(g_ds.tr_amount[i], al, t + ds_px(1), ml - ds_px(6), b);
-            ds_put(g_ds.tr_line[i], m0 + ds_px(12), t, al - ds_px(6), b, ds_body_font());
+            ds_put_button(g_ds.tr_res[i], rl, t + ds_px(1), al - ds_px(6), b, ds_small_font());
+            ds_put(g_ds.tr_line[i], m0 + ds_px(12), t, rl - ds_px(6), b, ds_body_font());
         } else {
-            ds_hide(g_ds.tr_mode[i]);
+            ds_hide(g_ds.tr_mode[i]); ds_hide(g_ds.tr_res[i]);
             if (g_ds.tr_amount[i]) edit_box_set_rectangle(g_ds.tr_amount[i], k_ds_none);
             ds_put(g_ds.tr_line[i], m0 + ds_px(12), t, dl - ds_px(6), b, ds_body_font());
         }
@@ -314,34 +319,38 @@ internal void ds_mid_layout(int force) {
     g_ds.chat_with = -1;   // wrapped anew for the lines' count
 }
 
-// THE ITEMS: who gives (two buttons, the one chosen in the title's font, the other grey), the items in two columns, "War on:" over the wars, Declare
-// war over Close - an item lower than it left out
+// THE ITEMS: in two columns, a resource line's and vassalage's the whole width; over the wars who declares them (two
+// buttons, the one chosen in the title's font, the other grey) and "War on:"; Declare war over Close - an item lower
+// than it left out
 internal void ds_place_items(void) {
     struct ds_cols c = ds_columns();
-    float r0 = c.r0, r1 = c.r1, half = (r1 - r0 - ds_px(6)) / 2, y = c.top;
-    ds_put(g_ds.who_head, r0, y, r1, y + ds_px(24), ds_head_font());
-    y += ds_px(28);
-    for (int k = 0; k < 2; k++) ds_put_button(g_ds.giver[k], r0 + (half + ds_px(6)) * (float)k, y, r0 + (half + ds_px(6)) * (float)k + half, y + ds_px(32), ds_pal_font());
-    g_ds.giver_placed = -1;
-    y += ds_px(32 + 14);
-    float lim = c.bottom - ds_px(40 + 10 + 38 + 8);
+    float r0 = c.r0, r1 = c.r1, half = (r1 - r0 - ds_px(6)) / 2, y = c.top, lim = c.bottom - ds_px(40 + 10 + 38 + 8);
     int col = 0, wars = 0;
     for (int i = 0; i < DS_PAL; i++) {
         if (i >= g_ds.pal_n) { ds_hide(g_ds.pal[i]); continue; }
-        if (g_ds.pal_item[i].kind == TI_WAR && !wars++) {
+        int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL;
+        if (kind == TI_WAR && !wars++) {
             if (col) y += ds_px(34), col = 0;
-            y += ds_px(6);
+            y += ds_px(8);
+            ds_put(g_ds.who_head, r0, y, r1, y + ds_px(24), ds_head_font());
+            y += ds_px(28);
+            for (int k = 0; k < 2; k++) {
+                float x = r0 + (half + ds_px(6)) * (float)k;
+                ds_put_button(g_ds.giver[k], x, y, x + half, y + ds_px(30), ds_pal_font());
+            }
+            y += ds_px(34 + 4);
             ds_put(g_ds.war_head, r0, y, r1, y + ds_px(24), ds_head_font());
             y += ds_px(28);
         }
+        if (full && col) y += ds_px(34), col = 0;
         float x = r0 + (half + ds_px(6)) * (float)col;
         if (y + ds_px(30) > lim) ds_hide(g_ds.pal[i]);
-        else ds_put_button(g_ds.pal[i], x, y, x + half, y + ds_px(30), ds_pal_font());
-        col ^= 1;
-        if (!col) y += ds_px(34);
+        else ds_put_button(g_ds.pal[i], x, y, full ? r1 : x + half, y + ds_px(30), ds_pal_font());
+        if (full) y += ds_px(34);
+        else if (!(col ^= 1)) y += ds_px(34);
     }
-    if (!wars) ds_hide(g_ds.war_head);
-    g_ds.declare_on = -1;
+    if (!wars) { ds_hide(g_ds.who_head); ds_hide(g_ds.war_head); ds_hide(g_ds.giver[0]); ds_hide(g_ds.giver[1]); }
+    g_ds.giver_placed = g_ds.declare_on = -1;
 }
 
 // its controls placed for the window as it is, the scale's sizes: the title over the players, Close under the items
@@ -640,6 +649,23 @@ internal void ds_tr_mode(int i) {
     it->kind = it->kind == TI_TRIBUTE ? TI_TRIBUTE_MIN : TI_TRIBUTE;
     ds_tr_fill(j);
 }
+// whether giver by gives resource res in another line of the treaty than skip
+internal int ds_tr_res_used(const struct treaty *d, int by, int res, int skip) {
+    for (int k = 0; k < d->n; k++)
+        if (k != skip && ds_tribute(d->item[k].kind) && d->item[k].by == by && d->item[k].res == res) return 1;
+    return 0;
+}
+// a tribute's resource stepped to the next its giver doesn't give in another line (food, wood, stone, gold, iron)
+internal void ds_tr_res(int i) {
+    int j = g_ds.sel;
+    if (j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) return;
+    struct treaty_item *it = &g_ds_draft[j].item[i];
+    for (int step = 1; step < 5; step++) {
+        int r = 2 + (it->res - 2 + step) % 5;
+        if (!ds_tr_res_used(&g_ds_draft[j], it->by, r, i)) { it->res = (uint8_t)r; break; }
+    }
+    ds_tr_fill(j);
+}
 // Propose, What would it take: the treaty to player j as the mod's message (ai/treaty.c answers it on every PC)
 internal void ds_tr_send(int op) {
     int j = g_ds.sel, me = own_player();
@@ -682,7 +708,7 @@ internal void ds_tr_answers(void) {
     }
 }
 // your offer to player j as shown: its title with the last answer (or a hint while it is empty), a line an item
-// ("You: Gold" with its amount and once / each minute, "Peace": mutual, "Khan: War on Hedda")
+// ("You:" with its resource, amount and once / each minute, "Peace": mutual, "Khan: War on Hedda")
 internal void ds_tr_fill(int j) {
     ds_mid_layout(0);
     const struct treaty *d = j >= 1 && j <= 15 ? &g_ds_draft[j] : NULL;
@@ -694,7 +720,8 @@ internal void ds_tr_fill(int j) {
             const struct treaty_item *it = &d->item[i];
             const char *by = it->by == me ? word("ds_you") : player_name(player_at(it->by));
             if (ds_tribute(it->kind)) {
-                snprintf(t, sizeof t, "%s: %s", by, word(k_tr_res[it->res & 7]));
+                snprintf(t, sizeof t, "%s:", by);
+                ds_button_set(g_ds.tr_res[i], g_ds.tr_res_text[i], word(k_tr_res[it->res & 7]), ds_small_font());
                 ds_button_set(g_ds.tr_mode[i], g_ds.tr_mode_text[i], word(it->kind == TI_TRIBUTE ? "ds_once" : "ds_per_minute"), ds_small_font());
                 if (g_ds.tr_amount[i] && g_ds.tr_amount_shown[i] != it->amount) {
                     char num[16];
@@ -799,8 +826,8 @@ internal void ds_in_counter(void) {
     ds_tr_fill(j);
 }
 
-// THE ITEMS for player j, when it or those in the game changed: the resources, vassalage, peace, an alliance, war on
-// each other player in the game
+// THE ITEMS for player j, when it or those in the game changed: give and ask for resources, peace, an alliance, its
+// vassalage, war on each other player in the game
 internal void ds_pal_items(int j) {
     int me = own_player(), mask = 0;
     for (int k = 1; k < nplayers() && k < 16; k++) {
@@ -809,37 +836,48 @@ internal void ds_pal_items(int j) {
     }
     if (j == g_ds.pal_for && mask == g_ds.pal_mask) return;
     g_ds.pal_for = j, g_ds.pal_mask = mask;
+    static const uint8_t kinds[5][2] = { { TI_TRIBUTE, 0 }, { TI_TRIBUTE, 1 }, { TI_PEACE, 0 }, { TI_ALLIANCE, 0 }, { TI_VASSAL, 1 } };
     int n = 0;
-    static const uint8_t res[5] = { 2, 3, 4, 5, 6 };   // food, wood, stone, gold, iron
-    for (int i = 0; i < 5; i++) g_ds.pal_item[n].kind = TI_TRIBUTE, g_ds.pal_item[n].res = res[i], g_ds.pal_item[n++].third = 0;
-    static const uint8_t kinds[3] = { TI_VASSAL, TI_PEACE, TI_ALLIANCE };
-    for (int i = 0; i < 3; i++) g_ds.pal_item[n].kind = kinds[i], g_ds.pal_item[n].res = 0, g_ds.pal_item[n++].third = 0;
+    for (int i = 0; i < 5; i++) g_ds.pal_item[n].kind = kinds[i][0], g_ds.pal_item[n].by = kinds[i][1], g_ds.pal_item[n++].third = 0;
     for (int k = 1; k < 16 && n < DS_PAL; k++) {
         if (!(mask >> k & 1) || k == me || k == j) continue;
-        g_ds.pal_item[n].kind = TI_WAR, g_ds.pal_item[n].res = 0, g_ds.pal_item[n++].third = (uint8_t)k;
+        g_ds.pal_item[n].kind = TI_WAR, g_ds.pal_item[n].by = 2, g_ds.pal_item[n++].third = (uint8_t)k;
     }
     g_ds.pal_n = n;
     if (g_ds.w) ds_place_items();
 }
-// why item i can't be given now by whoever gives (treaty_check's word, a tribute of 1), NULL: it can
+// who gives item i: you, the player selected j, or who the switch says
+internal int ds_pal_by(int j, int i) {
+    int me = own_player(), by = g_ds.pal_item[i].by;
+    return by == 0 ? me : by == 1 ? j : g_ds.giver_them ? j : me;
+}
+// why item i can't be given now (treaty_check's word, a tribute of 1 gold - whether it can be paid is the offer's
+// amount's), NULL: it can
 internal const char *ds_pal_why(int j, int i) {
-    int me = own_player(), by = g_ds.giver_them ? j : me, kind = g_ds.pal_item[i].kind;
+    int me = own_player(), by = ds_pal_by(j, i), kind = g_ds.pal_item[i].kind;
     if (kind == TI_VASSAL && !mod_ai(by)) return "ds_tr_r_vassal";
     struct treaty t;
     memset(&t, 0, sizeof t);
     t.from = (uint8_t)me, t.to = (uint8_t)j, t.n = 1;
-    struct treaty_item it = { (uint8_t)kind, (uint8_t)by, g_ds.pal_item[i].res, g_ds.pal_item[i].third, ds_tribute(kind) ? 1 : 0 };
+    struct treaty_item it = { (uint8_t)kind, (uint8_t)by, (uint8_t)(ds_tribute(kind) ? 5 : 0), g_ds.pal_item[i].third, ds_tribute(kind) ? 1 : 0 };
     t.item[0] = it;
-    return treaty_check(&t);
+    const char *bad = treaty_check(&t);
+    return bad && !strcmp(bad, "ds_tr_r_pay") ? NULL : bad;
 }
-// an item's click: into your offer (a tribute 100 more), or why it can't be
+// an item's click: into your offer - resources a line of 100 of the first its giver doesn't give yet (gold, food,
+// wood, stone, iron; all five: 100 gold more) -, or why it can't be
 internal void ds_pal_click(int i) {
     int j = g_ds.sel, me = own_player();
     if (j < 1 || j > 15 || j == me || i < 0 || i >= g_ds.pal_n) return;
     ds_tr_amounts_read(j);
-    int kind = g_ds.pal_item[i].kind;
+    int kind = g_ds.pal_item[i].kind, by = ds_pal_by(j, i), res = 0;
+    if (ds_tribute(kind)) {
+        static const uint8_t order[5] = { 5, 2, 3, 4, 6 };
+        for (int k = 0; k < 5 && !res; k++) if (!ds_tr_res_used(&g_ds_draft[j], by, order[k], -1)) res = order[k];
+        if (!res) res = 5;
+    }
     const char *bad = ds_pal_why(j, i);
-    if (!bad) bad = ds_tr_add(j, g_ds.giver_them ? j : me, kind, g_ds.pal_item[i].res, g_ds.pal_item[i].third, ds_tribute(kind) ? 100 : 0);
+    if (!bad) bad = ds_tr_add(j, by, kind, res, g_ds.pal_item[i].third, ds_tribute(kind) ? 100 : 0);
     if (bad) os_strcpyn(g_ds.status_now[j], word(bad), DS_TEXT); else g_ds.status_now[j][0] = 0;
     ds_tr_fill(j);
 }
@@ -870,7 +908,7 @@ internal void ds_declare(void) {
     ds_pal_fill(j);
     ds_tr_fill(j);
 }
-// the items as shown for player j: who gives, an item's text and grey while it can't be, Declare war
+// the items as shown for player j: an item's text and grey while it can't be, who declares the wars, Declare war
 internal void ds_pal_fill(int j) {
     ee_player *pj = j >= 1 && j <= 15 ? player_at(j) : NULL;
     ds_pal_items(j);
@@ -887,8 +925,8 @@ internal void ds_pal_fill(int j) {
     for (int i = 0; i < g_ds.pal_n; i++) {
         const char *t = "";
         int kind = g_ds.pal_item[i].kind;
-        if (ds_tribute(kind)) t = word(k_tr_res[g_ds.pal_item[i].res & 7]);
-        else if (kind == TI_VASSAL) t = word("vassal");
+        if (ds_tribute(kind)) t = word(g_ds.pal_item[i].by ? "ds_ask_res" : "ds_give_res");
+        else if (kind == TI_VASSAL) t = word("ds_ti_vassal");   // (the player selected becomes yours)
         else if (kind == TI_PEACE) t = word("ds_ti_peace");
         else if (kind == TI_ALLIANCE) t = word("ds_ti_alliance");
         else if (kind == TI_WAR && player_at(g_ds.pal_item[i].third)) t = player_name(player_at(g_ds.pal_item[i].third));
@@ -917,6 +955,7 @@ internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t a
     for (int i = 0; i < TREATY_ITEMS; i++) {
         if (ev == g_ds.tr_del_click[i]) ds_tr_del(i);
         if (ev == g_ds.tr_mode_click[i]) ds_tr_mode(i);
+        if (ev == g_ds.tr_res_click[i]) ds_tr_res(i);
     }
     for (int i = 0; i < DS_PAL; i++) if (ev == g_ds.pal_click[i]) ds_pal_click(i);
     for (int k = 0; k < 2; k++) if (ev == g_ds.giver_click[k]) { g_ds.giver_them = k; ds_pal_fill(g_ds.sel); }
@@ -1174,6 +1213,7 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
     if (!(g_ds.tr_status = ds_label(f, index, "", ds_body_font(), DS_G_OTHER))) return 0;
     for (int i = 0; i < TREATY_ITEMS; i++) {
         if (!(g_ds.tr_line[i] = ds_label(f, index, "", ds_body_font(), DS_G_OTHER))) return 0;
+        if (!(g_ds.tr_res[i] = ds_button(f, index, "", ds_small_font(), DS_G_OTHER, &g_ds.tr_res_click[i]))) return 0;
         if (!(g_ds.tr_amount[i] = ds_edit(f, index, 7, DS_G_OTHER))) return 0;
         if (!(g_ds.tr_mode[i] = ds_button(f, index, "", ds_small_font(), DS_G_OTHER, &g_ds.tr_mode_click[i]))) return 0;
         if (!(g_ds.tr_del[i] = ds_button(f, index, "x", ds_body_font(), DS_G_OTHER, &g_ds.tr_del_click[i]))) return 0;
@@ -1184,9 +1224,9 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
     if (!(g_ds.clear = ds_button(f, index, word("ds_clear"), ds_btn_font(), DS_G_OTHER, &g_ds.clear_click))) return 0;
     return 1;
 }
-// the items: who gives, the items' buttons, Declare war
+// the items: the items' buttons, who declares the wars, Declare war
 internal int ds_make_items(ee_ui_form *f, int *index) {
-    if (!(g_ds.who_head = ds_label(f, index, word("ds_who_gives"), ds_head_font(), DS_G_OTHER))) return 0;
+    if (!(g_ds.who_head = ds_label(f, index, word("ds_war_who"), ds_head_font(), DS_G_OTHER))) return 0;
     for (int k = 0; k < 2; k++)
         if (!(g_ds.giver[k] = ds_button(f, index, "", ds_pal_font(), DS_G_OTHER, &g_ds.giver_click[k]))) return 0;
     char t[DS_TEXT];
@@ -1279,7 +1319,8 @@ internal void ds_type(ee_ui_control *box, const char *text) {
 }
 // dscreen [close | game | select P | rows | say TEXT | war | tr ...]: the mod's diplomacy screen shown (whatever the
 // setting) or closed, or the game's shown, a player selected as a click on its row, the screen's texts, a chat line
-// sent, Declare war clicked (twice declares); tr item I (the items' button I clicked), tr giver me|them, tr add
+// sent, Declare war clicked (twice declares); tr item I (the items' button I clicked), tr giver me|them (who
+// declares the wars), tr res I (line I's resource stepped), tr add
 // me|them KIND [RES|P] [A] (KIND tribute|minute|peace|alliance|war|vassal, RES 2-6 food..iron), tr amount I A (typed
 // into line I's box), tr mode I, tr del I, tr propose, tr ask, tr clear, tr accept, tr reject, tr counter (a proposal
 // to you), tr from (your offer sent as the player selected's to you) - a test's way to it without the mouse
@@ -1307,6 +1348,7 @@ internal void cmd_dscreen(char *out, const char *args) {
             ds_tr_amounts_read(j);
             ds_tr_fill(j);
         } else if (!strncmp(a, "mode ", 5)) ds_tr_mode(atoi(a + 5));
+        else if (!strncmp(a, "res ", 4)) ds_tr_res(atoi(a + 4));
         else if (!strncmp(a, "del ", 4)) ds_tr_del(atoi(a + 4));
         else if (!strcmp(a, "propose")) ds_tr_send(TR_PROPOSE);
         else if (!strcmp(a, "ask")) ds_tr_send(TR_ASK);
@@ -1322,7 +1364,7 @@ internal void cmd_dscreen(char *out, const char *args) {
         } else if (!strcmp(a, "accept") || !strcmp(a, "reject")) {
             if (!g_ds.in_shown) { REPLY("error: P%d proposes nothing to you (as last shown)\n", j); return; }
             ds_in_answer(a[0] == 'a');
-        } else { REPLY("error: tr item|giver|add|amount|mode|del|propose|ask|clear|accept|reject|counter|from\n"); return; }
+        } else { REPLY("error: tr item|giver|add|amount|res|mode|del|propose|ask|clear|accept|reject|counter|from\n"); return; }
         REPLY("ok: the treaty with P%d has %d items\n", j, j >= 1 && j <= 15 ? g_ds_draft[j].n : 0);
         return;
     }
@@ -1357,10 +1399,11 @@ internal void cmd_dscreen(char *out, const char *args) {
             if (!g_ds.tr_text[i][0]) continue;
             int trib = j >= 1 && j <= 15 && i < g_ds_draft[j].n && ds_tribute(g_ds_draft[j].item[i].kind);
             const char *t = trib && g_ds.tr_amount[i] ? edit_text(g_ds.tr_amount[i]) : NULL;
-            REPLY("  [%d] %s%s%s%s%s\n", i, g_ds.tr_text[i], trib ? "  [" : "", trib && t ? t : "", trib ? "] " : "", trib ? g_ds.tr_mode_text[i] : "");
+            REPLY("  [%d] %s%s%s%s%s%s%s\n", i, g_ds.tr_text[i], trib ? " " : "", trib ? g_ds.tr_res_text[i] : "", trib ? " [" : "", trib && t ? t : "",
+                  trib ? "] " : "", trib ? g_ds.tr_mode_text[i] : "");
         }
         if (g_ds.input) { const char *t = edit_text(g_ds.input); REPLY("input: %s\n", t ? t : ""); }
-        REPLY("items (%s gives):", g_ds.giver_them ? "the player" : "you");
+        REPLY("items (wars declared by %s):", g_ds.giver_them ? "the player" : "you");
         for (int i = 0; i < g_ds.pal_n; i++) {
             const char *why = j >= 1 && j <= 15 ? ds_pal_why(j, i) : NULL;
             REPLY(" [%d] %s%s%s%s", i, g_ds.pal_text[i], why ? " (" : "", why ? why + 8 : "", why ? ")" : "");   // (the key past "ds_tr_r_")

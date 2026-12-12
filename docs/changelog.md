@@ -59,10 +59,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   its civilization, the relation, its lord or vassal and its opinion of you, then one timeline - what it said to you
   and you to it, its words to others you read along, your proposals, its proposals and the answers - and a line to
   write to it alone (Send or Enter), which an AI answers with the language model on; you selected: your relations
-  and the tributes running. On the right the items, given by you or by it, a click each into your offer: a resource
-  (100 a click; in the offer's line its amount to type and once or each minute for 10 minutes), it becoming your
-  vassal, peace, an alliance, war on a third player - grey while it can't be, a click says why -, and Declare war
-  (a second click declares it: one-sided, no answer needed). An offer to a computer player is proposed: the AI
+  and the tributes running. On the right the items, a click each into your offer: Give resources and Ask for
+  resources (a line of 100 - in it the resource to pick, the amount to type and once or each minute for 10
+  minutes), peace, an alliance, it becoming your vassal, war on a third player declared by you or by it - grey while
+  it can't be, a click says why -, and Declare war (a second click declares it: one-sided, no answer needed). An offer to a computer player is proposed: the AI
   answers by its personality's rules (what the treaty is worth to it, its opinion, its pride after a declaration of
   war, its allies' say) and, when it refuses for the price alone, names the tribute that would do; "What would it
   take?" asks that before proposing and adds it. Nothing is paid before a treaty is accepted (the game's own screen
