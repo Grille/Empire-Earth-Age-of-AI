@@ -1477,10 +1477,19 @@ internal int rd_lean_end(void) {
     log_locked("# render: the test's lean picture ended - the effects as the settings have them\n");
     return 1;
 }
+// The ground's polygon pools moved where the game's DirectDraw draws too (render_frame.c rf_ground_pools_install): the
+// mod's camera sees further and wider than the game's, and a region past the game's 12000 ground and 5000 water
+// polygons ran into the vertex grids behind them - the display DLL's TransformToCamera read a polygon's vertex at 0x14
+// (NeoEE, its wrapper loaded before the mod: the scenario editor, a 512-tile map; GitHub issue 12, 2026-12-10)
+internal void rd_wrapper_pools(void) {
+    int pools = rf_ground_pools_install();
+    if (g_log) fprintf(g_log, "# render: the ground's polygon pools %d/2 the mod's (the game's DirectDraw draws)\n", pools);
+}
 internal void render_install(const char *autotest_ini) {
-    if (render_wrapper_dll(autotest_ini) || !render_wanted()) return;
+    if (render_wrapper_dll(autotest_ini) || !render_wanted()) { rd_wrapper_pools(); return; }
     if (g_fullscreen) {
         if (g_log) fprintf(g_log, "# render: own renderer needs [display] display_mode windowed or borderless - the game's ddraw.dll\n");
+        rd_wrapper_pools();
         return;
     }
     InitializeCriticalSection(&g_rd_cs);

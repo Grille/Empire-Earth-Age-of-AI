@@ -91,6 +91,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   (NvMemMapStorage.dll). A crash's line in the log says how full the memory was.
 - A formation told to move a few tiles re-forms on the way: every unit to the nearest place of the selected
   formation, a unit shoved aside or standing off it taken in, instead of each keeping where it stood.
+- Where the game draws through its own DirectDraw - NeoEE, whose exe loads its `ddraw.dll` (dgVoodoo) before the
+  mod, `renderer = wrapper` and the fullscreen mode - the game no longer crashes in the scenario editor or a game
+  (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
+  own renderer keeps its 100), and the ground's polygons have the room the own renderer gives them. Units no longer
+  stand for seconds there while the fog around them moves: their smooth movement between the simulation's steps
+  (`units_smooth`) needs the own renderer and is off without it (GitHub issue 12).
 
 ### Performance
 

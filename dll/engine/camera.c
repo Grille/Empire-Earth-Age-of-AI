@@ -225,6 +225,7 @@ internal int scroll_input_agrees(int k) { return k & (scroll_edges() | scroll_ar
 #define CAM_DIST_GAME 20.5f
 #define CAM_VIEW_GAME 35.0f
 #define CAM_TILES_GAME 42.0f     // camera_distance_max without the own renderer
+#define CAM_VIEW_WRAPPER 50.0f   // camera_view_distance without the own renderer (camera_shape_install)
 internal float g_cam_dist, g_cam_view, g_cam_fov_set, g_cam_v_max = 1.0f;
 internal float g_cam_v = 1.0f;   // the zoom past the game's 1 (1: none)
 internal int g_cam_shape;
@@ -572,6 +573,12 @@ internal void camera_shape_install(void) {
     if (!g_cam_shape) return;
     g_cam_dist = g_set.camera_distance > 0 ? (float)g_set.camera_distance * CAM_AS_DREXMOD : CAM_DIST_GAME;
     g_cam_view = g_set.camera_view_distance > 0 ? (float)g_set.camera_view_distance * CAM_AS_DREXMOD : CAM_VIEW_GAME;
+    // Without the own renderer no further than 50 tiles: the game's region of the ground is the hull of the frustum's far
+    // corners, and at the shipped 100 it ran past the mesh's 101 x 101 tiles - the display DLL's TransformToCamera read
+    // a polygon's vertex at 0x10 within seconds (a wrapper's test game, Small Islands large at 1920x1080; NeoEE's, whose
+    // exe loads its wrapper before the mod, in the scenario editor: GitHub issue 12, 2026-12-10). At 50, zoomed out to
+    // the most over 108 places of that map: none.
+    if (!g_rd_on && g_cam_view > CAM_VIEW_WRAPPER * CAM_AS_DREXMOD) g_cam_view = CAM_VIEW_WRAPPER * CAM_AS_DREXMOD;
     g_cam_fov_set = (float)g_set.camera_fov * 3.14159265f / 180.0f;
     if ((float)g_set.camera_distance_max > g_cam_dist) g_cam_v_max = (float)g_set.camera_distance_max / g_cam_dist;
     camera_shape_write(1.0f);

@@ -1949,11 +1949,16 @@ internal void collect_install(void) {
         fprintf(g_log, "# collect: the wrecks' effects NOT hooked (the game's splash and crash where it has them)\n");
     g_uc_during_ok = g_uc_installed && patch_units_ground_pass(uc_hook_ground_pass) && patch_units_pick_rect(uc_hook_pick_rect) &&
                      patch_units_pick_mouse(uc_hook_pick_mouse);
-    if (g_uc_installed && g_set.units_smooth) {   // [display] units_smooth: the walk, its fills and the steps' copy the mod's, the moving on, and during the steps
+    // [display] units_smooth: the walk, its fills and the steps' copy the mod's, the moving on, and during the steps -
+    // with the own renderer only: the steps' copy is made at a step's end by its world lock hooks (render_3d.c
+    // rd_hook_write_unlock), which a wrapper's game hasn't got. There every frame took the first copy again while
+    // its view fitted: the units stood for seconds while the fog around them moved (NeoEE, whose exe imports its
+    // wrapper's ddraw.dll before the mod loads: GitHub issue 12, 2026-12-10)
+    if (g_uc_installed && g_set.units_smooth && g_rd_on) {
         g_uc_own = 1, g_uc_opacity = 2, g_uc_drawn = 2, g_uc_fill = 2, g_cp_on = 1, g_cp_smooth = 1;
         if (g_uc_during_ok) g_uc_during_on = 1, g_rwl_during_handoff = 250;
         g_fx_on = 1;
-    }
+    } else if (g_set.units_smooth && g_log) fprintf(g_log, "# collect: units_smooth off - the own renderer doesn't draw\n");
     if (g_log) fprintf(g_log, "# collect: the units' walk %s (the game's until the pipe's picture collect own), the ghosts' fill %s\n",
                        g_uc_installed ? "hooked" : "NOT hooked (exe differs)", ghosts ? "hooked" : "NOT hooked");
 }
