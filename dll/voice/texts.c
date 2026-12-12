@@ -15,7 +15,7 @@
 struct text_key { const char *key, *ph; };
 // k_sys: the system lines the player reads (mod/system.eeai)
 internal const struct text_key k_sys[] = {
-    { "now_enemy", "" }, { "now_ally", "" }, { "vassal_ask_lord", "" }, { "diplo_vassal", "" },
+    { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "vassal_ask_lord", "" }, { "diplo_vassal", "" },
     { "block_peace", "ally" }, { "block_unity", "" }, { "veto_own", "ally" }, { "veto_block", "ally" },
     { "alliance_offer", "" }, { "capitulation", "tribute" }, { "peace_offer", "" }, { "tribute_sent", "tribute" },
     { "victory_vassals", "" }, { "victory_none", "" }, { "victory_not_yet", "names" }, { "chat_unread", "" },

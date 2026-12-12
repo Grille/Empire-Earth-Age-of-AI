@@ -18,16 +18,15 @@
 // DECIDE ([llm] llm_decide=1, default 0; single player, not in scenarios, not with fixed teams): the model makes the AI's
 // diplomatic decisions towards the local player itself, through tool calls (OpenAI "tools") - the rules only say
 // what is possible and give their verdict as advice:
-//  - his peace offer (he sets allied while the AI is at war with him): the model accepts (make_peace) or refuses, in
-//    its own words; asked again every 2 minutes while the offer stands (a refusal then silent);
-//  - his chat: it may call the tools possible right now - make_peace (accept his offer, or offer peace: he gets 2
-//    minutes to set allied), declare_war (on an ally of 5+ minutes, never on its lord), send_tribute (at most a quarter
+//  - his chat: it may call the tools possible right now - make_peace (offer peace: it stands until he accepts it -
+//    then neutral), declare_war (on an ally of 5+ minutes, never on its lord), send_tribute (at most a quarter
 //    of each resource, once in 3 minutes), propose_treaty (ai/treaty.c: tributes both ways, peace, an alliance - he
 //    answers on his diplomacy screen; at most one a minute);
-//  - his treaty proposal on the diplomacy screen (ai/treaty.c treaty_to_model): accept_treaty or no tool, in its own
-//    words - the rules' verdict, or the price they would ask, as its advisers'.
+//  - his treaty proposal (ai/treaty.c treaty_to_model - the diplomacy screen's, or his stance set allied: a peace or
+//    an alliance asked): accept_treaty or no tool, in its own words - the rules' verdict, or the price they would ask,
+//    as its advisers'.
 // What is not possible is not offered and re-checked when the answer comes (seconds later): fixed teams, a vassal,
-// its pride's time after his declaration, a block veto. No answer in time: the rules decide the peace offer.
+// its pride's time after his declaration, a block veto. No answer in time: the rules decide a treaty.
 // Its tool calls and his tributes and declarations go into the exchange as events, so its words and deeds agree.
 // Every other decision (answering war, capitulation, alliance offers, betrayal) stays with the rules.
 // AI TALK ([llm] llm_ai_talk=1, default 0; single player): the AIs talk with each other too - words only, their decisions
@@ -126,7 +125,7 @@ struct llm_job {
     int nmust;
     char speaker[48];    // its name (the worker reads no game state)
     char reply[LLM_MAXLEN + 32];
-    int decide;          // 0 words only, 1 the answer to his peace offer, 2 his chat with tools, 3 a move of the rules,
+    int decide;          // 0 words only, 2 his chat with tools, 3 a move of the rules,
                          // 4 his treaty proposal (ai/treaty.c g_tr_llm)
     int prop, third;     // decide 3: P_ALLY ... (diplo.c), the third player (an alliance's enemy)
     int tools, act;      // TOOL_ bits offered / called
@@ -1067,8 +1066,7 @@ internal void sb_tools(struct sbuf *b, int tools, int ai, int h) {
     if (tools & TOOL_PEACE) {
         if (k == 1) tribute_text(g_promise[h], what, sizeof what);
         tsub(d, sizeof d, k == 1 ? "tool_accept_capitulation" : k == 0 ? "tool_accept_alliance" :
-                                   !stance_of(ph, ai) ? "tool_accept_peace" : g_players[h] ? "tool_offer_alliance" :
-                                   "tool_offer_alliance_automated", pl, ph, "tribute", what, NULL);
+                                   g_players[h] ? "tool_offer_alliance" : "tool_offer_alliance_automated", pl, ph, "tribute", what, NULL);
         sb_tool(b, "make_peace", d, "{\"type\":\"object\",\"properties\":{}}");
     }
     if (tools & TOOL_WAR) {
@@ -1252,33 +1250,6 @@ internal int llm_tools_for(int ai, int h, uint32_t now) {
     return (tool_peace_ok(ai, h, now) ? TOOL_PEACE : 0) | (tool_war_ok(ai, h, now) ? TOOL_WAR : 0) |
            (tool_tribute_ok(ai, now) ? TOOL_TRIBUTE : 0) | (tool_treaty_ok(ai, h, now) ? TOOL_TREATY : 0);
 }
-// the local player j offers AI ai peace (diplo.c peace_offer): 1 = the model decides (now asked, or still asking),
-// 0 = the rules decide
-internal int llm_peace_answer(ee_player *pl, int ai, int j, uint32_t now) {
-    int h = own_player();
-    if (g_llm_rules || j != h || !llm_deciding() || !tool_peace_ok(ai, j, now)) return 0;
-    g_peace_due[ai][j] = now + 120000;   // asked again in 2 minutes while the offer stands
-    for (int i = 0; i < LLM_JOBS; i++)
-        if (g_llm_jobs[i].state != J_FREE && g_llm_jobs[i].ai == ai && g_llm_jobs[i].decide == 1) return 1;
-    struct llm_job *jb = llm_slot();
-    if (!jb) return 0;
-    memset(jb, 0, sizeof *jb);
-    jb->ai = ai;
-    jb->to = h;
-    jb->decide = 1;
-    jb->tools = TOOL_PEACE;
-    struct sbuf b = { 0 };
-    sb_puts(&b, "{\"messages\":[");
-    llm_system(&b, pl, ai, h, TOOL_PEACE);
-    llm_history(&b, ai);
-    char u[600];
-    tsub(u, sizeof u, "peace_answer", pl, player_at(j), "language_name", llm_language(), NULL);
-    sb_msg(&b, "user", u);
-    if (!b.p) return 0;
-    llm_queue(jb, llm_finish(&b, TOOL_PEACE, ai, h));
-    if (g_llm_log && g_log) fprintf(g_log, "# llm: P%d decides on the peace offer of P%d (asked)\n", ai, j);
-    return 1;
-}
 // the local player h proposes AI ai a treaty (ai/treaty.c treaty_to_model; what: its items in words, verdict: the
 // rules' as its advisers'): 1 = the model decides (asked now: treaty_llm_done gets its answer), 0 = the rules decide
 internal int llm_treaty(int ai, int h, const char *what, const char *verdict) {
@@ -1432,34 +1403,19 @@ internal void llm_apply(struct llm_job *j, int ok) {
         llm_happened(ai, "%s", e);
         return;
     }
-    if (!ok) {   // no answer: the rules decide a peace offer still standing; a chat line gets none
-
-        if (j->decide == 1 && !stance_of(ph, ai) && stance_of(pl, h) && !is_out(pl)) {
-            if (g_llm_log && g_log) fprintf(g_log, "# llm: P%d no answer on the peace offer (%s) - the rules decide\n", ai, g_llm_last_err);
-            g_llm_rules = 1;
-            peace_offer(pl, ai, h, now);
-            g_llm_rules = 0;
-        }
-        return;
-    }
+    if (!ok) return;   // no answer: a chat line gets none
     g_llm_n_dec++;
     const char *say = j->reply[0] ? j->reply : NULL;
     int did = 0, fixed = -1;
     char what[120] = "";
     if (j->act & ~j->tools && g_llm_log && g_log)
         fprintf(g_log, "# llm: P%d called a tool it wasn't offered (called %d, offered %d) - ignored\n", ai, j->act, j->tools);
-    if ((j->act & j->tools & TOOL_PEACE) && tool_peace_ok(ai, h, now)) {
-        if (!stance_of(ph, ai)) {   // he is allied already: peace now
-            make_peace(ai, h, now);
-            tsub(ev[nev++], sizeof ev[0], "ev_made_peace", pl, ph, NULL);
-            fixed = j->decide == 1 ? L_PEACE_ACCEPT : L_OFFER_ACCEPTED;
-        } else {   // its offer: it stands until they turn allied (diplo_tick, STANDING OFFERS)
-            g_offer_t[ai][h] = now ? now : 1;
-            g_offer_kind[ai][h] = 0;
-            g_offer_vs[ai][h] = 0;
-            block_line(h, sysf("peace_offer", pl, ph, NULL, NULL));
-            tsub(ev[nev++], sizeof ev[0], "ev_offered_peace", pl, ph, NULL);
-        }
+    if ((j->act & j->tools & TOOL_PEACE) && tool_peace_ok(ai, h, now)) {   // its offer: it stands until he accepts (STANDING OFFERS)
+        g_offer_t[ai][h] = now ? now : 1;
+        g_offer_kind[ai][h] = 0;
+        g_offer_vs[ai][h] = 0;
+        block_line(h, sysf("peace_offer", pl, ph, NULL, NULL));
+        tsub(ev[nev++], sizeof ev[0], "ev_offered_peace", pl, ph, NULL);
         did |= TOOL_PEACE;
     }
     if ((j->act & j->tools & TOOL_WAR) && tool_war_ok(ai, h, now)) {
@@ -1483,30 +1439,22 @@ internal void llm_apply(struct llm_job *j, int ok) {
         tsub(ev[nev++], sizeof ev[0], "ev_treaty_proposed", pl, ph, "treaty", tw, NULL);
         did |= TOOL_TREATY;
     }
-    if (j->decide == 1 && !(did & TOOL_PEACE)) {   // the peace offer refused
-        int first = !g_peace_refused[ai][h];
-        g_peace_refused[ai][h] = 1;
-        g_peace_due[ai][h] = now + 120000;
-        if (!first) say = NULL;   // asked again: silent unless it accepts
-        else fixed = L_PEACE_REFUSE;
-    }
     if (did) g_llm_n_acts++;
     if (say) {
         chat_line(pl, say, g_chat_ms);
         llm_hist_add(ai, 1, say);
         g_llm_last_ai = ai;
         g_llm_last_t = now;
-    } else if (fixed >= 0 && (did || (j->decide == 1 && g_peace_refused[ai][h] && fixed == L_PEACE_REFUSE)))
-        llm_fixed(pl, (enum line_kind)fixed, ph);
+    } else if (fixed >= 0 && did) llm_fixed(pl, (enum line_kind)fixed, ph);
     for (int e = 0; e < nev; e++) llm_happened(ai, "%s", ev[e]);
     if (g_llm_log && g_log)
-        fprintf(g_log, "# llm: P%d decides (%s, %.1f s): offered%s%s%s%s, called%s%s%s%s, done%s%s%s%s%s%s - %s\n", ai,
-                j->decide == 1 ? "peace offer" : "chat", j->ms / 1000.0,
+        fprintf(g_log, "# llm: P%d decides (chat, %.1f s): offered%s%s%s%s, called%s%s%s%s, done%s%s%s%s%s%s - %s\n", ai,
+                j->ms / 1000.0,
                 j->tools & TOOL_PEACE ? " peace" : "", j->tools & TOOL_WAR ? " war" : "", j->tools & TOOL_TRIBUTE ? " tribute" : "",
                 j->tools & TOOL_TREATY ? " treaty" : "",
                 j->act & TOOL_PEACE ? " peace" : "", j->act & TOOL_WAR ? " war" : "", j->act & TOOL_TRIBUTE ? " tribute" : "",
                 j->act & TOOL_TREATY ? " treaty" : "",
-                did & TOOL_PEACE ? (stance_of(pl, h) ? " peace offered" : " peace") : "", did & TOOL_WAR ? " war" : "",
+                did & TOOL_PEACE ? " peace offered" : "", did & TOOL_WAR ? " war" : "",
                 did & TOOL_TRIBUTE ? " tribute " : "", what, did & TOOL_TREATY ? " treaty" : "", did ? "" : " nothing",
                 say ? say : "(no words)");
     if (did & TOOL_TREATY && g_llm_log && g_log) fprintf(g_log, "# llm: P%d proposes P%d a treaty: %s\n", ai, h, tw);
@@ -1684,7 +1632,7 @@ internal int pair_tools(int ai, int h, uint32_t now) {
     if (!llm_ai_deciding() || !pl || !ph || is_out(pl) || is_out(ph)) return 0;
     int t = 0;
     if (pair_accept(ai, h) >= 0) t |= TOOL_PEACE;   // accept its offer
-    else if (tool_peace_ok(ai, h, now) && !g_offer_t[h][ai]) t |= TOOL_PEACE;   // offer peace (or accept its allied stance)
+    else if (tool_peace_ok(ai, h, now) && !g_offer_t[h][ai]) t |= TOOL_PEACE;   // offer peace
     if (tool_war_ok(ai, h, now)) t |= TOOL_WAR;
     if (tool_tribute_ok(ai, now)) t |= TOOL_TRIBUTE;
     return t;
@@ -1764,10 +1712,9 @@ internal int talk_apply(struct llm_job *j) {
         fprintf(g_log, "# llm: P%d called a tool it wasn't offered (called %d, offered %d) - ignored\n", ai, j->act, j->tools);
     if (act & TOOL_PEACE) {
         int k = pair_accept(ai, h);
-        if (k >= 0 || (!stance_of(ph, ai) && tool_peace_ok(ai, h, now))) {   // its offer, or its allied stance: accepted
-            make_peace(ai, h, now);   // h's turn (diplo_tick) completes an offer: allied both ways / tribute and vassal
-            tsub(ev, sizeof ev, "ev3_accepted", pl, ph, "what",
-                 tpl_text(pl, k == 1 ? "what_capitulation" : k == 0 ? "what_alliance" : "what_peace"), NULL);
+        if (k >= 0) {   // h's offer accepted: allied both ways / tribute and vassal (diplo.c offer_accept)
+            offer_accept(h, ai, now);
+            tsub(ev, sizeof ev, "ev3_accepted", pl, ph, "what", tpl_text(pl, k == 1 ? "what_capitulation" : "what_alliance"), NULL);
             pair_add(ai, h, 16, ev);
             did |= TOOL_PEACE;
         } else if (stance_of(ph, ai) && tool_peace_ok(ai, h, now) && !g_offer_t[h][ai]) {   // its offer: h decides next

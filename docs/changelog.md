@@ -70,6 +70,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   decides your treaty itself and answers in its own words in the chat, its rules' verdict (or the price they would
   ask) as its advisers' advice; asked in the chat it may propose a treaty of its own - tributes both ways, peace, an
   alliance - which waits in your Treaty tab. No answer from the model: the rules decide as before.
+- **Relations go both ways** (not in scenarios): two players are at war, at peace (neutral) or allied, the same for
+  both - no more allied on one side and at war on the other. A declaration of war is the war of both at once (the AI
+  still answers it with its line and a revenge attack); peace and an alliance take both sides: setting a player
+  allied on the game's diplomacy screen asks for it - accepting their offer or proposal if one stands, else proposing
+  peace (at war) or an alliance (at peace), which they accept or refuse. Peace an AI makes - its peace offer accepted,
+  two AIs of one alliance block - is neutral now, an alliance is a step on top; a war after peace is no betrayal.
 - A chat line that reaches one AI alone is that AI's to answer, even when it names another player (it was left
   unanswered with a "can't reach" hint before).
 

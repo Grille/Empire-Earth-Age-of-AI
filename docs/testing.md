@@ -523,9 +523,13 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   answer and a proposal to you too.
 - `treaty`: the treaties' counts (proposed, accepted, refused, not possible - ai/treaty.c), the proposals waiting
   for a human's answer and the tributes each minute still running.
-- `neutral [A B allied|neutral|enemy]`: A's stance towards B set (game/neutral.c - the neutral stance: the game's 0
-  without an ally's teams, sight, gates and healing), then each player's relation towards each, the flips refused off
-  the simulation's thread and the pairs whose sight is shared.
+- `neutral [A B allied|neutral|enemy [one|game]]`: the relation of A and B set, both ways (game/neutral.c - the neutral
+  stance: the game's 0 without an ally's teams, sight, gates and healing; enemy: a war begun by A), `one` A's towards B
+  alone (two-sided relations make the pair two-sided at the next safe point: at war if either is), `game` A's stance
+  as the game's diplomacy screen sets it (set_stance's hook: enemy the war of both, allied a request - ai/treaty.c
+  treaty_requests: `# treaty: P1 sets allied towards P2 ... - proposes peace`); then each player's relation towards
+  each (`e`: at war, begun by the row), the flips refused off the simulation's thread and the pairs whose sight is
+  shared.
 - `mapkeep <seed>`: the next Age of AI map from that seed, as the dialog's "play this map" - a multiplayer test's host
   (no setup screen there): `RUN=mp<stamp>_0 eectl.py "mapkeep 4242"` before its Start, it goes with the options.
 

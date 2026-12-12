@@ -180,11 +180,10 @@ internal void cmd_handover(char *out, const char *args) {
             ee_player *pk = k == hi || k == j ? NULL : game_players()[k];
             if (pk && !player_get_stance(h, (int)k) && !player_get_stance(pk, (int)hi) && (player_get_stance(pj, (int)k) || player_get_stance(pk, (int)j))) ally = 0;
         }
-        game_set_stance((int)n, (int)j, ally ? 0 : 1);
-        game_set_stance((int)j, (int)n, ally ? 0 : 1);
+        if (ally) relation_pair((int)n, (int)j, REL_ALLIED);   // (both ways: the game's call alone would be a request)
+        else relation_war((int)n, (int)j);
     }
-    game_set_stance((int)n, (int)hi, 0);
-    game_set_stance((int)hi, (int)n, 0);
+    relation_pair((int)n, (int)hi, REL_ALLIED);
     // ITS UNITS: the human's, the ones that walk first. A chain of pieces (a gate's five, an airport and its runways:
     // physics +0x1CC) goes by its last piece alone, as ai/spoils.c gives them: the type's handover remakes and links the
     // others - each piece given apart was remade unlinked (the player's game 2026-11-19: a gate's open test read

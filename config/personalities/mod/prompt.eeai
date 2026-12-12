@@ -183,11 +183,6 @@ prompt = {
     audience_all => "to everyone",
     audience_allies => "to your allies",
     audience_them => "to them",
-    // [llm] llm_decide: the local player offers peace
-    // in braces: {them} {language_name}
-    peace_answer => ("(Not a chat line: {them} offers you peace right now - their stance towards you is allied. "
-        "Decide: accept with the tool make_peace, or refuse. Say your answer to them in your own words, one or two "
-        "sentences, in {language_name}.)"),
     // [llm] llm_decide: the local player proposes a treaty on the diplomacy screen ({treaty}: its items; {verdict}:
     // treaty_good, treaty_short or treaty_never)
     // in braces: {them} {treaty} {verdict} {language_name}
@@ -229,12 +224,10 @@ prompt = {
     what_peace => "peace offer",
     // tool descriptions (the tool names stay)
     // in braces: {them}
-    tool_accept_peace => "Accept the peace {them} offers you: you are allies from now on.",
+    tool_offer_alliance_automated => ("Offer {them} peace: once they accept it you are at peace - neutral: no war, "
+        "no alliance. Until then the war goes on."),
     // in braces: {them}
-    tool_offer_alliance_automated => ("Offer {them} peace: once they set their stance towards you to allied you are "
-        "allies - until then the war goes on."),
-    // in braces: {them}
-    tool_offer_alliance => "Offer {them} peace and an alliance: they decide in their answer.",
+    tool_offer_alliance => "Offer {them} peace (neutral: no war, no alliance): they decide in their answer.",
     // in braces: {them}
     tool_accept_alliance => "Accept the alliance {them} offers you: you are allies from now on.",
     // in braces: {them} {tribute}
@@ -258,10 +251,7 @@ prompt = {
     tool_accept_treaty => "Accept the treaty {them} proposes to you: it is carried out at once.",
     // events in the AI's memory of its exchange with the local player
     // in braces: {them}
-    ev_made_peace => "You made peace with {them}: you are allies now.",
-    // in braces: {them}
-    ev_offered_peace => ("You offered {them} peace: it stands until they set their stance towards you to allied - "
-        "the war goes on until then."),
+    ev_offered_peace => "You offered {them} peace: it stands until they accept it - the war goes on until then.",
     // in braces: {them}
     ev_declared_war => "You declared war on {them}.",
     // in braces: {them} {tribute}
@@ -271,9 +261,7 @@ prompt = {
     // in braces: {them}
     ev_war_on_you => "{them} declared war on you.",
     // in braces: {them}
-    ev_accepted_offer => "{them} accepted your offer: they set their stance towards you to allied.",
-    // in braces: {them}
-    ev_offers_peace => "{them} set their stance towards you to allied: they offer peace.",
+    ev_accepted_offer => "{them} accepted your offer.",
     // in braces: {them} {total}
     ev_tribute_in => "{them} sent you a tribute: {total} resources in all.",
     // in braces: {them} {treaty}

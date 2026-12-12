@@ -20,6 +20,8 @@ system = {
     now_enemy => "{me} is now your enemy.",
     // in braces: {me}
     now_ally => "{me} is now your ally.",
+    // in braces: {me}
+    now_neutral => "{me} is now at peace with you: neutral.",
     // your peace offer to a vassal
     // in braces: {me} {lord}
     vassal_ask_lord => "{me} is a vassal of {lord}: negotiate with {lord}.",

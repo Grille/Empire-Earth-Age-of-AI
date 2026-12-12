@@ -51,7 +51,6 @@ internal const char *tnum(char *buf, int n);
 internal int llm_ai_deciding(void);
 internal int llm_ai_offer(int from, int to, int kind, int third);
 internal PRINTF_LIKE(2, 3) void llm_happened(int ai, const char *fmt, ...);
-internal int llm_peace_answer(ee_player *pl, int ai, int j, uint32_t now);
 internal void llm_player_chat(const char *text);
 internal void talk_note(int with, const char *text);   // a line of the mod's in the talk with player `with` (grey: a treaty's answer)
 internal void talk_chat(int from, const char *text);   // a chat line player `from` sent (every PC): into the talk logs

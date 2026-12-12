@@ -34,13 +34,28 @@
 //
 // Saved with the game (persist.c: g_neutral), cleared at a new game. A save loaded without its .ageofai keeps the
 // game's 0 and its split teams: the pair is allied without a team.
+//
+// TWO-SIDED RELATIONS (the player 2026-12-12: "one player being allied while the other is at war is a quirk that
+// dosnt needs our support with the proposal system"): outside scenarios two players are at war, neutral or allied,
+// the same both ways (g_rel_two_sided, set by ai/diplo.c at its safe point). War is one-sided to begin and mutual at
+// once: relation_war(by, on) sets both ways and keeps who began it (war_by, while the war lasts - the AIs' reaction,
+// the reputation and the history read it). Peace and an alliance take both: relation_pair. A one-way change from
+// elsewhere through set_stance's hook (the game's diplomacy screen and its stance message, a script of the game's)
+// on the simulation's thread: enemy - the war of both, begun by `from`; allied while the two are not allied - one
+// side asking, which changes nothing here: marked in `asked` for ai/treaty.c to make a proposal of (or the answer
+// to the other's proposal or offer: both asked). A scenario's stances stay the game's, one way (its triggers set
+// them so on purpose). A pair still one-way when they turn on (a save from before, the pipe's one-way neutral) is
+// made two-sided at the next safe point (relation_normalize): at war if either is.
 
 enum { REL_ALLIED = 0, REL_ENEMY = 1, REL_NEUTRAL = 2 };
 
 internal struct {
     uint8_t pair[16][16];   // [a][b]: a's stance towards b is neutral (the game's stance 0)
     int n;                  // pairs marked: 0 - every hook passes straight through
+    uint8_t war_by[16][16];   // [a][b]: a began the war between a and b (kept while it lasts)
+    uint32_t asked[16][16];   // [a][b]: a set allied towards b at this game time, b not allied with it (0 none)
 } g_neutral;
+internal int g_rel_two_sided;     // TWO-SIDED RELATIONS: on (not in a scenario)
 internal int g_nt_depth;          // flips in the call chain: the outermost writes
 internal int g_nt_inner;          // relation_set's own call of the original set_stance
 internal uint32_t g_nt_thread;    // the simulation's thread: its safe point, a change of stance
@@ -125,8 +140,48 @@ internal void relation_set(int from, int to, int rel) {
     player_set_stance(pf, to, rel == REL_ENEMY);
 }
 
+// TWO-SIDED RELATIONS: both ways at once (the stances' change from either side - the game's own, as the units need it)
+internal void relation_pair(int a, int b, int rel) {
+    if (!game_player(a) || !game_player(b) || a == b || !a || !b || a >= 16 || b >= 16) return;
+    relation_set(a, b, rel);
+    relation_set(b, a, rel);
+    if (rel != REL_ENEMY) g_neutral.war_by[a][b] = g_neutral.war_by[b][a] = 0;
+}
+// player `by` goes to war with `on`: both ways, `by` the one who began it (a war of both already: as it was)
+internal void relation_war(int by, int on) {
+    if (!game_player(by) || !game_player(on) || by == on || !by || !on || by >= 16 || on >= 16) return;
+    if (relation_of(by, on) == REL_ENEMY && relation_of(on, by) == REL_ENEMY) return;
+    relation_pair(by, on, REL_ENEMY);
+    g_neutral.war_by[by][on] = 1;
+    g_neutral.war_by[on][by] = 0;
+    g_neutral.asked[by][on] = g_neutral.asked[on][by] = 0;
+}
+// a began the war between a and b (TWO-SIDED RELATIONS; 0: b did, they aren't at war, or one-way stances)
+internal int war_begun_by(int a, int b) { return a > 0 && a < 16 && b > 0 && b < 16 && g_neutral.war_by[a][b]; }
+// pairs one way made two-sided (at the safe point while on): at war if either is (the one at war began it), else
+// neutral if either is, else allied
+internal void relation_normalize(void) {
+    int n = (int)game_player_count();
+    for (int a = 1; a < n && a < 16; a++)
+        for (int b = a + 1; b < n && b < 16; b++) {
+            int ra = relation_of(a, b), rb = relation_of(b, a);
+            if (ra == rb || !game_player(a) || !game_player(b)) continue;
+            if (ra == REL_ENEMY || rb == REL_ENEMY) relation_war(ra == REL_ENEMY ? a : b, ra == REL_ENEMY ? b : a);
+            else relation_pair(a, b, REL_NEUTRAL);
+        }
+}
+
 internal void __thiscall nt_hook_set_stance(ee_world *w, int from, int to, int stance) {
-    if (g_nt_inner || (!g_neutral.n)) { g_nt_set_stance(w, from, to, stance); return; }
+    if (g_nt_inner) { g_nt_set_stance(w, from, to, stance); return; }
+    // TWO-SIDED RELATIONS: a change of the running game (its steps' thread - not a game's start or a load)
+    if (g_rel_two_sided && g_nt_ok && os_thread_id() == g_nt_thread && from > 0 && to > 0 && from < 16 && to < 16 && from != to &&
+        game_player(from) && game_player(to)) {
+        if (stance) relation_war(from, to);
+        else if (relation_of(from, to) != REL_ALLIED || relation_of(to, from) != REL_ALLIED)
+            g_neutral.asked[from][to] = game_time() ? game_time() : 1;   // one side: a proposal (ai/treaty.c)
+        return;
+    }
+    if (!g_neutral.n) { g_nt_set_stance(w, from, to, stance); return; }
     relation_set(from, to, stance ? REL_ENEMY : REL_ALLIED);
 }
 internal void __thiscall nt_hook_teams_build(ee_world *w) {
@@ -202,24 +257,34 @@ internal void neutral_install(FILE *log) {
     if (miss && log) fprintf(log, "# neutral: %s not hooked - the neutral stance is off\n", miss);
 }
 
-// pipe: neutral [A B allied|neutral|enemy] - sets A's stance towards B (tests), then the players' relations by row
+// pipe: neutral [A B allied|neutral|enemy [one|game]] - sets the relation of A and B (both ways; `one`: A's towards B
+// alone - two-sided relations make it two-sided at the next safe point; `game`: A's stance as the game's diplomacy
+// screen sets it, through set_stance's hook - allied or enemy), then the players' relations by row
 internal void cmd_neutral(char *out, const char *args) {
     int a = 0, b = 0;
-    char w[16] = "";
-    if (sscanf(args, "%d %d %15s", &a, &b, w) == 3) {
+    char w[16] = "", one[8] = "";
+    if (sscanf(args, "%d %d %15s %7s", &a, &b, w, one) >= 3) {
         int rel = !strcmp(w, "allied") ? REL_ALLIED : !strcmp(w, "neutral") ? REL_NEUTRAL : !strcmp(w, "enemy") ? REL_ENEMY : -1;
         if (rel < 0 || !game_player(a) || !game_player(b) || a == b || !a || !b) { REPLY("error: neutral A B allied|neutral|enemy\n"); return; }
         if (rel == REL_NEUTRAL && !g_nt_ok) { REPLY("error: the neutral stance is not hooked (the log says which)\n"); return; }
-        relation_set(a, b, rel);
+        g_nt_thread = os_thread_id();   // (the pipe's commands run between the steps)
+        if (!strcmp(one, "game") && rel != REL_NEUTRAL) game_set_stance(a, b, rel == REL_ENEMY);
+        else if (one[0]) relation_set(a, b, rel);
+        else if (rel == REL_ENEMY) relation_war(a, b);
+        else relation_pair(a, b, rel);
     }
     unsigned n = game_player_count();
-    REPLY("relation of row towards column (A allied, N neutral, E enemy); %d neutral, flips refused off the thread %u, hooked %d,"
-          " thread %s\n    ", g_neutral.n, g_nt_off, g_nt_ok, os_thread_id() == g_nt_thread ? "the simulation's" : "NOT the simulation's");
+    REPLY("relation of row towards column (A allied, N neutral, E enemy, e: at war, begun by the row); %d neutral, flips refused off "
+          "the thread %u, hooked %d, two-sided %d, thread %s\n    ", g_neutral.n, g_nt_off, g_nt_ok, g_rel_two_sided,
+          os_thread_id() == g_nt_thread ? "the simulation's" : "NOT the simulation's");
     for (unsigned j = 1; j < n && j < 16; j++) REPLY(" P%-2u", j);
     REPLY("\n");
     for (unsigned i = 1; i < n && i < 16; i++) {
         REPLY("P%-2u ", i);
-        for (unsigned j = 1; j < n && j < 16; j++) REPLY("  %c ", i == j ? '-' : "ANE"[relation_of((int)i, (int)j) == REL_ALLIED ? 0 : relation_of((int)i, (int)j) == REL_NEUTRAL ? 1 : 2]);
+        for (unsigned j = 1; j < n && j < 16; j++) {
+            int r = relation_of((int)i, (int)j);
+            REPLY("  %c ", i == j ? '-' : r == REL_ALLIED ? 'A' : r == REL_NEUTRAL ? 'N' : war_begun_by((int)i, (int)j) ? 'e' : 'E');
+        }
         REPLY("\n");
     }
     REPLY("shared sight (allied_both, as the sight grid asks):");

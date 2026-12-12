@@ -30,7 +30,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_kills_min", 0xCEE512A4U },
     { "g_kills_min_t", 0x9629534FU },
     { "g_attack_sent", 0x865F5E17U },
-    { "g_hist", 0xC24CF20FU },
+    { "g_hist", 0xB60F7790U },
     { "g_offer_vs", 0xEC4A09CBU },
     { "g_hlog", 0xF6ECEAB7U },
     { "g_hum", 0x62FBBAB7U },
@@ -52,7 +52,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_found", 0x8C06AED4U },
     { "g_found_town", 0xEF66FC5BU },
     { "g_found_ntown", 0x92E3413DU },
-    { "g_neutral", 0xBE4FF808U },
+    { "g_neutral", 0x59E284A9U },
     { "g_tr_pay", 0xCAAB3D32U },
     { "g_tr_pend", 0x49997FC3U },
 };

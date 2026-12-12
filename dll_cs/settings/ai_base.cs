@@ -675,8 +675,9 @@ class ai_base
 
     class Diplomacy
     {
-        /// Answer war: whoever declares war on an AI that is allied with them gets war back a few seconds later, with the
-        /// stance line (stance_lines), a revenge attack and a taunt (the original AI has no diplomacy and stays allied). 1 = on
+        /// Answer war: whoever declares war on an AI gets its answer a few seconds later - a revenge attack and a taunt (war
+        /// itself is mutual at once; in a scenario, where stances are one way, its own stance turns enemy then, with the stance
+        /// line - the original AI has no diplomacy and stays allied). 1 = on
         bool answer_war = true;
         enum stance_lines_choice
         {
