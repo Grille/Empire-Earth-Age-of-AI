@@ -4,7 +4,9 @@
 // tribute and trade, an alliance, a war declared on someone, a betrayal asked for). [general] diplomacy_screen: the
 // top bar's Diplomacy button opens it in place of the game's form 27 (EEUIEMGDisplayDiplomacy's execute, by its
 // vtable slot); else the game's, as before. The form: one of the mod's own, made in code as the game makes its message
-// boxes (ui_form_new: no row of the UI database), the game's gold panel, its title and Close, Escape. Not modal:
+// boxes (ui_form_new: no row of the UI database), in the look of the game's own diplomacy screen (the player
+// 2026-12-12: "transparent dark" - the game behind it goes on and stays in view): a dark see-through backdrop, a thin
+// light frame, white text, the players in their colours; its title and Close, Escape. Not modal:
 // pushed on the UI's thread as the game pushes its own screens (a multiplayer game goes on). Made the first time it
 // opens and kept (the UI may still hold it) - from game to game: the rows follow the game's players; its controls in
 // the window's pixels (a form made in code scales itself: THE SCALE below), placed anew when it opens at another
@@ -12,8 +14,8 @@
 // the UI while the screen is shown, on the UI's thread): only a text that changed is set.
 // THREE COLUMNS (the player 2026-12-12: one negotiation and chat in the middle, the items to pick on the right, the
 // relations part of the players on the left):
-// THE PLAYERS, left: a row for every player, you too - its name in its colour (a light one darkened to be read on the
-// gold), a dot before it the relation of the player selected towards it (green allied, grey neutral, red at war: the
+// THE PLAYERS, left: a row for every player, you too - its name in its colour (a dark one lightened to be read on the
+// dark), a dot before it the relation of the player selected towards it (green allied, grey neutral, red at war: the
 // same both ways outside scenarios, game/neutral.c), the selected AI's opinion of it as a number (you selected: each
 // AI's of you), (V) after a vassal's name, a star while it proposes something to you; a legend under them. A click
 // selects the player (its row framed as a button is).
@@ -54,7 +56,7 @@ enum { DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_GROUPS };   // the form's groups: 
 
 internal struct {
     ee_ui_form *form;
-    ee_ui_control *title, *close;
+    ee_ui_control *backdrop, *title, *close;
     struct {
         ee_ui_control *button, *cell[DS_COLS];
         void *click;                // its click's event: which row was clicked
@@ -123,29 +125,32 @@ internal float ds_px(float design) { return design * ds_scale(); }
 internal unsigned long ds_font_px(float design) { return (unsigned long)(ds_px(design) + 0.5f); }
 internal unsigned long ds_bevel(void) { return ds_font_px(2) ? ds_font_px(2) : 1; }   // the game's buttons' 2 at 1024 x 768
 
-// a label's or a button's text in a colour; the dialogs' black (their message, ui.dialog_tint's panel under it)
+// a label's or a button's text in a colour; white, as the game's diplomacy screen has it (on the dark backdrop)
 internal void ds_rgb(ee_ui_label_text *t, float r, float g, float b) {
     if (!t) return;
     ui_label_text_set_r(t, r); ui_label_text_set_g(t, g); ui_label_text_set_b(t, b);
 }
-internal void ds_text_black(ee_ui_label_text *t) {
+internal void ds_text_white(ee_ui_label_text *t) {
     if (!t) return;
-    ds_rgb(t, 0, 0, 0);
+    ds_rgb(t, 1, 1, 1);
     ui_label_text_set_transparent(t, 1);
 }
 internal void ds_label_rgb(ee_ui_control *c, float r, float g, float b) { if (c) ds_rgb(ui_label_get_text((ee_ui_label *)c), r, g, b); }
 internal void ds_button_rgb(ee_ui_control *c, float r, float g, float b) { if (c) ds_rgb(ui_button_get_text((ee_ui_button *)c), r, g, b); }
 // a relation's colour: green allied, grey neutral, red at war
 internal void ds_rel_rgb(int rel, float *rgb) {
-    rgb[0] = rel == REL_ENEMY ? 0.75f : rel == REL_ALLIED ? 0.05f : 0.4f;
-    rgb[1] = rel == REL_ALLIED ? 0.5f : rel == REL_ENEMY ? 0.05f : 0.4f;
-    rgb[2] = rel == REL_NEUTRAL ? 0.4f : 0.05f;
+    rgb[0] = rel == REL_ENEMY ? 1 : rel == REL_ALLIED ? 0.3f : 0.65f;
+    rgb[1] = rel == REL_ALLIED ? 0.85f : rel == REL_ENEMY ? 0.3f : 0.65f;
+    rgb[2] = rel == REL_NEUTRAL ? 0.65f : 0.3f;
 }
-// a player's colour as it can be read on the gold: a light one darkened (yellow, white)
+// a player's colour as it can be read on the dark: a dark one lightened towards white (the game's blue)
 internal void ds_readable(const float *in, float *out) {
-    float y = 0.3f * in[0] + 0.59f * in[1] + 0.11f * in[2], k = y > 0.5f ? 0.5f / y : 1;
-    for (int i = 0; i < 3; i++) out[i] = in[i] * k;
+    float y = 0.3f * in[0] + 0.59f * in[1] + 0.11f * in[2], k = y < 0.45f ? (0.45f - y) / (1 - y) : 0;
+    for (int i = 0; i < 3; i++) out[i] = in[i] + (1 - in[i]) * k;
 }
+internal float k_ds_focus[3] = { 1, 0.85f, 0.45f };   // a button's text under the mouse
+#define DS_GREY 0.6f        // the mod's lines, the answer, an item that can't be
+#define DS_BACKDROP 0.72f   // the backdrop's opacity (black)
 
 // Close and Escape: the screen down, when it is the top one (a box of the game's over it stays)
 internal void ds_close(void) {
@@ -359,9 +364,12 @@ internal void ds_place(void) {
     int w = (int)window_get_width(win), h = (int)window_get_height(win);
     if (w == g_ds.w && h == g_ds.h) return;
     g_ds.w = w, g_ds.h = h;
-    // the panel's texture by the scale: designed at the window's width over the scale, 768 high
+    // the form's design by the scale: the window's width over the scale, 768 high
     ui_form_set_design_size(g_ds.form, (int)((float)w / ds_scale() + 0.5f), (int)DS_DESIGN_H);
     struct ds_cols c = ds_columns();
+    float fl = DS_LEFT * (float)w, fr = DS_RIGHT * (float)w, ft = DS_TOP * (float)h, fb = DS_BOTTOM * (float)h;
+    ds_put(g_ds.backdrop, fl, ft, fr, fb, NULL);
+    ui_control_set_border(g_ds.backdrop, ds_bevel());
     ds_put(g_ds.title, c.l0, c.top, c.l1, c.top + ds_px(44), ui_font_title(ds_font_px(34)));
     ds_put_button(g_ds.close, c.r0, c.bottom - ds_px(40), c.r1, c.bottom, ds_btn_font());
     for (int i = 0; i < DS_LEGEND; i++) {
@@ -391,7 +399,7 @@ internal void ds_button_set(ee_ui_control *b, char *cache, const char *text, ee_
     wstring_init_text(w, text);
     button_set_text(b, w, font);
     wstring_free(w);
-    ds_text_black(ui_button_get_text((ee_ui_button *)b));
+    ds_text_white(ui_button_get_text((ee_ui_button *)b));
 }
 
 internal const char *ds_relation_word(int rel) { return word(rel == REL_ALLIED ? "allied" : rel == REL_NEUTRAL ? "neutral" : "at_war"); }
@@ -473,7 +481,7 @@ internal void ds_chat_show(char (*vis)[DS_TEXT], const uint8_t *sys, int got) {
     for (int i = 0; i < DS_CHAT; i++) {   // line i from the top shows vis[chat_n - 1 - i]
         int v = g_ds.chat_n - 1 - i;
         int on = i < g_ds.chat_n && v >= 0 && v < got;
-        float c = on && sys[v] ? 0.4f : 0;
+        float c = on && sys[v] ? DS_GREY : 1;
         ds_label_rgb(g_ds.chat[i], c, c, c);
         ds_set(g_ds.chat[i], g_ds.chat_text[i], on ? vis[v] : "");
     }
@@ -744,7 +752,7 @@ internal void ds_tr_fill(int j) {
     ds_set(g_ds.offer_head, g_ds.offer_text, word("ds_your_offer"));
     ds_fit(t, st, ds_line_width(g_ds.tr_status));
     ds_set(g_ds.tr_status, g_ds.tr_status_text, t);
-    ds_label_rgb(g_ds.tr_status, 0.35f, 0.35f, 0.35f);
+    ds_label_rgb(g_ds.tr_status, DS_GREY, DS_GREY, DS_GREY);
 }
 // A PROPOSAL TO YOU: what player j proposes to you now - a treaty waiting for your answer (1), an AI's standing offer
 // (2, as items: its alliance or peace, its capitulation - vassal and tribute), or nothing (0); head: who proposes
@@ -919,7 +927,7 @@ internal void ds_pal_fill(int j) {
         for (int k = 0; k < 2; k++) if (g_ds.giver[k]) ui_control_change_font(g_ds.giver[k], k == g_ds.giver_them ? ds_head_font() : ds_pal_font());
     }
     for (int k = 0; k < 2; k++) {
-        float c = k == g_ds.giver_them ? 0 : 0.4f;
+        float c = k == g_ds.giver_them ? 1 : DS_GREY;
         ds_button_rgb(g_ds.giver[k], c, c, c);
     }
     for (int i = 0; i < g_ds.pal_n; i++) {
@@ -933,7 +941,7 @@ internal void ds_pal_fill(int j) {
         char fit[DS_TEXT];
         ds_fit(fit, t, ds_line_width(g_ds.pal[i]) - ds_px(10));   // (a long name)
         ds_button_set(g_ds.pal[i], g_ds.pal_text[i], fit, ds_pal_font());
-        float c = pj && ds_pal_why(j, i) ? 0.5f : 0;
+        float c = pj && ds_pal_why(j, i) ? 0.45f : 1;
         ds_button_rgb(g_ds.pal[i], c, c, c);
     }
     uint32_t now = os_ticks();
@@ -946,7 +954,7 @@ internal void ds_pal_fill(int j) {
         else ds_hide(g_ds.declare);
     }
     ds_button_set(g_ds.declare, g_ds.declare_text, word(g_ds.declare_armed ? "ds_war_sure" : "ds_declare_war"), ds_btn_font());
-    ds_button_rgb(g_ds.declare, 0.55f, 0, 0);
+    ds_button_rgb(g_ds.declare, 1, 0.4f, 0.35f);
 }
 
 // the buttons (one event kind: the event names the button)
@@ -1001,7 +1009,7 @@ internal void ds_rows_fill(int me) {
         float rgb[3];
         if (rel >= 0) ds_rel_rgb(rel, rgb), ds_label_rgb(g_ds.row[i].cell[DS_DOT], rgb[0], rgb[1], rgb[2]);
         ds_set(g_ds.row[i].cell[DS_DOT], g_ds.row[i].text[DS_DOT], rel >= 0 ? "\x95" : "");   // a bullet (cp1252, cp1251 alike)
-        if (out) rgb[0] = rgb[1] = rgb[2] = 0.45f;
+        if (out) rgb[0] = rgb[1] = rgb[2] = 0.5f;
         else ds_readable((const float *)player_color_at(pj), rgb);
         ds_label_rgb(g_ds.row[i].cell[DS_NAME], rgb[0], rgb[1], rgb[2]);
         struct treaty in;
@@ -1101,7 +1109,7 @@ internal ee_ui_control *ds_label(ee_ui_form *f, int *index, const char *text, ee
     ee_ui_control *c = text_label_new((unsigned)*index + 100, w, font, k_ds_none, f, index);
     wstring_free(w);
     if (!c) return NULL;
-    ds_text_black(ui_label_get_text((ee_ui_label *)c));
+    ds_text_white(ui_label_get_text((ee_ui_label *)c));
     ui_form_put_in(f, c, group);
     return c;
 }
@@ -1115,9 +1123,8 @@ internal ee_ui_control *ds_button(ee_ui_form *f, int *index, const char *text, e
     wstring_init_text(w, text);
     button_set_text(b, w, font);
     wstring_free(w);
-    ds_text_black(ui_button_get_text((ee_ui_button *)b));
-    static float brown[3] = { 0.61f, 0.46f, 0 };   // the message boxes' buttons' text under the mouse
-    ui_button_set_focused_text_color((ee_ui_button *)b, brown);
+    ds_text_white(ui_button_get_text((ee_ui_button *)b));
+    ui_button_set_focused_text_color((ee_ui_button *)b, k_ds_focus);
     ui_button_on_click(b, ev);
     *click = ev;   // (the button keeps the event)
     action_release(ev);
@@ -1163,7 +1170,7 @@ internal int ds_make_players(ee_ui_form *f, int *index) {
         if (i < 3) snprintf(t, sizeof t, "\x95 %s", ds_relation_word(rels[i]));
         else snprintf(t, sizeof t, "(%s) %s", word("ds_mark_vassal"), word("vassal"));
         if (!(g_ds.legend[i] = ds_label(f, index, t, ds_small_font(), DS_G_ALWAYS))) return 0;
-        float rgb[3] = { 0, 0, 0 };
+        float rgb[3] = { 1, 1, 1 };
         if (i < 3) ds_rel_rgb(rels[i], rgb);
         ds_label_rgb(g_ds.legend[i], rgb[0], rgb[1], rgb[2]);
     }
@@ -1192,9 +1199,8 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
     wstring_init_text(w, word("ds_send"));
     button_set_text(send, w, ds_btn_font());
     wstring_free(w);
-    ds_text_black(ui_button_get_text((ee_ui_button *)send));
-    static float brown[3] = { 0.61f, 0.46f, 0 };
-    ui_button_set_focused_text_color((ee_ui_button *)send, brown);
+    ds_text_white(ui_button_get_text((ee_ui_button *)send));
+    ui_button_set_focused_text_color((ee_ui_button *)send, k_ds_focus);
     ui_button_on_click(send, ev);
     action_release(ev);
     ui_form_put_in(f, send, DS_G_OTHER);
@@ -1244,25 +1250,28 @@ internal int ds_make(void) {
     ee_ui_form *f = ui_form_new(0, DS_CONTROLS, DS_GROUPS);
     if (!f) return 0;
     ui_form_place(f, DS_LEFT, DS_RIGHT, DS_TOP, DS_BOTTOM);
-    if (!ui_form_gold_panel(f)) return 0;
     int index = 0;
+    // the backdrop - a label without a text, its background black and see-through, its border the frame (a label takes
+    // no click: the controls over it keep theirs): the first of the form's controls, under all the others
+    if (!(g_ds.backdrop = ds_label(f, &index, "", ds_body_font(), DS_G_ALWAYS))) return 0;
+    ui_control_set_bg_opacity(g_ds.backdrop, DS_BACKDROP);
     float none[4] = { 1, 0, 1, 0 };   // placed by ds_place
     __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
     wstring_init_text(w, word("diplomacy"));
-    ee_ui_control *title = text_label_new(1, w, ui_font_title(ds_font_px(34)), none, f, &index);
+    ee_ui_control *title = text_label_new((unsigned)index + 100, w, ui_font_title(ds_font_px(34)), none, f, &index);
     wstring_free(w);
     if (!title) return 0;
-    ds_text_black(ui_label_get_text((ee_ui_label *)title));
+    ds_text_white(ui_label_get_text((ee_ui_label *)title));
     ui_form_put(f, title);
-    ee_ui_control *close = button_new(2, NULL, NULL, NULL, none, f, (unsigned long)index++, 1);
+    ee_ui_control *close = button_new((unsigned long)index + 100, NULL, NULL, NULL, none, f, (unsigned long)index, 1);
+    index++;
     void *ev = close ? ui_event_own(g_ds_close_vt, (void *)ds_on_close) : NULL;
     if (!ev) return 0;
     wstring_init_text(w, word("close"));
     button_set_text(close, w, ds_btn_font());
     wstring_free(w);
-    ds_text_black(ui_button_get_text((ee_ui_button *)close));
-    static float brown[3] = { 0.61f, 0.46f, 0 };   // the message boxes' buttons' text under the mouse
-    ui_button_set_focused_text_color((ee_ui_button *)close, brown);
+    ds_text_white(ui_button_get_text((ee_ui_button *)close));
+    ui_button_set_focused_text_color((ee_ui_button *)close, k_ds_focus);
     ui_button_on_click(close, ev);
     action_release(ev);   // the button keeps its own reference
     ui_form_put(f, close);
