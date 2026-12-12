@@ -479,8 +479,18 @@ internal RECT rd_real_rect(const rd_surface *s, const RECT *r) {
     return q;
 }
 // the render target's pixels in r into its memory (a staging copy of that rect); a larger target's each pixel the one at
-// its middle
-internal int rd_read_target(rd_surface *s, const RECT *r) {
+// its middle. r clipped to the surface first: the Blt's CPU copy (rd_sf_blt) reads its source rectangle as the caller
+// gave it, and the game's mouse cursor save (0x51078A) clamps its 32 x 32 at the right and bottom edge but not at the
+// left and top - a cursor a pixel above the screen wrote its row -1 before the memory (GitHub issue 13: a crash in
+// memcpy writing just below a 1920x1080 frame's memory)
+internal int rd_read_target(rd_surface *s, const RECT *r0) {
+    RECT c = *r0;
+    if (c.left < 0) c.left = 0;
+    if (c.top < 0) c.top = 0;
+    if (c.right > (LONG)s->desc.dwWidth) c.right = (LONG)s->desc.dwWidth;
+    if (c.bottom > (LONG)s->desc.dwHeight) c.bottom = (LONG)s->desc.dwHeight;
+    if (c.right <= c.left || c.bottom <= c.top) return 0;
+    const RECT *r = &c;
     LARGE_INTEGER t0, t1;
     QueryPerformanceCounter(&t0);
     rd3_submit();
@@ -1002,8 +1012,8 @@ internal HRESULT __stdcall rd_sf_blt(rd_surface *d, RECT *dr0, rd_surface *s, RE
         } else if (d->kind != RK_ZBUF) {
             uint8_t *m = rd_mem(d);
             int bpp = rf_bytes(d->fmt);
-            for (LONG y = dr.top; m && y < dr.bottom && y < (LONG)d->desc.dwHeight; y++)
-                for (LONG x = dr.left; x < dr.right && x < (LONG)d->desc.dwWidth; x++) {
+            for (LONG y = dr.top < 0 ? 0 : dr.top; m && y < dr.bottom && y < (LONG)d->desc.dwHeight; y++)
+                for (LONG x = dr.left < 0 ? 0 : dr.left; x < dr.right && x < (LONG)d->desc.dwWidth; x++) {
                     uint8_t *p = m + (size_t)y * d->desc.lPitch + (size_t)x * bpp;
                     if (bpp == 4) *(uint32_t *)p = c; else *(uint16_t *)p = (uint16_t)c;
                 }
