@@ -216,12 +216,22 @@ internal void ds_put_edit(ee_ui_control *e, float left, float top, float right, 
 
 // a name's glow (the player 2026-12-12: "a slight glow ... whitish blurred text underneath", that even the darker
 // colours read well - the names in the players' own colours, the game's blue the darkest): the name 16 times under
-// itself, as a label's text has no alpha (GEText's colour is r, g, b) - 8 ways 1.5 of the design's pixels out in a
-// dark grey, then 8 ways 0.75 out in a lighter one, drawn in that order: the light fading out
-// into the backdrop's dark as a blur would (made after the name: DS_GLOW in ds_make_players)
+// itself, as a label's text has no alpha (GEText's colour is r, g, b) - 8 ways 1.5 of the design's pixels out, then
+// 8 ways 0.75 out, drawn in that order (made after the name: DS_GLOW in ds_make_players). Its colour the name's own
+// (the player 2026-12-12: a grey glow made a dark muted colour look blurred - "maybe brighter but mixed with the
+// color"): the inner ring the colour a third of the way to white, the outer that at half its brightness - the light fading out into the
+// backdrop's dark as a blur would
 internal const float k_ds_glow_dir[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.7f, 0.7f }, { -0.7f, 0.7f }, { 0.7f, -0.7f }, { -0.7f, -0.7f } };
-#define DS_GLOW_OUTER 0.25f
-#define DS_GLOW_INNER 0.5f
+#define DS_GLOW_WHITE 0.35f   // the inner ring: the colour this far to white
+#define DS_GLOW_OUTER 0.5f   // the outer ring: the inner's this bright
+internal void ds_glow_rgb(int i, const float *rgb) {
+    float in[3], out[3];
+    for (int c = 0; c < 3; c++) in[c] = rgb[c] + (1 - rgb[c]) * DS_GLOW_WHITE, out[c] = in[c] * DS_GLOW_OUTER;
+    for (int k = 0; k < DS_GLOW; k++) {
+        const float *v = k < 8 ? out : in;
+        ds_label_rgb(g_ds.row[i].glow[k], v[0], v[1], v[2]);
+    }
+}
 // THE PLAYERS: the rows under the title and their frames (the selected one's a button's bevel, the others none), the
 // legend at the column's foot
 internal void ds_place_rows(void) {
@@ -1039,6 +1049,7 @@ internal void ds_rows_fill(int me) {
         if (out) rgb[0] = rgb[1] = rgb[2] = 0.5f;
         else memcpy(rgb, player_color_at(pj), sizeof rgb);
         ds_label_rgb(g_ds.row[i].cell[DS_NAME], rgb[0], rgb[1], rgb[2]);
+        ds_glow_rgb(i, rgb);
         struct treaty in;
         char you[64] = "", mark[32] = "";
         if (j == me) snprintf(you, sizeof you, " (%s)", word("ds_you"));
@@ -1196,9 +1207,7 @@ internal int ds_make_players(ee_ui_form *f, int *index) {
         // the glow after its name: a group's texts are drawn from its last control to its first (the copies came out over
         // the name when made before it), the inner ring before the outer
         for (int k = DS_GLOW - 1; k >= 0; k--) {
-            float v = k < 8 ? DS_GLOW_OUTER : DS_GLOW_INNER;
-            if (!(g_ds.row[i].glow[k] = ds_label(f, index, "", ds_body_font(), DS_G_ALWAYS))) return 0;
-            ds_label_rgb(g_ds.row[i].glow[k], v, v, v);
+            if (!(g_ds.row[i].glow[k] = ds_label(f, index, "", ds_body_font(), DS_G_ALWAYS))) return 0;   // (its colour: ds_glow_rgb)
         }
     }
     static const int rels[3] = { REL_ALLIED, REL_NEUTRAL, REL_ENEMY };
