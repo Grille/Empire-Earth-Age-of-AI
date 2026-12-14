@@ -59,6 +59,13 @@ system = {
         "{me} to allied to accept - you would be at peace and serve it. The war goes on until then."),
     // in braces: {me} {tribute}
     tribute_sent => "{me} sends you a tribute: {tribute}.",
+    // a computer player that took a vassal you fought too passes your share of its tribute on
+    // in braces: {me} {enemy} (the vassal) {tribute}
+    spoils_share => "{me} took {enemy} as its vassal and sends you your share of the tribute: {tribute}.",
+    // you took a vassal, and a computer player allied with you fought it too
+    // in braces: {me} {enemy} (the vassal)
+    spoils_resented => ("{me} fought {enemy} too and holds it against you that the prize is yours alone - a tribute to "
+        "{me} mends it."),
     // victory over vassals (the chat words 'victory' and 'sieg' stay)
     victory_vassals => ("All remaining opponents have submitted to you. Type 'victory' in the chat to end the game as "
         "the winner - or play on."),

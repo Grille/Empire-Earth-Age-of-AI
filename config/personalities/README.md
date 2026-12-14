@@ -329,6 +329,8 @@ lines = {
 | `threat_defy` | {them} threatened you, and you refuse: you give them nothing, whatever they do next | {them} | always |  |  |
 | `ally_ultimatum` | your ally {them} is also allied with {enemy}, whom you are at war with, and you tell {them} to choose now: they end their alliance with {enemy}, or you end yours with them | {them} | always |  |  |
 | `ally_left` | your ally {them} is also allied with {enemy}, whom you are at war with, and you have had enough: you end your alliance with {them} now - no war, but no allies any more | {them} | always |  |  |
+| `spoils_denied` | your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the prize for themselves: you resent it | {them} | always |  |  |
+| `spoils_shared` | {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -843,7 +845,8 @@ under the relation ("Why: war declared on it -52, first impression +20"). Each k
 of it is left; 0: it never fades), both worked out once a minute with the AI's traits - written `=>` when they use
 them. Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
 and of its own (`losses`) - and one state: an ally that is allied with a player the AI is at war with
-(`ally_of_enemy`, a point each minute it lasts). A personality changes some kinds and keeps the rest:
+(`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
+as well (`spoils`). A personality changes some kinds and keeps the rest:
 
 ```
 merge memory = {
@@ -858,7 +861,8 @@ offer of theirs), `spared` (they accepted its surrender), `surrender` (they surr
 betrayed someone else), `lord_betrayed` (they turned on their vassal), `left_alliance` (they left their alliance with
 it), `attacked_ally` (they declared war on its ally), `threatened`, `gave_in` (it gave in to their threat),
 `empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `losses` (what it lost in its
-war with them), `ally_of_enemy` (they, its ally, are allied with its enemy).
+war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
+the vassal it fought too).
 
 ## regard: how the AI sees a player
 
@@ -967,6 +971,16 @@ What a role means for what the AI does is the `attitude` record: a number per de
   refused, the AI leaves the ally at its next minute, no war, with its line `ally_left`. An ally that could not
   leave them - they are its lord or its vassals - it leaves without asking; its own vassal it orders out of them.
   One ultimatum to a player in 10 minutes; a vassal sends none.
+- `share_spoils` - one number, not by role: someone becomes the AI's vassal (a capitulation taken, a demand given in
+  to, a treaty), and allies of the AI that are at war with the vassal fought it too. Each such ally has a part: its
+  kills of the vassal's and its losses to it, of the whole side's (units, a building 3; 5 at least). Of the tribute
+  the vassal pays with it, the AI passes this share of each ally's part on at once (worked out with the ally;
+  eeaimod's `=> 100% - greed`), with its line `spoils_shared` - you read "... sends you your share of the
+  tribute". What the lord keeps, an AI ally holds against it: 40 points times its part, less what was shared
+  (`memory`: `spoils`, weighed by its greed), with its line `spoils_denied` where it got nothing and did a tenth of
+  the fighting or more. With
+  nothing paid there is nothing to share - a vassal taken by a demand is the lord's alone. As the lord you are
+  told which ally resents it; a tribute mends it as any tribute does.
 
 How an AI answers a threat - yours from the diplomacy screen ("... or else war", "... or else the alliance ends")
 or another AI's: the threat adds to what the deal is worth to it, belief x cost x yield. Belief is the

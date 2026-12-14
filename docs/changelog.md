@@ -80,6 +80,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
   alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
+- **Diplomacy - the spoils:** when a player becomes someone's vassal, the lord's allies that fought that player too
+  expect their part. A computer player that takes a vassal passes on a share of the tribute it was paid, by each
+  ally's part of the fighting and by its own greed ("... sends you your share of the tribute"); what it keeps, its
+  AI allies hold against it ("Why: took the spoils alone"). Take a vassal yourself and the computer players allied
+  with you that fought it tell you so - a tribute to them mends it.
 
 ### Graphics
 
@@ -257,6 +262,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   is allied with (`=> 10% + 20% * loyalty`), `memory.ally_of_enemy` the point a minute its opinion of that ally
   loses; new lines `ally_ultimatum` and `ally_left` ({them}: the ally, {enemy}: whom it is about). The system line
   `block_unity` has {ally} now, `block_peace` another text.
+- The spoils (above): `attitude.share_spoils` is the share of an ally's part of a new vassal's tribute an AI passes
+  on (`=> 100% - greed`), `memory.spoils` what the ally thinks of the rest (weight `=> 50% + greed`); new lines
+  `spoils_denied` and `spoils_shared` ({them}: the ally, {enemy}: the vassal), new system lines `spoils_share` and
+  `spoils_resented`.
 
 ### License
 

@@ -2716,6 +2716,16 @@ mem_ally_of_enemy = {
     pl = "w sojuszu z jego wrogiem",
     ru = "в союзе с его врагом",
 }
+mem_spoils = {
+    en = "took the spoils alone",
+    de = "nahm die Beute allein",
+    fr = "a pris le butin seul",
+    es = "se quedó solo con el botín",
+    it = "ha preso il bottino da solo",
+    pt_br = "ficou sozinho com os despojos",
+    pl = "zabrał łupy dla siebie",
+    ru = "забрал добычу себе",
+}
 mem_threatened = {
     en = "threats",
     de = "Drohungen",

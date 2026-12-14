@@ -17,7 +17,7 @@ struct text_key { const char *key, *ph; };
 internal const struct text_key k_sys[] = {
     { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "vassal_ask_lord", "" }, { "diplo_vassal", "" },
     { "block_peace", "ally" }, { "block_unity", "ally" }, { "veto_own", "ally" }, { "veto_block", "ally" },
-    { "alliance_offer", "" }, { "capitulation", "tribute" }, { "peace_offer", "" }, { "vassal_demand", "" }, { "vassal_demand_share", "share" }, { "tribute_sent", "tribute" },
+    { "alliance_offer", "" }, { "capitulation", "tribute" }, { "peace_offer", "" }, { "vassal_demand", "" }, { "vassal_demand_share", "share" }, { "tribute_sent", "tribute" }, { "spoils_share", "tribute" }, { "spoils_resented", "" },
     { "victory_vassals", "" }, { "victory_none", "" }, { "victory_not_yet", "names" }, { "chat_unread", "" },
     { "chat_unanswered", "" }, { "chat_filtered", "" }, { "chat_nobody", "" }, { "chat_who", "names" },
     { "chat_down", "url" }, { "chat_busy", "" }, { "llm_down", "url error" }, { "llm_failed", "error" },

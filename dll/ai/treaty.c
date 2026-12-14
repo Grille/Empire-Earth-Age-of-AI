@@ -567,7 +567,7 @@ internal void tr_leave(int a, int b) {
 // an accepted treaty carried out (every PC, the simulation's thread): stances first, then the tributes
 internal void treaty_carry_out(const struct treaty *t) {
     uint32_t now = game_time();
-    int ally = 0, peace = 0;
+    int ally = 0, peace = 0, vassal = 0, lord = 0, vpaid[7] = { 0 };
     for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
     if (ally || peace) tr_relation(t->from, t->to, ally ? REL_ALLIED : REL_NEUTRAL, now);
     for (int i = 0; i < t->n; i++) {
@@ -582,15 +582,22 @@ internal void treaty_carry_out(const struct treaty *t) {
         case TI_LEAVE:
             if (!tr_leave_on_other(t, it)) tr_leave(it->by, it->third);   // (a threat's: not part of the deal; a declaration's: treaty_given)
             break;
-        case TI_VASSAL:
+        case TI_VASSAL: {
+            int paid[7] = { 0 };   // what the vassal gives with it in this treaty (diplo.c THE SPOILS)
+            for (int q = 0; q < t->n; q++)
+                if (t->item[q].kind == TI_TRIBUTE && t->item[q].by == it->by) paid[t->item[q].res & 7] += t->item[q].amount;
             tr_relation(it->by, other, REL_ALLIED, now);
             g_lord[it->by] = other;
             g_lord_since[it->by] = now ? now : 1;
+            vassal = it->by, lord = other;
+            memcpy(vpaid, paid, sizeof vpaid);
             break;
+        }
         case TI_TRIBUTE: tr_pay(it->by, other, it->res, it->amount); break;
         case TI_SHARE: share_set(it->by, other, it->amount); os_atomic_inc(&g_tr_pend_seq); break;
         }
     }
+    if (vassal) spoils_taken(lord, vassal, vpaid, NULL);   // (after the tributes: the lord's allies that fought it too)
     if (treaty_kind(t) == TK_THREAT) g_tr_made.gave[t->from][t->to] = now ? now : 1;   // given in to: paid (A THREAT'S WEIGHT)
     for (int s = 0; s < 2 && treaty_kind(t) == TK_PROPOSAL; s++) {   // a deal made: goodwill (not under a threat)
         int a = s ? t->to : t->from, b = s ? t->from : t->to;

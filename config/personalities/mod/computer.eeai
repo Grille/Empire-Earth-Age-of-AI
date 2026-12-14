@@ -56,6 +56,8 @@ memory = {
     losses = { weight = 100%, fade => 30 * (150% - forgiveness) },
     // each minute an ally of mine is allied with one I am at war with: a point (attitude.common_ally, below)
     ally_of_enemy = { weight => 50% + loyalty, fade => 20 * (150% - forgiveness) },
+    // my ally alone took the vassal I fought too: 40 points times my part of the fighting (attitude.share_spoils)
+    spoils = { weight => 50% + greed, fade => 40 * (150% - forgiveness) },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
@@ -141,6 +143,11 @@ attitude = {
     // more for each 10% of my loyalty - twice that while I am at war with someone no weaker than I am - I tell my
     // ally to choose: it leaves them, or I leave it (bluff, above: the share of those I don't mean)
     common_ally => 10% + 20% * loyalty,
+    // share_spoils: someone becomes my vassal, and allies of mine fought them too. Of the tribute my vassal pays me
+    // with it, an ally's part is by its part of the fighting (its kills of them and its losses to them, of all
+    // ours) - this is the share of that part I pass on (them: the ally). What I keep of it, the ally holds
+    // against me (memory: spoils); with nothing paid there is nothing to share, and the vassal is mine alone
+    share_spoils => 100% - greed,
 }
 
 decide = {
@@ -260,6 +267,14 @@ lines = {
     ally_left => [
         "You stand with {enemy}, {them}. Then you do not stand with us: our alliance is over.",
         "An ally of {enemy} is no ally of ours, {them}. We end our alliance.",
+    ],
+    spoils_denied => [
+        "We bled against {enemy} as you did, {them}. And you alone take the prize.",
+        "{enemy} kneels to you alone, {them}? We fought that war too. We will remember.",
+    ],
+    spoils_shared => [
+        "{enemy} has submitted, {them}. You fought them with us: here is your share.",
+        "Your part of what {enemy} paid, {them}. You earned it.",
     ],
     vassal_grumble => "As you command, {them}. Peace with {enemy}.",
     all_submitted => "Every player has submitted to you, {them}.",

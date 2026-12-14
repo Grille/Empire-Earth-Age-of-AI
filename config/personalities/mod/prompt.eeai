@@ -394,6 +394,10 @@ prompt = {
         "now: they end their alliance with {enemy}, or you end yours with them"),
     sit_ally_left => ("your ally {them} is also allied with {enemy}, whom you are at war with, and you have had enough: you end "
         "your alliance with {them} now - no war, but no allies any more"),
+    sit_spoils_denied => ("your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the "
+        "prize for themselves: you resent it"),
+    sit_spoils_shared => ("{enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and "
+        "you pass their share of the tribute on to them"),
     // in braces: {them}
     sit_demand_submit => "{them} demanded that you become their vassal, and you give in: you serve them from now on",
     // in braces: {them}
@@ -462,6 +466,8 @@ prompt = {
     // in braces: {me} {them} {enemy}
     pair_ally_ultimatum => "{me} tells its ally {them} to choose: {them} ends its alliance with {enemy}, or {me} ends theirs",
     pair_ally_left => "{me} ends its alliance with {them}, because {them} is allied with {enemy}, the enemy of {me}",
+    pair_spoils_denied => "{me} resents that its ally {them} alone took {enemy} as a vassal, though {me} fought {enemy} too",
+    pair_spoils_shared => "{me} passes a share of the tribute of its new vassal {enemy} on to its ally {them}, who fought {enemy} too",
     // in braces: {me} {them}
     pair_demand_submit => "{me} gives in to the demand of {them} and serves {them} as a vassal from now on",
     // in braces: {me} {them}
