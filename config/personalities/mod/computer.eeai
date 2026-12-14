@@ -76,6 +76,9 @@ regard = {
     weaker = 67%,
     liked = 25%,
     disliked = -15%,
+    // my trust in an ally needs a cause: someone we are both at war with (or lord and vassal). Without one it lasts
+    // this many minutes more; then I read that ally by my opinion alone - liked from `liked` on, else unknown
+    common_cause => 5 + 20 * loyalty,
     stronger_liked = roles.protector, stronger_unknown = roles.threat, stronger_disliked = roles.danger,
     equal_liked = roles.friend, equal_unknown = roles.rival, equal_disliked = roles.enemy,
     weaker_liked = roles.ward, weaker_unknown = roles.nobody, weaker_disliked = roles.prey,

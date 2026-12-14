@@ -80,6 +80,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
   alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
+- **Diplomacy - no common enemy, no blind trust:** a computer player trusted an ally for as long as the alliance
+  lasted, whatever it thought of it. Now that trust needs a common cause - someone both are at war with (lord and
+  vassal have one in each other). 5 to 25 minutes after the last common enemy is gone, by its loyalty, the AI
+  reads its ally by its opinion alone ("Sees you as: ... no common enemy" on the diplomacy screen): unless it
+  thinks well of you - help in its wars, tributes, a shared tribute - a stronger ally becomes a threat to it and a
+  weaker one a nobody, and nobodies get betrayed. A new common enemy brings the trust back.
 - **Diplomacy - the spoils:** when a player becomes someone's vassal, the lord's allies that fought that player too
   expect their part. A computer player that takes a vassal passes on a share of the tribute it was paid, by each
   ally's part of the fighting and by its own greed ("... sends you your share of the tribute"); what it keeps, its
@@ -262,6 +268,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   is allied with (`=> 10% + 20% * loyalty`), `memory.ally_of_enemy` the point a minute its opinion of that ally
   loses; new lines `ally_ultimatum` and `ally_left` ({them}: the ally, {enemy}: whom it is about). The system line
   `block_unity` has {ally} now, `block_peace` another text.
+- No common enemy (above): `regard.common_cause` is how many minutes an AI's trust in an ally outlasts their last
+  common enemy (`=> 5 + 20 * loyalty`); `me.trust(them)` is 0 after that.
 - The spoils (above): `attitude.share_spoils` is the share of an ally's part of a new vassal's tribute an AI passes
   on (`=> 100% - greed`), `memory.spoils` what the ally thinks of the rest (weight `=> 50% + greed`); new lines
   `spoils_denied` and `spoils_shared` ({them}: the ally, {enemy}: the vassal), new system lines `spoils_share` and

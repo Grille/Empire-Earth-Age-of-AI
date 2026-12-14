@@ -13,6 +13,16 @@
 // treaty -, taking a vassal and demanding vassalage, whose land its soldiers go at, and whom it ends a peace with) -
 // a switch until 2026-12-14 ([ai_base] regard_decides, off: the roles shown, the rules of before deciding by the
 // opinion alone; the player: "we should just drop the old system, it wasnt working well anyways").
+// TRUST NEEDS A COMMON CAUSE (the player 2026-12-14, to how alliances broke apart in history - the victors of a war
+// fell out once the enemy that held them together was beaten: "yes, start with 4, then 1 and 2"; this is 2). An ally
+// trusted was "liked" whatever the AI thought of it, for as long as the alliance lasted - so an alliance made against
+// a common enemy outlived that enemy for good. Now the trust a role reads holds while the two have a cause: a player
+// both are at war with, or the two are lord and vassal. Without one it lasts the personality's regard.common_cause
+// minutes more (eeaimod's 5 + 20 x loyalty) and then counts no longer: the ally is read by the AI's opinion of it
+// alone - liked from the border on, else unknown: a stronger one a threat, a weaker one a nobody - with all that
+// role means (attitude.betray_nobody ...). A new common enemy brings the trust back at once. Only the roles' trust:
+// the ground's (diplo.c trusts - whose land an AI takes for its own side) is as it was. A test's idle observer
+// (no member of a block) keeps it: it is at war with no one.
 // Included by eeaimod.c after diplo.c.
 enum { RG_NONE, RG_PROTECTOR, RG_FRIEND, RG_WARD, RG_THREAT, RG_RIVAL, RG_NOBODY, RG_DANGER, RG_ENEMY, RG_PREY, RG_N };
 internal const char *const k_rg_key[RG_N] = { "", "protector", "friend", "ward", "threat", "rival", "nobody", "danger", "enemy", "prey" };
@@ -26,7 +36,10 @@ internal const char *const k_rg_col[3] = { "liked", "unknown", "disliked" };
 struct regard { uint8_t role, pending, held, row, col; int8_t trust; uint16_t pad; float ratio; };
 internal struct regard g_regard[16][16];
 // [ai]: its record's borders, worked out once a minute (not saved); a cell that is no role, told once
-internal struct { uint32_t t; float stronger, weaker, liked, disliked; uint16_t bad, bad_att; } g_rg_par[16];
+internal struct { uint32_t t; float stronger, weaker, liked, disliked, cause; uint16_t bad, bad_att; } g_rg_par[16];
+internal uint32_t g_cause_last[16][16];   // [ai][j]: AI ai's last minute's look that found its trusted ally j with a cause (0: none yet) - saved
+internal uint8_t g_cause_gone[16][16];    // ... its trust counts no longer for the lack of one (the log's line once; not saved)
+internal int cause_holds(int ai, int j);  // below
 
 // whether AI ai trusts player j: 1 - allied, its trust earned (diplo.c trusts: the alliance has held long enough, by
 // its caution, with betrayals waited out); -1 - j betrayed it once, or another so lately that a betrayal still holds
@@ -39,10 +52,11 @@ internal int regard_trust(int ai, int j) {
         if (g_hlog.e[i].kind == HE_BETRAYAL && g_hlog.e[i].a == j && g_hlog.e[i].t > last) last = g_hlog.e[i].t;
     uint32_t each = TRUST_HI - (uint32_t)(TRUST_HI - TRUST_LO) / 100u * (uint32_t)trait(player_at(ai), T_FORGIVENESS);
     if (last && now >= last && now - last < each) return -1;
-    return allied_both(ai, j) && trusts(ai, j) ? 1 : 0;
+    return allied_both(ai, j) && trusts(ai, j) && cause_holds(ai, j) ? 1 : 0;
 }
 
-// AI ai's borders (once a minute; a record without them: 150%, 67%, 25%, -15%)
+// AI ai's borders and the minutes its trust outlasts a cause (once a minute; a record without them: 150%, 67%, 25%,
+// -15%, 15)
 internal void regard_params(int ai) {
     uint32_t now = game_time();
     if (g_rg_par[ai].t && now >= g_rg_par[ai].t && now - g_rg_par[ai].t < 60000) return;
@@ -56,6 +70,40 @@ internal void regard_params(int ai) {
         v[k] = (float)d;
     }
     g_rg_par[ai].stronger = v[0], g_rg_par[ai].weaker = v[1], g_rg_par[ai].liked = v[2], g_rg_par[ai].disliked = v[3];
+    double c = 15;
+    persona_number(player_at(ai), "regard.common_cause", &c);
+    g_rg_par[ai].cause = (float)(c < 0 ? 0 : c);
+}
+// TRUST NEEDS A COMMON CAUSE: whether AI ai and its ally j have one now - a player both are at war with, or lord and
+// vassal; a test's idle observer always
+internal int cause_shared(int ai, int j) {
+    if (g_lord[ai] == j || g_lord[j] == ai || !block_member(j)) return 1;
+    for (int e = 1; e < nplayers() && e < 16; e++) {
+        ee_player *pe = player_at(e);
+        if (e != ai && e != j && pe && !is_out(pe) && at_war(ai, e) && at_war(j, e)) return 1;
+    }
+    return 0;
+}
+// ... whether its trust in j still has its cause: one now, or the last no longer ago than its record's common_cause
+// minutes (none looked for yet: regard_pass begins the count)
+internal int cause_holds(int ai, int j) {
+    uint32_t now = game_time(), last = g_cause_last[ai][j];
+    if (!last || cause_shared(ai, j)) return 1;
+    regard_params(ai);
+    return now < last || (float)(now - last) < g_rg_par[ai].cause * 60000.0f;
+}
+// the minute's look (regard_pass, before the reading): the count begun, kept up or run out - a line in the log
+internal void cause_pass(int ai, int j, uint32_t now) {
+    if (!allied_both(ai, j) || !trusts(ai, j)) { g_cause_last[ai][j] = 0, g_cause_gone[ai][j] = 0; return; }
+    if (!g_cause_last[ai][j] || cause_shared(ai, j)) {
+        if (g_cause_gone[ai][j] && g_log)
+            fprintf(g_log, "# regard: P%d at %.1f min: a common enemy with its ally P%d again - its trust counts\n", ai, now / 60000.0, j);
+        g_cause_last[ai][j] = now ? now : 1, g_cause_gone[ai][j] = 0;
+    } else if (!g_cause_gone[ai][j] && !cause_holds(ai, j)) {
+        g_cause_gone[ai][j] = 1;
+        if (g_log) fprintf(g_log, "# regard: P%d at %.1f min: no common enemy with its ally P%d for %.0f min - its trust counts no longer "
+                           "(opinion %.0f)\n", ai, now / 60000.0, j, (double)g_rg_par[ai].cause, g_opinion[ai][j]);
+    }
 }
 
 // THE READING (diplo_tick, once a minute): AI ai's role for each other player still in, by its record's cell
@@ -68,6 +116,7 @@ internal void regard_pass(ee_player *pl, int ai, uint32_t now) {
         if (j == ai || !pj) continue;
         if (is_out(pj)) { memset(&g_regard[ai][j], 0, sizeof g_regard[ai][j]); continue; }
         float theirs = g_ws.power[j], ratio = mine > 0 ? theirs / mine : theirs > 0 ? 100 : 1, op = g_opinion[ai][j];
+        cause_pass(ai, j, now);
         int row = ratio >= g_rg_par[ai].stronger ? 0 : ratio <= g_rg_par[ai].weaker ? 2 : 1, tr = regard_trust(ai, j);
         int col = tr < 0 || op <= g_rg_par[ai].disliked * 100 ? 2 : tr > 0 || op >= g_rg_par[ai].liked * 100 ? 0 : 1;
         char e[48], name[32];
@@ -97,9 +146,9 @@ internal void regard_why(char *out, int cap, int ai, int j) {
     out[0] = 0;
     if (ai < 1 || ai > 15 || j < 1 || j > 15 || !g_regard[ai][j].role) return;
     static const char *const rw[3] = { "rg_stronger", "rg_equal", "rg_weaker" };
-    int tr = g_regard[ai][j].trust;
-    snprintf(out, (size_t)cap, "%s (%.1fx)%s%s", word(rw[g_regard[ai][j].row % 3]), g_regard[ai][j].ratio, tr ? ", " : "",
-             tr > 0 ? word("rg_trusted") : tr < 0 ? word("rg_distrusted") : "");
+    int tr = g_regard[ai][j].trust, lapsed = !tr && allied_both(ai, j) && trusts(ai, j) && !cause_holds(ai, j);
+    snprintf(out, (size_t)cap, "%s (%.1fx)%s%s", word(rw[g_regard[ai][j].row % 3]), g_regard[ai][j].ratio, tr || lapsed ? ", " : "",
+             tr > 0 ? word("rg_trusted") : tr < 0 ? word("rg_distrusted") : lapsed ? word("rg_no_cause") : "");
 }
 // AI ai's role for j by its key ("ward"; "-" none): the log's
 internal const char *regard_role_key(int ai, int j) {
@@ -112,6 +161,8 @@ internal const char *regard_word(int ai, int j) {
 internal void regard_reset(void) {
     memset(g_regard, 0, sizeof g_regard);
     memset(g_rg_par, 0, sizeof g_rg_par);
+    memset(g_cause_last, 0, sizeof g_cause_last);
+    memset(g_cause_gone, 0, sizeof g_cause_gone);
 }
 // WHAT A ROLE MEANS FOR A DECISION: the personality's attitude record has a number per
 // decision and role (attitude.betray_prey = 100%: how ready the AI is to turn on an ally it sees as prey - times its
@@ -159,6 +210,9 @@ internal void regard_dump(char *out, int ai, int j) {
           g_opinion[ai][j], g_rg_par[ai].stronger, g_rg_par[ai].weaker, g_rg_par[ai].liked * 100, g_rg_par[ai].disliked * 100);
     if (r->pending) REPLY(" - read as %s %d of %d minutes", k_rg_key[r->pending % RG_N], r->held, REGARD_HOLD);
     REPLY("\n");
+    if (allied_both(ai, j) && trusts(ai, j))   // TRUST NEEDS A COMMON CAUSE
+        REPLY("cause: %s (its trust outlasts one by %.0f min)\n", cause_shared(ai, j) ? "a common enemy, or lord and vassal" :
+              cause_holds(ai, j) ? "none now - its trust still counts" : "none - its trust counts no longer", (double)g_rg_par[ai].cause);
     double b, al, y, va, at, wr;
     if (regard_attitude(player_at(ai), ai, j, "betray", &b) && regard_attitude(player_at(ai), ai, j, "ally", &al) &&
         regard_attitude(player_at(ai), ai, j, "yield", &y) && regard_attitude(player_at(ai), ai, j, "vassal", &va) &&

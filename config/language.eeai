@@ -2686,6 +2686,16 @@ rg_trusted = {
     pl = "zaufany",
     ru = "доверяет",
 }
+rg_no_cause = {
+    en = "no common enemy",
+    de = "kein gemeinsamer Feind",
+    fr = "pas d'ennemi commun",
+    es = "sin enemigo común",
+    it = "nessun nemico comune",
+    pt_br = "sem inimigo comum",
+    pl = "brak wspólnego wroga",
+    ru = "нет общего врага",
+}
 rg_distrusted = {
     en = "distrusted",
     de = "misstraut",

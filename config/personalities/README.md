@@ -869,9 +869,13 @@ the vassal it fought too).
 On top of the opinion each AI sees each player in a role, from three things: how strong the other is against it
 (`me.strength` against `them.strength`: stronger, equal, weaker), what it thinks of it (liked, unknown, disliked)
 and whether it trusts it (`trust`: 1 an ally of both sides it trusts, -1 one that betrayed it, or betrayed
-anyone lately - 25 minutes, 5 when it forgives easily -, else 0; trust counts before the opinion). The nine cells
+anyone lately - 25 minutes, 5 when it forgives easily -, else 0; trust counts before the opinion). Trust needs a
+common cause: someone both are at war with, or the two are lord and vassal. Without one it lasts `common_cause`
+minutes more (eeaimod's `=> 5 + 20 * loyalty`) and then counts no longer - the ally is read by the opinion alone,
+so a stronger ally the AI does not think 25% of turns from protector to threat and a weaker one from ward to
+nobody, with what those roles mean below; a new common enemy brings the trust back at once. The nine cells
 give the role: `regard = { ... }` in `mod/computer.eeai` holds the borders (`stronger`: the other's strength from
-which on it is stronger, `weaker` up to which it is weaker, `liked` and `disliked` on the opinion's scale) and a role
+which on it is stronger, `weaker` up to which it is weaker, `liked` and `disliked` on the opinion's scale), `common_cause` and a role
 per cell, `<row>_<column>`. The roles: `protector`, `friend`, `ward`, `threat`, `rival`, `nobody`, `danger`,
 `enemy`, `prey` - eeaimod's table:
 
