@@ -32,32 +32,35 @@ big_tribute => max(1500, me.stock / 2)
 // giving in to one -10, an empty threat -3, an ally attacked -10; each minute their kills of my
 // enemies (help) +0.2 and of mine (losses) -0.2 a unit, a building 3, 5 a minute at most) and its fade (minutes until
 // half of it is left; 0: never). Being allied or at war gives nothing by itself: only deeds count. Bad memories fade
-// with forgiveness, good ones last with loyalty. A personality changes a kind with
-// merge memory = { war = { weight = 150%, fade = 60 } }.
+// with forgiveness, good ones last with loyalty. Its cap: the points the kind holds at most (of 100; 100 without
+// one) - what it can do to my opinion alone, however long it goes on or however large: refusals never make an
+// enemy by themselves (disliked is from -15), tributes buy goodwill and no forgiveness of a betrayal, a long war's
+// help or losses don't bury all that comes after. A personality changes a kind with
+// merge memory = { war = { weight = 150%, fade = 60, cap = 100 } }.
 memory = {
-    first_impression = { weight = 100%, fade => 40 * (50% + loyalty) },
-    peace = { weight = 100%, fade => 30 * (50% + loyalty) },
-    alliance = { weight = 100%, fade => 30 * (50% + loyalty) },
-    war = { weight = 100%, fade => 40 * (150% - forgiveness) },
-    betrayal = { weight = 100%, fade => 120 * (150% - forgiveness) },
-    tribute = { weight = 100%, fade => 20 * (50% + loyalty) },
-    treaty = { weight = 100%, fade => 30 * (50% + loyalty) },
-    refused = { weight = 100%, fade => 15 * (150% - forgiveness) },
-    spared = { weight = 100%, fade => 60 * (50% + loyalty) },
-    surrender = { weight = 100%, fade = 30 },
-    betrayed_other = { weight = 100%, fade => 60 * (150% - forgiveness) },
-    lord_betrayed = { weight = 100%, fade => 120 * (150% - forgiveness) },
-    left_alliance = { weight => 50% + loyalty, fade => 40 * (150% - forgiveness) },
-    attacked_ally = { weight => 50% + loyalty, fade => 30 * (150% - forgiveness) },
-    threatened = { weight => 50% + pride, fade => 20 * (150% - forgiveness) },
-    gave_in = { weight => 50% + pride, fade => 40 * (150% - forgiveness) },
-    empty_threat = { weight = 100%, fade = 30 },
-    help = { weight = 100%, fade => 60 * (50% + loyalty) },
-    losses = { weight = 100%, fade => 30 * (150% - forgiveness) },
+    first_impression = { weight = 100%, fade => 40 * (50% + loyalty), cap = 100 },
+    peace = { weight = 100%, fade => 30 * (50% + loyalty), cap = 20 },
+    alliance = { weight = 100%, fade => 30 * (50% + loyalty), cap = 20 },
+    war = { weight = 100%, fade => 40 * (150% - forgiveness), cap = 80 },
+    betrayal = { weight = 100%, fade => 120 * (150% - forgiveness), cap = 100 },
+    tribute = { weight = 100%, fade => 20 * (50% + loyalty), cap = 50 },
+    treaty = { weight = 100%, fade => 30 * (50% + loyalty), cap = 15 },
+    refused = { weight = 100%, fade => 15 * (150% - forgiveness), cap = 12 },
+    spared = { weight = 100%, fade => 60 * (50% + loyalty), cap = 30 },
+    surrender = { weight = 100%, fade = 30, cap = 50 },
+    betrayed_other = { weight = 100%, fade => 60 * (150% - forgiveness), cap = 60 },
+    lord_betrayed = { weight = 100%, fade => 120 * (150% - forgiveness), cap = 60 },
+    left_alliance = { weight => 50% + loyalty, fade => 40 * (150% - forgiveness), cap = 30 },
+    attacked_ally = { weight => 50% + loyalty, fade => 30 * (150% - forgiveness), cap = 30 },
+    threatened = { weight => 50% + pride, fade => 20 * (150% - forgiveness), cap = 15 },
+    gave_in = { weight => 50% + pride, fade => 40 * (150% - forgiveness), cap = 30 },
+    empty_threat = { weight = 100%, fade = 30, cap = 10 },
+    help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 },
+    losses = { weight = 100%, fade => 30 * (150% - forgiveness), cap = 50 },
     // each minute an ally of mine is allied with one I am at war with: a point (attitude.common_ally, below)
-    ally_of_enemy = { weight => 50% + loyalty, fade => 20 * (150% - forgiveness) },
+    ally_of_enemy = { weight => 50% + loyalty, fade => 20 * (150% - forgiveness), cap = 30 },
     // my ally alone took the vassal I fought too: 40 points times my part of the fighting (attitude.share_spoils)
-    spoils = { weight => 50% + greed, fade => 40 * (150% - forgiveness) },
+    spoils = { weight => 50% + greed, fade => 40 * (150% - forgiveness), cap = 60 },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine

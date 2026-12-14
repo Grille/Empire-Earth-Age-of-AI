@@ -841,9 +841,11 @@ multiplayer game decides alike. Every PC must have the same files then.
 An AI's opinion of a player (`opinion`, -100%..100%) is made of what happened between them: each event is of a kind
 (a war declared, a betrayal, a tribute, an alliance, a threat ...), and the diplomacy screen shows the largest kinds
 under the relation ("Why: war declared on it -52, first impression +20"). Each kind fades: `memory = { ... }` in
-`mod/computer.eeai` gives it a `weight` (times the points the mod gives the event) and a `fade` (minutes until half
-of it is left; 0: it never fades), both worked out once a minute with the AI's traits - written `=>` when they use
-them. Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
+`mod/computer.eeai` gives it a `weight` (times the points the mod gives the event), a `fade` (minutes until half
+of it is left; 0: it never fades) and a `cap` (the points the kind holds at most, of 100; without one 100), all
+worked out once a minute with the AI's traits - written `=>` when they use them. The cap is what a kind can do
+alone, however long it goes on: an hour of help in a war, a huge tribute or many refusals stop counting at their
+cap, so no single kind buries everything else (the pipe's `diplo why A B` marks a kind at its cap). Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
 and of its own (`losses`) - and one state: an ally that is allied with a player the AI is at war with
 (`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
 as well (`spoils`). A personality changes some kinds and keeps the rest:
@@ -851,8 +853,8 @@ as well (`spoils`). A personality changes some kinds and keeps the rest:
 ```
 merge memory = {
     // never forgets a war, and a tribute counts double
-    war = { weight = 150%, fade = 0 },
-    tribute = { weight = 200%, fade => 20 * (50% + loyalty) },
+    war = { weight = 150%, fade = 0, cap = 100 },
+    tribute = { weight = 200%, fade => 20 * (50% + loyalty), cap = 50 },
 }
 ```
 

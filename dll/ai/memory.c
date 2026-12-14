@@ -9,7 +9,14 @@
 // fade = 40 * (150% - forgiveness) }, ... }: by its traits). No points for a stance (being allied, at war, against a
 // common enemy: the player 2026-12-13, only deeds count): what the other did - its kills of the AI's enemies (help)
 // and of the AI's own (losses), each minute - and, the one state that counts, an ally that is allied with the AI's
-// enemy (ally_of_enemy, each minute it lasts: diplo.c ALLIES OF ENEMIES). The clamp at +-100 only on the sum.
+// enemy (ally_of_enemy, each minute it lasts: diplo.c ALLIES OF ENEMIES). The clamp at +-100 on the sum.
+// A KIND HOLDS SO MUCH AND NO MORE (the player 2026-12-14: "the values that build up over time maybe should have a
+// cap? so they cant overule evrething given enough time"): each kind's total stays within its cap, the record's
+// third member (memory = { help = { weight, fade, cap = 50 } }: points, 100 without one). Without it only the sum was
+// clamped: a long war's help (5 a minute, half left after an hour: 400 and more), a rich player's one tribute or a
+// war's losses went far past 100 unseen - a reserve under the clamp that outweighed whatever came after, a betrayal
+// too, and took hours to fade back into sight. A cap is also what a kind can do alone: refusals (12) never reach
+// the border of disliked by themselves, a tribute (50) buys goodwill and no forgiveness of a betrayal.
 // Until 2026-12-14 this was a switch ([ai_base] opinion_fades) beside the opinion of before - each event's points
 // added at once and clamped, points every minute for being allied, at war and against a common enemy, only a grudge
 // fading with forgiveness. The player, asked which of the two to balance: "we should just drop the old system, it
@@ -64,33 +71,51 @@ internal struct {
 internal float g_opinion[16][16];
 // [ai]: its memory record worked out - each kind's weight and what is left of it after a minute (not saved: again at
 // the next use, then once a minute)
-internal struct { uint32_t t; float w[OP_KINDS], keep[OP_KINDS]; } g_mem_par[16];
+internal struct { uint32_t t; float w[OP_KINDS], keep[OP_KINDS], cap[OP_KINDS]; } g_mem_par[16];
 
 internal void mem_reset(void) {
     memset(&g_mem, 0, sizeof g_mem);
     memset(g_opinion, 0, sizeof g_opinion);
     memset(g_mem_par, 0, sizeof g_mem_par);
 }
-// AI ai's memory record, worked out at most once a minute: weight and fade (minutes to half; 0 never) by kind - a
-// member the record hasn't got, or a mistake in it (told in the log): weight 1, fade 30
+// AI ai's memory record, worked out at most once a minute: weight, fade (minutes to half; 0 never) and cap (the
+// points the kind holds at most, 0..100) by kind - a member the record hasn't got, or a mistake in it (told in the
+// log): weight 1, fade 30, cap 100
 internal void mem_params(int ai) {
     uint32_t now = game_time();
     if (g_mem_par[ai].t && now >= g_mem_par[ai].t && now - g_mem_par[ai].t < 60000) return;
     g_mem_par[ai].t = now ? now : 1;
     ee_player *pl = player_at(ai);
     for (int k = 0; k < OP_KINDS; k++) {
-        double w = 1, fade = 30;
+        double w = 1, fade = 30, cap = 100;
         char e[64];
         if (pl) {
             snprintf(e, sizeof e, "memory.%s.weight", k_op_key[k]);
             persona_number(pl, e, &w);
             snprintf(e, sizeof e, "memory.%s.fade", k_op_key[k]);
             persona_number(pl, e, &fade);
+            snprintf(e, sizeof e, "memory.%s.cap", k_op_key[k]);
+            persona_number(pl, e, &cap);
         }
+        g_mem_par[ai].cap[k] = (float)(cap < 0 ? 0 : cap > 100 ? 100 : cap);
         g_mem_par[ai].w[k] = (float)(w < 0 ? 0 : w);
         // half left after fade minutes: x (1 - ln 2 / fade) a minute (arithmetic only: every PC the same)
         g_mem_par[ai].keep[k] = fade <= 0 ? 1.0f : fade < 1 ? 0.3069f : 1.0f - 0.693147f / (float)fade;
     }
+}
+// a kind's total within its cap
+internal float op_capped(int ai, int kind, float v) {
+    float c = g_mem_par[ai].cap[kind];
+    return v > c ? c : v < -c ? -c : v;
+}
+// the points an event of a kind can still add to AI ai's opinion of j (d: its sign): to the kind's cap and to the
+// opinion's end - what a tribute can buy at most (diplo.c the terms of a peace)
+internal float op_room(int kind, int ai, int j, float d) {
+    mem_params(ai);
+    float p = g_mem.part[ai][j][kind], c = g_mem_par[ai].cap[kind], o = g_opinion[ai][j];
+    float k = d < 0 ? p + c : c - p, s = d < 0 ? o + 100 : 100 - o;
+    float r = k < s ? k : s;
+    return r > 0 ? r : 0;
 }
 // the opinion as the sum of what is left, clamped
 internal void op_sum(int ai, int j) {
@@ -117,14 +142,15 @@ internal void mem_log(int kind, int ai, int j, float pts, int n) {
     g_mem.e[i].kind = (uint8_t)kind, g_mem.e[i].ai = (uint8_t)ai, g_mem.e[i].j = (uint8_t)j;
 }
 // WHAT LASTS (each minute while it does - an ally allied with the AI's enemy, diplo.c ALLIES OF ENEMIES): AI ai's
-// opinion of j changes by d times the kind's weight; in the log only as it begins (first), one entry as an event's
+// opinion of j changes by d times the kind's weight, as far as the kind's cap leaves room; in the log only as it
+// begins (first), one entry as an event's - with the points it did add
 internal void op_lasting(int kind, int ai, int j, float d, int n, int first) {
     if (ai < 1 || ai > 15 || j < 0 || j > 15) return;
     mem_params(ai);
-    float got = d * g_mem_par[ai].w[kind];
-    g_mem.part[ai][j][kind] += got;
+    float *p = &g_mem.part[ai][j][kind], was = *p;
+    *p = op_capped(ai, kind, was + d * g_mem_par[ai].w[kind]);
     op_sum(ai, j);
-    if (first) mem_log(kind, ai, j, got, n);
+    if (first) mem_log(kind, ai, j, *p - was, n);
 }
 // AN EVENT: AI ai's opinion of j changes by d times the kind's weight (n: its size - a tribute's resources)
 internal void op_event(int kind, int ai, int j, float d, int n) { op_lasting(kind, ai, j, d, n, 1); }
@@ -135,18 +161,19 @@ internal void op_start(int ai, int j, float v) {
     g_mem.earlier[ai][j] = 0;
     g_mem.part[ai][j][OP_START] = v;
 }
-// THE MINUTE: every kind's total fades, then this minute's deeds come (help, losses: each times its weight; of a
-// point or more logged, n their units)
+// THE MINUTE: every kind's total fades (and is within its cap: a save from before the caps), then this minute's
+// deeds come (help, losses: each times its weight, to the kind's cap; of a point or more logged, n their units)
 internal void op_minute(int ai, int j, float help, float loss, int help_n, int loss_n) {
     mem_params(ai);
     float *p = g_mem.part[ai][j];
-    for (int k = 0; k < OP_KINDS; k++) p[k] *= g_mem_par[ai].keep[k];
+    for (int k = 0; k < OP_KINDS; k++) p[k] = op_capped(ai, k, p[k] * g_mem_par[ai].keep[k]);
     g_mem.earlier[ai][j] *= g_mem_par[ai].keep[OP_START];
     for (int q = 0; q < 2; q++) {
         int kind = q ? OP_LOSSES : OP_HELP;
-        float got = (q ? loss : help) * g_mem_par[ai].w[kind];
+        float was = p[kind], got = (q ? loss : help) * g_mem_par[ai].w[kind];
         if (!got) continue;
-        p[kind] += got;
+        p[kind] = op_capped(ai, kind, was + got);
+        got = p[kind] - was;
         if (got >= 1 || got <= -1) mem_log(kind, ai, j, got, q ? loss_n : help_n);
     }
     op_sum(ai, j);

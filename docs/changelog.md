@@ -86,6 +86,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   reads its ally by its opinion alone ("Sees you as: ... no common enemy" on the diplomacy screen): unless it
   thinks well of you - help in its wars, tributes, a shared tribute - a stronger ally becomes a threat to it and a
   weaker one a nobody, and nobodies get betrayed. A new common enemy brings the trust back.
+- **Diplomacy - nothing counts without end:** each kind of thing a computer player remembers about you now holds
+  only so many points of its opinion (of 100): help in its wars 50, tributes 50, its losses to you 50, refusals 12,
+  an ally of its enemy 30 ... Before, only the sum was limited - a long war fought side by side or one very large
+  tribute piled up far more than the scale shows, and that hidden reserve outweighed whatever came after, a
+  betrayal too, for hours. A tribute can no longer buy a peace that needs more than tributes can give ("no price").
 - **Diplomacy - the spoils:** when a player becomes someone's vassal, the lord's allies that fought that player too
   expect their part. A computer player that takes a vassal passes on a share of the tribute it was paid, by each
   ally's part of the fighting and by its own greed ("... sends you your share of the tribute"); what it keeps, its
@@ -268,6 +273,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   is allied with (`=> 10% + 20% * loyalty`), `memory.ally_of_enemy` the point a minute its opinion of that ally
   loses; new lines `ally_ultimatum` and `ally_left` ({them}: the ally, {enemy}: whom it is about). The system line
   `block_unity` has {ally} now, `block_peace` another text.
+- Nothing counts without end (above): a kind of `memory = { ... }` has a third member, `cap` - the points it holds
+  at most (`help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 }`; 100 without one). A personality that
+  replaces a kind states it too.
 - No common enemy (above): `regard.common_cause` is how many minutes an AI's trust in an ally outlasts their last
   common enemy (`=> 5 + 20 * loyalty`); `me.trust(them)` is 0 after that.
 - The spoils (above): `attitude.share_spoils` is the share of an ally's part of a new vassal's tribute an AI passes

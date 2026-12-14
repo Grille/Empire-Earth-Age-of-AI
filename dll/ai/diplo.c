@@ -1133,7 +1133,7 @@ internal int peace_terms(int ai, int j, char *out, int cap) {
         tsub(out, cap, "terms_free", pl, pj, NULL);
         return 1;
     }
-    float need = 1.0f - s, room = 100.0f - g_opinion[ai][j];
+    float need = 1.0f - s, room = op_room(OP_TRIBUTE, ai, j, 1);   // what a tribute can still add (memory.c: its cap)
     if (need > room) {
         tsub(out, cap, "terms_none", pl, pj, NULL);
         return 1;
@@ -2694,8 +2694,11 @@ internal void cmd_diplo(char *out, const char *args) {
     if (sscanf(args, "why %d %d", &a, &b) == 2) {   // diplo why A B: AI A's opinion of B by kind, its role, the pair's last events
         if (a < 1 || a > 15 || b < 1 || b > 15) { REPLY("error: diplo why A B (players 1-15)\n"); return; }
         REPLY("P%d's opinion of P%d: %.2f\n", a, b, g_opinion[a][b]);
+        mem_params(a);
         for (int k = 0; k < OP_KINDS; k++)
-            if (g_mem.part[a][b][k] != 0) REPLY("  %-18s %+8.2f\n", k_op_word[k] + 4, g_mem.part[a][b][k]);
+            if (g_mem.part[a][b][k] != 0)
+                REPLY("  %-18s %+8.2f%s\n", k_op_word[k] + 4, g_mem.part[a][b][k],
+                      fabsf(g_mem.part[a][b][k]) >= g_mem_par[a].cap[k] - 0.005f ? "   (its cap)" : "");
         if (g_mem.earlier[a][b] != 0) REPLY("  %-18s %+8.2f\n", "earlier", g_mem.earlier[a][b]);
         char why[300];
         mem_why(why, sizeof why, a, b, 3);
