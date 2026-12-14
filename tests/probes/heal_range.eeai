@@ -1,0 +1,28 @@
+// heal_range.eeai: how far a Hospital heals at each of its range upgrades (cover.c IN ITS REACH, build.c bd_reach: one
+// upgrade each from the Bronze Age, the Renaissance, the Industrial Age and the Modern Age).
+// Base ini: random_map=Continental,map_scale=small,ai_count=1,start_epoch=E,end_epoch=E, 4 minutes; E = 3, 4, 7, 9, 12.
+// At minute 1 a Hospital for the idle player 1 seven tiles off its Town Center, and Horsemen at 60 of 240 hit points in
+// two lines away from it: east 2 to 11 tiles, and diagonal 1 to 8 tiles each way (the reach a square or a circle). Every
+// 15 s each rider's offset from the Hospital's centre and its hit points ("# setup: heal:").
+// 2026-12-14 (seed 3): a square, 2, 3, 5, 7, 9 tiles each way from the centre in the five epochs - riders healed at
+// 1.5 / 2.5 / 4.5 / 6.5 / 8.5 tiles out along the axis and 1.5 / 2.5 / 3.5+ on the diagonal, not at 2.5 / 3.5 / 5.5 / 7.5
+// / 9.5; 2, 3, 4, 5, 7 hit points a second. What it was for: wounded units stopping at the edge of that square instead of
+// at the wall (all of them, then only those that shoot) measured no gain on zz_drip with hunt.eeai (8 games each: P2's
+// kills 249 / 277 and 304 / 305, more of them dead on the way or at the Hospital) - local/keep/heal_edge.patch.
+
+using aoai.game
+
+wait_until(1min)
+let tc = player(1).units([unit.b_capitol, unit.b_town_center])[1].pos
+let at = tc + vec(0, -7)
+let hs = player(1).spawn(unit.b_hospital, at, 1)
+let h = hs[1].pos
+for d in 2..11 { player(1).spawn(unit.cav03_horseman, h + vec(d, 0), 1) }
+for d in 1..8 { player(1).spawn(unit.cav03_horseman, h + vec(-d, -d), 1) }
+for u in player(1).units([unit.cav03_horseman]) { u.hp = 60 }
+for k in 1..8 {
+    wait_until(1min + k * 15s)
+    let s = ""
+    for u in player(1).units([unit.cav03_horseman]) { if u.alive { s = "{s} | {u.pos.x - h.x},{u.pos.y - h.y} hp {u.hp}" } else { s = "{s} | dead" } }
+    ping("heal: {game.time}{s}")
+}
