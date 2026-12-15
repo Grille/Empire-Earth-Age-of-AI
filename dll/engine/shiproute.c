@@ -46,6 +46,7 @@
 #define SR_PIECE_TRIP 16                // tiles: a trip this long or longer may get a piece
 #define SR_PIECE_PRIORITY 3             // budgets a step may spend on the units already holding a piece
 #define SR_PIECE_SLOTS 4096
+#define SR_PIECE_SHIP 10                // tiles of a piece a ship sails (A SHIP'S PIECE)
 #define SR_JOIN_NEAR 24                // tiles from its start a kept route must pass to be joined
 #define SR_JOIN_WAY 36                  // tiles' cost its own way to a kept route may take: no farther
 #define SR_JOIN_SLACK 8                 // tiles' cost it looks on for a better join once it reached the route
@@ -686,7 +687,12 @@ internal int sr_search(ee_unit *u, int *from, int *to, void *caller, int sectors
     int dxt = abs(tx - sx), dyt = abs(ty - sy);
     uint32_t serial = unit_get_serial(u), slot = serial % SR_PIECE_SLOTS;
     int holds = g_sr_piece_holder[slot] == serial;
-    unsigned allowed = holds ? SR_PIECE_PRIORITY * SR_STEP_TILES : SR_STEP_TILES;
+    // A SHIP'S PIECE (2026-12-16, the player's game: his P4 put nobody ashore in 55 minutes): a piece ends at the tile
+    // searched nearest the target as the crow flies - on land the corridor leads it, at sea it is the head of whichever
+    // bay points there. The transports sailed into it, found no way on and went round the whole continent from there,
+    // past their trip's time. So a ship goes before the new ones too (there are few of them), and of a piece it
+    // does get it sails SR_PIECE_SHIP tiles only, then asks for the rest
+    unsigned allowed = holds || g_sr_ship ? SR_PIECE_PRIORITY * SR_STEP_TILES : SR_STEP_TILES;
     int piece = g_sr_budget && g_sr_budget_used >= allowed && (dxt > dyt ? dxt : dyt) >= SR_PIECE_TRIP ? SR_PIECE_TILES : 0;
     sr_shared *kept = g_sr_share && !(ff_lead_area(u) > 0) ? sr_kept_for(map, u, td, start, goal) : NULL;   // a formation's leader searches for itself (sr_wide)
     if (kept) {
@@ -730,7 +736,10 @@ internal int sr_search(ee_unit *u, int *from, int *to, void *caller, int sectors
             if (m >= 2) { n = m; memcpy(path, again, (size_t)m * 4); }
             else g_sr_need = 0;   // no such way from here: the shortest
         }
-        if (!whole) { g_sr_pieces++; g_sr_piece_holder[slot] = serial; }
+        if (!whole) {
+            g_sr_pieces++; g_sr_piece_holder[slot] = serial;
+            if (g_sr_ship && n > SR_PIECE_SHIP + 1) { memmove(path, path + n - (SR_PIECE_SHIP + 1), (SR_PIECE_SHIP + 1) * sizeof *path); n = SR_PIECE_SHIP + 1; }   // goal first: its first tiles are the last
+        }
         else if (g_sr_share && !g_sr_need) sr_keep(map, u, td, goal, path, n);   // a wider way is the formation's, not the next unit's
     }
     if (whole && holds) g_sr_piece_holder[slot] = 0;

@@ -33,6 +33,9 @@
 #define FY_BOARD 240000   // no one aboard this long: given up
 #define FY_LOAD 90000     // some aboard this long: off with those
 #define FY_SEA 360000     // not unloaded this long: put off where it is
+#define FY_UNDERWAY 30000  // STILL UNDER WAY: made way within this long
+#define FY_UNDERWAY_D 6   // ... by this many tiles
+#define FY_UNDERWAY_MAX 1200000
 #define FY_APPROACH 120000   // the transport not at the pick-up this long: the load given where it is
 #define FY_BOARD_AFTER (FY_BOARD - FY_APPROACH)
 // THE TIME BY THE WAY ([ai_base] ferry_time_by_way (gone 2026-11-27: always on)): the limits above are a small map's (measured on Small Islands) -
@@ -290,6 +293,15 @@ internal uint32_t fy_way_ms(ee_unit *u, float d, uint32_t lo) {
     if (v < 0.2f) v = 0.2f;
     float ms = d * FY_WAY_DETOUR / v * 1000.0f + (float)FY_WAY_SLACK;
     return ms > (float)lo ? (ms < 3600000.0f ? (uint32_t)ms : 3600000u) : lo;
+}
+// STILL UNDER WAY (2026-12-16): that time is the straight line's and half again - round a continent the way is four
+// times the line (the player's P4: from its east coast to the land 120 tiles west 450 tiles of sea, 8 minutes), and the
+// transport was turned for the nearest beach in sight of the shore, trip after trip. A transport that made FY_UNDERWAY_D
+// tiles in the last FY_UNDERWAY is on its way: its time goes on, FY_UNDERWAY_MAX in all. The time `ms` as it is from now on
+internal uint32_t fy_under_way(struct fy_trip *t, uint32_t ms, uint32_t now) {
+    if (!t->way_t || now < t->way_t || t->way_t < t->since || ivec2_dist2(t->at, t->way_at) >= FY_UNDERWAY_D * FY_UNDERWAY_D) { t->way_at = t->at; t->way_t = now ? now : 1; }
+    uint32_t gone = now - t->since;
+    return gone >= ms && now - t->way_t < FY_UNDERWAY && gone < FY_UNDERWAY_MAX ? gone + 1000 : ms;
 }
 // THE SEA FIRST ([ai_base] sea_first (gone 2026-11-27: always on); the player 2026-11-22, of P3's soldiers wanted on land 240 across a sea the
 // enemy's warships and aircraft held - 12 trips a game went to the pick-up, were held there by the crossing's risk (10
@@ -1081,6 +1093,7 @@ internal void fy_trip_act(ee_player *pl, unsigned idx, struct fy_st *f, struct f
         if (!t->npass) { fy_end(pl, idx, t, now, "no passenger left"); return; }
         int there = ivec2_dist2(unit_get_tile(sh), t->pick_w) <= 49;
         if (there && !t->there_t) t->there_t = now ? now : 1;
+        if (t->phase == 1 && !there) t->app_ms = fy_under_way(t, t->app_ms, now);   // STILL UNDER WAY
         int waits = t->phase == 1 && t->held_t && !t->load_t && !aboard;   // THE SEA FIRST: held at the pick-up, it waits for the way
         if (waits && now - t->held_t >= FY_HOLD_MAX) {
             char why[120];
@@ -1182,6 +1195,7 @@ internal void fy_trip_act(ee_player *pl, unsigned idx, struct fy_st *f, struct f
         fy_end(pl, idx, t, now, NULL);
         return;
     }
+    t->sea_ms = fy_under_way(t, t->sea_ms, now);   // STILL UNDER WAY
     if (now - t->since >= t->sea_ms) { f->failed++; fy_end(pl, idx, t, now, "not across in time - put off where it is"); return; }
     convoy_escort(idx, sh, t->pick_w, t->drop, 1, now);   // ESCORT (convoy.c)
     if (t->kind == 3 && t->has_via && !t->via_done && (ivec2_dist2(unit_get_tile(sh), t->via) <= 36 || now - t->since >= FY_MEET_SAIL)) {   // TOGETHER: the push's transports meet off the beach, then run in at once

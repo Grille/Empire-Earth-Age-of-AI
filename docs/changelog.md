@@ -21,6 +21,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   asks the others for just that, and pays with anything it doesn't need for the epoch. Two AIs on the player's save
   stood before the Copper Age for over 40 minutes, one 60 iron short, the other 26 gold; now they swap and both
   advance within five minutes.
+- Ships find their way round a coast: in a busy game a ship's first stretch of route could lead into a bay that only
+  pointed at its target, and it went the whole way round from there. A transport still under way is no longer
+  told to put its passengers off where it is. On the player's save 2 trips of three AIs ran out of time in 55
+  minutes instead of 17, and one AI that had landed nobody now does.
 - The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
   12 tiles of the shortest way only, so a few archers across that way were walked into.
 - **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place
