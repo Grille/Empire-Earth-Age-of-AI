@@ -399,6 +399,8 @@ prompt = {
     sit_spoils_shared => ("{enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and "
         "you pass their share of the tribute on to them"),
     // in braces: {them}
+    sit_vassal_resents => ("you are the vassal of {them} and have come to resent it - your service, and what they take of "
+        "your income, for too little in return: you let them know, without breaking with them yet"),
     sit_alliance_ended => ("you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you "
         "end the alliance now, without a war - the two of you are at peace"),
     sit_demand_submit => "{them} demanded that you become their vassal, and you give in: you serve them from now on",
@@ -471,6 +473,7 @@ prompt = {
     pair_spoils_denied => "{me} resents that its ally {them} alone took {enemy} as a vassal, though {me} fought {enemy} too",
     pair_spoils_shared => "{me} passes a share of the tribute of its new vassal {enemy} on to its ally {them}, who fought {enemy} too",
     // in braces: {me} {them}
+    pair_vassal_resents => "{me}, the vassal of {them}, lets its lord know that it resents its service and what {them} takes of its income",
     pair_alliance_ended => "{me} ends its alliance with {them}, seeing no reason for it any more - no war, the two are at peace",
     pair_demand_submit => "{me} gives in to the demand of {them} and serves {them} as a vassal from now on",
     // in braces: {me} {them}

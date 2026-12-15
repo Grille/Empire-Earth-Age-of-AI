@@ -2736,6 +2736,16 @@ mem_spoils = {
     pl = "zabrał łupy dla siebie",
     ru = "забрал добычу себе",
 }
+mem_servitude = {
+    en = "a vassal's burden",
+    de = "Last des Vasallen",
+    fr = "fardeau du vassal",
+    es = "carga del vasallo",
+    it = "peso del vassallaggio",
+    pt_br = "fardo do vassalo",
+    pl = "ciężar wasala",
+    ru = "бремя вассала",
+}
 mem_threatened = {
     en = "threats",
     de = "Drohungen",

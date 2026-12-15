@@ -61,6 +61,9 @@ memory = {
     ally_of_enemy = { weight => 50% + loyalty, fade => 20 * (150% - forgiveness), cap = 30 },
     // my ally alone took the vassal I fought too: 40 points times my part of the fighting (attitude.share_spoils)
     spoils = { weight => 50% + greed, fade => 40 * (150% - forgiveness), cap = 60 },
+    // each minute I serve them as their vassal: a quarter point, and one for every 50% of my income they take
+    // (attitude.rebel, below) - what they do for me (help, tribute) earns it back
+    servitude = { weight => 50% + pride, fade => 30 * (150% - forgiveness), cap = 40 },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
@@ -90,8 +93,7 @@ regard = {
 // changes cells with merge attitude = { betray_ward = 25% }.
 attitude = {
     // betray: turning on an ally (allied 10 minutes, its side under half my strength) - times my chance a minute,
-    // (100% - loyalty) x aggression / 10; 0: never one I see so. As a vassal: rebelling against my lord (loyalty
-    // under 50%, clearly stronger than its side) - times that chance, (100% - loyalty) x pride / 5
+    // (100% - loyalty) x aggression / 10; 0: never one I see so
     betray_protector = 0, betray_threat = 0, betray_danger = 0,
     betray_friend = 0, betray_rival = 0, betray_enemy = 50%,
     betray_ward = 0, betray_nobody = 50%, betray_prey = 100%,
@@ -132,6 +134,14 @@ attitude = {
     war_protector = 0, war_threat = 0, war_danger = 0,
     war_friend = 0, war_rival = 0, war_enemy = 100%,
     war_ward = 0, war_nobody = 50%, war_prey = 200%,
+    // rebel: as a vassal, turning on my lord (served 10 minutes; I and those already at war with them together 1 +
+    // (loyalty + 100% - pride) times as strong as their side) - times my chance a minute, (100% - loyalty) x pride /
+    // 5; 0: never a lord I see so. A lord has my trust, so it is a protector, a friend or a ward to me until I
+    // come to dislike it - my service and the share it takes do that (memory.servitude). One I neither trust yet
+    // nor dislike (the first minutes of my service) I turn on only when I have outgrown it
+    rebel_protector = 0, rebel_threat = 0, rebel_danger = 100%,
+    rebel_friend = 0, rebel_rival = 0, rebel_enemy = 100%,
+    rebel_ward = 0, rebel_nobody = 50%, rebel_prey = 100%,
     // leave: ending an alliance without a war - with one I have been allied with for 10 minutes, not my lord or
     // vassal, not one that gives me a share of their income, not while we are both at war with someone no weaker
     // than I am (I need them, whatever I think of them); one I don't dislike only once we have had no common enemy
@@ -301,6 +311,10 @@ lines = {
         "We have no reason left to stand together, {them}. We end our alliance.",
     ],
     vassal_grumble => "As you command, {them}. Peace with {enemy}.",
+    vassal_resents => [
+        "Your rule weighs heavy on us, {them}. A lord who only takes does not keep his vassals.",
+        "We serve you, {them}, and we pay for it. Do not mistake our silence for loyalty.",
+    ],
     all_submitted => "Every player has submitted to you, {them}.",
     other_victory => lord == them ? [
         "Victory to our lord, {them}.",

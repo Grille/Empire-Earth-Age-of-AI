@@ -332,6 +332,7 @@ lines = {
 | `spoils_denied` | your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the prize for themselves: you resent it | {them} | always |  |  |
 | `spoils_shared` | {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them | {them} | always |  |  |
 | `alliance_ended` | you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace | {them} | always |  |  |
+| `vassal_resents` | you are the vassal of {them} and have come to resent it - your service, and what they take of your income, for too little in return: you let them know, without breaking with them yet | {them} | always | 900 s |  |
 <!-- /situations -->
 
 ## Expressions
@@ -849,7 +850,7 @@ alone, however long it goes on: an hour of help in a war, a huge tribute or many
 cap, so no single kind buries everything else (the pipe's `diplo why A B` marks a kind at its cap). Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
 and of its own (`losses`) - and one state: an ally that is allied with a player the AI is at war with
 (`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
-as well (`spoils`). A personality changes some kinds and keeps the rest:
+as well (`spoils`), and a vassal holds its service against its lord (`servitude`, each minute). A personality changes some kinds and keeps the rest:
 
 ```
 merge memory = {
@@ -904,13 +905,20 @@ The diplomacy screen shows it under the opinion ("Sees you as: ward - weaker (0.
 (`role`, `trust`; `me.role(them)` a text, nothing for a player the AI doesn't see).
 
 What a role means for what the AI does is the `attitude` record: a number per decision and role,
-`<decision>_<role>`. Seven decisions so far, and the threats:
+`<decision>_<role>`. Eight decisions so far, and the threats:
 
 - `betray` - turning on an ally (allied 10 minutes, its side under half the AI's strength): the role's number times
   the AI's chance a minute ((100% - loyalty) x aggression / 10), 0 never. eeaimod's: `betray_prey = 100%`,
-  `betray_nobody = 50%`, `betray_enemy = 50%`, the others 0 - a ward, a friend, a protector are safe. A vassal's rebellion is a
-  betrayal of its lord and reads the same row: the role's number times its chance a minute ((100% - loyalty) x
-  pride / 5, loyalty under 50% and clearly stronger than its lord's side), 0 never.
+  `betray_nobody = 50%`, `betray_enemy = 50%`, the others 0 - a ward, a friend, a protector are safe.
+- `rebel` - a vassal turning on its lord: the role's number times its chance a minute ((100% - loyalty) x pride /
+  5), 0 never. It must have served 10 minutes, and the moment must be there: the vassal and those already at war
+  with its lord are together 1 + (loyalty + 100% - pride) times as strong as its lord's side - a lord in a hard
+  war loses its proud vassals first. A lord has its vassal's trust, so it is a protector, a friend or a ward until
+  the vassal comes to dislike it: serving costs its opinion a little every minute, and more the larger the share
+  of its income the lord takes (`memory.servitude`: 0.25 points a minute and one for every 50% taken, times the
+  weight - eeaimod's `=> 50% + pride`); the lord's help in its wars and its gifts earn it back. A vassal that
+  dislikes its lord says so (`vassal_resents`) before it rebels. eeaimod's: `rebel_danger = 100%`, `rebel_enemy =
+  100%`, `rebel_prey = 100%`, `rebel_nobody = 50%`, the others 0.
 - `ally` - peace and alliances: the role's number is added to the AI's `peace_score` and `ally_score` for that
   player (`decide`, above) - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
   deal. eeaimod's: `ally_protector = 20%`, `ally_friend = 10%`, `ally_ward = 10%`, `ally_enemy = -10%`, `ally_prey =

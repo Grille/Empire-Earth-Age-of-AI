@@ -44,19 +44,20 @@ enum {
     OP_LOSSES,          // each minute: the AI's losses to it (n: units, a building 3)
     OP_ALLY_OF_ENEMY,   // each minute: it, the AI's ally, is allied with one the AI is at war with (n: whom)
     OP_SPOILS,          // it, the AI's ally, alone took the vassal the AI fought too (n: whom; diplo.c THE SPOILS)
+    OP_SERVITUDE,       // each minute: it is the AI's lord (n: the percent of its income the AI pays it; diplo.c A VASSAL'S RESENTMENT)
     OP_KINDS
 };
 internal const char *const k_op_word[OP_KINDS] = {
     "mem_start", "mem_peace", "mem_alliance", "mem_war", "mem_betrayal", "mem_tribute", "mem_deal", "mem_refused",
     "mem_spared", "mem_surrender", "mem_betrayed_other", "mem_lord_betrayed", "mem_left_alliance", "mem_attacked_ally",
     "mem_threatened", "mem_gave_in", "mem_empty_threat", "mem_help", "mem_losses", "mem_ally_of_enemy",
-    "mem_spoils"
+    "mem_spoils", "mem_servitude"
 };
 // the memory record's members (mod/computer.eeai memory = { ... })
 internal const char *const k_op_key[OP_KINDS] = {
     "first_impression", "peace", "alliance", "war", "betrayal", "tribute", "treaty", "refused", "spared", "surrender",
     "betrayed_other", "lord_betrayed", "left_alliance", "attacked_ally", "threatened", "gave_in", "empty_threat", "help",
-    "losses", "ally_of_enemy", "spoils"
+    "losses", "ally_of_enemy", "spoils", "servitude"
 };
 #define MEM_N 1024
 // saved with the game (a save from before it, or of another set of kinds: its opinions go on as "earlier",

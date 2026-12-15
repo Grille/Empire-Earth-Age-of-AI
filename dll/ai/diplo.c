@@ -1199,28 +1199,37 @@ internal void rebel_now(ee_player *pl, int ai, uint32_t now) {
                 g_mutual_prev[ai][k] = g_mutual_prev[k][ai] = 0;
             }
 }
-// A VASSAL'S REBELLION (every 60 s, in diplo_initiative): a vassal with little loyalty (under 50) and much pride turns
-// on its lord once it has served 10 minutes and is clearly stronger than its lord's side (the lord and its block):
-// stronger by 1 + (loyalty + 100 - pride) / 50 - loyalty 35 and pride 80 (Temur) 2.1 times, loyalty 0 and pride 100
-// once. By how it sees its lord: its personality's attitude.betray_<role> (a rebellion is a betrayal: the same row;
-// 0 never, else times the chance). Then each minute with a chance of (100 - loyalty) x pride
-// / 50000 (Temur 10%): a betrayal - war on the lord's side, free (declare_war). Its traits, so it happens with or
-// without the language model; constrained=0 lets the model rebel whenever it likes. Returns why not (NULL: it
-// rebelled); dice 0: without the chance (diplo rebel A, tests).
+// A VASSAL'S RESENTMENT (the player 2026-12-15, of the ways alliances broke apart in history - 6, the allies turned
+// into subjects: "yes, start with the exit, then 6 and 3"): serving costs a vassal's opinion of its lord each minute
+// (the tick's minute: memory.c OP_SERVITUDE, 0.25 points and the percent of its income it pays / 50 - times the
+// personality's memory.servitude.weight, its pride; to its cap), and what its lord does for it earns it back (its
+// kills of the vassal's enemies: help; its gifts: tribute). One it has come to dislike it tells so once in a while
+// (its line vassal_resents) - a lord can lower the share, give, or fight its vassal's wars.
+// A VASSAL'S REBELLION (every 60 s, in diplo_initiative): a vassal turns on its lord once it has served 10 minutes,
+// by how it sees its lord - its personality's attitude.rebel_<role> (0 never: a lord it likes or trusts; a stronger
+// one only when it dislikes it, the resentment's work) - and when the moment is there: it and those already at war
+// with its lord are together 1 + (loyalty + 100 - pride) / 100 times as strong as its lord's side (the lord and its
+// block) - loyalty 35 and pride 80 (Temur) 1.55 times, loyalty 0 and pride 100 once. Until 2026-12-15 it had to be
+// that much stronger alone (and twice the margin), loyal under 50 and its lord in a role of the betray row - a lord
+// was trusted and so a protector, a friend or a ward, none of them betrayed: 7 vassals in 8 games and never a
+// rebellion. Then each minute with a chance of (100 - loyalty) x pride / 50000 (Temur 10%) times the role's cell:
+// war on the lord's side, free (declare_war). Its traits, so it happens with or without the language model;
+// constrained=0 lets the model rebel whenever it likes. Returns why not (NULL: it rebelled); dice 0: without the
+// chance (diplo rebel A, tests).
 internal const char *vassal_rebellion(ee_player *pl, int ai, uint32_t now, int dice) {
     static char why[120];
     int l = g_lord[ai], loy = trait(pl, T_LOYALTY), pride = trait(pl, T_PRIDE);
     void *pk = player_at(l);
     if (!is_vassal(ai) || !pk) return "no vassal";
-    if (loy >= 50) { os_sprintf(why, "loyal (loyalty %d)", loy); return why; }
+    if (dice && regard_dislikes(ai, l) && g_mem.part[ai][l][OP_SERVITUDE] <= -5) persona_say(pl, L_VASSAL_RESENTS, pk, NULL);   // (its cooldown)
     if (now - g_lord_since[ai] < 600000) return "served under 10 minutes";
     double share = 1;
-    if (!regard_attitude(pl, ai, l, "betray", &share) || share <= 0) {
-        os_sprintf(why, "not a lord it sees as %s (betray 0)", regard_role_key(ai, l));
+    if (!regard_attitude(pl, ai, l, "rebel", &share) || share <= 0) {
+        os_sprintf(why, "not a lord it sees as %s (rebel 0)", regard_role_key(ai, l));
         return why;
     }
-    int blk[16];
-    float side = power_of(l), need = 1.0f + (float)(loy + 100 - pride) / 50.0f;
+    int blk[16] = { 0 };
+    float side = power_of(l), with = power_of(ai), need = 1.0f + (float)(loy + 100 - pride) / 100.0f;
     if (blocks_on()) {
         blocks_compute(blk);
         if (blk[l]) {
@@ -1228,16 +1237,20 @@ internal const char *vassal_rebellion(ee_player *pl, int ai, uint32_t now, int d
             for (int k = 1; k < nplayers(); k++) if (k != ai && blk[k] == blk[l]) side += power_of(k);
         }
     }
-    if (power_of(ai) < need * side) {
-        os_sprintf(why, "too weak (power %d, its lord's side %d, needs %d.%d times)", (int)power_of(ai), (int)side, (int)need,
-                  (int)(need * 10) % 10);
+    for (int k = 1; k < nplayers() && k < 16; k++) {   // those already at war with its lord: the moment
+        ee_player *po = player_at(k);
+        if (k != ai && k != l && po && !is_out(po) && !(blk[l] && blk[k] == blk[l]) && at_war(k, l)) with += power_of(k);
+    }
+    if (with < need * side) {
+        os_sprintf(why, "too weak (power %d, with its lord's enemies %d, its lord's side %d, needs %d.%d times)", (int)power_of(ai),
+                  (int)with, (int)side, (int)need, (int)(need * 10) % 10);
         return why;
     }
     if (dice && (double)(rnd_game32() % 100000u) >= (100 - loy) * pride * 2 * share) return "not this minute (chance)";
     if (dice && llm_propose(ai, l, P_REBEL, 0, now)) return "the model decides";
-    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min rebels: loyalty %d, pride %d, opinion of its lord %.0f, power %.0f vs "
-                       "its lord's side %.0f (needs %.1f times), its %s\n", ai, now / 60000.0, loy, pride, g_opinion[ai][l], power_of(ai), side, need,
-                       regard_role_key(ai, l));
+    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min rebels: loyalty %d, pride %d, opinion of its lord %.0f (of that its service "
+                       "%.0f), power %.0f, with its lord's enemies %.0f, vs its lord's side %.0f (needs %.1f times), its %s\n", ai, now / 60000.0,
+                       loy, pride, g_opinion[ai][l], g_mem.part[ai][l][OP_SERVITUDE], power_of(ai), with, side, need, regard_role_key(ai, l));
     rebel_now(pl, ai, now);
     return NULL;
 }
@@ -2306,6 +2319,10 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                 }
                 float h = help * 0.2f > 5 ? 5 : help * 0.2f, l = lost * 0.2f > 5 ? -5 : -(lost * 0.2f);   // 0.2 a unit, 5 a minute at most
                 op_minute((int)ai, j, h, l, help, lost);
+                if (g_lord[ai] == j && is_vassal((int)ai)) {   // A VASSAL'S RESENTMENT: its service, and what it pays
+                    int pct = treaty_share_of((int)ai, j), began = g_mem.part[ai][j][OP_SERVITUDE] == 0;
+                    op_lasting(OP_SERVITUDE, (int)ai, j, -(0.25f + (float)pct / 50.0f), pct, began);
+                }
             }
             if (hum_pair(j, (int)ai)) {   // what the human presumably thinks of this AI: the same drift, middling traits
                 float h = 0;

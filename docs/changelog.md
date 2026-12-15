@@ -80,6 +80,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
   alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
+- **Diplomacy - vassals resent, and rebel when their lord is in trouble:** a vassal stayed one for good - it had
+  to be stronger than its lord's whole side alone, and it never saw its lord as someone to turn on. Now serving
+  costs a vassal's opinion of its lord a little every minute, more the larger the share of its income the lord
+  takes and the prouder it is ("Why: a vassal's burden" on the diplomacy screen); the lord's help in its wars and
+  gifts earn it back. A vassal that has come to dislike its lord says so ("Your rule weighs heavy on us ...") and
+  rebels when the moment is there: when it and those already at war with its lord are together strong enough
+  against the lord's side (1 to 3 times, by its loyalty and pride). As a lord you keep a vassal by taking a
+  smaller share, giving, fighting its enemies - or by staying out of wars you cannot win.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
@@ -283,6 +291,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Nothing counts without end (above): a kind of `memory = { ... }` has a third member, `cap` - the points it holds
   at most (`help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 }`; 100 without one). A personality that
   replaces a kind states it too.
+- Vassals resent (above): a new kind of `memory`, `servitude`; a new row of `attitude`, `rebel_<role>` - a vassal's
+  rebellion read the `betray` row before, and loyalty from 50% on no longer rules it out; a new line
+  `vassal_resents` ({them}: the lord). A personality without the line fails the check.
 - Alliances end without a war (above): a new row of `attitude`, `leave_<role>` (times the chance a minute, (100% -
   loyalty) / 10; 0 never - README "attitude"), and a new line `alliance_ended` ({them}: the ally). A personality
   without the line fails the check.
