@@ -163,6 +163,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You hesitate, {them}? Then I ride alone - and past you.",
         "No alliance, then. Remember this day, {them}.",
     ],
+    offer_spurned => [
+        "You ride with {enemy}, {them}? Then you ride against the Khan.",
+        "I offered you my banner, {them}, and you chose {enemy}'s. Remember this day.",
+    ],
+    offer_settled => [
+        "The Khan has come to terms with {enemy}, {them}. My offer rides no further.",
+        "{enemy} and I have sheathed our swords, {them}. Forget my offer.",
+    ],
     betray => [
         weakling && chance(60%) ? "You have grown weak, {them}. On the steppe, weakness is a death sentence.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Your gold was welcome, {them}. Now I take the rest.",

@@ -268,6 +268,16 @@ lines = {
         "No answer, {them}. Our offer is withdrawn.",
         "Our offer has expired, {them}. You did not answer.",
     ],
+    // our offer of an alliance against {enemy} is off: {them} has allied with {enemy} instead
+    offer_spurned => [
+        "You have chosen {enemy}, {them}. Our offer is withdrawn.",
+        "Our offer was against {enemy}, {them}, and you have joined them. It is withdrawn.",
+    ],
+    // ... or we have made peace with {enemy} ourselves - nothing {them} did
+    offer_settled => [
+        "Our offer is withdrawn, {them}: we have made peace with {enemy}.",
+        "We have come to terms with {enemy}, {them}. Our offer against them no longer stands.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "Our alliance is over, {them}. You broke one with us first.",

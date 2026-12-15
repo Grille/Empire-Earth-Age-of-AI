@@ -85,8 +85,14 @@
 // has no time limit: it tells the player the AI would take peace now, and the AI fights on until they accept it (the
 // diplomacy screen's Accept, or their stance set allied: offer_accept - an alliance and a capitulation allied, a
 // peace neutral), so waiting gains them nothing. It is off when its reason is gone (offer_off: the common enemy is no common enemy
-// any more, an ally of the AI vetoes it, the AI holds its own again, the two have no ally in common any more) - with offer_withdrawn
-// / capitulate_refused. An offer to an AI is answered by its model within the talk; it runs out after OFFER_AI_MS.
+// any more, an ally of the AI vetoes it, the AI holds its own again, the two have no ally in common any more) - a
+// capitulation with capitulate_refused, an alliance with the line of its reason (the player 2026-12-15, who had allied
+// with Livia and read Brann's "Bore, Grille! Fine, then not!" for Brann's offer against her, 23 minutes old: "is the
+// line ... meant that way?" - it was offer_withdrawn, the line of an offer left unanswered, for every reason): the
+// player allied with the enemy it was against offer_spurned, the AI at peace with that enemy itself offer_settled
+// (Hedda's "Not interested, Grille?" a minute after her offer, when she had allied with Livia herself - and it
+// counted as an offer of hers he had ignored); the enemy out, the AI a vassal, an ally in the way: no line.
+// An offer to an AI is answered by its model within the talk; it runs out after OFFER_AI_MS (offer_withdrawn).
 //
 // PEACE ENDS ATTACKS: an attack keeps its target player from the launch. Whenever an AI's own stance towards a
 // player turns allied (peace, alliance, capitulation) - or an attack group still marches on a non-enemy (attack.c
@@ -1804,11 +1810,13 @@ internal void offer_refused(int from, int to) {
     }
 }
 // STANDING OFFERS (see the header): why AI ai's pending offer to j is off now, NULL while it stands; *quiet: it ends
-// without a line (the two are allied by another way, j is out, or the block it was about is gone)
-internal const char *offer_off(int ai, int j, uint32_t now, int *quiet) {
+// without a line (the two are allied by another way, j is out, or the block it was about is gone); *line: an
+// alliance offer's line by its reason - offer_withdrawn (no answer: j let it run out), offer_spurned (j sided with
+// the enemy it was against), offer_settled (the AI's own peace with that enemy: nothing j did)
+internal const char *offer_off(int ai, int j, uint32_t now, int *quiet, int *line) {
     ee_player *pl = player_at(ai), *pj = player_at(j);
     int vs = g_offer_vs[ai][j];
-    *quiet = 1;
+    *quiet = 1, *line = L_OFFER_WITHDRAWN;
     if (!pl || !pj || is_out(pj)) return "out of the game";
     if (!stance_of(pl, j)) return "allied already";
     *quiet = 0;
@@ -1820,7 +1828,7 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet) {
             if (a != ai && a != j && mutual(ai, a) && mutual(a, j)) return NULL;
         return "no ally in common any more";
     }
-    if (is_vassal(ai)) return "a vassal now";
+    if (is_vassal(ai)) { *quiet = 1; return "a vassal now"; }   // (its lord's business now: said when it submitted)
     if (g_offer_kind[ai][j] == 3) {   // its demand: while it is still that far ahead (3/4 of the ratio it demands at)
         double at;
         *quiet = 1;
@@ -1831,12 +1839,13 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet) {
     if (g_offer_kind[ai][j] == 1)   // a capitulation: while it is still losing (3/4 of the ratio that made it give in)
         return power_of(j) < 0.75f * capit_need(pl, ai, j) * power_of(ai) ? "holds its own again" : NULL;
     if (!vs) return NULL;   // the model's peace: it stands
-    if (is_out(player_at(vs))) return "the common enemy is out";
-    if (!stance_of(pl, vs)) return "at peace with the common enemy";
-    if (!stance_of(pj, vs)) return "allied with the common enemy";
+    if (is_out(player_at(vs))) { *quiet = 1; return "the common enemy is out"; }
+    if (!stance_of(pl, vs)) { *line = L_OFFER_SETTLED; return "at peace with the common enemy"; }
+    if (!stance_of(pj, vs)) { *line = L_OFFER_SPURNED; return "allied with the common enemy"; }
     g_veto_quiet = 1;
     int veto = block_veto(ai, j, now, NULL);
     g_veto_quiet = 0;
+    if (veto) *quiet = 1;
     return veto ? "an ally stands in the way" : NULL;
 }
 // no answer from the model: the rules decide, as they did at once before
@@ -2339,17 +2348,19 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
             if (!s && stance_of(pl, j) && !is_out(pj)) peace_offer(pl, (int)ai, j, now);
         }
         if (g_offer_t[ai][j]) {   // the AI's alliance offer, capitulation or block peace (STANDING OFFERS)
-            int capit = g_offer_kind[ai][j] == 1, unity = g_offer_kind[ai][j] == 2, demand = g_offer_kind[ai][j] == 3, quiet;
+            int capit = g_offer_kind[ai][j] == 1, unity = g_offer_kind[ai][j] == 2, demand = g_offer_kind[ai][j] == 3, quiet, line;
+            int vs = g_offer_vs[ai][j];
             const char *off;
             if (!s && !g_rel_two_sided) offer_accept((int)ai, j, now);   // one-way stances (a scenario): his allied stance
-            else if ((off = offer_off((int)ai, j, now, &quiet)) != NULL) {
+            else if ((off = offer_off((int)ai, j, now, &quiet, &line)) != NULL) {
                 g_offer_t[ai][j] = 0;
                 if (capit) memset(g_promise[ai], 0, sizeof g_promise[ai]);
                 if (g_log) fprintf(g_log, "# diplomacy: P%u at %.1f min: its %s to P%d is off: %s\n", ai, now / 60000.0,
                                    capit ? "capitulation" : unity ? "block peace" : demand ? "demand for vassalage" : "alliance offer", j, off);
-                if (!quiet) {
-                    persona_say(pl, capit ? L_CAPITULATE_REFUSED : L_OFFER_WITHDRAWN, pj, NULL);
-                    if (!capit && !unity) g_offer_ignored[ai][j]++;   // after its line: them.ignored(me) there counts the offers before
+                if (!quiet) {   // {enemy}: whom the alliance was against
+                    persona_say(pl, capit ? L_CAPITULATE_REFUSED : (enum line_kind)line, pj, capit || line == L_OFFER_WITHDRAWN ? NULL : player_at(vs));
+                    // after its line: them.ignored(me) there counts the offers before. Not the AI's own change of mind
+                    if (!capit && !unity && line != L_OFFER_SETTLED) g_offer_ignored[ai][j]++;
                 }
             }
         }

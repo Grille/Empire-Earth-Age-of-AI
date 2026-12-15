@@ -153,6 +153,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A pity, {them}. The offer has expired.",
         "You are letting a good deal slip away, {them}.",
     ],
+    offer_spurned => [
+        "You signed with {enemy}, {them}? Then my offer is off the table. I do not supply the competition.",
+        "A contract with {enemy}, {them}. A poor investment - you will find it in the books.",
+    ],
+    offer_settled => [
+        "My offer is off the table, {them}: {enemy} and I have closed a deal of our own.",
+        "{enemy} and I have settled our accounts, {them}. The offer I made you is void - no fault of yours.",
+    ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for the {them.tribute(me, 30)}, {them}. The partnership is hereby dissolved.",

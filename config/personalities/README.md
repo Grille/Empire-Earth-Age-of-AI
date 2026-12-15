@@ -335,6 +335,8 @@ lines = {
 | `vassal_resents` | you are the vassal of {them} and have come to resent it - your service, and what they take of your income, for too little in return: you let them know, without breaking with them yet | {them} | always | 900 s |  |
 | `ally_idle` | you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for minutes: you carry this war alone, and you tell {them} so | {them} | always | 900 s |  |
 | `trade_offer` | you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer | {them} | always |  |  |
+| `offer_spurned` | you offered {them} an alliance against {enemy}, and {them} has allied with {enemy} instead: your offer is off, and you tell {them} what you think of their choice | {them} | always |  |  |
+| `offer_settled` | you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions

@@ -198,6 +198,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You hesitated too long, {them}. Such a pity.",
         "Never mind, {them}. I will remember this. I have a little book for such things.",
     ],
+    offer_spurned => [
+        "{enemy}, {them}? Really? And I had offered you so much better company.",
+        "You chose {enemy} over me, {them}. I wrote it down. In the little book.",
+    ],
+    offer_settled => [
+        "Oh, forget my little offer, {them}. {enemy} and I have made up - you know how these things go.",
+        "Darling {them}, my offer is off: {enemy} and I are friends again. For the moment.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You taught me this game yourself, {them}. Do you like my progress?",
@@ -394,6 +402,7 @@ note(p, weight) {   // a slight against her, of that weight; the one with the mo
 on_war_declared() { note(them, 2) }
 on_betrayed() { note(them, 3) }
 on_offer_withdrawn() { note(them, 1) }
+on_offer_spurned() { note(them, 1) }
 on_territory_lost() {
     note(them, 2)
     lost[them] += 1

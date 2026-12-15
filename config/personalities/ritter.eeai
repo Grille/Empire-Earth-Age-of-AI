@@ -151,6 +151,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You are silent, {them}? Then I fight alone.",
         "Your silence is answer enough, {them}.",
     ],
+    offer_spurned => [
+        "You stand with {enemy}, {them}. Then I withdraw my hand, and we meet on the field.",
+        "I offered you my sword against {enemy}, {them}, and you took {enemy}'s side. So be it.",
+    ],
+    offer_settled => [
+        "I withdraw my offer, {them}: there is peace between {enemy} and me, and I keep my word.",
+        "{enemy} and I have made peace, {them}. I cannot offer you a war I have ended.",
+    ],
     // said while still allied: alliance_minutes holds, my_shame is an earlier betrayal
     betray => [
         my_shame ? [

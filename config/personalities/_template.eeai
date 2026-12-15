@@ -224,6 +224,10 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     ally_idle => [],
     // you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer - heard by {them} only
     trade_offer => [],
+    // you offered {them} an alliance against {enemy}, and {them} has allied with {enemy} instead: your offer is off, and you tell {them} what you think of their choice - heard by {them} only
+    offer_spurned => [],
+    // you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong - heard by {them} only
+    offer_settled => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

@@ -145,6 +145,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Not interested, {them}? Then I will just build higher.",
         "No answer, {them}? A pity. The stone I set aside for us goes into my own walls.",
     ],
+    offer_spurned => [
+        "So you build with {enemy}, {them}? Then my walls will face you both.",
+        "You took {enemy}'s side, {them}. I had a place for you in my plans - I have struck it out.",
+    ],
+    offer_settled => [
+        "Forget my offer, {them}. {enemy} and I have agreed where the wall runs.",
+        "My offer is off, {them}: {enemy} and I have laid down our tools. Nothing you did.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You broke our first alliance, {them}. I am only finishing what you started.",

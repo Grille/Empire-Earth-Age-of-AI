@@ -134,6 +134,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Bore, {them}! Fine, then not!",
         "Not a word, {them}? Fine! Then somebody else gets the fun!",
     ],
+    offer_spurned => [
+        "WHAT? With {enemy}, {them}?! Fine! Then you get a beating too!",
+        "You picked {enemy} over ME, {them}? Wrong side! You'll see!",
+    ],
+    offer_settled => [
+        "Forget it, {them}! {enemy} and I are done fighting - for now!",
+        "No alliance, {them}! {enemy} and I shook hands. Boring, I know!",
+    ],
     betray => [
         pushover && chance(60%) ? "You've gone soft, {them}! And soft things need a good thump!",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thanks for the presents, {them}! Here's one back: a punch!",
