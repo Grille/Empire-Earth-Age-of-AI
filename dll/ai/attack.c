@@ -1215,6 +1215,32 @@ internal int g_bk_res;
 // its builders walked to a Settlement's foundation behind P4's army in a column, 36 dead on the way. Then its
 // citizens on the map are walked (builders and walkers are in no list), the stray's recall (an attack's leftover
 // order - the mod's own walks are no such) and the fortresses' list and builds (bunker.c shelf_off_tick has them) left out.
+// the threats (danger map) on the next `tiles` of u's way, the most on one tile: what it walks into by the route it has
+internal int way_danger(unsigned idx, ee_unit *u, float tiles) {
+    ee_map *map = game_map();
+    int size = map ? (int)map_get_size(map) : 0, most = 0;
+    const uint8_t *dm = map ? danger_map(idx, DANGER_THREATS, size) : NULL;
+    if (!dm) return 0;
+    vec3 q = unit_get_pos(u);
+    float x = q.x, y = q.y, pt[3];
+    for (int i = 0; tiles > 0 && !unit_waypoint_at(u, i, pt); i++) {
+        float dx = pt[0] - x, dy = pt[1] - y, l = sqrtf(dx * dx + dy * dy);
+        for (float t = 1; t <= l + 1; t += 1) {
+            float a = t < l ? t / l : 1;
+            int tx = (int)floorf(x + dx * a), ty = (int)floorf(y + dy * a);
+            if (tx >= 0 && ty >= 0 && tx < size && ty < size && dm[ty * size + tx] > most) most = dm[ty * size + tx];
+        }
+        tiles -= l; x = pt[0]; y = pt[1];
+    }
+    return most;
+}
+internal int danger_here(unsigned idx, ivec2 p) {
+    ee_map *map = game_map();
+    int size = map ? (int)map_get_size(map) : 0;
+    const uint8_t *dm = map ? danger_map(idx, DANGER_THREATS, size) : NULL;
+    return dm && p.x >= 0 && p.y >= 0 && p.x < size && p.y < size ? dm[p.y * size + p.x] : 0;
+}
+#define CS_AHEAD 24.0f            // tiles of its way a citizen on its way to a refuge looks at, every 4 s (it walks about 8 meanwhile)
 internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the citizen assignment
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
@@ -1317,10 +1343,19 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
                 ivec2 at = unit_get_tile(u), rf;
                 int in = bk_shelter_in(pl, u, 1, TV_REACH);   // into a fortress on its land
                 if (in) { sheltered++; if (in > 1) tv_count(idx, 0); continue; }
-                if (tv_refuge(pl, idx, at, &rf)) {   // else to a drop site in a territory that is not
+                int go = tv_refuge(pl, idx, at, &rf), walks = goal && goal_is_location(goal);   // else to a drop site in a territory that is not, by a calm way
+                int into = go != TVF_NONE && walks && way_danger(idx, u, CS_AHEAD) > danger_here(idx, at);   // the enemy has come onto its way: routed anew, or it stops
+                if (go == TVF_STAY) {
+                    tv_count_way(idx, 1);
+                    if (into && cl_take(u, CLP_TASK, CLW_SAFETY, CL_CIT_T) && unit_goal(u, goal_move((float)at.x + 0.5f, (float)at.y + 0.5f), 0, 0x1F40)) tv_count_way(idx, 2);
+                    if (walks) continue;   // one at work: its site is looked at below
+                } else if (go != TVF_NONE) {
                     float fx = (float)rf.x + 0.5f, fy = (float)rf.y + 0.5f;
-                    int there = ivec2_dist2(at, rf) <= 16 || (goal && goal_is_location(goal) && fabsf(goal_get_dest_x(goal) - fx) < 2 && fabsf(goal_get_dest_y(goal) - fy) < 2);
-                    if (!there && cl_take(u, CLP_TASK, CLW_SAFETY, CL_CIT_T) && unit_goal(u, goal_move(fx, fy), 0, 0x1F40)) tv_count(idx, 1);
+                    int same = walks && (go == TVF_ASIDE ? !danger_here(idx, iv2((int)goal_get_dest_x(goal), (int)goal_get_dest_y(goal))) : fabsf(goal_get_dest_x(goal) - fx) < 2 && fabsf(goal_get_dest_y(goal) - fy) < 2);
+                    int there = ivec2_dist2(at, rf) <= (go == TVF_SITE ? 16 : 1) || (same && !into);
+                    if (!there && cl_take(u, CLP_TASK, CLW_SAFETY, CL_CIT_T) && unit_goal(u, goal_move(fx, fy), 0, 0x1F40)) {
+                        if (same) tv_count_way(idx, 2); else if (go == TVF_ASIDE) tv_count_way(idx, 0); else tv_count(idx, 1);
+                    }
                     continue;
                 }
             }

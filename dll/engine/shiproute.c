@@ -47,6 +47,7 @@
 #define SR_PIECE_PRIORITY 3             // budgets a step may spend on the units already holding a piece
 #define SR_PIECE_SLOTS 4096
 #define SR_JOIN_NEAR 24                // tiles from its start a kept route must pass to be joined
+#define SR_JOIN_WAY 36                  // tiles' cost its own way to a kept route may take: no farther
 #define SR_JOIN_SLACK 8                 // tiles' cost it looks on for a better join once it reached the route
 #define LR_WIDEN 1.5f                   // tiles: a land route's corner moved at most this far (land_widen)
 #define LR_LOOK 3                       // tiles around a corner looked at for what blocks
@@ -89,7 +90,8 @@ internal struct {
 // kinds, ship or not with its sea mode and hull radius, danger map; an army of several types shares them - searches
 // towards the target only till it meets the kept route (SR_JOIN_MAX tiles), then a little further for a cheaper join
 // (its own way there plus the route's rest), and takes the route on from there, pulled straight as one. Not met: a
-// search of its own, kept in turn.
+// search of its own, kept in turn. Nor one near only as the crow flies (SR_JOIN_WAY, 2026-12-15): a citizen beside its
+// goal but for a cliff walked 45 tiles to a kept route and 120 on along it, where its own way round was 95 in all.
 #define SR_KINDS 18                     // the type's terrain bytes (unit_type +0x5D6 .. +0x5E7)
 typedef struct {
     ee_map *map;
@@ -422,7 +424,7 @@ internal int sr_join(ee_map *map, ee_unit *u, ee_unit_type *td, int size, sr_sha
             if (step < 0 || g_sr.closed[j] == g_sr.gen) continue;
             if (g_sr_corr && !rm_in_corridor((int)j % size, (int)j / size)) continue;   // route_corridor: off the coarse route
             int g = g_sr.g[i] + step;
-            if (g_sr.seen[j] == g_sr.gen && g >= g_sr.g[j]) continue;
+            if (g > SR_JOIN_WAY * SR_COST_STRAIGHT || (g_sr.seen[j] == g_sr.gen && g >= g_sr.g[j])) continue;
             g_sr.seen[j] = g_sr.gen;
             g_sr.g[j] = g;
             g_sr.parent[j] = (int32_t)i;
@@ -439,7 +441,8 @@ internal int sr_join(ee_map *map, ee_unit *u, ee_unit_type *td, int size, sr_sha
 }
 
 // the A* from tile sx,sy to tx,ty: its tiles, goal back to start, into path; 0: none found. partial: a first piece
-// only, at most that many tiles searched, up to the tile nearest the target (*whole 0 then)
+// only, at most that many tiles searched, up to the tile nearest the target (*whole 0 then) - in a corridor by the cells
+// left on its coarse route: the tile nearest by the straight line was the dead end behind the target's cliff
 internal int sr_find(ee_map *map, ee_unit *u, ee_unit_type *td, int size, int sx, int sy, int tx, int ty, uint32_t *path, int path_max, int *expanded,
                      int partial, int *whole) {
     uint32_t start = (uint32_t)(sy * size + sx), goal = (uint32_t)(ty * size + tx);
@@ -473,6 +476,7 @@ internal int sr_find(ee_map *map, ee_unit *u, ee_unit_type *td, int size, int sx
         int x = (int)i % size, y = (int)i / size;
         if (partial) {   // the piece's end: the tile searched nearest the target
             int hx = abs(tx - x), hy = abs(ty - y), h = hx > hy ? hx : hy;
+            if (g_sr_corr) { int left = rm_corridor_left(x, y); h = left < 0 ? 0x7FFFFFFF : left * 1024 + (h < 1023 ? h : 1023); }
             if (near_h < 0 || h < near_h) { near_h = h; nearest = i; }
         }
         for (int d = 0; d < 8; d++) {
@@ -693,7 +697,7 @@ internal int sr_search(ee_unit *u, int *from, int *to, void *caller, int sectors
     if (!joined) {
         // route_corridor: a land trip searched along the reach map's coarse route only; no land route at all -> left to
         // the game at once; the corridor failing (a building, a wall in the way) -> searched again without it
-        int corr = g_lr_corridor && !g_sr_ship && (dxt > dyt ? dxt : dyt) >= SR_CORRIDOR_TRIP ? rm_corridor(sx, sy, tx, ty, u) : -1;
+        int corr = g_lr_corridor && !g_sr_ship && (dxt > dyt ? dxt : dyt) >= SR_CORRIDOR_TRIP ? rm_corridor(sx, sy, tx, ty, u, g_sr_danger) : -1;
         if (corr == 0) { g_lr_corr[1]++; if (g_log && g_sr_log) fprintf(g_log, "# shiproute: %06x %d,%d -> %d,%d: no land route (reach map) - the game's\n", serial & 0xFFFFFF, sx, sy, tx, ty); return 0; }
         if (g_lr_corridor && !g_sr_ship && corr < 0 && (dxt > dyt ? dxt : dyt) >= SR_CORRIDOR_TRIP) g_lr_corr[2 - corr]++;
         g_sr_corr = corr == 1;

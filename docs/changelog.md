@@ -8,6 +8,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### The AI
 
+- An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a
+  safe drop site only by a way on foot the enemy doesn't reach, look ahead as they walk, and without such a way keep
+  out of the enemy's reach and work on where they can. Replayed from the player's save with 40 archers by the town,
+  the AI went from 127 citizens to 116 and back to 129 in eight minutes; before it was left with 48.
+- The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
+  12 tiles of the shortest way only, so a few archers across that way were walked into.
 - **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place
   the unit it made gets its way out cleared - the AI's idle units by it are sent off - and does no research meanwhile.
 - A soldier in a close fight finishes it first: the AI no longer pulls it away to a station, a push's point or a

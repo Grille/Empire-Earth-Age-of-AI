@@ -15,8 +15,8 @@
 //   UNSAFE  - the guard loses (stats.c st_ratio under TV_LOSING), until it wins (TV_HOLD) or the foes are gone, and
 //             for TV_CALM after the last look that said so.
 // While a territory is unsafe (level 1): every citizen in it goes into a Fortress with room on its land within TV_REACH
-// tiles (bunker.c's shelter, let out when the territory is safe again), else to its nearest drop site on the same land
-// in a territory that is not (none on a one-territory island: then as before); the site searches give no site in it
+// tiles (bunker.c's shelter, let out when the territory is safe again), else to its nearest drop site on foot in a
+// territory that is not, by a way the enemy doesn't reach (tv_refuge; none: out of its reach, or it stays); the site searches give no site in it
 // (sites.c), so nobody is sent back in. Level 2 (measured below, its code gone 2026-11-28): an outpost with the fort option built a Fortress
 // right after its drop site - without one an island's citizens have nowhere to go (after the
 // second tower at first: laid 14 minutes after the landing; of 241 citizens killed at outposts 215 died before one stood).
@@ -241,6 +241,7 @@ internal int tv_warship(ee_unit_type *td) {
     return (fam == CLS_NAVAL || fam == CLS_SUBMERGED_NAVAL) && unit_type_get_attack(td) > 0 && !is_transport(ty) && !is_fishing_boat(ty);
 }
 internal int tv_own_soldier(ee_unit_type *td) { return is_soldier(td) && !is_ship_or_air(td) && !is_transport(unit_type_get_id(td)); }
+internal struct { unsigned aside, stay, turned; } g_tv_ways[16];   // looks at a citizen: sent only out of the enemy's reach, left for want of a calm way; stopped or routed anew on their way
 internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
     struct tv_st *s = &g_tv[idx];
     if (now < s->tick) { free(s->t); memset(s, 0, sizeof *s); }   // a new game
@@ -445,8 +446,8 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
         int unsafe = 0, foes = 0;
         for (int r = 0; r < s->n; r++) { unsafe += s->t[r].state == TV_UNSAFE; foes += s->t[r].state == TV_FOES; }
         os_lock_enter(&g_lock);
-        fprintf(g_log, "# tview: P%u at %.1f min: %d territories, %d with enemy soldiers, %d being lost; so far %u turned unsafe, %u citizens into a fortress, %u sent to a refuge, %u sites refused, %u looks a fortress was kept shut, %u passes with more than %d to judge (%u at most)\n",
-                idx, now / 60000.0, s->n, foes, unsafe, s->turned, s->sheltered, s->refuge, s->refused, s->kept_in, s->crowded, TV_HOT, s->crowd_max);
+        fprintf(g_log, "# tview: P%u at %.1f min: %d territories, %d with enemy soldiers, %d being lost; so far %u turned unsafe, %u citizens into a fortress, %u sent to a refuge, %u sites refused, %u looks a fortress was kept shut, %u passes with more than %d to judge (%u at most); %u sent out of the enemy's reach only, %u looks at one with no calm way to a refuge, %u turned or stopped on their way\n",
+                idx, now / 60000.0, s->n, foes, unsafe, s->turned, s->sheltered, s->refuge, s->refused, s->kept_in, s->crowded, TV_HOT, s->crowd_max, g_tv_ways[idx].aside, g_tv_ways[idx].stay, g_tv_ways[idx].turned);
         fprintf(g_log, "# tview: P%u at %.1f min: holds", idx, now / 60000.0);
         int held = 0, short_of = 0;
         for (int r = 0; r < s->n; r++) {
@@ -1101,22 +1102,41 @@ internal int tv_unsafe(unsigned idx, int x, int y) {
     unsigned r = ter_near(x, y);
     return r < (unsigned)s->n && s->t[r].state == TV_UNSAFE;
 }
-// where a citizen at p goes when its territory is being lost and no fortress takes it: its nearest drop site on the
-// same land in a territory that is not, with no raiders by it; 0 none
+// where a citizen at p goes when its territory is being lost and no fortress takes it: its nearest drop site in a
+// territory that is not, with no raiders by it - nearest by the way on foot, and only by a way the enemy doesn't reach.
+// Until 2026-12-15 it was the nearest by the straight line, the way there never looked at (the player: "ai just
+// suiceded its citezens into my archers"): P2's town was being lost to 40 archers, the drop site taken for all of its
+// 120 citizens lay 5 to 45 tiles off behind a cliff, 95-167 on foot, and the shorter way round led those in the west
+// through the archers: 54 killed in two minutes, each 4 s the same order again. Now (game/reachmap.c WAYS TO A PLACE,
+// by the danger map): a calm way there - go; else, in the enemy's reach itself, only out of it, to the nearest spot
+// beyond; else it stays where it is (its work is looked at as ever). The ways are worked out once for all its citizens
+// of one look.
 internal int tv_refuge(ee_player *pl, unsigned idx, ivec2 p, ivec2 *out) {
-    drops_cached(pl);
-    unsigned land = area_id(p, 2);
-    int best = -1, bd = 0x7FFFFFFF;
-    for (int k = 0; k < g_drops[idx].n; k++) {
-        ivec2 d = g_drops[idx].d[k].p;
-        int dist = ivec2_dist2(d, p);
-        if (dist >= bd || tv_unsafe(idx, d.x, d.y) || raiders_known(pl, d, 12)) continue;
-        if (!land || area_id(d, 2) != land) continue;   // on its own land only: a citizen walks
-        bd = dist; best = k;
+    static struct { ee_map *map; uint32_t t; unsigned idx; int ok, n; ivec2 d[512]; } w;
+    uint32_t now = game_time();
+    ee_map *map = game_map();
+    if (!map) return TVF_NONE;
+    const uint8_t *dm = danger_map(idx, DANGER_THREATS, (int)map_get_size(map));
+    if (w.map != map || w.t != now || w.idx != idx) {
+        w.map = map; w.t = now; w.idx = idx; w.n = 0;
+        drops_cached(pl);
+        for (int k = 0; k < g_drops[idx].n && w.n < 512; k++) {
+            ivec2 d = g_drops[idx].d[k].p;
+            if (!tv_unsafe(idx, d.x, d.y) && !raiders_known(pl, d, 12)) w.d[w.n++] = d;
+        }
+        w.ok = rm_ways((int)idx, w.d, w.n, dm);
     }
-    if (best < 0) return 0;
-    *out = g_drops[idx].d[best].p;
-    return 1;
+    int i = w.ok ? rm_node_near(p.x, p.y) : -1, way = 0, out_of = 0, size = (int)map_get_size(map);
+    if (i < 0) return TVF_NONE;
+    int k = rm_way(i, &way), here = dm && p.x >= 0 && p.y >= 0 && p.x < size && p.y < size ? dm[p.y * size + p.x] : 0;
+    if (k >= 0 && !way) { *out = w.d[k]; return TVF_SITE; }
+    if (!here) return k >= 0 ? TVF_STAY : TVF_NONE;
+    if (!rm_calm_near((int)idx, i, dm, out, &out_of)) { if (k >= 0) *out = w.d[k]; return k >= 0 ? TVF_SITE : TVF_NONE; }
+    if (k >= 0 && way <= out_of) { *out = w.d[k]; return TVF_SITE; }   // the way there is the way out
+    return TVF_ASIDE;
+}
+internal void tv_count_way(unsigned idx, int what) {
+    if (what == 0) g_tv_ways[idx & 15].aside++; else if (what == 1) g_tv_ways[idx & 15].stay++; else g_tv_ways[idx & 15].turned++;
 }
 // armies.c, ai_overlay.c: the territory of a tile for naming it (TER_NONE: none, or nothing built yet), and the enemy
 // soldiers AI idx counts in or by a territory (-1: not known)
@@ -1256,5 +1276,5 @@ internal void territories_install(const char *autotest_ini) {
 }
 internal void territories_new_game(void) {
     for (int i = 0; i < 16; i++) { free(g_tv[i].t); memset(&g_tv[i], 0, sizeof g_tv[i]); }
-    memset(g_bwl, 0, sizeof g_bwl); memset(g_bwl_ring, 0, sizeof g_bwl_ring); memset(g_bw, 0, sizeof g_bw); memset(g_tvs, 0, sizeof g_tvs);
+    memset(g_bwl, 0, sizeof g_bwl); memset(g_bwl_ring, 0, sizeof g_bwl_ring); memset(g_bw, 0, sizeof g_bw); memset(g_tvs, 0, sizeof g_tvs); memset(g_tv_ways, 0, sizeof g_tv_ways);
 }
