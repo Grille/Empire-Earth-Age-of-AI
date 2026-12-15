@@ -61,6 +61,7 @@
 #define XP_BAD 32
 #define XP_CAND 24
 #define XP_ROUNDS 16
+#define XP_FOOD_BANK 3000         // food in the bank the food search waits with
 #define XP_FOOD_MIN 60000
 #define XS_COAST 12.0f
 #define XS_BOAT_R 60
@@ -583,7 +584,11 @@ internal void explore_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // THE FOOD SEARCH HOLDS: an explorer of it came back with nothing left to go to - none taken for XP_FORGET,
         // the time a goal it gave up is avoided (the player 2026-11-24: with no food on the map citizens were sent off
         // and called back to stand idle every look, 670 times in a game)
-        int hold = e->food_done && now >= e->food_done && now - e->food_done < XP_FORGET;
+        // nor while its base is overrun (attack.c WHERE THE FLIGHT TAKES THEM FROM: the flight called them back), nor with
+        // food piled up in the bank (19,000 in the player's game 2026-12-15, the search still sending citizens off)
+        float mx, my;
+        int hold = (e->food_done && now >= e->food_done && now - e->food_done < XP_FORGET) || muster_rally(idx, &mx, &my) ||
+                   player_get_stock(pl, 2) >= XP_FOOD_BANK;
         if (w->food_short > 0 && nfood < cap && hold) e->food_holds++;
         else if (w->food_short > 0 && nfood < cap) {
             int want = w->food_short < cap - nfood ? w->food_short : cap - nfood;

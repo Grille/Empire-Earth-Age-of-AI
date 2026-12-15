@@ -12,6 +12,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   safe drop site only by a way on foot the enemy doesn't reach, look ahead as they walk, and without such a way keep
   out of the enemy's reach and work on where they can. Replayed from the player's save with 40 archers by the town,
   the AI went from 127 citizens to 116 and back to 129 in eight minutes; before it was left with 48.
+- Citizens no longer walk in circles while an enemy army stands in their town: they were sent back every 40 seconds
+  to the very trees, animals or fields they had just fled from, and others on food searches past the enemy. Work near
+  the enemy or behind it is no longer handed out meanwhile, and those who flee go to the nearest safe drop site.
+  Replayed from the player's save with 90 archers in the town, 112 of the AI's 150 citizens worked on instead of 60.
+- An AI with 3,000 food or more in the bank no longer sends citizens out to look for food.
 - The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
   12 tiles of the shortest way only, so a few archers across that way were walked into.
 - **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place

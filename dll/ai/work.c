@@ -448,7 +448,7 @@ internal ee_unit *wk_tree_look(ee_player *pl, struct tv_st *s, ivec2 p, int reac
                 int c = wk_cost(s, ter_near(x, y));
                 if (!c || !explored_by(u, pl) || wk_danger((unsigned)player_get_index(pl) & 15, iv2(x, y))) continue;   // not under an enemy tower it has seen
                 float dd = (float)((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y)) * (float)(c * c);
-                if (!best || dd < bd) { best = u; bd = dd; }
+                if ((!best || dd < bd) && !overrun_at(pl, iv2(x, y))) { best = u; bd = dd; }
             }
     return best;
 }
@@ -599,6 +599,7 @@ internal ee_unit *__thiscall hook_citizen_next_resource(ee_unit_type *td, ee_uni
     ee_player *pl = unit_get_owner(u);
     int pi = pl ? player_get_index(pl) : 0;
     if (pi <= 0 || pi >= 16 || !g_players[pi] || is_vanilla_idx(pi)) return n;   // a mod's player only
+    if (overrun_at(pl, unit_get_tile(n))) return NULL;   // attack.c WHERE THE FLIGHT TAKES THEM FROM: nor the tree beside the enemy
     ee_unit_type *nt = unit_get_type_data(n);
     ee_player *o = unit_get_owner(n);
     if (!nt || !o || player_get_index(o) != 0 || unit_type_get_family(nt) != KIND_ANIMAL) return n;
@@ -909,7 +910,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             if (!st || !unit_alive(f) || !unit_is_built(f) || !unit_on_map(f) || !field_farmed(field_type(fk))) continue;   // a Robotic Farm farms itself (roles.c)
             unsigned tr = ter_near(unit_get_x(f), unit_get_y(f));
             int c = wk_cost(s, tr);
-            if (!c || raiders_near(pl, unit_get_tile(f), 6) || wk_danger(idx, unit_get_tile(f))) continue;
+            if (!c || raiders_near(pl, unit_get_tile(f), 6) || overrun_at(pl, unit_get_tile(f)) || wk_danger(idx, unit_get_tile(f))) continue;
             bush[nb].u = f; bush[nb].terr = (uint16_t)tr; bush[nb].res = 2; bush[nb].n = 0; bush[nb].cost = 0; bush[nb++].cap = 1;   // cost 0: a field before any bush
         }
         }
@@ -1070,6 +1071,8 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         }
     }
     int moves = 0, xfers = 0;
+    float mx, my;
+    int overrun = muster_rally(idx, &mx, &my);
     g_wka.built = 0;   // the look's animals anew
     for (int pass = 0; pass < 2; pass++)   // the idle ones first, then those of a resource over its share
         for (int i = 0; i < nc; i++) {
@@ -1105,6 +1108,10 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                         c->home = to[k]; xfers++; w->xfers++;
                         if (c->hk >= 0) w->home[c->hk].ter = to[k];
                     }
+                }
+                if (site && overrun) {   // WHERE THE FLIGHT TAKES THEM FROM (attack.c): nor by a way past the enemy
+                    ivec2 q = unit_get_tile(site);
+                    if (path_raided(pl, p.x, p.y, q.x, q.y)) site = NULL;
                 }
                 if (!site) { w->none[r]++; w->food_short += r == 2; continue; }
                 ee_goal *cg = unit_get_goal(c->u);

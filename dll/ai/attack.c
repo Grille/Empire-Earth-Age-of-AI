@@ -1116,9 +1116,24 @@ internal int hurt_danger(ee_player *pl, int x, int y, int res) {   // res: 2 foo
 internal int raid_held(ee_player *pl, ivec2 p);   // defence.c: its soldiers and towers there beat the raiders
 internal int build_held(ee_player *pl, ivec2 p);   // defence.c BUILDERS UNDER COVER: its soldiers there, not losing
 internal int bd_hold_site(ee_player *pl, ee_unit *b);   // build.c HOLDING THE GROUND: a building its idle citizens were sent to build there
+internal int muster_rally(unsigned idx, float *x, float *y);   // defence.c: the rally point while the base is overrun
+// WHERE THE FLIGHT TAKES THEM FROM (2026-12-15, the player: "i just found hedda's citezens walk in circles"): while the
+// base is overrun citizens_safety takes every citizen from a site with enemy soldiers within 8 tiles - and nothing that
+// hands out sites asked for them: a citizen fled 12 tiles, its claim ran out after 30 s, the work sent it back to the
+// tree by the archers, it fled again, about every 40 s for as long as the enemy stood there; the food search sent
+// others 80 tiles off past the enemy and the flight called them back. Replayed from the player's save (90 archers in
+// the town, 144 citizens): 0.7 to 0.9 turns back a citizen a minute. Now no search offers such a site (site_danger_res,
+// the trees, the fields), the work sends nobody a way that leads by the enemy, the food search sends nobody out
+// meanwhile (explore.c), and the flight goes where a lost territory's does (cit_refuge). Those it remembers count too: out
+// of its sight they still stand there.
+internal int overrun_at(ee_player *pl, ivec2 p) {
+    float x, y;
+    return pl && muster_rally((unsigned)player_get_index(pl) & 15, &x, &y) && raiders_known(pl, p, 8);
+}
 internal int site_danger_res(ee_player *pl, ee_unit *site, int food, int res) {   // from the nearest drop site
     if (!pl || !site) return 0;
     int x = unit_get_x(site), y = unit_get_y(site);
+    if (overrun_at(pl, iv2(x, y))) return 1;   // a mine too: the flight leaves nobody there
     // the searches refuse a raided site too (else: sent back, sent again) - not one the town holds
     unsigned pi = (unsigned)player_get_index(pl) & 15;
     // GOLD AND IRON STAY (the player 2026-11-15: "it scares citezens away from work way to agresevly, for farms and wood
@@ -1190,7 +1205,6 @@ internal void danger_refresh(ee_player *pl, uint32_t now) {
 }
 internal ee_goal *goal_move(float x, float y);
 internal int unit_goal(ee_unit *u, ee_goal *goal, int append, unsigned state);
-internal int muster_rally(unsigned idx, float *x, float *y);   // defence.c: the rally point while the base is overrun
 internal struct { unsigned sent, held, by_ship, by_land, by_both, by_other, way, why[2][5]; } g_cit_stats[16];   // held: kept at work by raid_held (safety ticks x citizens); by_*: the sent back's raiders
 internal unsigned g_repair_refused[16];   // repair orders refused at buildings under attack (hook_repair_goal)
 internal unsigned g_repair_walking[16], g_repair_unsafe[16];   // ... at buildings a citizen walks to already, by an unsafe way
@@ -1319,6 +1333,10 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
                 const char *gn0 = goal ? rtti_name(goal) : "";
                 ee_unit *st = !goal ? NULL : !strcmp(gn0, "EEUGBuildRepair@@") ? goal_get_building(goal) :
                               !strcmp(gn0, "EEUGGather@@") ? goal_get_site(goal) : NULL;
+                if (!st && goal && goal_is_attack(goal)) {   // a hunter: its prey
+                    ee_unit *prey = goal_get_target(goal);
+                    if (prey && unit_type_get_family(unit_get_type_data(prey)) == KIND_ANIMAL) st = prey;
+                }
                 int walk = goal && goal_is_location(goal), danger;
                 if (walk)   // on its way somewhere: only if enemy soldiers stand on the way or at the end
                     danger = path_raided(pl, ux, uy, (int)goal_get_dest_x(goal), (int)goal_get_dest_y(goal));
@@ -1327,12 +1345,18 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
                 if (danger && st && !strcmp(gn0, "EEUGBuildRepair@@") && (build_held(pl, unit_get_tile(st)) || bd_hold_site(pl, st))) continue;   // BUILDERS UNDER COVER (defence.c), HOLDING THE GROUND (build.c)
                 if (danger && bk_shelter(pl, u)) { sheltered++; continue; }
                 if (danger) {
+                    // to its nearest safe drop site by a way the enemy doesn't reach, else out of its reach (as a lost
+                    // territory's citizens, below); no way and not in its reach: it stops where it is
                     float fx, fy;
-                    flee_point(pl, ux, uy, rx, ry, &fx, &fy);
+                    ivec2 rf = iv2(ux, uy);
+                    int go = tv_refuge(pl, idx, rf, &rf);
+                    if (go == TVF_NONE) flee_point(pl, ux, uy, rx, ry, &fx, &fy);
+                    else { fx = (float)rf.x + 0.5f; fy = (float)rf.y + 0.5f; }
+                    if (!goal && go != TVF_NONE && ivec2_dist2(rf, iv2(ux, uy)) <= 4) continue;   // out of its reach already, nothing to stop
                     if (walk && fabsf(goal_get_dest_x(goal) - fx) < 2 && fabsf(goal_get_dest_y(goal) - fy) < 2) continue;
                     if (cl_take(u, CLP_TASK, CLW_SAFETY, CL_CIT_T) && unit_goal(u, goal_move(fx, fy), 0, 0x1F40)) {   // ORDERS BY PRIORITY (claims.c)
                         fled++;
-                        if (fx != rx || fy != ry) aside++;
+                        if (go != TVF_SITE && (fx != rx || fy != ry)) aside++;
                     }
                 }
                 continue;
@@ -1446,8 +1470,8 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
     }
     if (stray && g_log) fprintf(g_log, "# citizens: P%u at %.1f min: %d unassigned citizens marching on an enemy town (an "
                                 "attack's leftover order) sent home\n", idx, now / 60000.0, stray);
-    if (fled && g_log) fprintf(g_log, "# citizens: P%u at %.1f min: %d fled (base overrun): %d to the rally point, %d aside "
-                               "(enemies on the way)\n", idx, now / 60000.0, fled, fled - aside, aside);
+    if (fled && g_log) fprintf(g_log, "# citizens: P%u at %.1f min: %d fled (base overrun): %d to a safe drop site, %d only out "
+                               "of the enemy's reach or stopped\n", idx, now / 60000.0, fled, fled - aside, aside);
     if (g_log && (sent || now / 300000 != logged[idx] / 300000) && (g_cit_stats[idx].sent || g_site_refused[idx] || g_repair_refused[idx] || g_repair_walking[idx] || g_repair_unsafe[idx])) {
         logged[idx] = now;
         char ks[64] = "";

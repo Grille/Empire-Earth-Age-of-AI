@@ -2411,7 +2411,8 @@ internal void home_guard(ee_player *pl, unsigned idx, uint32_t now) {
 // and towers can stand up to it again, or when the enemy follows to the rally point a third time (then it fights
 // where it is) - and no new muster for 30 s / 60 s. Citizens near the enemy go to the rally point too
 // (citizens_safety, attack.c) - their drop site is where the fight is - unless enemy soldiers stand on the way: then
-// 12 tiles in the clear direction nearest the rally point (Hedda's citizens, working east of her base, crossed it to
+// 12 tiles in the clear direction nearest the rally point (since 2026-12-15 only where the ways on foot aren't known:
+// else the nearest safe drop site by a calm way, tv_refuge) (Hedda's citizens, working east of her base, crossed it to
 // the rally point in the west - through the player's army camped there).
 // First version (any superiority, 5 enemies, no way out): assault scenario, 4 seeds - the defender gave up a base it
 // would have held (9 attackers against 4 soldiers, towers and militia: off 88% alive, on 62%), the attackers followed

@@ -16,6 +16,7 @@ enum { TVF_NONE, TVF_SITE, TVF_ASIDE, TVF_STAY };   // nowhere to go; to a drop 
 internal void tv_count(unsigned idx, int what);
 internal void tv_count_way(unsigned idx, int what);
 #define TV_REACH 30               // a fortress this near takes the citizens of a territory being lost
+internal int overrun_at(ee_player *pl, ivec2 p);   // attack.c: WHERE THE FLIGHT TAKES THEM FROM
 internal int site_danger_res(ee_player *pl, ee_unit *site, int food, int res);   // attack.c: res 2 food .. 6 iron
 internal ee_unit *food_near_pick(ee_resource_mgr *rm, int near_base, ee_unit *unit);   // food.c (food_plan NEAR)
 internal ee_unit *food_bush(ee_player *pl, ee_resource_mgr *rm, ee_unit *u, int max_d2);   // food.c: the free bush nearest to a food drop site
