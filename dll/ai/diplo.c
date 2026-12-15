@@ -537,6 +537,9 @@ internal int strongest_enemy(ee_player *pl, int ai) {
 
 internal const char *regard_role_key(int ai, int j);
 internal int regard_attitude(ee_player *pl, int ai, int j, const char *what, double *v);
+internal int regard_trust(int ai, int j);
+internal int regard_dislikes(int ai, int j);
+internal int cause_holds(int ai, int j);         // ai/regard.c TRUST NEEDS A COMMON CAUSE: a common enemy, or one until lately
 internal float treaty_vassal_score(int ai, int lord, const char **hard);   // ai/treaty.c
 internal int treaty_share_of(int from, int to);   // ai/treaty.c: the percent of its income from gives `to` (INCOME SHARES)
 internal int threat_paid(int from, int to, uint32_t now);   // ... `to` gave in to a threat of from's lately
@@ -1402,6 +1405,75 @@ internal int demand_whom(ee_player *pl, int ai, uint32_t now) {
     }
     return best;
 }
+// THE EXIT (the player 2026-12-15: "yes, start with the exit, then 6 and 3"): an AI ends an alliance it sees no reason
+// for any more - no war: the two at peace (treaty.c tr_leave; the other thinks worse of it, memory.c
+// OP_LEFT_ALLIANCE). Until then an ally was left only over an ally of an enemy (ALLIES OF ENEMIES) or turned on in a
+// betrayal, which takes a victim under half the AI's strength: an AI whose trust had run out (regard.c TRUST NEEDS A
+// COMMON CAUSE) saw its ally as a rival or a threat and stayed - 21 times in 8 games, and not one alliance ended for
+// it. By how it sees the ally: its personality's attitude.leave_<role> (0 never: the liked roles) times its chance a
+// minute, (100 - loyalty) / 10 percent. An ally it doesn't dislike only once their cause is gone (cause_holds: no
+// common enemy for its regard.common_cause minutes - a young alliance against someone, its trust not earned yet,
+// is a rival's too and is not left for that). Not within EXIT_ALLIED_MS of the alliance, not its lord or vassal, not
+// one that pays it a share of its income, not while a threat between the two stands, and not while both are at war
+// with someone no weaker than the AI itself (it needs the ally, whatever it thinks of it). Its line alliance_ended.
+// What comes after is the peace's own business (PEACE BROKEN, the alliances against a leader).
+// Tests: diplo exit A (each ally: would it leave, why not), diplo exit A B (now, without the chance).
+#define EXIT_ALLIED_MS 600000u
+// may AI ai leave its alliance with j? NULL yes (*chance: a minute's, per 100000), else why not
+internal const char *exit_why(ee_player *pl, int ai, int j, uint32_t now, double *chance) {
+    static char why[120];
+    ee_player *pj = player_at(j);
+    double share = 0;
+    *chance = 0;
+    if (!pj || j == ai || is_out(pj) || !allied_with(ai, j)) return "no ally";
+    if (g_lord[ai] == j || g_lord[j] == ai) return "lord and vassal";
+    if (!g_ally_since[ai][j] || now - g_ally_since[ai][j] < EXIT_ALLIED_MS) return "allied under 10 minutes";
+    if (treaty_share_of(j, ai)) return "they give it a share of their income";
+    if (threat_open(ai, j) || threat_open(j, ai)) return "a threat between the two stands";
+    for (int e = 1; e < nplayers() && e < 16; e++) {
+        ee_player *pe = player_at(e);
+        if (e == ai || e == j || !pe || is_out(pe) || !at_war(ai, e) || !at_war(j, e) || power_of(e) < power_of(ai)) continue;
+        os_sprintf(why, "it needs them against P%d (power %d, its own %d)", e, (int)power_of(e), (int)power_of(ai));
+        return why;
+    }
+    if (!regard_dislikes(ai, j) && cause_holds(ai, j)) return "a common enemy (or one until lately), and no grudge";
+    if (!regard_attitude(pl, ai, j, "leave", &share) || share <= 0) {
+        os_sprintf(why, "an ally it sees as %s (leave 0)", regard_role_key(ai, j));
+        return why;
+    }
+    *chance = (100 - trait(pl, T_LOYALTY)) * 100.0 * share;
+    return NULL;
+}
+internal void exit_now(ee_player *pl, int ai, int j, uint32_t now) {
+    if (g_log) fprintf(g_log, "# diplomacy: exit: P%d at %.1f min ends its alliance with P%d (its %s, opinion %.0f, trust %d, power %.0f vs "
+                       "%.0f)\n", ai, now / 60000.0, j, regard_role_key(ai, j), g_opinion[ai][j], regard_trust(ai, j), power_of(ai), power_of(j));
+    persona_say(pl, L_ALLIANCE_ENDED, player_at(j), NULL);
+    tr_leave(ai, j);
+}
+// AI ai's minute: 1 when it left an alliance
+internal int exit_pass(ee_player *pl, int ai, uint32_t now) {
+    for (int j = 1; j < nplayers() && j < 16; j++) {
+        double chance;
+        if (exit_why(pl, ai, j, now, &chance) || (double)(rnd_game32() % 100000u) >= chance) continue;
+        exit_now(pl, ai, j, now);
+        return 1;
+    }
+    return 0;
+}
+// diplo exit A: AI A's allies and what it would do - nothing done
+internal void exit_dump(char *out, int ai) {
+    ee_player *pl = ai > 0 && ai < 16 ? player_at(ai) : NULL;
+    if (!pl || !mod_ai(ai)) { REPLY("error: diplo exit A [B] - an AI of the mod\n"); return; }
+    REPLY("P%d's allies (loyalty %d):\n", ai, trait(pl, T_LOYALTY));
+    for (int j = 1; j < nplayers() && j < 16; j++) {
+        double chance;
+        if (j == ai || !player_at(j) || !allied_with(ai, j)) continue;
+        const char *why = exit_why(pl, ai, j, game_time(), &chance);
+        if (why) REPLY("  P%d (its %s, opinion %.0f): stays - %s\n", j, regard_role_key(ai, j), g_opinion[ai][j], why);
+        else REPLY("  P%d (its %s, opinion %.0f): would leave, %.1f%% a minute\n", j, regard_role_key(ai, j), g_opinion[ai][j], chance / 1000);
+    }
+}
+
 // AI ai's own initiative (every 60 s)
 internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
     if (!g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || now < 600000) return;
@@ -1460,6 +1532,7 @@ internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
         return;
 
     }
+    if (exit_pass(pl, ai, now)) return;   // THE EXIT: an alliance it sees no reason for any more
     for (int j = 1; j < nplayers(); j++) {   // PEACE BROKEN, and THE THREAT BEFORE IT
         double chance, th = 0, bl = 0;
         int front;
@@ -2586,6 +2659,16 @@ internal void cmd_diplo(char *out, const char *args) {
               "not asked (no decide mode, or a job is open)");
         return;
     }
+    if (sscanf(args, "exit %d %d", &a, &b) == 2) {   // diplo exit A B: AI A ends its alliance with B now, without the chance (THE EXIT)
+        double chance;
+        if (!mod_ai(a) || b < 1 || b > 15) { REPLY("error: diplo exit A B - A an AI of the mod, B a player\n"); return; }
+        const char *why = exit_why(player_at(a), a, b, game_time(), &chance);
+        if (!why) exit_now(player_at(a), a, b, game_time());
+        if (why) REPLY("P%d doesn't leave: %s\n", a, why);
+        else REPLY("P%d ends its alliance with P%d (now %s)\n", a, b, allied_with(a, b) ? "STILL ALLIED" : "not allied");
+        return;
+    }
+    if (sscanf(args, "exit %d", &a) == 1) { exit_dump(out, a); return; }   // diplo exit A: its allies, would it leave each (THE EXIT)
     if (sscanf(args, "rebel %d", &a) == 1) {   // diplo rebel A: AI A's rebellion against its lord, now, without the dice
         if (!g_players[a & 15]) { REPLY("error: P%d is no AI\n", a); return; }
         const char *why = vassal_rebellion(player_at(a), a, game_time(), 0);

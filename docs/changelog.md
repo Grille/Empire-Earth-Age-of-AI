@@ -80,6 +80,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
   alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
+- **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
+  now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
+  betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
+  or a threat stayed allied for good. Whom it leaves: an ally it no longer trusts (below) and does not like - a
+  rival, a much weaker ally that gives it nothing, a stronger one it fears (only the bold: the cautious stay). The
+  loyal take their time. Never while the two fight a common enemy as strong as the AI itself, never its lord or
+  vassal, never an ally that pays it a share of its income.
 - **Diplomacy - no common enemy, no blind trust:** a computer player trusted an ally for as long as the alliance
   lasted, whatever it thought of it. Now that trust needs a common cause - someone both are at war with (lord and
   vassal have one in each other). 5 to 25 minutes after the last common enemy is gone, by its loyalty, the AI
@@ -276,6 +283,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Nothing counts without end (above): a kind of `memory = { ... }` has a third member, `cap` - the points it holds
   at most (`help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 }`; 100 without one). A personality that
   replaces a kind states it too.
+- Alliances end without a war (above): a new row of `attitude`, `leave_<role>` (times the chance a minute, (100% -
+  loyalty) / 10; 0 never - README "attitude"), and a new line `alliance_ended` ({them}: the ally). A personality
+  without the line fails the check.
 - No common enemy (above): `regard.common_cause` is how many minutes an AI's trust in an ally outlasts their last
   common enemy (`=> 5 + 20 * loyalty`); `me.trust(them)` is 0 after that.
 - The spoils (above): `attitude.share_spoils` is the share of an ally's part of a new vassal's tribute an AI passes

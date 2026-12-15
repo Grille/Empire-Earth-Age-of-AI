@@ -132,6 +132,14 @@ attitude = {
     war_protector = 0, war_threat = 0, war_danger = 0,
     war_friend = 0, war_rival = 0, war_enemy = 100%,
     war_ward = 0, war_nobody = 50%, war_prey = 200%,
+    // leave: ending an alliance without a war - with one I have been allied with for 10 minutes, not my lord or
+    // vassal, not one that gives me a share of their income, not while we are both at war with someone no weaker
+    // than I am (I need them, whatever I think of them); one I don't dislike only once we have had no common enemy
+    // for regard.common_cause minutes. Times my chance a minute, (100% - loyalty) / 10; 0: never one I see so. One
+    // stronger than I am I leave by my caution: the cautious stay beside what they fear
+    leave_protector = 0, leave_threat => 100% - caution, leave_danger => 100% - caution,
+    leave_friend = 0, leave_rival => them.strength > me.strength ? 100% - caution : 100%, leave_enemy = 100%,
+    leave_ward = 0, leave_nobody = 50%, leave_prey = 100%,
     // threats: where I would end a peace I may say so first - they pay me a tribute, once, or it is war. threaten:
     // the share of such peaces I announce (the rest I end without a word); threat_tribute: what I ask, of the
     // resource they have most of (never more than they have; who has nothing to give gets no warning);
@@ -281,6 +289,16 @@ lines = {
     spoils_shared => [
         "{enemy} has submitted, {them}. You fought them with us: here is your share.",
         "Your part of what {enemy} paid, {them}. You earned it.",
+    ],
+    alliance_ended => role == roles.threat || role == roles.danger ? [
+        "You have grown too strong beside us, {them}, and no enemy binds us any more. We end our alliance - in peace.",
+        "An ally as strong as you is a neighbour to watch, {them}. Our alliance ends here. Let there be peace.",
+    ] : role == roles.nobody || role == roles.prey ? [
+        "This alliance gives us nothing any more, {them}. We end it.",
+        "We have carried this alliance alone long enough, {them}. It is over.",
+    ] : [
+        "Nothing binds us any longer, {them}. Our alliance is over - let there be peace between us.",
+        "We have no reason left to stand together, {them}. We end our alliance.",
     ],
     vassal_grumble => "As you command, {them}. Peace with {enemy}.",
     all_submitted => "Every player has submitted to you, {them}.",

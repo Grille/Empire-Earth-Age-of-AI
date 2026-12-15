@@ -216,6 +216,8 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     spoils_denied => [],
     // {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them - heard by {them} only
     spoils_shared => [],
+    // you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace - heard by {them} only
+    alliance_ended => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

@@ -331,6 +331,7 @@ lines = {
 | `ally_left` | your ally {them} is also allied with {enemy}, whom you are at war with, and you have had enough: you end your alliance with {them} now - no war, but no allies any more | {them} | always |  |  |
 | `spoils_denied` | your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the prize for themselves: you resent it | {them} | always |  |  |
 | `spoils_shared` | {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them | {them} | always |  |  |
+| `alliance_ended` | you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -903,7 +904,7 @@ The diplomacy screen shows it under the opinion ("Sees you as: ward - weaker (0.
 (`role`, `trust`; `me.role(them)` a text, nothing for a player the AI doesn't see).
 
 What a role means for what the AI does is the `attitude` record: a number per decision and role,
-`<decision>_<role>`. Six decisions so far, and the threats:
+`<decision>_<role>`. Seven decisions so far, and the threats:
 
 - `betray` - turning on an ally (allied 10 minutes, its side under half the AI's strength): the role's number times
   the AI's chance a minute ((100% - loyalty) x aggression / 10), 0 never. eeaimod's: `betray_prey = 100%`,
@@ -951,6 +952,16 @@ What a role means for what the AI does is the `attitude` record: a number per de
   a share of their income, or gave in to its threat in the last 10 minutes), and not while it is at
   war with someone no weaker than itself. eeaimod's: `war_prey
   = 200%`, `war_enemy = 100%`, `war_nobody = 50%`, the others 0.
+- `leave` - ending an alliance without a war: an AI allied with a player for 10 minutes leaves by the role's number
+  times its chance a minute ((100% - loyalty) / 10), 0 never - the two are at peace from then on, with its line
+  `alliance_ended`; the one left thinks worse of it (`memory.left_alliance`). Not its lord or its vassal, not one
+  that gives it a share of their income, not while a threat between the two stands, and not while both are at war
+  with someone no weaker than the AI (it needs the ally, whatever it thinks of them). An ally it does not
+  dislike it leaves only once the two have had no common enemy for its `regard.common_cause` minutes - a young
+  alliance against someone, its trust not earned yet, is not left for that; one it dislikes (its opinion, a
+  betrayal) it may leave with a common enemy too. eeaimod's: `leave_rival = 100%`, `leave_enemy = 100%`, `leave_prey = 100%`, `leave_nobody = 50%`,
+  `leave_threat` and `leave_danger` `=> 100% - caution` (the cautious stay beside a stronger ally they fear), as
+  is `leave_rival` for a rival that is the stronger of the two, the liked roles 0.
 - `threaten`, `threat_tribute`, `threat_share`, `bluff` - four numbers, not by role: where the AI would end a peace
   (`war`, above) it may threaten first. `threaten` is the share of such peaces it announces (100%: always; 0: it
   ends them without a word), `threat_tribute` what it asks, once, of the resource the other has most of (worked

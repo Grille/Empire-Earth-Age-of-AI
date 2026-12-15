@@ -37,7 +37,7 @@ struct regard { uint8_t role, pending, held, row, col; int8_t trust; uint16_t pa
 internal struct regard g_regard[16][16];
 // [ai]: its record's borders, worked out once a minute (not saved); a cell that is no role, told once
 internal struct { uint32_t t; float stronger, weaker, liked, disliked, cause; uint16_t bad, bad_att; } g_rg_par[16];
-internal uint32_t g_cause_last[16][16];   // [ai][j]: AI ai's last minute's look that found its trusted ally j with a cause (0: none yet) - saved
+internal uint32_t g_cause_last[16][16];   // [ai][j]: AI ai's last minute's look that found its ally j with a cause (0: no ally) - saved
 internal uint8_t g_cause_gone[16][16];    // ... its trust counts no longer for the lack of one (the log's line once; not saved)
 internal int cause_holds(int ai, int j);  // below
 
@@ -54,6 +54,8 @@ internal int regard_trust(int ai, int j) {
     if (last && now >= last && now - last < each) return -1;
     return allied_both(ai, j) && trusts(ai, j) && cause_holds(ai, j) ? 1 : 0;
 }
+// AI ai's last reading of j was "disliked" (its opinion, or a betrayal it still holds against j)
+internal int regard_dislikes(int ai, int j) { return ai > 0 && ai < 16 && j > 0 && j < 16 && g_regard[ai][j].role && g_regard[ai][j].col == 2; }
 
 // AI ai's borders and the minutes its trust outlasts a cause (once a minute; a record without them: 150%, 67%, 25%,
 // -15%, 15)
@@ -94,14 +96,15 @@ internal int cause_holds(int ai, int j) {
 }
 // the minute's look (regard_pass, before the reading): the count begun, kept up or run out - a line in the log
 internal void cause_pass(int ai, int j, uint32_t now) {
-    if (!allied_both(ai, j) || !trusts(ai, j)) { g_cause_last[ai][j] = 0, g_cause_gone[ai][j] = 0; return; }
+    if (!allied_both(ai, j)) { g_cause_last[ai][j] = 0, g_cause_gone[ai][j] = 0; return; }
+    int tr = trusts(ai, j);   // (the count runs for every ally - diplo.c THE EXIT asks it too; the log's lines are the trust's)
     if (!g_cause_last[ai][j] || cause_shared(ai, j)) {
-        if (g_cause_gone[ai][j] && g_log)
+        if (g_cause_gone[ai][j] && tr && g_log)
             fprintf(g_log, "# regard: P%d at %.1f min: a common enemy with its ally P%d again - its trust counts\n", ai, now / 60000.0, j);
         g_cause_last[ai][j] = now ? now : 1, g_cause_gone[ai][j] = 0;
     } else if (!g_cause_gone[ai][j] && !cause_holds(ai, j)) {
         g_cause_gone[ai][j] = 1;
-        if (g_log) fprintf(g_log, "# regard: P%d at %.1f min: no common enemy with its ally P%d for %.0f min - its trust counts no longer "
+        if (tr && g_log) fprintf(g_log, "# regard: P%d at %.1f min: no common enemy with its ally P%d for %.0f min - its trust counts no longer "
                            "(opinion %.0f)\n", ai, now / 60000.0, j, (double)g_rg_par[ai].cause, g_opinion[ai][j]);
     }
 }
