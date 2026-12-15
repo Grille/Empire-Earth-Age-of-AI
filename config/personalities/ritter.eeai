@@ -148,7 +148,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Again no answer, {them}. A knight answers, even when the answer is no.",
         "{them}, I have asked you more than once and heard nothing. I will not ask again.",
     ] : [
-        "You are silent, {them}? Then I fight alone.",
+        "You are silent, {them}? Then I take back my word and my hand.",
         "Your silence is answer enough, {them}.",
     ],
     offer_spurned => [
@@ -158,6 +158,17 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     offer_settled => [
         "I withdraw my offer, {them}: there is peace between {enemy} and me, and I keep my word.",
         "{enemy} and I have made peace, {them}. I cannot offer you a war I have ended.",
+    ],
+    offer_peace => never_fought ? [
+        "No blow has been struck between us, {them}. There is no honour in a war of words - I offer you peace.",
+        "We are at war in name only, {them}. Let us end it as it was fought: without bloodshed.",
+    ] : [
+        "Our swords have rested for some time, {them}. Let them stay in their sheaths - I offer you peace.",
+        "Enough blood was shed between us, {them}, and none of late. I offer you an honourable peace.",
+    ],
+    offer_protection => [
+        "You are weak, {them}, and I am sworn to shield the weak. Swear fealty to me, and my knights stand before your gates.",
+        "I offer you my protection, {them}. Become my vassal, and whoever raises a hand against you answers to me.",
     ],
     // said while still allied: alliance_minutes holds, my_shame is an earlier betrayal
     betray => [

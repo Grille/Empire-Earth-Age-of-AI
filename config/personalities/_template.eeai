@@ -116,7 +116,7 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     alliance_offer => [],
     // {them} has accepted your alliance offer - heard by {them} only
     offer_accepted => [],
-    // your alliance offer to {them} went unanswered, and you withdraw it - heard by {them} only
+    // your offer to {them} went unanswered, and you withdraw it - heard by {them} only
     offer_withdrawn => [],
     // you betray {them}, your ally, and declare war on them - heard by {them} only
     betray => [],
@@ -228,6 +228,10 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     offer_spurned => [],
     // you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong - heard by {them} only
     offer_settled => [],
+    // you are at war with {them}, but there has been no fighting between the two of you for a while: you offer {them} peace - heard by {them} only
+    offer_peace => [],
+    // you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat - heard by {them} only
+    offer_protection => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

@@ -153,6 +153,17 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Forget my offer, {them}. {enemy} and I have agreed where the wall runs.",
         "My offer is off, {them}: {enemy} and I have laid down our tools. Nothing you did.",
     ],
+    offer_peace => never_fought ? [
+        "We have not traded a single blow, {them}. Let us put this war away - I have building to do.",
+        "A war nobody fights is a waste of good stone, {them}. Peace?",
+    ] : [
+        "Our swords have been idle for a while, {them}, and I like it that way. Peace - I have building to do.",
+        "You have left my walls alone lately, {them}. Let us make it official: peace.",
+    ],
+    offer_protection => [
+        "Your walls are thin, {them}. Build behind mine: become my vassal, and I will see that they hold.",
+        "A small house stands well beside a big one, {them}. Come under my roof - as my vassal.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You broke our first alliance, {them}. I am only finishing what you started.",

@@ -161,6 +161,17 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My offer is off the table, {them}: {enemy} and I have closed a deal of our own.",
         "{enemy} and I have settled our accounts, {them}. The offer I made you is void - no fault of yours.",
     ],
+    offer_peace => never_fought ? [
+        "A war without fighting earns nobody anything, {them}. I propose we close the books on it: peace.",
+        "{them}, we have been at war over nothing and with nothing. Bad business. Peace?",
+    ] : [
+        "Our war has had no turnover lately, {them}. I propose we close the books on it: peace.",
+        "Nobody is investing in this war any more, {them}. Let us write it off. Peace?",
+    ],
+    offer_protection => [
+        "A small firm does well under a large one, {them}. Become my vassal - my protection, for a fair share.",
+        "I offer you insurance, {them}: my protection, as my vassal. The premium is reasonable.",
+    ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for the {them.tribute(me, 30)}, {them}. The partnership is hereby dissolved.",

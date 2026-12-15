@@ -281,7 +281,7 @@ lines = {
 | `peace_refuse` | you refuse {them}'s offer of peace | {them} | always | 60 s |  |
 | `alliance_offer` | you offer {them} an alliance against {enemy}, your common enemy | {them} | always |  |  |
 | `offer_accepted` | {them} has accepted your alliance offer | {them} | always |  |  |
-| `offer_withdrawn` | your alliance offer to {them} went unanswered, and you withdraw it | {them} | always |  |  |
+| `offer_withdrawn` | your offer to {them} went unanswered, and you withdraw it | {them} | always |  |  |
 | `betray` | you betray {them}, your ally, and declare war on them | {them} | always |  |  |
 | `tribute_thanks` | {them} sent you a generous tribute: {tribute} | {them} | always | 20 s |  |
 | `tribute_small` | {them} sent you a tribute - a small one: {tribute} | {them} | always | 60 s |  |
@@ -337,6 +337,8 @@ lines = {
 | `trade_offer` | you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer | {them} | always |  |  |
 | `offer_spurned` | you offered {them} an alliance against {enemy}, and {them} has allied with {enemy} instead: your offer is off, and you tell {them} what you think of their choice | {them} | always |  |  |
 | `offer_settled` | you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong | {them} | always |  |  |
+| `offer_peace` | you are at war with {them}, but there has been no fighting between the two of you for a while: you offer {them} peace | {them} | always |  |  |
+| `offer_protection` | you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -962,6 +964,20 @@ What a role means for what the AI does is the `attitude` record: a number per de
   becomes it without the share; you get both as the offer's two items. No vassal pays by itself. eeaimod's:
   `vassal_ward = 20%`, `vassal_friend = 10%`, `vassal_enemy = -10%`, `vassal_prey = -10%`, the others 0,
   `demand_vassal = 300%`, `demand_share = 25%`.
+- `quiet` - peace in a war nobody fights. Computer players begin at war with everyone; a war is quiet when the
+  two have been at war and have known each other for 10 minutes, fewer than 3 units of either were killed by the
+  other in the last 10 (a building counts 3) and no soldiers of one stand at the other's base. The role's number
+  is added to the AI's `peace_score` for them when they propose peace, and above 0 the AI offers peace itself
+  when the sum is above 0: line `offer_peace`, to the same player every 10 minutes at most (20 and 40 after
+  refusals). Another AI answers at once with `peace_accept` or `peace_refuse`; you get a card on the diplomacy
+  screen, withdrawn after 5 minutes (`offer_withdrawn`) or as soon as the two of you fight. A demand of vassalage
+  needs fighting: without it there is none, whatever the strength. And one the AI has been at peace with for 10
+  minutes (not allied), would have as a vassal (`vassal` above 0) and is `demand_vassal` times as strong as, it
+  offers its protection instead: line `offer_protection` - they become its vassal, with `demand_share`; another
+  AI answers as to a demand, but counts 40 points for the protection while it is at war with someone no weaker
+  than itself whom the offerer is not allied with (`demand_submit`, or no line); you get a card, and refusing
+  costs nothing. eeaimod's: `quiet_protector = 40%`, `quiet_friend = 40%`, `quiet_ward = 40%`, `quiet_threat =
+  30%`, `quiet_rival = 10%`, the others 0 (no peace for the quiet's sake with one it means to fight).
 - `attack` - whose land the AI's soldiers go at: a building of an enemy counts times the role's number. The AI
   shares out its force along its borders by the enemy buildings it knows beside each territory, and a push goes
   into the neighbouring territory with the most of them - each building counted by what its

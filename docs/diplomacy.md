@@ -9,6 +9,14 @@ peace or alliances. With the mod:
 - **Peace and alliances:** an AI judges peace offers by its opinion of you, the strength of both sides, how
   recently you attacked it and its character. Tribute buys goodwill. AIs ally against a much stronger enemy,
   and a disloyal one may betray a weak ally. Nothing changes in scenarios or with locked teams.
+- **A war nobody fights:** everyone begins at war with everyone, so an AI tells a war with fighting from one
+  without: units lost between the two in the last 10 minutes, or soldiers at the other's base. It demands
+  vassalage only of one it is fighting. In a war that has been quiet for 10 minutes it may offer peace - to those
+  it has no quarrel with (its personality's `quiet` row: by default one it likes, or one stronger than itself; a
+  calm character an equal too) - and it takes your peace proposal more readily. One it has been at peace with for
+  10 minutes and is far stronger than (its `demand_vassal`), and would have as a vassal, it may offer its
+  protection: you become its vassal for the share of your income it asks. Both are offers on the diplomacy
+  screen, withdrawn after 5 minutes without an answer; refusing the protection costs nothing.
 - **Offers to you are messages:** an AI offering you an alliance (or peace inside your block) only says so; it
   stays at war until you set it to allied (2 minutes), and only then turns allied itself. An alliance offer waits
   5 minutes for your answer (Accept or Reject on the diplomacy screen): left unanswered, the AI withdraws it with

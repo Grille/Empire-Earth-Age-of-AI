@@ -21,6 +21,8 @@ abstract class computer : prompt
 
 // the war now going on (in peace_accept: the one just ended) - a window for "this war": them.kills(me, this_war, units)
 this_war => me.war_minutes(them)
+// not a unit or building lost between us in the whole game (offer_peace: a war may have gone quiet after a fight)
+never_fought => them.kills(me) + me.kills(them) == 0
 // losses that count as many at this stage of the game: a third of the largest army (10 at least)
 many_dead => max(10, max_population / 3)
 // tribute that counts as much at this stage of the game: half of what I hold (1500 at least)
@@ -114,7 +116,9 @@ attitude = {
     // vassal: what one I see so is worth to me as my vassal, in the points a tribute is weighed in (100 resources:
     // about 2%). They capitulate to me: I take it when this plus their tribute's worth is above 0. Above 0 I also
     // demand it of an enemy myself - another computer player or you -, once I am demand_vassal times as strong as
-    // they are (0: I never demand)
+    // they are (0: I never demand) - an enemy I am fighting: without fighting between us I demand nothing. One I am
+    // at peace with (for 10 minutes, not allied) I offer my protection instead, at the same strength: they become
+    // my vassal, with demand_share (my line offer_protection; refusing it costs them nothing)
     vassal_protector = 0, vassal_threat = 0, vassal_danger = 0,
     vassal_friend = 10%, vassal_rival = 0, vassal_enemy = -10%,
     vassal_ward = 20%, vassal_nobody = 0, vassal_prey = -10%,
@@ -129,6 +133,13 @@ attitude = {
     attack_protector = 50%, attack_threat = 100%, attack_danger = 100%,
     attack_friend = 50%, attack_rival = 100%, attack_enemy = 150%,
     attack_ward = 50%, attack_nobody = 100%, attack_prey = 150%,
+    // quiet: a war in which we do not fight - at war and known to each other for 10 minutes, hardly a unit lost
+    // between us in the last 10, no soldiers at each other's base. Added to my peace_score for them when they
+    // propose peace; above 0 I offer it myself when the sum is above 0 (my line offer_peace; to the same player
+    // every 10 minutes at most, 20 and 40 after refusals). 0: no peace for the quiet's sake with one I see so
+    quiet_protector = 40%, quiet_threat = 30%, quiet_danger = 0,
+    quiet_friend = 40%, quiet_rival = 10%, quiet_enemy = 0,
+    quiet_ward = 40%, quiet_nobody = 0, quiet_prey = 0,
     // war: ending a peace - with one I am at peace with, not allied: 10 minutes of peace at least, no ally in
     // common, not while they pay me for it (a share of their income, or they gave in to my
     // threat in the last 10 minutes), not while I am at war with someone no weaker than I am.
@@ -318,6 +329,19 @@ lines = {
     ally_left => [
         "You stand with {enemy}, {them}. Then you do not stand with us: our alliance is over.",
         "An ally of {enemy} is no ally of ours, {them}. We end our alliance.",
+    ],
+    // we are at war with {them} and do not fight each other: we offer peace
+    offer_peace => never_fought ? [
+        "{them}, we are at war and have never fought. We propose peace.",
+        "There is no fighting between us, {them}. We offer you peace.",
+    ] : [
+        "There has been no fighting between us for some time, {them}. We propose peace.",
+        "Our war has gone quiet, {them}. We offer you peace.",
+    ],
+    // at peace with {them}, far weaker than we are: we offer our protection - they would be our vassal
+    offer_protection => [
+        "{them}, you are small and we are strong. We offer you our protection: become our vassal.",
+        "We offer you our protection, {them}. Become our vassal, and our strength stands behind you.",
     ],
     trade_offer => [
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",

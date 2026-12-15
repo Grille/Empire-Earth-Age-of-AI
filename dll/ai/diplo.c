@@ -98,6 +98,8 @@
 // line does not say how long it waits (the player, the same day: "that the ai (or other human players) might
 // withdraw their offers is an implicit detail the player should notice soon enough on their own").
 // An offer to an AI is answered by its model within the talk; it runs out after OFFER_AI_MS (offer_withdrawn).
+// A peace offered in a quiet war and protection offered at peace stand for a human in the same way (ai/quiet.c:
+// g_offer_kind 4 and 5 - the second while the two are at peace, not at war), both withdrawn after OFFER_HUMAN_MS.
 //
 // PEACE ENDS ATTACKS: an attack keeps its target player from the launch. Whenever an AI's own stance towards a
 // player turns allied (peace, alliance, capitulation) - or an attack group still marches on a non-enemy (attack.c
@@ -138,7 +140,7 @@ internal int g_offer_ignored[16][16];   // [ai][j]: alliance offers j left unans
 internal uint8_t g_war_betrayal[16][16];  // [ai][j]: the pending answer is to a betrayal
 internal unsigned g_diplo_answers[16];
 internal float g_pressure[16][16];        // [ai][j]: j's soldiers near the AI's base, summed over scans (x0.8 per 10 s)
-internal uint8_t g_offer_kind[16][16];    // [ai][j]: the pending offer is 0 an alliance (or peace), 1 a capitulation, 2 block peace, 3 its demand that j become its vassal
+internal uint8_t g_offer_kind[16][16];    // [ai][j]: the pending offer is 0 an alliance (or peace), 1 a capitulation, 2 block peace, 3 its demand that j become its vassal, 4 its peace in a quiet war, 5 its protection at peace (ai/quiet.c)
 internal uint8_t g_offer_vs[16][16];      // [ai][j]: whom its pending alliance offer to j is against (0: no one - peace)
 internal int g_promise[16][7];            // [ai]: resources offered with a capitulation (food..iron = 2..6)
 internal uint8_t g_victory_told_by[16];   // [lord]: victory over vassals told (below the tribute hook)
@@ -569,6 +571,11 @@ internal void threat_dump(char *out, int a, int b);
 internal void trade_pass(ee_player *pl, int ai, uint32_t now);   // ai/trade.c TRADE: what it is short of, its offer of the minute
 internal void trade_tick(void);
 internal void trade_dump(char *out, int a, int b);
+internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c A QUIET WAR: why the war of a and b is none (NULL: it is)
+internal int war_fought(int a, int b);   // ... the two fight: units lost between them lately, soldiers at the other's base
+internal float peace_quiet(ee_player *pl, int ai, int j, uint32_t now);   // ... what a quiet war adds to its will for peace
+internal int quiet_pass(ee_player *pl, int ai, uint32_t now);    // ... its minute: peace offered where nobody fights, its protection at peace
+internal int quiet_cmd(char *out, const char *args);
 internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why);   // ai/treaty.c THE ULTIMATUM
 internal int leave_due(int ai);
 internal void threat_drop(int ai, int j);
@@ -1160,7 +1167,7 @@ internal int peace_terms(int ai, int j, char *out, int cap) {
         tsub(out, cap, own ? "terms_veto_own" : "terms_veto_block", pl, pj, "ally", player_name(player_at(veto)), NULL);
         return 1;
     }
-    float s = peace_score(pl, ai, j, now);
+    float s = peace_score(pl, ai, j, now) + peace_quiet(pl, ai, j, now);   // (as a treaty's peace is answered: ai/quiet.c)
     if (s > 0) {
         tsub(out, cap, "terms_free", pl, pj, NULL);
         return 1;
@@ -1375,7 +1382,9 @@ internal void peace_break(ee_player *pl, int ai, int j, uint32_t now, int kept) 
 // else that minute, of one player at most every DEMAND_MS): of an enemy it would have as a vassal for nothing
 // (attitude.vassal_<role> above 0) once it is attitude.demand_vassal times as strong as they are (0: it never
 // demands) - the weakest such first; not one its side can't stand (block_veto), not while an offer stands between
-// the two. The asked AI answers as to the diplomacy screen's "becomes vassal" (treaty.c treaty_vassal_score: the
+// the two, and only of one it is fighting (ai/quiet.c A QUIET WAR, war_fought: Livia demanded it four times of a
+// player she had never fought - in a war nobody fights it offers peace, and at peace its protection). The asked
+// AI answers as to the diplomacy screen's "becomes vassal" (treaty.c treaty_vassal_score: the
 // demander's strength against its own, times its yield for the role it sees the demander in; above 0 yes): yes -
 // allied, its vassal from now on, no tribute; no - the war goes on, and it thinks worse of the demander
 // (OP_THREATENED). Lines demand_vassal, demand_submit, demand_defy. A human gets it as a standing
@@ -1439,6 +1448,7 @@ internal int demand_whom(ee_player *pl, int ai, uint32_t now) {
         if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, ai) || is_vanilla_idx(j) || is_vassal(j)) continue;
         if (g_offer_t[ai][j] || g_offer_t[j][ai]) continue;
         if (g_demand_last[ai][j] && now - g_demand_last[ai][j] < DEMAND_MS) continue;
+        if (!war_fought(ai, j)) continue;   // no fighting between the two: nothing won to demand it by (ai/quiet.c)
         if (persona_value(pl, pj, "attitude.demand_vassal", &at, NULL, 0) != 1 || at <= 0) continue;
         if (power_of(ai) < (float)at * power_of(j)) continue;
         if (!regard_attitude(pl, ai, j, "vassal", &v) || v <= 0) continue;
@@ -1620,7 +1630,8 @@ internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
         return;
     }
     int whom = demand_whom(pl, ai, now);
-    if (whom) demand_vassalage(ai, whom, now);
+    if (whom) { demand_vassalage(ai, whom, now); return; }
+    quiet_pass(pl, ai, now);   // A QUIET WAR (ai/quiet.c): peace offered where nobody fights, its protection to a weaker friend at peace
 }
 
 // situations worth a line (every 10 s, after the scan)
@@ -1776,12 +1787,14 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
 }
 // j accepts AI ai's standing offer (STANDING OFFERS): the diplomacy screen's Accept (ai/treaty.c), j's stance set
 // allied (treaty_requests), an AI's model (llm.c) or the rules in its place - a capitulation: allied, ai its vassal,
-// its tribute paid; an alliance (against someone): allied; a peace (the model's, a block's): neutral
+// its tribute paid; an alliance (against someone): allied; a peace (the model's, a block's, a quiet war's): neutral;
+// its protection offered at peace (ai/quiet.c): as its demand given in to, but a deal made to the AI's memory - no
+// surrender
 internal void offer_accept(int ai, int j, uint32_t now) {
     ee_player *pl = player_at(ai), *pj = player_at(j);
     if (!pl || !pj || !g_offer_t[ai][j]) return;
     int capit = g_offer_kind[ai][j] == 1, unity = g_offer_kind[ai][j] == 2, vs = g_offer_vs[ai][j];
-    int demand = g_offer_kind[ai][j] == 3;
+    int protect = g_offer_kind[ai][j] == 5, demand = g_offer_kind[ai][j] == 3 || protect, calm = g_offer_kind[ai][j] == 4;
     g_offer_t[ai][j] = 0;
     g_offer_ignored[ai][j] = 0;
     if (demand) {   // j gives in to its demand: allied, j its vassal - with the share of its income the demand asked
@@ -1792,10 +1805,10 @@ internal void offer_accept(int ai, int j, uint32_t now) {
         g_war_since[ai][j] = g_war_since[j][ai] = 0;
         if (share > treaty_share_of(j, ai)) share_set(j, ai, share);
         share_ask(ai, j, 0);
-        op_event(OP_SURRENDER, ai, j, 10, 0);
+        op_event(protect ? OP_DEAL : OP_SURRENDER, ai, j, protect ? 5 : 10, 0);
         persona_say(pl, L_DEMAND_ACCEPTED, pj, NULL);
-        if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min: P%d gives in to its demand - its vassal, %d%% of what it gathers\n", ai,
-                           now / 60000.0, j, treaty_share_of(j, ai));
+        if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min: P%d %s - its vassal, %d%% of what it gathers\n", ai,
+                           now / 60000.0, j, protect ? "takes its protection" : "gives in to its demand", treaty_share_of(j, ai));
         spoils_taken(ai, j, NULL, NULL);
     } else if (capit) {
         make_peace(ai, j, now, REL_ALLIED);   // it fought on until now
@@ -1811,7 +1824,8 @@ internal void offer_accept(int ai, int j, uint32_t now) {
         spoils_taken(j, ai, paid, NULL);
     } else {   // an alliance against vs, else a peace
         make_peace(ai, j, now, vs ? REL_ALLIED : REL_NEUTRAL);
-        persona_say(pl, L_OFFER_ACCEPTED, pj, vs ? player_at(vs) : NULL);   // {enemy}: whom the alliance is against
+        // {enemy}: whom the alliance is against (a quiet war's peace: no line - the system line says they are at peace)
+        if (!calm) persona_say(pl, L_OFFER_ACCEPTED, pj, vs ? player_at(vs) : NULL);
         if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min: P%d accepts the %s\n", ai, now / 60000.0, j,
                            unity ? "block peace" : vs ? "alliance" : "peace");
     }
@@ -1836,6 +1850,16 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet, int *lin
     int vs = g_offer_vs[ai][j];
     *quiet = 1, *line = L_OFFER_WITHDRAWN;
     if (!pl || !pj || is_out(pj)) return "out of the game";
+    if (g_offer_kind[ai][j] == 5) {   // its protection, offered at peace (ai/quiet.c): while the two are at peace and it is still that far ahead
+        double at;
+        if (g_lord[j] == ai) return "its vassal already";
+        if (relation_of(ai, j) != REL_NEUTRAL || relation_of(j, ai) != REL_NEUTRAL) return "no longer at peace";
+        if (is_vassal(ai) || is_vassal(j)) return "a vassal now";
+        if (persona_value(pl, pj, "attitude.demand_vassal", &at, NULL, 0) != 1 || at <= 0) return "it takes no vassals any more";
+        if (power_of(ai) < 0.75f * (float)at * power_of(j)) return "no longer far enough ahead";
+        *quiet = 0;
+        return now - g_offer_t[ai][j] > OFFER_HUMAN_MS ? "no answer" : NULL;
+    }
     if (!stance_of(pl, j)) return "allied already";
     *quiet = 0;
     if (mod_ai(j)) return now - g_offer_t[ai][j] > OFFER_AI_MS ? "no answer" : NULL;
@@ -1847,6 +1871,10 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet, int *lin
         return "no ally in common any more";
     }
     if (is_vassal(ai)) { *quiet = 1; return "a vassal now"; }   // (its lord's business now: said when it submitted)
+    if (g_offer_kind[ai][j] == 4) {   // its peace in a quiet war (ai/quiet.c): while nobody fights
+        if (war_quiet_why(ai, j, now)) { *quiet = 1; return "no quiet war any more"; }
+        return now - g_offer_t[ai][j] > OFFER_HUMAN_MS ? "no answer" : NULL;
+    }
     if (g_offer_kind[ai][j] == 3) {   // its demand: while it is still that far ahead (3/4 of the ratio it demands at)
         double at;
         *quiet = 1;
@@ -2374,7 +2402,8 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                 g_offer_t[ai][j] = 0;
                 if (capit) memset(g_promise[ai], 0, sizeof g_promise[ai]);
                 if (g_log) fprintf(g_log, "# diplomacy: P%u at %.1f min: its %s to P%d is off: %s\n", ai, now / 60000.0,
-                                   capit ? "capitulation" : unity ? "block peace" : demand ? "demand for vassalage" : "alliance offer", j, off);
+                                   capit ? "capitulation" : unity ? "block peace" : demand ? "demand for vassalage" : g_offer_kind[ai][j] == 4 ?
+                                   "peace offer" : g_offer_kind[ai][j] == 5 ? "offer of protection" : "alliance offer", j, off);
                 if (!quiet) {   // {enemy}: whom the alliance was against
                     persona_say(pl, capit ? L_CAPITULATE_REFUSED : (enum line_kind)line, pj, capit || line == L_OFFER_WITHDRAWN ? NULL : player_at(vs));
                     // after its line: them.ignored(me) there counts the offers before. Not the AI's own change of mind
@@ -2793,6 +2822,7 @@ internal void cmd_diplo(char *out, const char *args) {
         REPLY("P%d and P%d meet\n", a, b);
         return;
     }
+    if (quiet_cmd(out, args)) return;   // diplo quiet A [B], diplo protect A B (ai/quiet.c A QUIET WAR)
     if (!strncmp(args, "trade ", 6)) {   // diplo trade A [B]: AI A's view of its resources, the trade it would offer (ai/trade.c TRADE)
         a = b = 0;
         sscanf(args + 6, "%d %d", &a, &b);

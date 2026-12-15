@@ -142,6 +142,17 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Forget it, {them}! {enemy} and I are done fighting - for now!",
         "No alliance, {them}! {enemy} and I shook hands. Boring, I know!",
     ],
+    offer_peace => never_fought ? [
+        "We're at war and you never even showed up, {them}! Boring! Let's call it peace!",
+        "Not one brawl between us, {them}! What kind of war is that? Peace, then!",
+    ] : [
+        "You've stopped hitting me, {them}! And I've stopped hitting you! Boring! Peace, then!",
+        "Our last brawl was ages ago, {them}! If you won't fight, let's call it peace!",
+    ],
+    offer_protection => [
+        "You're a little one, {them}! Stand behind me - be my vassal, and I thump whoever touches you!",
+        "Hey, {them}! Nobody hits my people but me. Swear to me and I'll look after you!",
+    ],
     betray => [
         pushover && chance(60%) ? "You've gone soft, {them}! And soft things need a good thump!",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thanks for the presents, {them}! Here's one back: a punch!",

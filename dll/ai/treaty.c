@@ -45,14 +45,17 @@
 //   its tributes: what it receives less its margin times what it gives, each resource by what it is worth to it now -
 //     short, plain or spare (ai/trade.c TRADE: trade_points) -, at tribute_worth units a point; what it gives it must
 //     have now (with the game's tribute fee); an enemy at war gets nothing of it but for peace or under a threat;
-//   peace while at war: its peace score (peace_offer's: its decide peace_score, its pride's time after a declaration);
+//   peace while at war: its peace score (peace_offer's: its decide peace_score, its pride's time after a declaration)
+//     - and, peace alone in a war nobody fights, its attitude.quiet_<role> (ai/quiet.c A QUIET WAR);
 //     an alliance: the same - 15, + 15 with a common enemy (its strongest enemy at war with the other too), from peace
 //     (opinion - 20) / 2 instead of the peace score; an ally of its block that vetoes it: no (block_veto);
 //   war on X by the other: + 10 (+ 10 when X is its strongest enemy) when it is at war with X, - 20 - its opinion of X /
 //     2 when it is allied with X, else - its opinion of X / 4;
 //   war on X by it: - 15 - its opinion of X / 2 (from 0), on an ally + 20 + loyalty / 2 more (a betrayal), - 30 when X
 //     is stronger than the two of them; never on its lord;
-//   becoming the other's vassal: - 80 + 40 x log2(his power / its power) (5.7 x its power: even);
+//   becoming the other's vassal: - 80 + 40 x log2(his power / its power) (5.7 x its power: even); not at war with
+//     him, + 40 while it is at war with someone no weaker than itself he is not allied with (it needs the protection:
+//     ai/quiet.c PROTECTION OFFERED AT PEACE);
 //   an income share: as a tribute of the giver's income a minute x the share x SHARE_MINUTES (INCOME SHARES);
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
 //     threatener's record, times what the war would cost it, by their strengths);
@@ -239,6 +242,7 @@ internal int trade_amount_worth(ee_player *pl, int ai, int res, float value);
 internal float trade_margin(ee_player *pl, ee_player *them);
 internal void trade_new_game(void);
 internal void trade_answered(int ai, int h, int yes);
+internal float protect_need(int ai, int lord);   // ai/quiet.c: what protection is worth to one asked to be a vassal in peace
 internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_stone", "res_gold", "res_iron" };
 // an item in words: "500 Gold", "Peace", "War on Khan Temur", "Becomes vassal"
 internal void treaty_item_text(const struct treaty_item *it, char *out, int cap) {
@@ -519,7 +523,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
             if (mine) {
                 float v = treaty_vassal_score(ai, h, hard);
                 if (*hard) return -1000;
-                s += v;
+                s += v + protect_need(ai, h);
             }
             break;
         case TI_SHARE: s += share_score(ai, it->by, it->by == t->from ? t->to : t->from, it->amount); break;
@@ -542,6 +546,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
         if (block_veto(ai, h, now, &own)) { *hard = "ds_tr_r_block"; return -1000; }
         float p = war ? peace_score(pl, ai, h, now) : 0;
         if (p <= -1000) { *hard = "ds_tr_r_soon"; return -1000; }
+        if (war && !ally) p += peace_quiet(pl, ai, h, now);   // (a war nobody fights: ai/quiet.c)
         if (ally) {
             if (!war) p = (g_opinion[ai][h] - 20) / 2;
             p -= 15;
@@ -754,19 +759,22 @@ internal void treaty_answer_seen(const struct treaty *t) {
             if (g_log) fprintf(g_log, "# treaty: P%d answers P%d's offer - none stands\n", h, p);
             return;
         }
-        int capit = g_offer_kind[p][h] == 1, demand = g_offer_kind[p][h] == 3;
+        int capit = g_offer_kind[p][h] == 1, demand = g_offer_kind[p][h] == 3, protect = g_offer_kind[p][h] == 5;
+        const char *what_offer = capit ? "capitulation" : demand ? "demand" : protect ? "protection" : "offer";
         if (t->op == TR_OFFER_ACCEPT) {
             offer_accept(p, h, now);
-            if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's %s at %.1f min\n", h, p, capit ? "capitulation" : demand ? "demand" : "offer", now / 60000.0);
+            if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's %s at %.1f min\n", h, p, what_offer, now / 60000.0);
         } else {
             g_offer_t[p][h] = 0;
             if (capit) memset(g_promise[p], 0, sizeof g_promise[p]);
             else if (!demand) g_offer_ignored[p][h]++;   // (the next offer later, as for one left unanswered; a demand: diplo.c DEMAND_MS)
-            hist_refused(h, p);
-            op_event(OP_REFUSED, p, h, -3, 0);
+            if (!protect) {   // (its protection refused costs nothing: ai/quiet.c)
+                hist_refused(h, p);
+                op_event(OP_REFUSED, p, h, -3, 0);
+            }
             snprintf(line, sizeof line, "%s", word("ds_tr_rejected"));
             talk_note_for(h, p, line);
-            if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's %s at %.1f min\n", h, p, capit ? "capitulation" : demand ? "demand" : "offer", now / 60000.0);
+            if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's %s at %.1f min\n", h, p, what_offer, now / 60000.0);
         }
         os_atomic_inc(&g_tr_pend_seq);
         return;
@@ -815,8 +823,9 @@ internal void treaty_answer_seen(const struct treaty *t) {
 internal void tr_decided(const struct treaty *t, int yes, int words, const char *refusal, const char *what) {
     ee_player *pf = player_at(t->from), *pt = player_at(t->to);
     char line[800];
-    int ally = 0, peace = 0;
+    int ally = 0, peace = 0, vassal = 0;   // vassal: the asked AI becomes the proposer's
     for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
+    for (int i = 0; i < t->n; i++) vassal |= t->item[i].kind == TI_VASSAL && t->item[i].by == t->to;
     if (yes) {
         g_tr_n[1]++;
         treaty_carry_out(t);
@@ -825,6 +834,7 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
         tr_answer(t->from, t->to, line, 1, 0);
         if (ally && !words) persona_say(pt, L_OFFER_ACCEPTED, pf, NULL);
         else if (peace && !words) persona_say(pt, L_PEACE_ACCEPT, pf, NULL);
+        else if (vassal && !words) persona_say(pt, L_DEMAND_SUBMIT, pf, NULL);
         else if (treaty_kind(t) == TK_THREAT && !words) persona_say(pt, L_THREAT_YIELD, pf, NULL);
         return;
     }

@@ -53,7 +53,8 @@ system = {
     alliance_offer => "{me} offers an <allied>alliance</allied> against {enemy}.",
     // in braces: {me} {tribute}
     capitulation => "{me} would surrender and pay <tribute>{tribute}</tribute>.",
-    // the language model's peace offer ([llm] llm_decide)
+    // a computer player's peace offer: in a war in which the two of you do not fight, or the language model's ([llm]
+    // llm_decide)
     // in braces: {me}
     peace_offer => "{me} offers <neutral>peace</neutral>.",
     // after an offer's line (alliance_offer, capitulation, peace_offer, block_unity, vassal_demand ...) while the game's
@@ -66,6 +67,11 @@ system = {
     // ... and asks a share of what you gather with it (its attitude.demand_share)
     // in braces: {me} {share}
     vassal_demand_share => "{me} demands that you become its vassal and give it {share} of what you gather.",
+    // a far stronger computer player you are at peace with offers you its protection: you would be its vassal
+    // in braces: {me}
+    protection_offer => "{me} offers you its protection as its vassal.",
+    // in braces: {me} {share}
+    protection_offer_share => "{me} offers you its protection as its vassal, for {share} of what you gather.",
     // in braces: {me} {tribute}
     tribute_sent => "{me} sends you a tribute: <tribute>{tribute}</tribute>.",
     // a computer player that took a vassal you fought too passes your share of its tribute on

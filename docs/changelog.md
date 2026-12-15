@@ -72,6 +72,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - The strategist hero goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its
   whole sight, instead of standing back and being sent on every few seconds: it heals about a third of the time
   instead of a fifth.
+- **Diplomacy - an enemy it never fought is no beaten enemy:** computer players begin at war with everyone, and
+  one far stronger than you demanded that you become its vassal - in a conqueror's words - even when the two of
+  you had never fought. Now a computer player demands vassalage only of one it is fighting (units lost between
+  the two in the last 10 minutes, or soldiers at the other's base). In a war without fighting it may offer peace
+  instead - to those it has no quarrel with (new line `offer_peace`, a card on the diplomacy screen; another
+  computer player answers at once), and it takes your own peace proposal more readily there. And one it has been
+  at peace with for 10 minutes and is far stronger than, it may offer its protection: you become its vassal for
+  the share it asks, as with a demand, but it is an offer - refusing costs nothing (new line `offer_protection`).
+  A computer player asked to become a vassal in peace weighs whether it needs the protection. Personalities: the
+  new `attitude` row `quiet_<role>` - what a war without fighting adds to the peace score, above 0 the AI offers.
 - **Messages in colours:** in the mod's white lines every player's name is in that player's colour, an alliance
   green, an enemy red, a peace teal, a tribute's amounts gold ("Master Builder Hedda offers an alliance against
   Princess Livia."). Modders: `mod/system.eeai` marks such words with `<allied>`, `<war>`, `<neutral>`,

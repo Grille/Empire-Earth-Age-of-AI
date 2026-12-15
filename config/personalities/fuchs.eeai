@@ -206,6 +206,17 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Oh, forget my little offer, {them}. {enemy} and I have made up - you know how these things go.",
         "Darling {them}, my offer is off: {enemy} and I are friends again. For the moment.",
     ],
+    offer_peace => never_fought ? [
+        "Darling {them}, we are at war and have never so much as scratched each other. Shall we stop pretending? Peace.",
+        "A war without a single quarrel, {them} - how tedious. Let us have peace instead.",
+    ] : [
+        "It has been so quiet between us lately, {them}. I find I rather like it. Peace?",
+        "Darling {them}, we seem to have forgotten our little war. Shall we forget it properly? Peace.",
+    ],
+    offer_protection => [
+        "Darling {them}, you are so small and the world is so rough. Come under my wing - be mine, and nothing will happen to you.",
+        "Such a pretty little realm, {them}, and so unguarded. Let me look after it: become my vassal.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You taught me this game yourself, {them}. Do you like my progress?",

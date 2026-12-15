@@ -1491,12 +1491,12 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
         if (head) snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(treaty_kind(t) == TK_THREAT ? "ds_in_threatens" : "ds_in_proposes"));
         return 1;
     }
-    if (!mod_ai(j) || !g_offer_t[j][me] || !stance_of(pj, me)) return 0;
-    t->from = (uint8_t)j, t->to = (uint8_t)me;
     int kind = g_offer_kind[j][me], vs = g_offer_vs[j][me];
+    if (!mod_ai(j) || !g_offer_t[j][me] || (!stance_of(pj, me) && kind != 5)) return 0;   // (5: its protection, offered at peace - ai/quiet.c)
+    t->from = (uint8_t)j, t->to = (uint8_t)me;
     struct treaty_item it = { 0 };
     it.by = (uint8_t)j;
-    if (kind == 3) {   // its demand: you become its vassal - and give it a share of your income, when it asks one
+    if (kind == 3 || kind == 5) {   // its demand, its protection: you become its vassal - and give it a share of your income, when it asks one
         it.kind = TI_VASSAL, it.by = (uint8_t)me;
         t->item[t->n++] = it;
         if (share_ask_of(j, me) > g_tr_share.pct[me][j]) {   // (as offer_accept sets it)
@@ -1517,7 +1517,7 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
     }
     if (head) {
         if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), ds_name(vs));
-        else snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(kind == 3 ? "ds_in_demands" : "ds_in_proposes"));
+        else snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(kind == 3 ? "ds_in_demands" : kind == 5 ? "ds_in_protects" : "ds_in_proposes"));
     }
     return 2;
 }

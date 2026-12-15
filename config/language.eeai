@@ -2116,6 +2116,16 @@ ds_in_demands = {
     pl = "żąda:",
     ru = "требует:",
 }
+ds_in_protects = {
+    en = "offers you its protection:",
+    de = "bietet Ihnen seinen Schutz an:",
+    fr = "vous offre sa protection :",
+    es = "le ofrece su protección:",
+    it = "ti offre la sua protezione:",
+    pt_br = "oferece sua proteção a você:",
+    pl = "oferuje ci swoją ochronę:",
+    ru = "предлагает вам свою защиту:",
+}
 ds_in_proposes_stance = {
     en = "proposes a treaty - set your stance towards them to allied to accept it:",
     de = "schlägt einen Vertrag vor - setzen Sie Ihre Haltung zu ihm auf Verbündet, um ihn anzunehmen:",
