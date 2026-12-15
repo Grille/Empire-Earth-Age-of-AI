@@ -72,13 +72,17 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - The strategist hero goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its
   whole sight, instead of standing back and being sent on every few seconds: it heals about a third of the time
   instead of a fifth.
+- **Diplomacy - shorter messages:** the white lines about a computer player's offer say what is offered and no
+  more ("Master Builder Hedda offers an alliance against Princess Livia.") - how to answer and what it means is
+  on the diplomacy screen. With the game's own screen (`diplomacy_screen = 0`) the line still adds "Set ... to
+  allied to accept."
 - **Diplomacy - an alliance offer that ends says why:** a computer player's open offer of an alliance against
   someone used to end with its "you did not answer" line whatever the reason. Now: you allied with the very enemy
   it was against - it tells you so (new line `offer_spurned`); it made peace with that enemy itself - it says the
   offer no longer stands (new line `offer_settled`), and that no longer counts as an offer you ignored; the enemy
   defeated, or the offerer a vassal by now - the offer just ends. Personalities: both lines optional, `{enemy}`
   is the player the alliance was against. And an alliance offer to you no longer stands for ever: it waits 5
-  minutes for your answer (the offer's message says so), then the computer player withdraws it with its "you
+  minutes for your answer, then the computer player withdraws it with its "you
   did not answer" line and waits longer before it asks again - as after a refusal.
 - **Diplomacy - first contact:** two players have no diplomacy with each other until they have met: a unit or
   building of the one in the other's sight, or a fight between them. Allies know each other, and everyone their

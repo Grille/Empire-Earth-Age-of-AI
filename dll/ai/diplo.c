@@ -94,8 +94,9 @@
 // counted as an offer of hers he had ignored); the enemy out, the AI a vassal, an ally in the way: no line.
 // And an alliance offer a human leaves unanswered for OFFER_HUMAN_MS is withdrawn with offer_withdrawn, counted as
 // ignored (the player, told the above: "maybe the should say it to the human player too after a few minutes?
-// rejecting i s possiblke now after all, so ignoring them is a choiﬂe" - the diplomacy screen's Reject): the system
-// line says how long it waits.
+// rejecting i s possiblke now after all, so ignoring them is a choiﬂe" - the diplomacy screen's Reject). The system
+// line does not say how long it waits (the player, the same day: "that the ai (or other human players) might
+// withdraw their offers is an implicit detail the player should notice soon enough on their own").
 // An offer to an AI is answered by its model within the talk; it runs out after OFFER_AI_MS (offer_withdrawn).
 //
 // PEACE ENDS ATTACKS: an attack keeps its target player from the launch. Whenever an AI's own stance towards a
@@ -779,6 +780,16 @@ internal void block_line(int to, const char *text) {   // a system line, only on
     if (g_log) fprintf(g_log, "# system line: %s\n", text);
 }
 
+// an offer's system line for player `to`: short - what is offered; how to take it is the diplomacy screen's (the player
+// 2026-12-15: "trim down the system messages, the details can be read in the diplomacy screen"). With the game's own
+// screen ([general] diplomacy_screen = 0) there is no card to read: the line says how then (offer_by_stance)
+internal void offer_line(int to, ee_player *pl, const char *text) {
+    char l[700];
+    if (g_set.diplomacy_screen) { block_line(to, text); return; }
+    snprintf(l, sizeof l, "%s %s", text, sysf("offer_by_stance", pl, player_at(to), NULL, NULL));
+    block_line(to, l);
+}
+
 internal int surrender_instead(ee_player *pl, int ai, uint32_t now);   // below (surrender)
 // agg turned hostile towards vic, both of block `old`: every other AI of it takes a side
 internal void block_split(int agg, int vic, const int *blk, uint32_t now) {
@@ -989,7 +1000,7 @@ internal int allies_pass(ee_player *pl, int ai, uint32_t now) {
             g_offer_t[ai][e] = now ? now : 1;
             g_offer_kind[ai][e] = 2;
             g_offer_vs[ai][e] = 0;
-            block_line(e, sysf("block_unity", pl, pe, NULL, "ally", player_name(player_at(a)), NULL));
+            offer_line(e, pl, sysf("block_unity", pl, pe, NULL, "ally", player_name(player_at(a)), NULL));
             if (g_log) fprintf(g_log, "# diplomacy: allies: P%d offers P%d (human) peace at %.1f min (an ally in common: P%d; score %.0f)\n",
                                ai, e, now / 60000.0, a, s1);
         }
@@ -1197,9 +1208,7 @@ internal void offer_alliance(int ai, int best, int lead, uint32_t now) {
         g_offer_t[ai][best] = now ? now : 1;
         g_offer_kind[ai][best] = 0;
         g_offer_vs[ai][best] = (uint8_t)lead;
-        char mins[12];
-        snprintf(mins, sizeof mins, "%u", OFFER_HUMAN_MS / 60000u);
-        block_line(best, sysf("alliance_offer", pl, player_at(best), player_at(lead), "wait_minutes", mins, NULL));
+        offer_line(best, pl, sysf("alliance_offer", pl, player_at(best), player_at(lead), NULL));
         if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (human) an alliance against P%d\n", ai, best, lead);
     }
 }
@@ -1393,7 +1402,7 @@ internal void demand_vassalage(int ai, int j, uint32_t now) {
         g_offer_kind[ai][j] = 3;
         g_offer_vs[ai][j] = 0;
         share_ask(ai, j, share);
-        block_line(j, share ? sysf("vassal_demand_share", pl, pj, NULL, "share", pct, NULL) : sysf("vassal_demand", pl, pj, NULL, NULL));
+        offer_line(j, pl, share ? sysf("vassal_demand_share", pl, pj, NULL, "share", pct, NULL) : sysf("vassal_demand", pl, pj, NULL, NULL));
         if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min demands vassalage of P%d (human), with %d%% of what it gathers: power %.0f vs "
                            "%.0f, its %s - it stands\n", ai, now / 60000.0, j, share, power_of(ai), power_of(j), regard_role_key(ai, j));
         return;
@@ -1761,7 +1770,7 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
     g_offer_vs[ai][a] = 0;
     char what[96];
     tribute_text(g_promise[ai], what, sizeof what);
-    block_line(a, sysf("capitulation", pl, player_at(a), NULL, "tribute", what, NULL));
+    offer_line(a, pl, sysf("capitulation", pl, player_at(a), NULL, "tribute", what, NULL));
 }
 // j accepts AI ai's standing offer (STANDING OFFERS): the diplomacy screen's Accept (ai/treaty.c), j's stance set
 // allied (treaty_requests), an AI's model (llm.c) or the rules in its place - a capitulation: allied, ai its vassal,

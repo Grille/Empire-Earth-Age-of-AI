@@ -1414,7 +1414,7 @@ internal void llm_apply(struct llm_job *j, int ok) {
         g_offer_t[ai][h] = now ? now : 1;
         g_offer_kind[ai][h] = 0;
         g_offer_vs[ai][h] = 0;
-        block_line(h, sysf("peace_offer", pl, ph, NULL, NULL));
+        offer_line(h, pl, sysf("peace_offer", pl, ph, NULL, NULL));
         tsub(ev[nev++], sizeof ev[0], "ev_offered_peace", pl, ph, NULL);
         did |= TOOL_PEACE;
     }
