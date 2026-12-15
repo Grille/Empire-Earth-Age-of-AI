@@ -80,9 +80,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
   alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
-- **Diplomacy screen - names on the buttons:** the buttons of an offer's line that step through the players (who
-  gives or declares, and war on whom) show a computer player's name without its title - "Temur", not "Khan Temur",
-  which did not fit and was cut off. The rows, the timeline and the texts keep the full name.
+- **Diplomacy screen - an offer's lines are sentences:** a line of your offer reads as a sentence now - "You give
+  [100] Gold", "Temur declares war on Benedict", "Hedda gives 25% of all income" - in place of a row of buttons.
+  The underlined words in colour are the ones to click: who gives or declares it, the resource, the other player,
+  the percent (each click steps to the next, as the buttons did); a tribute's amount is still a box to type in, the
+  "x" still takes the line out. A word is as wide as it needs, so a name is no longer cut to a button's width; a
+  computer player's name stands there without its title ("Temur", not "Khan Temur" - the rows, the timeline and the
+  texts keep the full name). The sentences are `ds_line_...` in `language.eeai`, in all eight languages.
 - **Diplomacy - an ally that lets the other bleed:** an ally's kills of a computer player's enemies earn its good
   opinion - an ally that only watched lost nothing. Now an ally that has killed none of its enemies for five minutes
   in which the AI lost units is told so ("We bleed against ..., and your armies stand idle") and loses a point of

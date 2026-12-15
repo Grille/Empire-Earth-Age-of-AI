@@ -1,7 +1,7 @@
 // The words Empire Earth: Age of AI writes on the game's screens, in the game's language ([general] language in
 // ageofai.ini, else the game's own). A record per word, en = "..." a must; a language left out shows the English:
 // de fr es it pl pt_br ru ko zh_cn zh_tw. The file comes with the mod and every update replaces it.
-// {1} {2}: the numbers the mod fills in. {lord}: an expression, as in the personalities' lines.
+// {1} {2}: the numbers the mod fills in ({3} too: a line's places). {lord}: an expression, as in the personalities' lines.
 // A word may be another's: map_forest_size = size - that word in every language, for a plain noun used in
 // several places (word.size is how the other files name it; here the words are named as written). A value that
 // agrees with its noun (Small, Strong) stays a record per place: its translations differ by the noun's gender.
@@ -2355,6 +2355,90 @@ ds_ti_share = {
     pt_br = "Parte da renda",
     pl = "Udział w dochodach",
     ru = "Доля дохода",
+}
+// an offer's line with words to click, as a sentence (screens/diplomacy.c AN OFFER'S LINE AS A SENTENCE): {1} who
+// gives or declares it - "You" (ds_you: the _you sentence, its verb's form) or a player's name -, {2} the resource,
+// the other player's name or the percent, {3} a tribute's amount (its box). The places in the language's own order;
+// a name stays as it is (no case endings: a sentence that needs none)
+ds_line_give_you = {
+    en = "{1} give {3} {2}",
+    de = "{1} geben {3} {2}",
+    fr = "{1} donnez {3} {2}",
+    es = "{1} da {3} {2}",
+    it = "{1} date {3} {2}",
+    pt_br = "{1} dá {3} {2}",
+    pl = "{1} dajesz {3} {2}",
+    ru = "{1} даёте {3} {2}",
+}
+ds_line_give = {
+    en = "{1} gives {3} {2}",
+    de = "{1} gibt {3} {2}",
+    fr = "{1} donne {3} {2}",
+    es = "{1} da {3} {2}",
+    it = "{1} dà {3} {2}",
+    pt_br = "{1} dá {3} {2}",
+    pl = "{1} daje {3} {2}",
+    ru = "{1} даёт {3} {2}",
+}
+ds_line_war_you = {
+    en = "{1} declare war on {2}",
+    de = "{1} erklären {2} den Krieg",
+    fr = "{1} déclarez la guerre à {2}",
+    es = "{1} declara la guerra a {2}",
+    it = "{1} dichiarate guerra a {2}",
+    pt_br = "{1} declara guerra a {2}",
+    pl = "{1} wypowiadasz wojnę graczowi {2}",
+    ru = "{1} объявляете войну игроку {2}",
+}
+ds_line_war = {
+    en = "{1} declares war on {2}",
+    de = "{1} erklärt {2} den Krieg",
+    fr = "{1} déclare la guerre à {2}",
+    es = "{1} declara la guerra a {2}",
+    it = "{1} dichiara guerra a {2}",
+    pt_br = "{1} declara guerra a {2}",
+    pl = "{1} wypowiada wojnę graczowi {2}",
+    ru = "{1} объявляет войну игроку {2}",
+}
+ds_line_leave_you = {
+    en = "{1} leave the alliance with {2}",
+    de = "{1} lösen das Bündnis mit {2}",
+    fr = "{1} quittez l'alliance avec {2}",
+    es = "{1} deja la alianza con {2}",
+    it = "{1} lasciate l'alleanza con {2}",
+    pt_br = "{1} deixa a aliança com {2}",
+    pl = "{1} zrywasz sojusz z graczem {2}",
+    ru = "{1} выходите из союза с игроком {2}",
+}
+ds_line_leave = {
+    en = "{1} leaves the alliance with {2}",
+    de = "{1} löst das Bündnis mit {2}",
+    fr = "{1} quitte l'alliance avec {2}",
+    es = "{1} deja la alianza con {2}",
+    it = "{1} lascia l'alleanza con {2}",
+    pt_br = "{1} deixa a aliança com {2}",
+    pl = "{1} zrywa sojusz z graczem {2}",
+    ru = "{1} выходит из союза с игроком {2}",
+}
+ds_line_share_you = {
+    en = "{1} give {2} of all income",
+    de = "{1} geben {2} des Einkommens ab",
+    fr = "{1} cédez {2} des revenus",
+    es = "{1} cede el {2} de los ingresos",
+    it = "{1} cedete il {2} delle entrate",
+    pt_br = "{1} cede {2} da renda",
+    pl = "{1} oddajesz {2} dochodów",
+    ru = "{1} отдаёте {2} дохода",
+}
+ds_line_share = {
+    en = "{1} gives {2} of all income",
+    de = "{1} gibt {2} des Einkommens ab",
+    fr = "{1} cède {2} des revenus",
+    es = "{1} cede el {2} de los ingresos",
+    it = "{1} cede il {2} delle entrate",
+    pt_br = "{1} cede {2} da renda",
+    pl = "{1} oddaje {2} dochodów",
+    ru = "{1} отдаёт {2} дохода",
 }
 ds_tr_r_share_same = {
     en = "That income share runs already",
