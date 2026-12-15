@@ -80,6 +80,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
   alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
+- **Diplomacy - an ally that lets the other bleed:** an ally's kills of a computer player's enemies earn its good
+  opinion - an ally that only watched lost nothing. Now an ally that has killed none of its enemies for five minutes
+  in which the AI lost units is told so ("We bleed against ..., and your armies stand idle") and loses a point of
+  its opinion for each such minute more ("Why: left it alone in its war"), up to 30. One kill of yours ends the
+  count. An ally it comes to dislike this way it leaves when it no longer needs it - or turns on, if it can.
+  Not counted: its lord or vassal, and an ally under a quarter of its strength.
 - **Diplomacy - vassals resent, and rebel when their lord is in trouble:** a vassal stayed one for good - it had
   to be stronger than its lord's whole side alone, and it never saw its lord as someone to turn on. Now serving
   costs a vassal's opinion of its lord a little every minute, more the larger the share of its income the lord
@@ -291,6 +297,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Nothing counts without end (above): a kind of `memory = { ... }` has a third member, `cap` - the points it holds
   at most (`help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 }`; 100 without one). A personality that
   replaces a kind states it too.
+- An ally that lets the other bleed (above): a new kind of `memory`, `idle_ally`, and a new line `ally_idle`
+  ({them}: the ally, {enemy}: whom the AI loses the most to). A personality without the line fails the check.
 - Vassals resent (above): a new kind of `memory`, `servitude`; a new row of `attitude`, `rebel_<role>` - a vassal's
   rebellion read the `betray` row before, and loyalty from 50% on no longer rules it out; a new line
   `vassal_resents` ({them}: the lord). A personality without the line fails the check.

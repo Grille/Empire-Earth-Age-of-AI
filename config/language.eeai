@@ -2736,6 +2736,16 @@ mem_spoils = {
     pl = "zabrał łupy dla siebie",
     ru = "забрал добычу себе",
 }
+mem_idle_ally = {
+    en = "left it alone in its war",
+    de = "ließ es im Krieg allein",
+    fr = "l'a laissé seul dans sa guerre",
+    es = "lo dejó solo en su guerra",
+    it = "lo ha lasciato solo in guerra",
+    pt_br = "deixou-o sozinho na guerra",
+    pl = "zostawił go samego na wojnie",
+    ru = "оставил его одного в войне",
+}
 mem_servitude = {
     en = "a vassal's burden",
     de = "Last des Vasallen",

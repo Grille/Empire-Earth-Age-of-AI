@@ -333,6 +333,7 @@ lines = {
 | `spoils_shared` | {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them | {them} | always |  |  |
 | `alliance_ended` | you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace | {them} | always |  |  |
 | `vassal_resents` | you are the vassal of {them} and have come to resent it - your service, and what they take of your income, for too little in return: you let them know, without breaking with them yet | {them} | always | 900 s |  |
+| `ally_idle` | you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for minutes: you carry this war alone, and you tell {them} so | {them} | always | 900 s |  |
 <!-- /situations -->
 
 ## Expressions
@@ -850,7 +851,9 @@ alone, however long it goes on: an hour of help in a war, a huge tribute or many
 cap, so no single kind buries everything else (the pipe's `diplo why A B` marks a kind at its cap). Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
 and of its own (`losses`) - and one state: an ally that is allied with a player the AI is at war with
 (`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
-as well (`spoils`), and a vassal holds its service against its lord (`servitude`, each minute). A personality changes some kinds and keeps the rest:
+as well (`spoils`), a vassal holds its service against its lord (`servitude`, each minute), and an ally that
+has killed none of the AI's enemies for five minutes of the AI's losses costs a point for each such minute more
+(`idle_ally`; the AI says so as it begins, its line `ally_idle`). A personality changes some kinds and keeps the rest:
 
 ```
 merge memory = {

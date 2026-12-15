@@ -1432,6 +1432,35 @@ internal int demand_whom(ee_player *pl, int ai, uint32_t now) {
 // What comes after is the peace's own business (PEACE BROKEN, the alliances against a leader).
 // Tests: diplo exit A (each ally: would it leave, why not), diplo exit A B (now, without the chance).
 #define EXIT_ALLIED_MS 600000u
+// THE UNEQUAL BURDEN (the player 2026-12-15: "yes, start with the exit, then 6 and 3" - 3 of the ways alliances broke
+// apart in history, the ally that lets the other do the fighting): an ally's kills of the AI's enemies earn it the
+// AI's opinion (memory.c help) - one that kills none while the AI bleeds earned nothing and lost nothing. Now
+// (the tick's minute) g_ally_idle[ai][j] counts the minutes in which the AI lost BURDEN_BLEED units or more (a
+// building 3) to its enemies and its ally j killed none of them; any kill of j's ends the count. Past
+// BURDEN_IDLE_MIN each such minute costs j a point of the AI's opinion (memory.c OP_IDLE_ALLY, times the
+// personality's memory.idle_ally.weight, to its cap), and as it begins the AI says so (its line ally_idle, {enemy}:
+// to whom it loses the most). Not a lord or vassal (a vassal pays, a lord is served), not a seat outside the
+// blocks, not an ally under a quarter of the AI's strength (it has nothing to send). What follows is the opinion's:
+// an ally it comes to dislike it leaves (THE EXIT) once it no longer needs it, or turns on.
+#define BURDEN_BLEED 2
+#define BURDEN_IDLE_MIN 5
+internal uint8_t g_ally_idle[16][16];   // [ai][j]: the minutes AI ai has bled with its ally j killing none of its enemies - saved
+internal void burden_minute(ee_player *pl, int ai, int j, int help, int bleed, int foe, uint32_t now) {
+    if (!allied_with(ai, j) || !block_member(j) || g_lord[ai] == j || g_lord[j] == ai || power_of(j) * 4 < power_of(ai)) {
+        g_ally_idle[ai][j] = 0;
+        return;
+    }
+    if (help) { g_ally_idle[ai][j] = 0; return; }
+    if (bleed < BURDEN_BLEED || !foe) return;
+    if (g_ally_idle[ai][j] < 250) g_ally_idle[ai][j]++;
+    if (g_ally_idle[ai][j] <= BURDEN_IDLE_MIN) return;
+    int began = g_ally_idle[ai][j] == BURDEN_IDLE_MIN + 1;
+    op_lasting(OP_IDLE_ALLY, ai, j, -1, foe, began);
+    if (!began) return;
+    if (g_log) fprintf(g_log, "# diplomacy: burden: P%d at %.1f min: its ally P%d has killed none of its enemies for %d minutes of its "
+                       "losses (this minute %d, most to P%d) - opinion %.0f\n", ai, now / 60000.0, j, BURDEN_IDLE_MIN, bleed, foe, g_opinion[ai][j]);
+    persona_say(pl, L_ALLY_IDLE, player_at(j), player_at(foe));
+}
 // may AI ai leave its alliance with j? NULL yes (*chance: a minute's, per 100000), else why not
 internal const char *exit_why(ee_player *pl, int ai, int j, uint32_t now, double *chance) {
     static char why[120];
@@ -2301,6 +2330,16 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         int first = !g_sit.last_min[ai];
         g_sit.last_min[ai] = now ? now : 1;
         world_scan(now);
+        int bleed = 0, foe = 0, foe_k = 0;   // THE UNEQUAL BURDEN: the AI's own losses of this minute, and to whom the most
+        for (int e = 1; e < n && e < 16 && !first; e++) {
+            ee_player *pe = player_at(e);
+            if (!pe || e == (int)ai || is_out(pe)) continue;
+            const uint32_t *k = g_kills[e][ai];
+            uint32_t all = K_MILITARY(k) + k[K_CIVIL] + 3 * k[K_BUILDINGS], seen = g_mem.kseen[ai][e][ai];   // (the loop below moves it on)
+            int dk = all > seen ? (int)(all - seen) : 0;
+            bleed += dk;
+            if (dk > foe_k) foe_k = dk, foe = e;
+        }
         for (int j = 1; j < n && !first; j++) {
             void *pj = player_at(j);
             if (!pj || j == (int)ai || is_out(pj)) continue;
@@ -2323,6 +2362,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                     int pct = treaty_share_of((int)ai, j), began = g_mem.part[ai][j][OP_SERVITUDE] == 0;
                     op_lasting(OP_SERVITUDE, (int)ai, j, -(0.25f + (float)pct / 50.0f), pct, began);
                 }
+                burden_minute(pl, (int)ai, j, help, bleed, foe, now);   // THE UNEQUAL BURDEN
             }
             if (hum_pair(j, (int)ai)) {   // what the human presumably thinks of this AI: the same drift, middling traits
                 float h = 0;
@@ -2388,6 +2428,7 @@ internal void diplo_new_game(void) {
     memset(g_capit_last, 0, sizeof g_capit_last);
     memset(g_demand_last, 0, sizeof g_demand_last);
     memset(g_peace_since, 0, sizeof g_peace_since);
+    memset(g_ally_idle, 0, sizeof g_ally_idle);
     memset(g_lord, 0, sizeof g_lord);
     memset(g_own_prev, 0, sizeof g_own_prev);
     g_block_seen = 0; g_block_last = 0;
@@ -2683,6 +2724,17 @@ internal void cmd_diplo(char *out, const char *args) {
         if (!why) exit_now(player_at(a), a, b, game_time());
         if (why) REPLY("P%d doesn't leave: %s\n", a, why);
         else REPLY("P%d ends its alliance with P%d (now %s)\n", a, b, allied_with(a, b) ? "STILL ALLIED" : "not allied");
+        return;
+    }
+    if (sscanf(args, "burden %d", &a) == 1) {   // diplo burden A: AI A's allies and the minutes each has let it bleed alone (THE UNEQUAL BURDEN)
+        if (!mod_ai(a)) { REPLY("error: diplo burden A - an AI of the mod\n"); return; }
+        REPLY("P%d's allies (the opinion's point a minute past %d minutes of its losses, %d units or more, without a kill of theirs):\n", a,
+              BURDEN_IDLE_MIN, BURDEN_BLEED);
+        for (int j = 1; j < nplayers() && j < 16; j++)
+            if (j != a && player_at(j) && allied_with(a, j))
+                REPLY("  P%d: %d min, its part of the opinion %.1f%s\n", j, g_ally_idle[a][j], g_mem.part[a][j][OP_IDLE_ALLY],
+                      !block_member(j) ? " (outside the blocks: not counted)" : g_lord[a] == j || g_lord[j] == a ? " (lord and vassal: not counted)" :
+                      power_of(j) * 4 < power_of(a) ? " (under a quarter of its strength: not counted)" : "");
         return;
     }
     if (sscanf(args, "exit %d", &a) == 1) { exit_dump(out, a); return; }   // diplo exit A: its allies, would it leave each (THE EXIT)

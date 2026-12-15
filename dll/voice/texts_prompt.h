@@ -39,7 +39,7 @@ internal const struct text_key k_tpl[] = {
     { "sit_block_refuse_own", "" }, { "sit_vassal_grumble", "" }, { "sit_ask_lord", "" }, { "sit_territory_taken", "" },
     { "sit_territory_lost", "" }, { "sit_territory_held", "" }, { "sit_landing", "" }, { "sit_title", "" },
     { "sit_demand_vassal", "" }, { "sit_demand_submit", "" }, { "sit_demand_defy", "" }, { "sit_demand_accepted", "" }, { "sit_break_peace", "" },
-    { "sit_threaten", "" }, { "sit_threat_yield", "" }, { "sit_threat_defy", "" }, { "sit_ally_ultimatum", "" }, { "sit_ally_left", "" }, { "sit_spoils_denied", "" }, { "sit_spoils_shared", "" }, { "sit_alliance_ended", "" }, { "sit_vassal_resents", "" }, { "pair_war_declared", "" },
+    { "sit_threaten", "" }, { "sit_threat_yield", "" }, { "sit_threat_defy", "" }, { "sit_ally_ultimatum", "" }, { "sit_ally_left", "" }, { "sit_spoils_denied", "" }, { "sit_spoils_shared", "" }, { "sit_alliance_ended", "" }, { "sit_vassal_resents", "" }, { "sit_ally_idle", "" }, { "pair_war_declared", "" },
     { "pair_betrayed", "" }, { "pair_peace_accept", "" }, { "pair_peace_refuse", "" }, { "pair_alliance_offer", "" },
     { "pair_offer_accepted", "" }, { "pair_offer_withdrawn", "" }, { "pair_betray", "" },
     { "pair_tribute_thanks", "tribute" }, { "pair_tribute_small", "tribute" }, { "pair_winning", "" },
@@ -49,5 +49,5 @@ internal const struct text_key k_tpl[] = {
     { "pair_territory_taken", "" }, { "pair_territory_lost", "" }, { "pair_territory_held", "" }, { "pair_landing", "" },
     { "pair_demand_vassal", "" }, { "pair_demand_submit", "" }, { "pair_demand_defy", "" },
     { "pair_demand_accepted", "" }, { "pair_break_peace", "" },
-    { "pair_threaten", "" }, { "pair_threat_yield", "" }, { "pair_threat_defy", "" }, { "pair_ally_ultimatum", "" }, { "pair_ally_left", "" }, { "pair_spoils_denied", "" }, { "pair_spoils_shared", "" }, { "pair_alliance_ended", "" }, { "pair_vassal_resents", "" },
+    { "pair_threaten", "" }, { "pair_threat_yield", "" }, { "pair_threat_defy", "" }, { "pair_ally_ultimatum", "" }, { "pair_ally_left", "" }, { "pair_spoils_denied", "" }, { "pair_spoils_shared", "" }, { "pair_alliance_ended", "" }, { "pair_vassal_resents", "" }, { "pair_ally_idle", "" },
 };

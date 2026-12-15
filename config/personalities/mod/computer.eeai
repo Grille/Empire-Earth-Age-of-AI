@@ -61,6 +61,8 @@ memory = {
     ally_of_enemy = { weight => 50% + loyalty, fade => 20 * (150% - forgiveness), cap = 30 },
     // my ally alone took the vassal I fought too: 40 points times my part of the fighting (attitude.share_spoils)
     spoils = { weight => 50% + greed, fade => 40 * (150% - forgiveness), cap = 60 },
+    // each minute I lose units to my enemies and my ally has killed none of them for five such minutes: a point
+    idle_ally = { weight => 50% + pride, fade => 20 * (150% - forgiveness), cap = 30 },
     // each minute I serve them as their vassal: a quarter point, and one for every 50% of my income they take
     // (attitude.rebel, below) - what they do for me (help, tribute) earns it back
     servitude = { weight => 50% + pride, fade => 30 * (150% - forgiveness), cap = 40 },
@@ -291,6 +293,10 @@ lines = {
     ally_left => [
         "You stand with {enemy}, {them}. Then you do not stand with us: our alliance is over.",
         "An ally of {enemy} is no ally of ours, {them}. We end our alliance.",
+    ],
+    ally_idle => [
+        "We bleed against {enemy}, {them}, and your armies stand idle. Is this what you call an alliance?",
+        "{enemy} is at our throat, {them}. Where are you?",
     ],
     spoils_denied => [
         "We bled against {enemy} as you did, {them}. And you alone take the prize.",
