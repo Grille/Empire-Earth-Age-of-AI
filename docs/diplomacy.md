@@ -36,7 +36,13 @@ peace or alliances. With the mod:
   (you get what its stock still holds), and withdraws the offer once it holds its own again.
   You can demand it yourself on the diplomacy screen, with a share of its income: from about four times its
   strength on it listens (beaten in its own town, from the strength it gives in at by itself), and the stronger you
-  are, the larger a share it takes. Refusing, it says at which share it would give in, or that it fights on.
+  are, the larger a share it takes. Refusing, it says that it might serve you for less, or that it fights on.
+- **Haggling:** on the diplomacy screen an AI says how far off an offer was, not its price, and shows what it thinks
+  of you in words and signs. Close to a deal it makes a counter-offer (a card, 3 minutes): more than the least it
+  would take, the more the greedier it is, and coming down as you go up. Refused offers annoy it - it asks more for
+  a few minutes: little for an offer better than your last, most for an insult or the same again; pride adds,
+  forgiveness shortens it. It isn't part of its opinion of you, and a deal ends it. `diplomacy_numbers` shows the
+  numbers, for testing.
   A vassal has no diplomacy of its own: no offers, no betrayal, and whoever asks it for peace is sent to its lord.
   It still defends itself, and a lord who attacks his vassal sets it free.
 - **Reputation:** breaking an alliance is seen by every AI - each thinks worse of the traitor, the more loyal it
@@ -104,8 +110,8 @@ peace or alliances. With the mod:
   you heard, else the only one that got it. In single player a line nobody will answer gets a system line saying
   why (no AI named, the filter reaches none or not the one you named, the model can't be reached; with the AI voice
   off, once a game: the AIs don't read the chat). Words only: the model decides
-  nothing, and an AI can't be talked into anything - it knows its real terms for peace (the tribute that would buy
-  it, by the same rules that decide, or why no price would: its pride after your declaration, an ally's veto, a
+  nothing, and an AI can't be talked into anything - it knows its terms for peace (the tribute it asks - somewhat
+  more than the rules that decide would take -, or why no price would: its pride after your declaration, an ally's veto, a
   grudge too deep), so it can name its price and its words match what it will do. Tribute amounts and names must survive the rewording, else the fixed line is shown;
   without a server (or too slow, `timeout`) the fixed lines show as before. Only on your PC - in multiplayer each
   player's own model (or none). `character=` in a personality file adds a few words about it for the model.

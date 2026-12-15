@@ -100,7 +100,17 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Diplomacy - a beaten computer player takes your terms:** asked to surrender and give a share of its income, one
   that had lost the war named a price in gold for it. Now it answers by how the war stands: the stronger you are
   against it, the less of its income it still hopes to keep; with your army in its town it gives in as early as it
-  would by itself. Its refusal says at which income share it would give in, or that it would rather fight on.
+  would by itself. Its refusal says that it might serve you for a smaller share, or that it would rather fight on.
+- **Diplomacy - haggling instead of price tags:** a refused offer no longer names the exact tribute that would do. It
+  says how far off you were - almost willing, wants somewhat more, wants far more, out of the question (a trade: an
+  insult) - and what the computer player is short of. When you are close it makes a counter-offer of its own, a card
+  like any proposal: what it would like, not the least it would take, and it comes down when you raise yours. Letting
+  it pass costs nothing.
+- **Diplomacy - annoyance:** every refused offer makes a computer player ask more for the next one for a few minutes.
+  Raising your offer costs next to nothing, repeating it or going lower costs more, an insulting offer the most;
+  proud ones are annoyed faster, forgiving ones calm down sooner. Pestered too much it says so and stops making
+  counter-offers for a while. It is no part of its opinion of you, and a deal ends it. Personalities: the new lines
+  `offer_low`, `offer_insult`, `offer_tired`, `offer_counter`.
 - **Messages in colours:** in the mod's white lines every player's name is in that player's colour, an alliance
   green, an enemy red, a peace teal, a tribute's amounts gold ("Master Builder Hedda offers an alliance against
   Princess Livia."). Modders: `mod/system.eeai` marks such words with `<allied>`, `<war>`, `<neutral>`,
@@ -213,14 +223,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   arrows, held to repeat; the silver ball dragged; a click beside the ball for a page); the timeline scrolls back through the older lines and stays where you are while new ones
   come. On the left the players - each name in its
   colour (exactly the game's, its deep blue a little lighter; a too dark colour of a personality's own lifted, its hue kept), a dot before it for the relation of the player selected towards it (green allied, grey neutral, red at
-  war), the selected AI's opinion of it as a number (you selected: each AI's opinion of you), (V) after a vassal, a
+  war), the selected AI's opinion of it in signs, `+++` to `---` (you selected: each AI's opinion of you), (V) after a vassal, a
   star while it proposes something to you. In the middle the conversation with the player selected: under its name
   its civilization, the relation, its lord or vassal and its opinion of you - under it why, its largest reasons
-  ("Why: war declared on it -52, first impression +20, tributes +4": the AIs remember what happened between you as
+  ("friendly - first impression +++, tributes +, war declared on it --": the AIs remember what happened between you as
   events of a kind) -, then one timeline - what it said to you
   and you to it, its words to others you read along, your proposals, its proposals and the answers -, at its end your
   offer, scrolling with it (out of the way while you read back; as many items as a treaty can hold, 8 before), and
-  under it Propose, What would it take?, Clear and a line to write to it alone (Send or Enter), which an AI answers with the language model on; you selected: your relations.
+  under it Propose, Clear and a line to write to it alone (Send or Enter), which an AI answers with the language model on; you selected: your relations.
   On the right the items in colours (resources gold, peace grey, an alliance green,
   war red), a click each into your offer: a tribute (a line of 100 - in it who gives it, you or the
   other, the resource to pick and the amount to type), peace, an alliance, it becoming your vassal,
@@ -246,13 +256,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   its opinion, and for 10 minutes after it has given in no second threat weighs with it. An offer to a computer
   player is proposed: the AI
   answers by its personality's rules (what the treaty is worth to it, its opinion, its pride after a declaration of
-  war, its allies' say) and, when it refuses for the price alone, names the tribute that would do; "What would it
-  take?" asks that before proposing and adds it. Nothing is paid before a treaty is accepted (the game's own screen
+  war, its allies' say) and, when it refuses for the price alone, hints how far off you were. `[general]
+  diplomacy_numbers = 1` (advanced, for testing) shows the AIs' numbers instead: the opinions and their reasons in
+  points, the exact price, and a button "What would it take?". Nothing is paid before a treaty is accepted (the game's own screen
   took a tribute at once and gave it back on Cancel). Peace is the neutral stance: no shared sight, no ally's privileges. A treaty proposed to you - by
   another human, or an AI's offer of an alliance, of peace or its capitulation (vassal and tribute) - shows as a card
   at the timeline's end over your offer with Accept, Reject and Counter (its items copied into your offer, to change and propose), and a
   system line tells you it came. With the language model deciding (`[llm] llm_decide = 1`) an AI decides your treaty
-  itself and answers in its own words in the chat, its rules' verdict (or the price they would ask) as its advisers'
+  itself and answers in its own words in the chat, its rules' verdict (and its counter-offer) as its advisers'
   advice; asked in the chat it may propose a treaty of its own - tributes both ways, peace, an alliance - which waits
   as such a card. No answer from the model: the rules decide as before.
 - **Relations go both ways** (not in scenarios): two players are at war, at peace (neutral) or allied, the same for

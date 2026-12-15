@@ -156,9 +156,9 @@ prompt = {
     terms_none => ("No tribute could buy peace from you right now: your grudge and the balance of power stand against "
         "it."),
     // in braces: {price}
-    terms_price => ("Your price for peace: tribute worth about {price} (food, wood, stone, gold and iron all count "
+    terms_price => ("What you ask for peace: tribute worth about {price} (food, wood, stone, gold and iron all count "
         "the same, sent through the game's tribute screen); then they set their stance towards you to allied and you "
-        "accept. Less is not enough; you may ask for more."),
+        "accept. A little less might do - that you don't tell them; you may ask for more."),
     // a chat line or message of the other, in the history
     // in braces: {them} {text}
     writes => "{them} writes: {text}",
@@ -184,17 +184,16 @@ prompt = {
     audience_allies => "to your allies",
     audience_them => "to them",
     // [llm] llm_decide: the local player proposes a treaty on the diplomacy screen ({treaty}: its items; {verdict}:
-    // treaty_good, treaty_short, treaty_yields_at, treaty_fights_on or treaty_never)
+    // treaty_good, treaty_low (and treaty_counter after it) or treaty_never)
     // in braces: {them} {treaty} {verdict} {language_name}
     treaty_answer => ("(Not a chat line: {them} proposes a treaty to you: {treaty}. Your advisers say {verdict} "
         "Decide: accept it with the tool accept_treaty - it is carried out at once -, or refuse it by calling no tool. "
         "Say your answer to {them} in your own words, one or two sentences, in {language_name}.)"),
     treaty_good => "it is a good deal for you.",
-    // in braces: {price}
-    treaty_short => "it is not enough for you - with {price} more for you it would be.",
-    // a surrender asked of it ({them} would be its lord): in braces: {share}, of its income
-    treaty_yields_at => "it asks too much: you are losing this war and would give in, but at {share} of your income, not more.",
-    treaty_fights_on => "you are not beaten: fight on rather than serve {them}.",
+    // in braces: {hint} (how far off it is, in the game's language)
+    treaty_low => "it is not enough for you: {hint}. Name no amount of your own.",
+    // the offer of its own that goes out when it refuses; in braces: {offer}
+    treaty_counter => "If you refuse, this counter-offer of yours goes out with your answer: {offer}.",
     // in braces: {reason}
     treaty_never => "you should not accept it: {reason}.",
     // [llm] llm_ai_talk: the opening message of a talk between AIs ({usual}: " The usual line would be ..." when there is one)
@@ -407,6 +406,12 @@ prompt = {
         "while: you offer {them} peace"),
     sit_offer_protection => ("you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: "
         "{them} would become your vassal and stand under your shield - an offer made in friendship, not a threat"),
+    sit_offer_low => "{them} proposes a deal to you, and you refuse it: it is not enough - you name no amount",
+    sit_offer_insult => "{them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it",
+    sit_offer_tired => ("{them} has made you one bad offer after the other: you refuse this one too, and you have had enough of "
+        "their offers for a while"),
+    sit_offer_counter => ("{them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its "
+        "terms, you name no amounts"),
     sit_ally_idle => ("you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for "
         "minutes: you carry this war alone, and you tell {them} so"),
     sit_spoils_denied => ("your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the "
@@ -490,6 +495,10 @@ prompt = {
     pair_offer_settled => "{me} withdraws the alliance it offered {them} against {enemy}: {me} made peace with {enemy} itself",
     pair_offer_peace => "{me} is at war with {them}, but the two have not fought for a while, and offers {them} peace",
     pair_offer_protection => "{me} offers {them}, far weaker and at peace with it, its protection: {them} would become its vassal",
+    pair_offer_low => "{me} refuses a deal {them} proposed: it is not enough",
+    pair_offer_insult => "{me} refuses a deal {them} proposed and takes it as an insult",
+    pair_offer_tired => "{me} refuses another offer of {them} and has had enough of them for a while",
+    pair_offer_counter => "{me} refuses a deal {them} proposed and makes a counter-offer of its own",
     pair_ally_idle => "{me} is losing units to {enemy} and reproaches its ally {them} for not fighting its enemies",
     pair_spoils_denied => "{me} resents that its ally {them} alone took {enemy} as a vassal, though {me} fought {enemy} too",
     pair_spoils_shared => "{me} passes a share of the tribute of its new vassal {enemy} on to its ally {them}, who fought {enemy} too",

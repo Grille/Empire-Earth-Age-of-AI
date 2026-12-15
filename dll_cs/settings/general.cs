@@ -43,6 +43,11 @@ class general
         /// panel), 0 = the game's (default until the mod's is done)
         [local, advanced]
         bool diplomacy_screen = false;
+        /// The mod's diplomacy screen with the AIs' numbers, for testing: the opinions and their reasons in points, the
+        /// exact tribute a refused offer lacks and the button "What would it take?". 0 = words and hints (default): an AI
+        /// says how far off an offer was, not its price
+        [local, advanced]
+        bool diplomacy_numbers = false;
         /// Skip the intro movies at game start. 1 = skip, 0 = play them (original)
         [local]
         bool skip_intro = false;

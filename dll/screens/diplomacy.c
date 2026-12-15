@@ -16,7 +16,7 @@
 // relations part of the players on the left):
 // THE PLAYERS, left: a row for every player, you too - its name in its colour (the game's exactly, as its own screen has
 // them - the player 2026-12-12: lightened ones looked dull; a dark one of a personality's own and the game's blue lifted: ds_readable), a dot before it the relation of the player selected towards it (green allied, grey neutral, red at war: the
-// same both ways outside scenarios, game/neutral.c), the selected AI's opinion of it as a number (you selected: each
+// same both ways outside scenarios, game/neutral.c), the selected AI's opinion of it in signs, +++ to --- (you selected: each
 // AI's of you), (V) after a vassal's name, a star while it proposes something to you; a legend under them. A click
 // selects the player (its row framed as a button is).
 // THE CONVERSATION, middle: the selected player's name, and a line - its civilization, the relation, a lord or
@@ -30,8 +30,7 @@
 // its words to click underlined (AN OFFER'S LINE AS A SENTENCE), a tribute's amount one of them (THE AMOUNT'S BOX)
 // -, a button to take one out, the last answer or a hint under them. Under the timeline Propose - its text what the offer is (ai/treaty.c treaty_kind):
 // Propose, Give (a gift, at once), Declare war (a second click within DS_ARM_MS declares it), Threaten; a threat
-// refused leaves its war alone in the offer and the time left to declare it in the answer's line -, "What would it
-// take?" (an AI's price, added as your tribute), Clear, and the line to write in and Send (or Enter). A line
+// refused leaves its war alone in the offer and the time left to declare it in the answer's line -, Clear, and the line to write in and Send (or Enter). A line
 // goes out as the game's own chat line - every PC, the language model's answer, a human's screen as ever - to that
 // player alone: your chat's recipients set to it (the chat form's and the game's diplomacy screen's messages) before
 // the line and back to what they were after it. You selected: your relations and the tributes running instead.
@@ -47,6 +46,10 @@
 // (ai/treaty.c treaty_check: a click tells why).
 // A treaty written per player (kept while you look at another), emptied when accepted; the answers come back as lines
 // of the timeline and, the last, in your offer's title.
+// WHAT THE AI THINKS IN WORDS (the player 2026-12-15: "the price naming or full numbers should maybe be hidden into an
+// debug mode only? leaving the player only with vaque hints and the ai's lines"): its opinion a word, its reasons and
+// the list's opinions in signs, its refusals a hint (ai/haggle.c). [general] diplomacy_numbers (this PC's alone) shows
+// the numbers and "What would it take?" beside Propose: an AI's price, added as your tribute.
 #define DS_LEFT 0.1f   // its place: fractions of the window
 #define DS_RIGHT 0.9f
 #define DS_TOP 0.08f
@@ -544,7 +547,7 @@ internal void ds_mid_layout(int force) {
     ds_put(g_ds.rg, m0, c.top + ds_px(84), m1, c.top + ds_px(108), ds_body_font());
     if (!self) {   // Propose, What would it take?, Clear over the line to write in and Send: Send under Clear, as wide
         float cl = m1 - w * 0.24f, pr = m0 + w * 0.28f;
-        ds_put_button(g_ds.propose, m0, c.row1, pr, c.row1 + bh, ds_btn_font());
+        ds_put_button(g_ds.propose, m0, c.row1, g_ds.ask ? pr : cl - g, c.row1 + bh, ds_btn_font());
         ds_put_button(g_ds.ask, pr + g, c.row1, cl - g, c.row1 + bh, ds_btn_font());
         ds_put_button(g_ds.clear, cl, c.row1, m1, c.row1 + bh, ds_btn_font());
         ds_put_edit(g_ds.input, m0, c.row2, cl - g, c.row2 + bh);
@@ -655,13 +658,19 @@ internal void ds_relation(char *out, size_t cap, int me, int j) {
     else snprintf(out, cap, "%s / %s", ds_relation_word(a), ds_relation_word(b));
 }
 internal int ds_round(float o) { return (int)(o < 0 ? o - 0.5f : o + 0.5f); }
-// an AI's opinion of player me in words and number ("friendly (+32)"); "" for a human (no opinion kept)
+// an AI's opinion of player me in words ("friendly", with the numbers on "friendly (+32)"); "" for a human (no opinion kept)
 internal void ds_opinion(char *out, size_t cap, int ai, int me) {
     out[0] = 0;
     if (!mod_ai(ai) || me <= 0 || me >= 16) return;
     float o = g_opinion[ai][me];
     const char *k = o < -50 ? "op_hostile" : o < -15 ? "op_unfriendly" : o <= 15 ? "op_indifferent" : o <= 50 ? "op_friendly" : "op_trusting";
-    snprintf(out, cap, "%s (%+d)", word(k), ds_round(o));
+    if (g_set.diplomacy_numbers) snprintf(out, cap, "%s (%+d)", word(k), ds_round(o));
+    else snprintf(out, cap, "%s", word(k));
+}
+// an opinion in the players' list: signs, by the words' steps (the numbers on: the number)
+internal void ds_opinion_mark(char *out, size_t cap, float o) {
+    if (g_set.diplomacy_numbers) snprintf(out, cap, "%+d", ds_round(o));
+    else snprintf(out, cap, "%s", o < -50 ? "---" : o < -15 ? "--" : o < -5 ? "-" : o <= 5 ? "\xB1" : o <= 15 ? "+" : o <= 50 ? "++" : "+++");   // (a plus-minus: cp1250, 1251, 1252 alike)
 }
 // player k's name as the player at this PC may read it: FIRST CONTACT (ai/contact.c) - one never met has none, also
 // where another's line or state names it (its lord, the third of a line between two others)
@@ -1760,8 +1769,8 @@ internal void ds_rows_fill(int me) {
         ds_set(g_ds.row[i].cell[DS_NAME], g_ds.row[i].text[DS_NAME], fit);
         t[0] = 0;
         if (!known || !have_met(s, j)) t[0] = 0;
-        else if (!out && s == me && j != me && mod_ai(j) && me >= 1) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[j][me]));
-        else if (!out && s != me && j != s && mod_ai(s)) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[s][j]));
+        else if (!out && s == me && j != me && mod_ai(j) && me >= 1) ds_opinion_mark(t, sizeof t, g_opinion[j][me]);
+        else if (!out && s != me && j != s && mod_ai(s)) ds_opinion_mark(t, sizeof t, g_opinion[s][j]);
         ds_set(g_ds.row[i].cell[DS_OPINION], g_ds.row[i].text[DS_OPINION], t);
     }
     for (int i = n; i < DS_ROWS; i++)
@@ -1802,13 +1811,13 @@ internal void ds_header_fill(int me) {
     int ai = pj && j != me && !is_out(pj);
     t[0] = op[0] = why[0] = 0;
     if (ai) ds_opinion(op, sizeof op, j, me);
-    if (ai && mod_ai(j)) mem_why(why, sizeof why, j, me, 3);
+    if (ai && mod_ai(j)) mem_why(why, sizeof why, j, me, 3, g_set.diplomacy_numbers);
     if (op[0]) snprintf(t, sizeof t, "%s: %s%s%s", word("ds_opinion"), op, why[0] ? "  \x96  " : "", why);
     ds_fit(fit, t, ds_line_width(g_ds.why));
     ds_set(g_ds.why, g_ds.why_text, fit);
     t[0] = rg[0] = 0;
     if (ai && mod_ai(j) && me && regard_word(j, me)[0]) {
-        regard_why(rg, sizeof rg, j, me);
+        regard_why(rg, sizeof rg, j, me, g_set.diplomacy_numbers);
         snprintf(t, sizeof t, "%s: %s%s%s", word("ds_sees_you_as"), regard_word(j, me), rg[0] ? "  \x96  " : "", rg);
     }
     ds_fit(fit, t, ds_line_width(g_ds.rg));
@@ -2088,7 +2097,7 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
         L->at = 0;   // (hidden by the first placing)
     }
     if (!(g_ds.propose = ds_button(f, index, word("ds_propose"), ds_btn_font(), DS_G_OTHER, &g_ds.propose_click))) return 0;
-    if (!(g_ds.ask = ds_button(f, index, word("ds_ask"), ds_btn_font(), DS_G_OTHER, &g_ds.ask_click))) return 0;
+    if (g_set.diplomacy_numbers && !(g_ds.ask = ds_button(f, index, word("ds_ask"), ds_btn_font(), DS_G_OTHER, &g_ds.ask_click))) return 0;
     if (!(g_ds.clear = ds_button(f, index, word("ds_clear"), ds_btn_font(), DS_G_OTHER, &g_ds.clear_click))) return 0;
     return 1;
 }

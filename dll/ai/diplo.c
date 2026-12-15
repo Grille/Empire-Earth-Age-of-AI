@@ -570,6 +570,8 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
 internal void threat_dump(char *out, int a, int b);
 internal void trade_pass(ee_player *pl, int ai, uint32_t now);   // ai/trade.c TRADE: what it is short of, its offer of the minute
 internal void trade_tick(void);
+internal int haggle_like(ee_player *pl, int least, int dice);   // ai/haggle.c: what an AI asks where `least` would do
+internal void haggle_tick(void);
 internal void trade_dump(char *out, int a, int b);
 internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c A QUIET WAR: why the war of a and b is none (NULL: it is)
 internal int war_fought(int a, int b);   // ... the two fight: units lost between them lately, soldiers at the other's base
@@ -1179,7 +1181,7 @@ internal int peace_terms(int ai, int j, char *out, int cap) {
     }
     int price = ((int)(need * tribute_worth(pl)) + 49) / 50 * 50;
     char n[16];
-    tsub(out, cap, "terms_price", pl, pj, "price", tnum(n, price), NULL);
+    tsub(out, cap, "terms_price", pl, pj, "price", tnum(n, haggle_like(pl, price, 5)), NULL);   // (what it asks, not the least: it names it)
     return price;
 }
 
@@ -2130,6 +2132,7 @@ internal void diplo_safe_point(void) {
         treaty_requests();      // a stance set allied by one side: a proposal (on every PC alike)
     }
     contact_pass();     // FIRST CONTACT: who has met by now (ai/contact.c)
+    haggle_tick();      // an AI's counter-offers a human left unanswered: gone (ai/haggle.c; before trade_tick: no trade offers)
     treaty_threats();   // the threats refused: kept or empty
     treaty_shares();    // the income shares: ended by a war, the minutes' marks
     trade_tick();       // an AI's trade offer a human left unanswered: gone (ai/trade.c)
@@ -2967,7 +2970,7 @@ internal void cmd_diplo(char *out, const char *args) {
                       fabsf(g_mem.part[a][b][k]) >= g_mem_par[a].cap[k] - 0.005f ? "   (its cap)" : "");
         if (g_mem.earlier[a][b] != 0) REPLY("  %-18s %+8.2f\n", "earlier", g_mem.earlier[a][b]);
         char why[300];
-        mem_why(why, sizeof why, a, b, 3);
+        mem_why(why, sizeof why, a, b, 3, 1);
         REPLY("why: %s\n", why);
         regard_dump(out, a, b);
         REPLY("the last events:\n");

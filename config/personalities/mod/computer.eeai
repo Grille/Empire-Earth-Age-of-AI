@@ -343,6 +343,25 @@ lines = {
         "{them}, you are small and we are strong. We offer you our protection: become our vassal.",
         "We offer you our protection, {them}. Become our vassal, and our strength stands behind you.",
     ],
+    // {them} offers us a deal, and it is too little (by far: offer_insult)
+    offer_low => [
+        "That is not enough, {them}.",
+        "We want more than that, {them}.",
+    ],
+    offer_insult => [
+        "That is no offer, {them}. We refuse.",
+        "We will not answer such an offer seriously, {them}.",
+    ],
+    // {them} has made one bad offer after the other: we have had enough for a while
+    offer_tired => [
+        "Enough offers for now, {them}. Come back later.",
+        "We have heard enough of your proposals, {them}. Give us time.",
+    ],
+    // we refuse {them}'s offer and make one of our own - the diplomacy screen shows it
+    offer_counter => [
+        "Not like this, {them}. Here is what we would agree to.",
+        "We make you a counter-offer, {them}.",
+    ],
     trade_offer => [
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",
         "A trade, {them}: what we can spare for what we lack. Look at our offer.",

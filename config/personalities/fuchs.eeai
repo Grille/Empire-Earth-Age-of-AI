@@ -217,6 +217,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Darling {them}, you are so small and the world is so rough. Come under my wing - be mine, and nothing will happen to you.",
         "Such a pretty little realm, {them}, and so unguarded. Let me look after it: become my vassal.",
     ],
+    offer_low => [
+        "Almost charming, {them}. Try a little harder.",
+        "Darling {them}, surely you can do better than that.",
+    ],
+    offer_insult => [
+        "Oh, {them}. Did you mean that as a joke? I did laugh.",
+        "How sweet, {them}. Now a real offer, please - or none at all.",
+    ],
+    offer_tired => [
+        "Darling {them}, you are beginning to bore me. Let me miss you for a while.",
+        "Again, {them}? Even I grow tired of being courted.",
+    ],
+    offer_counter => [
+        "Let me help you with that, {them}. How about this?",
+        "So close, darling {them}. Sign mine instead.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You taught me this game yourself, {them}. Do you like my progress?",

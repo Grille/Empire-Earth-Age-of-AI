@@ -170,6 +170,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You are weak, {them}, and I am sworn to shield the weak. Swear fealty to me, and my knights stand before your gates.",
         "I offer you my protection, {them}. Become my vassal, and whoever raises a hand against you answers to me.",
     ],
+    offer_low => [
+        "Honour asks a little more than that, {them}.",
+        "I cannot set my seal beneath this yet, {them}.",
+    ],
+    offer_insult => [
+        "You insult my house with such an offer, {them}.",
+        "A knight does not bargain for crumbs, {them}.",
+    ],
+    offer_tired => [
+        "Your heralds have come often enough, {them}. Grant me some peace from them.",
+        "I have given you my answer, {them}. Asking again will not sweeten it.",
+    ],
+    offer_counter => [
+        "These are terms I could swear to, {them}.",
+        "Hear my own proposal, {them}, honestly meant.",
+    ],
     // said while still allied: alliance_minutes holds, my_shame is an earlier betrayal
     betray => [
         my_shame ? [

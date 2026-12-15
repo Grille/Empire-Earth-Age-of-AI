@@ -182,6 +182,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A small herd needs a strong herdsman, {them}. Ride under the Khan's banner as his vassal, and no wolf will touch you.",
         "The Khan offers you his shield, {them}. Swear to him, and his riders guard your tents.",
     ],
+    offer_low => [
+        "The Khan's hand is still open, {them}. Put more in it.",
+        "You ride in the right direction, {them}. Ride further.",
+    ],
+    offer_insult => [
+        "The Khan feeds better scraps to his dogs, {them}.",
+        "You dare bring this before the Khan, {them}? Take it away.",
+    ],
+    offer_tired => [
+        "Your envoys wear out my carpets, {them}. Send no more for a while.",
+        "The Khan has heard enough talk, {them}. Let the wind blow a while.",
+    ],
+    offer_counter => [
+        "Hear the Khan's own terms, {them}.",
+        "Not your price, {them}. The Khan names his.",
+    ],
     betray => [
         weakling && chance(60%) ? "You have grown weak, {them}. On the steppe, weakness is a death sentence.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Your gold was welcome, {them}. Now I take the rest.",

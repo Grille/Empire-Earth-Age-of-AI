@@ -1916,6 +1916,117 @@ ds_tr_fights_on = {
     pl = "Woli walczyć dalej",
     ru = "Предпочитает сражаться дальше",
 }
+// why an AI refuses, after "Refused" (ai/haggle.c: hints, no price): how far off the offer was ...
+ds_h_almost = {
+    en = "almost willing",
+    de = "fast bereit dazu",
+    fr = "presque d'accord",
+    es = "casi de acuerdo",
+    it = "quasi d'accordo",
+    pt_br = "quase de acordo",
+    pl = "prawie się zgadza",
+    ru = "почти согласие",
+}
+ds_h_more = {
+    en = "wants somewhat more",
+    de = "will etwas mehr",
+    fr = "veut un peu plus",
+    es = "quiere algo más",
+    it = "vuole qualcosa in più",
+    pt_br = "quer um pouco mais",
+    pl = "chce nieco więcej",
+    ru = "хочет немного больше",
+}
+ds_h_far = {
+    en = "wants far more",
+    de = "will weit mehr",
+    fr = "veut bien plus",
+    es = "quiere mucho más",
+    it = "vuole molto di più",
+    pt_br = "quer muito mais",
+    pl = "chce znacznie więcej",
+    ru = "хочет намного больше",
+}
+ds_h_never = {
+    en = "out of the question",
+    de = "kommt nicht in Frage",
+    fr = "hors de question",
+    es = "ni hablar",
+    it = "fuori questione",
+    pt_br = "fora de questão",
+    pl = "wykluczone",
+    ru = "об этом не может быть и речи",
+}
+ds_h_insult = {
+    en = "takes that as an insult",
+    de = "nimmt das als Beleidigung",
+    fr = "prend cela pour une insulte",
+    es = "lo toma como un insulto",
+    it = "lo considera un insulto",
+    pt_br = "considera isso um insulto",
+    pl = "uważa to za obelgę",
+    ru = "считает это оскорблением",
+}
+ds_h_short = {
+    en = "short of",
+    de = "knapp an",
+    fr = "manque de",
+    es = "le falta",
+    it = "a corto di",
+    pt_br = "falta-lhe",
+    pl = "brakuje",
+    ru = "не хватает",
+}
+ds_h_tired = {
+    en = "tired of your offers",
+    de = "hat genug von Ihren Angeboten",
+    fr = "en a assez de vos offres",
+    es = "no quiere oír más ofertas suyas",
+    it = "ne ha abbastanza delle tue offerte",
+    pt_br = "não quer mais ouvir suas ofertas",
+    pl = "ma dość twoich ofert",
+    ru = "больше не хочет слышать ваших предложений",
+}
+ds_h_less = {
+    en = "might serve you for less of its income",
+    de = "würde Ihnen für einen kleineren Teil des Einkommens vielleicht dienen",
+    fr = "vous servirait peut-être pour une moindre part de ses revenus",
+    es = "quizá le serviría por una parte menor de sus ingresos",
+    it = "forse ti servirebbe per una quota minore delle sue entrate",
+    pt_br = "talvez sirva a você por uma parte menor da renda",
+    pl = "możliwa służba za mniejszą część dochodów",
+    ru = "возможна служба за меньшую долю дохода",
+}
+ds_h_wavers = {
+    en = "your threat makes it waver",
+    de = "Ihre Drohung wirkt, reicht aber nicht",
+    fr = "votre menace fait son effet, mais ne suffit pas",
+    es = "su amenaza hace efecto, pero no basta",
+    it = "la tua minaccia fa effetto, ma non basta",
+    pt_br = "sua ameaça faz efeito, mas não basta",
+    pl = "twoja groźba działa, ale nie wystarcza",
+    ru = "ваша угроза действует, но её мало",
+}
+ds_h_unmoved = {
+    en = "your threat does not move it",
+    de = "Ihre Drohung macht keinen Eindruck",
+    fr = "votre menace ne fait aucune impression",
+    es = "su amenaza no le impresiona",
+    it = "la tua minaccia non fa impressione",
+    pt_br = "sua ameaça não impressiona",
+    pl = "twoja groźba nie robi wrażenia",
+    ru = "ваша угроза не производит впечатления",
+}
+ds_h_annoyed = {
+    en = "points, annoyance",
+    de = "Punkte, Verärgerung",
+    fr = "points, agacement",
+    es = "puntos, enfado",
+    it = "punti, irritazione",
+    pt_br = "pontos, irritação",
+    pl = "punktów, irytacja",
+    ru = "очков, раздражение",
+}
 ds_tr_r_player = {
     en = "a player is not in the game",
     de = "ein Spieler ist nicht im Spiel",

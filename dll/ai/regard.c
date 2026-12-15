@@ -144,13 +144,15 @@ internal void regard_pass(ee_player *pl, int ai, uint32_t now) {
     }
 }
 
-// the inputs of AI ai's reading of j in words: "stronger (2.3x), trusted" - "" none
-internal void regard_why(char *out, int cap, int ai, int j) {
+// the inputs of AI ai's reading of j in words: "stronger, trusted" (numbers: "stronger (2.3x), trusted") - "" none
+internal void regard_why(char *out, int cap, int ai, int j, int numbers) {
     out[0] = 0;
     if (ai < 1 || ai > 15 || j < 1 || j > 15 || !g_regard[ai][j].role) return;
     static const char *const rw[3] = { "rg_stronger", "rg_equal", "rg_weaker" };
     int tr = g_regard[ai][j].trust, lapsed = !tr && allied_both(ai, j) && trusts(ai, j) && !cause_holds(ai, j);
-    snprintf(out, (size_t)cap, "%s (%.1fx)%s%s", word(rw[g_regard[ai][j].row % 3]), g_regard[ai][j].ratio, tr || lapsed ? ", " : "",
+    char x[24] = "";
+    if (numbers) snprintf(x, sizeof x, " (%.1fx)", g_regard[ai][j].ratio);
+    snprintf(out, (size_t)cap, "%s%s%s%s", word(rw[g_regard[ai][j].row % 3]), x, tr || lapsed ? ", " : "",
              tr > 0 ? word("rg_trusted") : tr < 0 ? word("rg_distrusted") : lapsed ? word("rg_no_cause") : "");
 }
 // AI ai's role for j by its key ("ward"; "-" none): the log's

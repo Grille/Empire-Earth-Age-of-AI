@@ -232,6 +232,14 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     offer_peace => [],
     // you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat - heard by {them} only
     offer_protection => [],
+    // {them} proposes a deal to you, and you refuse it: it is not enough - you name no amount - heard by {them} only (at most every 15 s)
+    offer_low => [],
+    // {them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it - heard by {them} only (at most every 15 s)
+    offer_insult => [],
+    // {them} has made you one bad offer after the other: you refuse this one too, and you have had enough of their offers for a while - heard by {them} only (at most every 30 s)
+    offer_tired => [],
+    // {them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its terms, you name no amounts - heard by {them} only (at most every 15 s)
+    offer_counter => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

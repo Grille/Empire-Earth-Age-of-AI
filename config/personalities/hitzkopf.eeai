@@ -153,6 +153,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You're a little one, {them}! Stand behind me - be my vassal, and I thump whoever touches you!",
         "Hey, {them}! Nobody hits my people but me. Swear to me and I'll look after you!",
     ],
+    offer_low => [
+        "Nah, more! Come on, {them}!",
+        "Is that all, {them}? Dig deeper!",
+    ],
+    offer_insult => [
+        "HA! Are you trying to make me angry, {them}? It's working!",
+        "That's not an offer, {them}, that's a slap! And I slap back!",
+    ],
+    offer_tired => [
+        "AGAIN, {them}?! Stop pestering me or I'll come over there!",
+        "Enough with the offers, {them}! My head hurts!",
+    ],
+    offer_counter => [
+        "Rubbish! Let's do it MY way, {them}!",
+        "No, no, no, {them}! Like THIS!",
+    ],
     betray => [
         pushover && chance(60%) ? "You've gone soft, {them}! And soft things need a good thump!",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thanks for the presents, {them}! Here's one back: a punch!",

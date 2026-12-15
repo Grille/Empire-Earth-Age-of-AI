@@ -172,6 +172,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A small firm does well under a large one, {them}. Become my vassal - my protection, for a fair share.",
         "I offer you insurance, {them}: my protection, as my vassal. The premium is reasonable.",
     ],
+    offer_low => [
+        "The figures do not quite add up, {them}. A little more on your side.",
+        "We are still apart on the price, {them}.",
+    ],
+    offer_insult => [
+        "I have been offered better by thieves, {them}.",
+        "At that price I would be paying you to rob me, {them}. No.",
+    ],
+    offer_tired => [
+        "My office is closed to you for a while, {them}. Too many bad offers.",
+        "You waste my time, {them}, and time is money. Every further offer gets dearer.",
+    ],
+    offer_counter => [
+        "My counter-offer, {them}. I think you will find it fair.",
+        "I have corrected your figures, {them}. Have a look.",
+    ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for the {them.tribute(me, 30)}, {them}. The partnership is hereby dissolved.",

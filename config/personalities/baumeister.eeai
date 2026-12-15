@@ -164,6 +164,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Your walls are thin, {them}. Build behind mine: become my vassal, and I will see that they hold.",
         "A small house stands well beside a big one, {them}. Come under my roof - as my vassal.",
     ],
+    offer_low => [
+        "That foundation is too thin, {them}. Add a few more stones.",
+        "Close to a plan, {them}, but it will not carry the roof yet.",
+    ],
+    offer_insult => [
+        "I would not trade a cracked brick for that, {them}.",
+        "Is that an offer or the rubble from one, {them}?",
+    ],
+    offer_tired => [
+        "You keep knocking on the same wall, {them}. Leave me to my work for a while.",
+        "No more drafts today, {them}. My table is full of them.",
+    ],
+    offer_counter => [
+        "I have redrawn your plan, {them}. Build it like this and it will stand.",
+        "Here, {them}: my own drawing. Sturdier than yours.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You broke our first alliance, {them}. I am only finishing what you started.",

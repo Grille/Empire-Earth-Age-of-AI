@@ -339,6 +339,10 @@ lines = {
 | `offer_settled` | you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong | {them} | always |  |  |
 | `offer_peace` | you are at war with {them}, but there has been no fighting between the two of you for a while: you offer {them} peace | {them} | always |  |  |
 | `offer_protection` | you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat | {them} | always |  |  |
+| `offer_low` | {them} proposes a deal to you, and you refuse it: it is not enough - you name no amount | {them} | always | 15 s |  |
+| `offer_insult` | {them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it | {them} | always | 15 s |  |
+| `offer_tired` | {them} has made you one bad offer after the other: you refuse this one too, and you have had enough of their offers for a while | {them} | always | 30 s |  |
+| `offer_counter` | {them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its terms, you name no amounts | {them} | always | 15 s |  |
 <!-- /situations -->
 
 ## Expressions

@@ -24,7 +24,7 @@
 // stances and stocks at the same step. Nothing is taken from anyone before a treaty is accepted (the game's own screen
 // took a tribute at the click and gave it back on Cancel - and minted resources when the stock had changed meanwhile).
 // "What would it take" is a message too (TR_ASK: the rules run on the simulation's thread, not the screen's), for a
-// computer player only.
+// computer player only - on the screen with [general] diplomacy_numbers alone (ai/haggle.c).
 // A PROPOSAL TO A HUMAN waits for his answer (g_tr_pend, saved with the game; a newer one from the same player takes
 // its place): his screen shows it with Accept and Reject, his answer is a message too (TR_ACCEPT, TR_REJECT - the
 // treaty as he saw it: what is accepted is what was shown), checked again and carried out then. An AI's STANDING OFFER
@@ -61,9 +61,11 @@
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
 //     threatener's record, times what the war would cost it, by their strengths);
 //   a vassal decides no peace, alliance or war of its own (it asks its lord), fixed teams none at all.
-// Refused for the score alone, the answer names the tribute that would tip it: the resource the proposer can pay of
-// which the least does it - what the AI is short of -, rounded up to 50 (tr_price); a surrender asked of it, that it
-// fights on, or at which income share it would give in (A SURRENDER).
+//   its annoyance by the proposer's refused offers (ai/haggle.c): less its points.
+// Refused for the score alone, the answer is a hint how far off it was, often with an offer of the AI's own
+// (ai/haggle.c HAGGLING). With [general] diplomacy_numbers it names the tribute that would tip it instead: the
+// resource the proposer can pay of which the least does it - what the AI is short of -, rounded up to 50 (tr_price);
+// a surrender asked of it, at which income share it would give in (A SURRENDER).
 // A treaty's items at most: every one it can hold (the player 2026-12-12: the screen's offer "dosnt need a limit") -
 // resources given both ways (10), peace, an alliance, vassalage, war on each other player declared by either (26) -,
 // one mod message (MOD_MSG_MAX) at that (an alliance left as well: the screen says when it is full)
@@ -204,7 +206,7 @@ internal void treaty_shares(void) {
         }
 }
 // [ai]: the local player's proposal the language model decides for AI ai since at (0: none)
-internal struct { struct treaty t; uint32_t at; } g_tr_llm[16];
+internal struct { struct treaty t; uint32_t at; struct treaty counter; } g_tr_llm[16];   // counter: the AI's offer if it refuses (n 0: none)
 
 // whether item it of treaty t is a war on the treaty's other side (by one of the two on the other)
 internal int tr_war_on_other(const struct treaty *t, const struct treaty_item *it) {
@@ -243,6 +245,20 @@ internal float trade_points(const struct treaty *t, int ai, const char **hard); 
 internal int trade_amount_worth(ee_player *pl, int ai, int res, float value);
 internal float trade_margin(ee_player *pl, ee_player *them);
 internal void trade_new_game(void);
+internal float haggle_weight(const struct treaty *t, int ai, float s);   // ai/haggle.c HAGGLING: the annoyance's part
+internal void haggle_refused(const struct treaty *t);
+internal void haggle_hint(const struct treaty *t, float s, char *out, int cap);
+internal void haggle_why(const struct treaty *t, float s, char *out, int cap, int *price, int *res);
+internal int haggle_grade(const struct treaty *t, float s, float *miss);
+internal int haggle_counter(const struct treaty *t, float s, struct treaty *c);
+internal void haggle_send(const struct treaty *c);
+internal void haggle_off(int h, int ai);
+internal void haggle_clear(int ai, int j);
+internal int haggle_countered(int h, int ai);
+internal int haggle_tired(int ai, int j);
+internal void haggle_new_game(void);
+internal int haggle_cmd(char *out, const char *args);
+internal int g_tr_counter;   // treaty_proposed for an AI's counter-offer: no line on the screen, he has the diplomacy screen open
 internal void trade_answered(int ai, int h, int yes);
 internal float protect_need(int ai, int lord);   // ai/quiet.c: what protection is worth to one asked to be a vassal in peace
 internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_stone", "res_gold", "res_iron" };
@@ -404,8 +420,8 @@ internal const char *treaty_check(const struct treaty *t) {
 //   the share: weighed as a tribute out of an income that was its to keep. At war with the taker it is worth to it
 //     what it can still hope to keep by fighting on: all of it up to the strength it gives in at, above that the less
 //     the stronger he is, by the square as armies fight (surrender_keeps: twice that strength, a quarter of it);
-//   the answer: no price in gold. It says at which share it would give in (less than asked, or none at all), or that
-//     it fights on (tr_short_text; the language model is told the same).
+//   the answer: no price in gold. It says that it would take a smaller share (or none), or that it fights on
+//     (haggle_hint, tr_short_text; the language model is told the same).
 internal int being_beaten(int ai, int a);   // diplo.c
 // how strong player lord is for AI ai's giving in to it: its power against ai's, in times of what it takes; 0: never
 internal float surrender_edge(int ai, int lord) {
@@ -581,7 +597,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
         }
         s += p;
     }
-    return s;
+    return s - haggle_weight(t, ai, s);
 }
 
 // a stance pair set by a treaty: both ways, with diplo.c's bookkeeping as make_peace's (no war pending, no peace offer
@@ -774,39 +790,42 @@ internal int tr_price(const struct treaty *t, float s, ee_player *pf, ee_player 
     return best;
 }
 
-// a refusal by the score alone in words: the tribute that would tip it (*price of *res, *model the same for the
-// language model: prompt.eeai's key and its {price} or {share}) - but a surrender asked of the AI (its vassalage, the
-// two at war, nothing offered for it) has no price: the income share it would give in at, or that it fights on (*price 0)
-internal void tr_short_text(const struct treaty *t, float s, ee_player *pf, ee_player *pt, char *out, int cap, int *price, int *res,
-                            const char **key, char *val, int vcap) {
-    int vassal = 0, gift = 0, share = -1;
-    *price = 0, *res = 5, val[0] = 0;
+// t a surrender asked of the AI: its vassalage, the two at war, nothing offered for it (A SURRENDER)
+internal int surrender_asked(const struct treaty *t) {
+    int vassal = 0, gift = 0;
     for (int i = 0; i < t->n; i++) {
         const struct treaty_item *it = &t->item[i];
         vassal |= it->kind == TI_VASSAL && it->by == t->to;
         gift |= (it->kind == TI_TRIBUTE || it->kind == TI_SHARE) && it->by == t->from;
-        if (it->kind == TI_SHARE && it->by == t->to) share = i;
     }
-    if (!vassal || gift || (relation_of(t->from, t->to) != REL_ENEMY && relation_of(t->to, t->from) != REL_ENEMY)) {
+    return vassal && !gift && (relation_of(t->from, t->to) == REL_ENEMY || relation_of(t->to, t->from) == REL_ENEMY);
+}
+// the largest share of its income under the one t asks at which the AI would give in (-1: none, it fights on)
+internal int surrender_share(const struct treaty *t) {
+    struct treaty c = *t;
+    for (int i = 0; i < c.n; i++) {
+        if (c.item[i].kind != TI_SHARE || c.item[i].by != c.to) continue;
+        while (c.item[i].amount > 0) {
+            const char *hard = NULL;
+            c.item[i].amount = c.item[i].amount > SHARE_STEP ? c.item[i].amount - SHARE_STEP : 0;
+            if (treaty_score(&c, t->to, &hard) > 0 && !hard) return c.item[i].amount;
+        }
+    }
+    return -1;
+}
+// a refusal by the score alone in numbers ([general] diplomacy_numbers): the tribute that would tip it (*price of
+// *res) - but a surrender asked of the AI has no price: the income share it would give in at, or that it fights on
+// (*price 0)
+internal void tr_short_text(const struct treaty *t, float s, ee_player *pf, ee_player *pt, char *out, int cap, int *price, int *res) {
+    *price = 0, *res = 5;
+    if (!surrender_asked(t)) {
         *price = tr_price(t, s, pf, pt, res);
         snprintf(out, (size_t)cap, "%s: %d %s", word("ds_tr_price"), *price, word(k_tr_res[*res]));
-        snprintf(val, (size_t)vcap, "%d %s", *price, word(k_tr_res[*res]));
-        *key = "treaty_short";
         return;
     }
-    struct treaty c = *t;
-    while (share >= 0 && c.item[share].amount > 0) {
-        const char *hard = NULL;
-        c.item[share].amount -= SHARE_STEP;
-        if (c.item[share].amount < 0) c.item[share].amount = 0;
-        if (treaty_score(&c, t->to, &hard) <= 0 || hard) continue;
-        snprintf(val, (size_t)vcap, "%d%%", (int)c.item[share].amount);
-        snprintf(out, (size_t)cap, "%s %s", word("ds_tr_yields_at"), val);
-        *key = "treaty_yields_at";
-        return;
-    }
-    snprintf(out, (size_t)cap, "%s", word("ds_tr_fights_on"));
-    *key = "treaty_fights_on";
+    int share = surrender_share(t);
+    if (share >= 0) snprintf(out, (size_t)cap, "%s %d%%", word("ds_tr_yields_at"), share);
+    else snprintf(out, (size_t)cap, "%s", word("ds_tr_fights_on"));
 }
 
 // a human's answer (every PC): t.from the human, t.to the proposer - to its proposal (the items as he saw them) or to
@@ -847,9 +866,11 @@ internal void treaty_answer_seen(const struct treaty *t) {
         if (g_log) fprintf(g_log, "# treaty: P%d answers P%d's proposal - it no longer stands as shown\n", h, p);
         return;
     }
+    int counter = haggle_countered(h, p);   // its answer to an offer of his (ai/haggle.c): not taking it costs nothing
     g_tr_pend[h][p].at = 0;
+    haggle_off(h, p);
     os_atomic_inc(&g_tr_pend_seq);
-    if (mod_ai(p) && tr_only_tributes(&pend)) trade_answered(p, h, t->op != TR_REJECT);
+    if (mod_ai(p) && !counter && tr_only_tributes(&pend)) trade_answered(p, h, t->op != TR_REJECT);
     treaty_text(&pend, what, sizeof what);
     char ev[900];
     if (mod_ai(p) && h == own_player()) {   // the AI's memory of its exchange with him (the language model)
@@ -861,8 +882,8 @@ internal void treaty_answer_seen(const struct treaty *t) {
         threat_refused(&pend);
         tr_answer(p, h, word("ds_tr_refused"), 0, 0);
         for (int i = 0; i < pend.n; i++)
-            if (pend.item[i].kind == TI_PEACE || pend.item[i].kind == TI_ALLIANCE) { hist_refused(h, p); break; }
-        if (mod_ai(p) && !tr_only_tributes(&pend)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
+            if (!counter && (pend.item[i].kind == TI_PEACE || pend.item[i].kind == TI_ALLIANCE)) { hist_refused(h, p); break; }
+        if (mod_ai(p) && !counter && !tr_only_tributes(&pend)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
         if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
         return;
     }
@@ -876,13 +897,15 @@ internal void treaty_answer_seen(const struct treaty *t) {
     }
     g_tr_n[1]++;
     treaty_carry_out(&pend);
+    if (mod_ai(p)) haggle_clear(p, h);
     snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
     tr_answer(p, h, line, 1, 0);
     if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
 }
 
-// an AI's answer carried out (yes: accepted; words: the language model's are its answer, else its personality's line)
-internal void tr_decided(const struct treaty *t, int yes, int words, const char *refusal, const char *what) {
+// an AI's answer carried out (yes: accepted; words: the language model's are its answer, else its personality's line);
+// refused: step how far off it was (ai/haggle.c HG_*, 0: not for its worth), counter its own offer (NULL, n 0: none)
+internal void tr_decided(const struct treaty *t, int yes, int words, const char *refusal, const char *what, int step, const struct treaty *counter) {
     ee_player *pf = player_at(t->from), *pt = player_at(t->to);
     char line[800];
     int ally = 0, peace = 0, vassal = 0;   // vassal: the asked AI becomes the proposer's
@@ -891,6 +914,7 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     if (yes) {
         g_tr_n[1]++;
         treaty_carry_out(t);
+        haggle_clear(t->to, t->from);
         if (treaty_kind(t) == TK_THREAT && mod_ai(t->to)) op_event(OP_GAVE_IN, t->to, t->from, -10, 0);   // (memory.c)
         snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
         tr_answer(t->from, t->to, line, 1, 0);
@@ -903,23 +927,35 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     g_tr_n[2]++;
     threat_refused(t);
     tr_answer(t->from, t->to, refusal, 0, 0);
-    if ((ally || peace) && !words) persona_say(pt, L_PEACE_REFUSE, pf, NULL);
-    else if (treaty_kind(t) == TK_THREAT && !words) persona_say(pt, L_THREAT_DEFY, pf, NULL);
+    int threat = treaty_kind(t) == TK_THREAT, human = !mod_ai(t->from) && step && !threat, own = human && counter && counter->n;
+    if (words) ;
+    else if (own) persona_say(pt, L_OFFER_COUNTER, pf, NULL);
+    else if (human && haggle_tired(t->to, t->from)) persona_say(pt, L_OFFER_TIRED, pf, NULL);
+    else if (ally || peace) persona_say(pt, L_PEACE_REFUSE, pf, NULL);
+    else if (threat) persona_say(pt, L_THREAT_DEFY, pf, NULL);
+    else if (human && vassal) persona_say(pt, L_DEMAND_DEFY, pf, NULL);
+    else if (human) persona_say(pt, step >= 4 ? L_OFFER_INSULT : L_OFFER_LOW, pf, NULL);
     if (ally || peace) hist_refused(t->to, t->from);
+    if (own) haggle_send(counter);
 }
 // the rules' answer to a proposal to an AI (every PC alike)
 internal void treaty_rules_answer(const struct treaty *t, const char *what) {
-    ee_player *pf = player_at(t->from), *pt = player_at(t->to);
     const char *hard = NULL;
     float s = treaty_score(t, t->to, &hard);
     char line[800] = "";
+    struct treaty counter;
+    int step = 0;
+    counter.n = 0;
     if (hard) snprintf(line, sizeof line, "%s: %s", word("ds_tr_refused"), word(hard));
     else if (s <= 0) {
-        char why[300], val[64];
-        const char *key;
+        char why[300];
         int res, price;
-        tr_short_text(t, s, pf, pt, why, sizeof why, &price, &res, &key, val, sizeof val);
+        float miss;
+        step = haggle_grade(t, s, &miss);
+        haggle_refused(t);
+        haggle_why(t, s, why, sizeof why, &price, &res);
         snprintf(line, sizeof line, "%s (%s)", word("ds_tr_refused"), why);
+        haggle_counter(t, s, &counter);
     }
     char thr[160] = "";
     if (treaty_kind(t) == TK_THREAT) {   // (before it is carried out: giving in is "paid")
@@ -927,7 +963,7 @@ internal void treaty_rules_answer(const struct treaty *t, const char *what) {
         snprintf(thr, sizeof thr, " (the threat in it %.1f: believed %.0f%%, its cost %.0f, yield %.0f%%%s)", w, part[0] * 100, part[1],
                  part[2] * 100, part[3] != 0 ? " - it has paid lately: nothing" : "");
     }
-    tr_decided(t, s > 0, 0, line, what);
+    tr_decided(t, s > 0, 0, line, what, step, &counter);
     if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - score %.1f%s%s%s: %s\n", t->from, t->to, game_time() / 60000.0, what, s,
                        thr, hard ? ", " : "", hard ? hard : "", s > 0 ? "accepted" : "refused");
 }
@@ -938,21 +974,25 @@ internal int treaty_to_model(const struct treaty *t, const char *what) {
     ee_player *pf = player_at(t->from), *pt = player_at(t->to);
     const char *hard = NULL;
     float s = treaty_score(t, t->to, &hard);
-    char verdict[300];
+    char verdict[900];
+    struct treaty counter;
+    counter.n = 0;
     if (hard && !llm_unbound()) return 0;
     if (hard) tsub(verdict, sizeof verdict, "treaty_never", pt, pf, "reason", word(hard), NULL);
     else if (s > 0) tsub(verdict, sizeof verdict, "treaty_good", pt, pf, NULL);
     else {
-        char why[300], val[64];
-        const char *key;
-        int res, price;
-        tr_short_text(t, s, pf, pt, why, sizeof why, &price, &res, &key, val, sizeof val);
-        if (!strcmp(key, "treaty_yields_at")) tsub(verdict, sizeof verdict, key, pt, pf, "share", val, NULL);
-        else if (!strcmp(key, "treaty_fights_on")) tsub(verdict, sizeof verdict, key, pt, pf, NULL);
-        else tsub(verdict, sizeof verdict, key, pt, pf, "price", val, NULL);
+        char why[300], own[600];   // (no number: it would say it - but its own offer's, which goes out with its answer)
+        haggle_hint(t, s, why, sizeof why);
+        int n = tsub(verdict, sizeof verdict, "treaty_low", pt, pf, "hint", why, NULL);
+        if (haggle_counter(t, s, &counter) && n > 0 && n < (int)sizeof verdict - 2) {
+            treaty_text(&counter, own, sizeof own);
+            verdict[n++] = ' ', verdict[n] = 0;
+            tsub(verdict + n, (int)sizeof verdict - n, "treaty_counter", pt, pf, "offer", own, NULL);
+        }
     }
     if (!llm_treaty(t->to, t->from, what, verdict)) return 0;
     g_tr_llm[t->to].t = *t;
+    g_tr_llm[t->to].counter = counter;
     g_tr_llm[t->to].at = game_time() ? game_time() : 1;
     tr_status(t->from, t->to, word("ds_tr_thinking"));
     if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - put to the model (score %.1f%s%s)\n", t->from, t->to,
@@ -981,7 +1021,16 @@ internal int treaty_llm_done(int ai, int yes, int words, char *what, int cap) {
         if (g_log) fprintf(g_log, "# treaty: P%d's model on P%d's: %s - not possible any more (%s)\n", ai, t.from, what, bad);
         return 2;
     }
-    tr_decided(&t, yes, words, word("ds_tr_refused"), what);
+    float s = yes ? 1 : treaty_score(&t, ai, &hard), miss;
+    int step = s > 0 || hard ? 0 : haggle_grade(&t, s, &miss);
+    if (step) {
+        char why[300];
+        int res, price;
+        haggle_refused(&t);
+        haggle_why(&t, s, why, sizeof why, &price, &res);
+        snprintf(line, sizeof line, "%s (%s)", word("ds_tr_refused"), why);
+    } else snprintf(line, sizeof line, "%s", word("ds_tr_refused"));
+    tr_decided(&t, yes, words, line, what, step, &g_tr_llm[ai].counter);
     if (g_log) fprintf(g_log, "# treaty: P%d's model on P%d's at %.1f min: %s - %s\n", ai, t.from, game_time() / 60000.0, what,
                        yes ? "accepted" : "refused");
     return yes;
@@ -1008,6 +1057,7 @@ internal void treaty_proposed(const struct treaty *t) {
         return;
     }
     if (kind == TK_GIFT || kind == TK_DECLARATION) { treaty_given(t, kind, what); return; }
+    haggle_off(mod_ai(t->to) ? t->from : t->to, mod_ai(t->to) ? t->to : t->from);   // a new offer between the two: an AI's counter-offer to the last is off
     if (kind == TK_THREAT && mod_ai(t->to)) op_event(OP_THREATENED, t->to, t->from, -5, 0);   // (memory.c)
     if (!mod_ai(t->to)) {   // a human answers himself: it waits for him
         g_tr_pend[t->to][t->from].t = *t;
@@ -1022,7 +1072,7 @@ internal void treaty_proposed(const struct treaty *t) {
             snprintf(line, sizeof line, "%s %s%s%s", player_name(pf),
                      word(timed ? (stance ? "ds_in_threatens_stance" : "ds_in_threatens_see") : stance ? "ds_in_proposes_stance" : "ds_in_proposes_see"),
                      stance ? " " : "", stance ? what : "");
-            block_line(t->to, line);
+            if (stance || !g_tr_counter) block_line(t->to, line);
         }
         if (g_log) fprintf(g_log, "# treaty: P%d to P%d (human) at %.1f min: %s - waits for the answer\n", t->from, t->to, game_time() / 60000.0, what);
         return;
@@ -1244,9 +1294,8 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
         const char *hard = NULL;
         float s = bad ? -1000 : treaty_score(&t, t.to, &hard);
         int price = 0, res = 5;
-        char why[300] = "", val[64];
-        const char *key;
-        if (!bad && !hard && s <= 0) tr_short_text(&t, s, pf, pt, why, sizeof why, &price, &res, &key, val, sizeof val);
+        char why[300] = "";
+        if (!bad && !hard && s <= 0) haggle_why(&t, s, why, sizeof why, &price, &res);
         if (bad || hard) snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad ? bad : hard));
         else if (s > 0) snprintf(line, sizeof line, "%s", word("ds_tr_would_accept"));
         else snprintf(line, sizeof line, "%s", why);
@@ -1270,6 +1319,7 @@ internal void treaty_new_game(void) {
     memset(&g_tr_made, 0, sizeof g_tr_made);
     memset(&g_tr_share, 0, sizeof g_tr_share);
     trade_new_game();
+    haggle_new_game();
     os_atomic_inc(&g_tr_game);
 }
 internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen); }
@@ -1278,10 +1328,12 @@ internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen)
 // H P: human H's answer to P's proposal waiting for it, as its screen sends it (a test's way without the screen;
 // nothing waiting is no error: a script may ask every minute); treaty share A B PCT: A's income share for B set at
 // once (a test's: no treaty, no answer); treaty surrender A B [PCT] [ask]: A's proposal to AI B that it become A's
-// vassal and give PCT of its income, as A's screen sends it - ask: only what it would take
+// vassal and give PCT of its income, as A's screen sends it - ask: only what it would take; treaty offer, treaty
+// annoyed: ai/haggle.c
 internal void cmd_treaty(char *out, const char *args) {
     char verb[16] = "";
     int h = 0, p = 0, pct = 0;
+    if (haggle_cmd(out, args)) return;
     if (sscanf(args, "share %d %d %d", &h, &p, &pct) == 3) {
         int total = pct;
         for (int q = 1; q < 16 && h >= 1 && h <= 15; q++) if (q != p) total += g_tr_share.pct[h][q];
@@ -1307,10 +1359,9 @@ internal void cmd_treaty(char *out, const char *args) {
         const char *hard = NULL, *bad = treaty_check(&t);
         if (bad) { REPLY("not possible: %s\n", bad); return; }
         float s = treaty_score(&t, p, &hard), edge = surrender_edge(p, h);
-        char why[300] = "would accept", val[64];
-        const char *key;
+        char why[300] = "would accept";
         int res, price;
-        if (!hard && s <= 0) tr_short_text(&t, s, player_at(h), player_at(p), why, sizeof why, &price, &res, &key, val, sizeof val);
+        if (!hard && s <= 0) tr_short_text(&t, s, player_at(h), player_at(p), why, sizeof why, &price, &res);
         REPLY("P%d to P%d, vassal and %d%%: score %.1f - %s; power %.0f vs %.0f, %.2f times what it takes%s (gives in by itself from %.1f times, %d soldiers in its town, pressure %.0f, buildings %d of %d), keeps %.0f%% of its income of %d\n",
               h, p, pct, s, hard ? hard : why, g_ws.power[h], g_ws.power[p], edge, being_beaten(p, h) ? " - beaten" : "", capit_need(player_at(p), p, h), g_ws.close_by[p][h],
               g_pressure[p][h], g_ws.buildings[p], g_ws.peak[p], surrender_keeps(p, h) * 100, share_income(p));
