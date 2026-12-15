@@ -160,7 +160,8 @@ buildings, citizens sent back to a site, a resigned player's spoils, `setup.eeai
 sea, the notices on the screen, the chat's console). OpenEE64 has no such loop to hook: the mod listens to its
 `tick_end` event (`ee/EEModEvents.h`, after each tick's flush, on the simulation's thread), which calls the same
 function (`api/main.cpp` `ageofai_on_tick_end`). Only while a game runs: the menus' and the editor's parts of it have
-no pass there. The log's `# control: sim loop hook ok` says it is registered.
+no pass there. The log's `# control: sim loop hook ok` says it is registered. Both run it under the world's write lock:
+retail since 2026-12-15, once the steps have taken it (docs/renderer.md, the units' copy).
 
 Retail keeps the mod's memory of a game (the AIs' opinions, armies, plans, the scripts ...: `dll/persist.c`) in a
 `.ageofai` file beside the save. On OpenEE64 the same bytes go into the saved game itself, the game's place for a

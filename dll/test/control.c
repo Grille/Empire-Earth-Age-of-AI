@@ -795,6 +795,14 @@ internal void console_run(void) {
 // step would fault too. A pause is the lockstep server's (game.paused) and keeps it set. Not the world's, so always:
 // the pipe's commands and the chat's console (menus too), the scenario editor's walls (its own test), the notices on
 // the screen, the sound log, a random map's start at sea (mapgen.c: a game's or the editor's).
+// UNDER THE WORLD'S LOCK (the player's crash 2026-12-15, the frame a vassal's treaty was accepted): this ran at the
+// Receive, before the loop takes the world's write lock for its steps - and changes the world as a step does. The
+// alliance shared the vassal's sight, the game dropped the trees the player remembered there, and the next frame drew
+// them from the copy made at the last step's end (engine/collect_copy.c: as good as the world while nobody writes it
+// without the lock) - one whose tree had been felled long ago was freed memory. So while the simulation runs it is
+// called once the steps have the lock (render_3d.c g_rwl_step_in), still before them, and the copy at their end holds
+// what it changed. At the Receive as before: no game running (no lock is taken then), and without the own renderer
+// (its hooks of the lock; a frame there copies the world itself, at its start).
 // OpenEE64 has no such loop to hook: its tick_end event (ee/EEModEvents.h: after each tick's flush, on the simulation's
 // thread, under the world's write lock) calls the same safe point - only while a game runs, so the menus' and the
 // editor's parts there have no pass (the editor's hooks are not there either).
@@ -834,8 +842,12 @@ internal void safe_point(void) {
 int ageofai_on_tick_end(void (*fn)(void));   // openee64/api/main.cpp: a handler of OpenEE64's tick_end
 internal BOOL patch_sim_loop(void) { return ageofai_on_tick_end(safe_point); }
 #else
+internal void (*g_rwl_step_in)(void);   // engine/render_3d.c: called once the steps have the world's lock ...
+internal int g_rwl_step_seen;           // ... which its hook has seen
+internal void safe_point_locked(void) { if (sim_started()) safe_point(); }
 internal long __thiscall hook_sim_receive(void *thread, void *a, void *b, void *c) {
-    safe_point();
+    if (g_rwl_step_seen) g_rwl_step_in = safe_point_locked;   // from this pass's lock on
+    if (!g_rwl_step_in || !sim_started()) safe_point();
     return ts_receive(thread, a, b, c);
 }
 

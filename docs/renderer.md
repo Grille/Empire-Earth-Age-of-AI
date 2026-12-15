@@ -630,6 +630,13 @@ reading) measured beside it is no gain: of the view 1.6 ms, of the whole map 2.9
 objects) against 2.2 ms, and it would leave out what the objects point to (goals, the two lists, the units inside, a
 tile's sight), which the frame couldn't follow while a step runs. The region is the bounding box of the view's rows:
 copying only the rows and their margin is the next saving (the box holds about twice the objects the rows do).
+Every write must hold the lock for that: the mod's own work between two steps (test/control.c safe_point: treaties,
+scripts, the pipe's commands) did not until 2026-12-15 - an alliance made there shared a vassal's sight, the game freed
+the trees remembered on those tiles and the next frame walked them in the steps' copy (the player's crash: the picker
+given a tree felled long before, which only its doppelganger had kept). It now runs first thing once the steps have the
+lock (render_3d.c g_rwl_step_in), what it calls passing over the lock it is in (the lock doesn't nest). Measured on the
+player's save, an alliance made and ended 300 times with every frame drawn: before, frames read the world during 79-83 of
+the 600 changes and walked freed doppelgangers; now none, in 3 runs each.
 
 Step 4, the moving between steps (collect.c uc_smooth, collect_copy.c cp_pose_swap, 2026-11-08; `[display] units_smooth`,
 default off, which turns the mod's walk, fills and the steps' copy on with it; the pipe: `picture collect smooth off |

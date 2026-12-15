@@ -1494,13 +1494,23 @@ internal int g_rwl_read_depth;
 internal rd_rwl_fn g_rwl_runlock;
 internal int g_rwl_pass;   // a frame during a step: the world's lock passed over (rd_hook_graphics_update)
 internal volatile LONG g_rwl_writers, g_rwl_claim;   // the frame's decision against the writers (rd_hook_write_lock)
+// The mod's work between two steps (test/control.c safe_point) runs inside the steps' lock, first thing once they have
+// it: g_rwl_step_in. What it calls of the game may ask for the same lock again, which waits for itself for good (the
+// lock doesn't nest): the thread in it passes over the lock it holds (g_rwl_in, g_rwl_in_thread).
+internal void (*g_rwl_step_in)(void);
+internal int g_rwl_step_seen;   // the steps' lock comes through the hook (safe_point hands itself over only then)
+internal void *volatile g_rwl_in;
+internal DWORD g_rwl_in_thread;
+internal inline int rwl_is_in(const void *lock) { return lock == g_rwl_in && GetCurrentThreadId() == g_rwl_in_thread; }
 internal void __thiscall rd_hook_read_unlock(void *lock) {
+    if (rwl_is_in(lock)) return;
     if (g_rwl_pass && lock == g_rwl_world && GetCurrentThreadId() == g_rd_thread) return;
     if (GetCurrentThreadId() == g_rd_thread && g_rwl_read_depth > 0 && --g_rwl_read_depth == 0)
         g_rwl_read_qpc += qpc_ticks() - g_rwl_read_at;
     g_rwl_runlock(lock);
 }
 internal void __thiscall rd_hook_read_lock(void *lock) {
+    if (rwl_is_in(lock)) return;
     if (GetCurrentThreadId() != g_rd_thread) { g_rwl_read(lock); return; }
     if (g_rwl_pass && lock == g_rwl_world) return;
     LONGLONG t0 = qpc_ticks();
@@ -1550,6 +1560,7 @@ internal volatile LONG g_rwl_nonstep, g_uc_in_during;
 internal int g_rwl_nonstep_held;   // the holder of the write lock is one (only the holder writes it)
 internal int g_rwl_during_handoff; // while such updates run: the picture goes this long (ms) without a full update before a hand-off (0: they don't run)
 internal void __thiscall rd_hook_write_lock(void *lock) {
+    if (rwl_is_in(lock)) return;
     int other = lock == g_rwl_world && GetCurrentThreadId() != g_rd_thread;
     int nonstep = other && (uintptr_t)__builtin_return_address(0) != (uintptr_t)engine_display_step_write_return_at();
     if (nonstep) {
@@ -1578,6 +1589,13 @@ internal void __thiscall rd_hook_write_lock(void *lock) {
         g_rwl_write_ret = (uintptr_t)__builtin_return_address(0);
         g_sim_thread = GetCurrentThreadId();
     }
+    if ((uintptr_t)__builtin_return_address(0) != (uintptr_t)engine_display_step_write_return_at()) return;
+    g_rwl_step_seen = 1;
+    if (!g_rwl_step_in) return;
+    g_rwl_in_thread = GetCurrentThreadId();
+    g_rwl_in = lock;
+    g_rwl_step_in();
+    g_rwl_in = NULL;
 }
 // A load from an action (the editor's quick load, its undo): the map goes away under the frame, whose draws read it with
 // no lock held (the water's rows: a crash in two of two). While it is rebuilt no frame begins (the picture stands, the
@@ -1603,6 +1621,7 @@ internal void rd_draw_out(int world) {   // RO_DRAW's end: out of the counts rd_
 }
 internal void collect_copy_written(uintptr_t ret);   // collect_copy.c: the units' copy of the world at a write's end
 internal void __thiscall rd_hook_write_unlock(void *lock) {
+    if (rwl_is_in(lock)) return;
     if (lock == g_rwl_world) InterlockedIncrement(&g_rwl_writes);
     if (lock == g_rwl_world && g_rwl_counted) collect_copy_written(g_rwl_write_ret);
     if (lock == g_rwl_world && g_rwl_counted) {
