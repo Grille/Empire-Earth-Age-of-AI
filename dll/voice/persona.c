@@ -126,6 +126,7 @@ struct persona {
 };
 internal struct persona g_personas[MAX_PERSONAS];
 internal int g_npersonas;
+internal uint32_t g_persona_hash;   // the files they were read from (persona_files_hash): a save's says whether they changed
 internal int g_persona_of[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 internal int g_persona_assigned[16];
 // THE SHOWN NAME (persona_show), by player: its personality's name as chosen (with its number, without its title),
@@ -1405,9 +1406,9 @@ internal const char *persona_bare_name(int p) {
 internal const char *persona_title(int p) { return p > 0 && p < 16 && g_persona_of[p] >= 0 && g_ptitle[p][0] ? g_ptitle[p] : NULL; }   // X.title
 
 // AI pl (player idx) is personality pick from now on: its name, civilization, style (persona_assign, cmd_persona)
+internal void persona_play(ee_player *pl, unsigned idx);
 internal void persona_apply(ee_player *pl, unsigned idx, int pick) {
     g_persona_of[idx] = pick;
-    g_cfg_pl_on[idx] = 0;   // the last one's style (cmd_persona)
     struct persona *p = &g_personas[pick];
     g_pname[idx][0] = g_ptitle[idx][0] = g_pciv[idx][0] = 0;
     if (g_ai_names && persona_name(p, pl, g_pname[idx], sizeof g_pname[idx]))
@@ -1421,6 +1422,12 @@ internal void persona_apply(ee_player *pl, unsigned idx, int pick) {
         for (int t = 0; t < LN_N; t++) fprintf(g_log, " %s %d", k_lean_keys[t], p->lean[t]);
         fprintf(g_log, "\n");
     }
+    persona_play(pl, idx);
+}
+// how it plays: its personality's leanings and style (again when its file is read again: persona_set.c persona_reload_files)
+internal void persona_play(ee_player *pl, unsigned idx) {
+    struct persona *p = &g_personas[g_persona_of[idx]];
+    g_cfg_pl_on[idx] = 0;   // the last one's style (cmd_persona)
     for (int t = 0; t < LN_N; t++) g_lean[idx][t] = (float)p->lean[t] / 100.0f;   // the strategy plans' (ai/plans.c)
     g_lean_on[idx] = 1;
     // PLAY STYLE (experimental, ai_style=1): the personality's style keys on top of the difficulty's settings,
@@ -1575,32 +1582,29 @@ internal void pinst_add(struct pinst *in, ee_player *pl, const struct persona *q
     g_xdict_keep = 0;
     g_rnd_game = keep;
     g_mp_seeded = seeded;
-    const struct xunit *u = x_compiled(q->field_src[i]);
-    const struct xnode *r = u->ok ? u->root : NULL;
-    if (xn_null(r)) {   // name: player?
+    // its type is the file's (expr.c tl_field: written or its value's, "" a dict) - never read from the source's tree: a
+    // loaded game's may be one this mod can't read any more (persona_set.c)
+    int ty = q->field_type[i][0] ? x_type_named(q->field_type[i]) : 0;
+    if (ty > 0 && X_TBASE(ty) < XT_INT) {   // name: player?
         memset(f, 0, sizeof *f);
         os_strcpy(f->name, q->field_name[i]);
-        f->type = X_TBASE(x_type_named(q->field_type[i]));
+        f->type = X_TBASE(ty);
         in->n++;
         return;
     }
-    if (!ok || !v.w) { x_error("%s: the field %s: no value here - the field left out", q->file, q->field_name[i]); return; }
+    if (!ok || !v.w || ty < 0 || (ty ? (v.kind || (ty == XT_TEXT ? !v.has_s : !v.has_n)) : v.kind != XV_DICT)) { x_error("%s: the field %s: no value here - the field left out", q->file, q->field_name[i]); return; }
     memset(f, 0, sizeof *f);
     os_strcpy(f->name, q->field_name[i]);
-    if (r && r->k == XN_NEG) r = r->a;
-    if (v.kind == XV_DICT) f->dict = v.dict;
+    if (!ty) f->dict = v.dict;
 #ifdef EE_MOD_NATIVE
-    else if (r && r->k == XN_STR && strlen(v.s) > PFIELD_TEXT) {
+    else if (ty == XT_TEXT && strlen(v.s) > PFIELD_TEXT) {
         x_error("%s: the field %s: a text field of more than %d characters - the field left out", q->file, q->field_name[i],
                 PFIELD_TEXT);
         return;
     }
 #endif
-    else if (r && r->k == XN_STR) { f->type = XT_TEXT; f->text = os_strdup(v.s); }
-    else {
-        f->type = q->field_type[i][0] ? x_type_named(q->field_type[i]) : r && r->op == 'b' ? XT_BOOL : r && r->op == 'f' ? XT_FLOAT : XT_INT;
-        f->n = v.n;
-    }
+    else if (ty == XT_TEXT) { f->type = XT_TEXT; f->text = os_strdup(v.s); }
+    else { f->type = ty; f->n = v.n; }
     in->n++;
 }
 internal void pinst_restore(struct pinst *in, unsigned idx);
@@ -1805,8 +1809,17 @@ internal void persona_corpus_as(const struct persona *p, ee_player *pl) {   // p
         for (int i = 0; i < q->nfield; i++) pinst_add(&g_pinst_corpus, pl, q, i);
     }
 }
+// its field of that name, NULL none - by the personality that is played, not by the files scanned (a loaded game's may
+// differ from them: persona_set.c)
 internal struct pfield *pinst_field(struct xctx *c, const char *name) {
-    if (!c->pl || !x_field_known(name)) return NULL;
+    const struct persona *p = !c->pl ? NULL : g_pinst_corpus_on ? g_pinst_corpus.p : persona_of(c->pl);
+    if (c->pl && !p && g_has_computer) p = &g_computer;
+    int has = 0;
+    for (int k = -1; p && k < p->nlayer && !has; k++) {
+        const struct persona *q = k < 0 ? p : p->layer[k];
+        for (int i = 0; i < q->nfield && !has; i++) has = x_name_eq(q->field_name[i], name);
+    }
+    if (!has) return NULL;
     struct pinst *in = g_pinst_corpus_on ? &g_pinst_corpus : pinst_of(c->pl);
     for (int i = 0; in && i < in->n; i++) if (x_name_eq(in->f[i].name, name)) return &in->f[i];
     return NULL;
@@ -1974,6 +1987,9 @@ internal char __thiscall hook_native_chat(ee_native_chat *pim, int base, int ms)
 }
 
 // cmd: persona [P name]: who is who; with arguments AI P gets personality <name> (file name) from now on
+internal void persona_reload_files(char *out);    // persona_set.c: persona reload
+internal void persona_set_roundtrip(char *out);   // ... persona set_roundtrip
+internal const char *persona_set_from(void);      // ... where the personalities in play come from
 internal void cmd_persona(char *out, const char *args) {
     int p = -1;
     char name[40] = "";
@@ -1986,6 +2002,8 @@ internal void cmd_persona(char *out, const char *args) {
         REPLY("%u bytes saved and read back - the fields come back when next needed\n", n);
         return;
     }
+    if (!strcmp(args, "reload")) { persona_reload_files(out); return; }   // persona_set.c
+    if (!strcmp(args, "set_roundtrip")) { persona_set_roundtrip(out); return; }
     sscanf(args, "%d %39s", &p, name);
     if (p >= 0 && p < 16 && name[0]) {
         for (int i = 0; i < g_npersonas; i++)
@@ -1998,7 +2016,7 @@ internal void cmd_persona(char *out, const char *args) {
         REPLY("error: no personality '%s'\n", name);
         return;
     }
-    REPLY("%d personalities loaded, language '%s', talk %d, names %d, style %d\n", g_npersonas, g_lang, g_ai_talk, g_ai_names, g_ai_style);
+    REPLY("%d personalities loaded (%s), language '%s', talk %d, names %d, style %d\n", g_npersonas, persona_set_from(), g_lang, g_ai_talk, g_ai_names, g_ai_style);
     for (int i = 0; i < 16; i++) {
         struct persona *q = g_persona_of[i] >= 0 ? &g_personas[g_persona_of[i]] : NULL;
         if (!q) continue;
@@ -2078,6 +2096,7 @@ internal void persona_install(const char *test_ini) {
     words_read();   // first: word.x are names of the files read next
     personas_load();
     texts_load();   // mod/system.eeai now: its mistakes come up with the personalities'
+    g_persona_hash = persona_files_hash();
     if (g_texts_missing) {   // nobody speaks: diplo_install and llm_install switch off what needs the texts
         g_npersonas = 0;
         g_has_computer = 0;
@@ -2094,20 +2113,8 @@ internal void persona_install(const char *test_ini) {
     if (g_log) fprintf(g_log, "# persona: %d personalities, mod/computer.eeai %d, language '%s', talk %d, names %d, native line hooks %d/5, colour hook %d\n", g_npersonas, g_has_computer, g_lang, g_ai_talk, g_ai_names, ok, okc);
 }
 
-#ifdef EE_MOD_NATIVE
-// OPENEE64: THE GAME'S PERSONALITIES READ AGAIN - from the game's synced files, mounted in dir (eeaimod.c
-// game_synced_personalities: the host's in a multiplayer game), at every game's start, with the texts' cache emptied
-// before (expr.c x_compiled_drop). Every AI runs on every PC, so every PC must hold after this what a program holds
-// that read these files at a game's start, whatever it read before - its own folder at its start, other games' files:
-// everything made of the files goes first, then
-// they are read as persona_install reads them. Made of them: the personalities and the included files (freed: no AI
-// plays one now - the instances are dropped, persona_new_game plans anew), mod/system.eeai's texts and names, the
-// words' choices (language.eeai is this PC's, read again: its names are in the namespaces' tables), the files' scan,
-// the namespaces' tables, g_texts_missing. Their mistakes go to the log and, with strict parsing, to the game's lines
-// (x_errors_show) - no box at a game's start.
-internal void texts_forget(void);               // texts.c
 internal void prompt_free(struct persona *p);   // texts.c: a file's prompt texts
-internal void persona_free(struct persona *p) {
+internal void persona_free(struct persona *p) {   // what a file's reading made of it
     free(p->name);
     free(p->title);
     free(p->civ);
@@ -2121,6 +2128,19 @@ internal void persona_free(struct persona *p) {
     xvars_free(&p->vars);
     memset(p, 0, sizeof *p);
 }
+
+#ifdef EE_MOD_NATIVE
+// OPENEE64: THE GAME'S PERSONALITIES READ AGAIN - from the game's synced files, mounted in dir (eeaimod.c
+// game_synced_personalities: the host's in a multiplayer game), at every game's start, with the texts' cache emptied
+// before (expr.c x_compiled_drop). Every AI runs on every PC, so every PC must hold after this what a program holds
+// that read these files at a game's start, whatever it read before - its own folder at its start, other games' files:
+// everything made of the files goes first, then
+// they are read as persona_install reads them. Made of them: the personalities and the included files (freed: no AI
+// plays one now - the instances are dropped, persona_new_game plans anew), mod/system.eeai's texts and names, the
+// words' choices (language.eeai is this PC's, read again: its names are in the namespaces' tables), the files' scan,
+// the namespaces' tables, g_texts_missing. Their mistakes go to the log and, with strict parsing, to the game's lines
+// (x_errors_show) - no box at a game's start.
+internal void texts_forget(void);               // texts.c
 internal void persona_reload(const char *dir) {
     os_strcpyn(g_ai_sync_dir, dir, sizeof g_ai_sync_dir);   // (ai_folder: the mounted folder from now on)
     g_handler_fails = 0;

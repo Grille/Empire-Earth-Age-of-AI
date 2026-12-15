@@ -309,16 +309,18 @@ internal int xvars_find(const struct xvars *v, const char *key) {
     for (int i = v->first[xvars_hash(key)]; i; i = v->next[i - 1]) if (xkey_is(v->key[i - 1], key)) return i - 1;
     return -1;
 }
+internal int xvars_slot(struct xvars *v, const char *key) {   // a new entry's place, found by its name (n < XVARS_MAX)
+    unsigned h = xvars_hash(key);
+    int i = v->n++;
+    v->next[i] = v->first[h];
+    v->first[h] = (uint16_t)(i + 1);
+    return i;
+}
 internal void xvars_set(struct xvars *v, const char *key, const char *val) {
     int i = xvars_find(v, key);
     if (i < 0 && v->n == XVARS_MAX) { x_error("%s: more than %d names in one file - left out", key, XVARS_MAX); return; }
     if (i >= 0) { free(v->val[i]); free(v->key[i]); }
-    else {
-        unsigned h = xvars_hash(key);
-        i = v->n++;
-        v->next[i] = v->first[h];
-        v->first[h] = (uint16_t)(i + 1);
-    }
+    else i = xvars_slot(v, key);
     v->key[i] = os_strdup(key);
     v->val[i] = os_strdup(val);
     v->own[i] = NULL;
@@ -332,13 +334,11 @@ internal void xvars_set_own(struct xvars *v, const char *key, const char *val, c
 }
 // the namespace and usings an entry is worked out with: its own file's
 internal const struct xnsref *xvars_ns_at(const struct xvars *v, int i) { return v->own[i] ? v->own[i] : v->ns; }
-#ifdef EE_MOD_NATIVE
-// its entries freed, the table empty (OpenEE64: a game's personalities read again - voice/persona.c persona_reload)
+// its entries freed, the table empty (the personalities read again: voice/persona.c persona_reload, persona_set.c)
 internal void xvars_free(struct xvars *v) {
     for (int i = 0; i < v->n; i++) { free(v->key[i]); free(v->val[i]); }
     memset(v, 0, sizeof *v);
 }
-#endif
 internal const char *xvars_get(const struct xvars *v, const char *key) {   // a variable (no function)
     int i = xvars_find(v, key);
     return i >= 0 && !strchr(v->key[i], '(') ? v->val[i] : NULL;
@@ -2753,7 +2753,8 @@ internal void xps_block(struct xps *p, struct xnode **out) {   // at its {
 // A COMPILED SOURCE: its tree (pointers now), its deepest level, whether it is one at all (why not, where)
 // code: a text's instructions, made of the tree when it is first worked out (x_unit_code); src: the source it points into
 struct xcode;
-struct xunit { struct xnode *root; int depth, ok, line; const char *why; struct xcode *code; const char *src; };
+// saved: the code a loaded game's personalities run instead (SAVED TEXTS), NULL its own
+struct xunit { struct xnode *root; int depth, ok, line; const char *why; struct xcode *code; const char *src; struct xcode *saved; };
 // each node's deepest path (its own levels included); a function's body is its own: too deep there, *bad
 internal unsigned char x_depth_of(struct xnode *n, int *bad) {
     if (!n) return 0;
@@ -2800,7 +2801,7 @@ internal struct xunit x_parse(const char *src, int prog) {
     if (prog) xps_stmts(&p, &root, 0, src);
     else xps_expr(&p, &root);
     xps_space(&p);
-    struct xunit u = { NULL, 0, 0, 0, NULL, NULL, src };
+    struct xunit u = { NULL, 0, 0, 0, NULL, NULL, src, NULL };
     if (!p.err && *p.s) { p.err = 1; if (!p.why) p.why = "something after the expression"; }
     if (p.err || !root) {   // (what was built before the mistake is lost - a broken source is rare)
         u.line = xps_line(&p, p.s);
@@ -2858,15 +2859,19 @@ internal struct xnode *x_parse_copy(const struct xgen *g, const int *bind) {
 #define X_XC_GAME 20000
 struct xcentry { struct xcentry *next; uint32_t h; struct xunit u; int game; char src[]; };
 internal int g_xc_game, g_xc_ngame;
-internal struct xunit g_xc_full = { NULL, 0, 0, 0, "more than 20000 texts worked out for a game", NULL, NULL };
+internal struct xunit g_xc_full = { NULL, 0, 0, 0, "more than 20000 texts worked out for a game", NULL, NULL, NULL };
 #else
 struct xcentry { struct xcentry *next; uint32_t h; struct xunit u; char src[]; };
 #endif
 internal struct xcentry *g_xc[XC_BUCKETS];
 internal int g_xc_n;
-internal const struct xunit *x_compiled(const char *src) {
+internal uint32_t x_text_hash(const char *s) {
     uint32_t h = 2166136261u;
-    for (const char *s = src; *s; s++) h = (h ^ (uint8_t)*s) * 16777619u;
+    for (; *s; s++) h = (h ^ (uint8_t)*s) * 16777619u;
+    return h;
+}
+internal const struct xunit *x_compiled(const char *src) {
+    uint32_t h = x_text_hash(src);
 #ifdef EE_MOD_NATIVE
     for (struct xcentry *e = g_xc[h % XC_BUCKETS]; e; e = e->next)
         if (e->h == h && !strcmp(e->src, src)) {
@@ -6233,7 +6238,8 @@ internal void xe_ident(struct xe *e, const char *name, struct xval *v) {
         if (!own) own = x_view_find(c, head, strlen(head)) != NULL;
         for (int k = 0; k < 3 && !own; k++) exact |= c->vars[k] && c->vars[k]->dotted && xvars_get(c->vars[k], name);   // a file record's member itself
         for (int k = 0; k < 3 && !own && !exact; k++) own = xvars_get(c->vars[k], head) != NULL;
-        if (!own && !exact) own = x_field_known(head);   // a personality's field: rival.alive
+        struct xval fv;
+        if (!own && !exact) own = g_x_host.field_get(c, head, &fv);   // a field of the speaker's personality: rival.alive
         if (own) {
             struct xval h;
             xe_ident(e, head, &h);
@@ -8881,6 +8887,7 @@ internal struct xcode *xc_compile_text(const struct xnode *root, const char *src
 // a text's code, compiled when it is first asked for (the unit is the cache's: it stays); NULL: no expression
 internal struct xcode *x_unit_code(const struct xunit *u) {
     struct xunit *w = (struct xunit *)u;
+    if (u->saved) return u->saved;
     if (!u->ok) return NULL;
     if (!w->code) w->code = xc_compile_text(u->root, u->src);
     return w->code && w->code->ok ? w->code : NULL;
@@ -10261,3 +10268,123 @@ internal int x_state_load(struct pread *r, const char *const *src, struct xregio
     free(fref);
     return !r->bad;
 }
+
+#ifndef EE_MOD_NATIVE
+// ===== SAVED TEXTS: the personalities' side of a saved game (voice/persona_set.c writes the block and keeps the
+// tables). A personality is tables of texts - each an expression's source, looked up by its letters (x_compiled) -, so
+// what the save holds of the language is every text its tables lead to, with its code: theirs, their {placeholders}',
+// the bodies of their functions. Loaded, the code stands in for what this mod would compile of the same text
+// (xunit.saved), so a save runs what it was made with, as its scripts do; taken out again (x_codes_on), the mod's own
+// is back.
+struct xtext { const char *src; int expr; };   // expr: an expression (else only its {placeholders} are)
+struct xtexts { struct xtext *t; int n, cap, *hash, nhash; };
+internal int x_texts_add(struct xtexts *s, const char *src, int expr) {   // the text's number among them, -1 none (NULL)
+    if (!src) return -1;
+    if (s->n * 2 >= s->nhash) {   // (the places by their hash, doubled)
+        int nh = s->nhash ? s->nhash * 2 : 4096, *h = calloc((size_t)nh, sizeof *h);
+        if (!h) return -1;
+        for (int i = 0; i < s->n; i++) {
+            unsigned k = x_text_hash(s->t[i].src);
+            while (h[k & (unsigned)(nh - 1)]) k++;
+            h[k & (unsigned)(nh - 1)] = i + 1;
+        }
+        free(s->hash);
+        s->hash = h;
+        s->nhash = nh;
+    }
+    unsigned k = x_text_hash(src), m = (unsigned)(s->nhash - 1);
+    for (; s->hash[k & m]; k++)
+        if (!strcmp(s->t[s->hash[k & m] - 1].src, src)) { s->t[s->hash[k & m] - 1].expr |= expr; return s->hash[k & m] - 1; }
+    void *q = x_grow(s->t, &s->cap, s->n + 1, sizeof *s->t);
+    if (!q) return -1;
+    s->t = q;
+    s->t[s->n].src = src;
+    s->t[s->n].expr = expr;
+    s->hash[k & m] = ++s->n;
+    return s->n - 1;
+}
+internal void x_texts_holes(struct xtexts *s, const char *text) {   // a text's {placeholders}, as x_fill reads them
+    for (const char *p = strchr(text, '{'); p; p = strchr(p + 1, '{')) {
+        const char *close = x_close(p);
+        char src[400];
+        int n = close ? (int)(close - p - 1) : 0, choice;
+        if (n <= 0 || n >= (int)sizeof src) continue;
+        memcpy(src, p + 1, (size_t)n);
+        src[n] = 0;
+        int f = x_fmt_at(src, n, &choice);
+        if (f >= 0) {
+            while (f > 0 && src[f - 1] == ' ') f--;
+            src[f] = 0;
+        }
+        p = close;
+        const struct xunit *u = x_compiled(src);
+        if (u->ok) x_texts_add(s, u->src, 1);   // (the cache's copy of it: it stays)
+    }
+}
+internal struct xcode *x_texts_code(const struct xtext *t) {   // its code (a function's: of its body), NULL: no expression
+    return t->expr ? x_unit_code(x_compiled(t->src + (t->src[0] == X_BODY))) : NULL;
+}
+internal void x_texts_save(struct pbuf *o, struct xtexts *s) {   // all of them with what they lead to (the list grows as it is walked)
+    for (int i = 0; i < s->n; i++) {
+        const struct xcode *k = x_texts_code(&s->t[i]);
+        if (!k) x_texts_holes(s, s->t[i].src);
+        for (int j = 0; k && j < k->n; j++)
+            if (k->ins[j].op == XI_STR && !k->ins[j].b) x_texts_holes(s, k->k[k->ins[j].a].s);
+    }
+    pb_int(o, XI_COUNT);   // the instructions this build knows
+    pb_int(o, s->n);
+    for (int i = 0; i < s->n; i++) {
+        const struct xcode *k = x_texts_code(&s->t[i]);
+        pb_text(o, s->t[i].src);
+        pb_int(o, k != NULL);
+        if (k) xs_put_code(o, k);
+    }
+}
+internal void x_texts_free(struct xtexts *s) { free(s->t); free(s->hash); memset(s, 0, sizeof *s); }
+// read back: each text (in the region now) and its code; 0: not what was written, or a newer mod's. The codes are in
+// use only once switched on
+struct xcodes { struct { struct xunit *u; struct xcode *k; } *c; int n; };
+internal void x_code_free(struct xcode *k) {   // a code read from a save (xs_get_code: all of it malloc'd)
+    for (int i = 0; i < k->nk; i++) free((char *)k->k[i].s);
+    for (int i = 0; i < k->nfn; i++) {
+        for (int j = 0; j < k->fn[i].nslots && k->fn[i].slot; j++) free((char *)k->fn[i].slot[j]);
+        free(k->fn[i].slot);
+    }
+    for (int i = 0; i < k->nst; i++) {
+        struct xstype *t = &k->st[i];
+        for (int j = 0; j < t->nf; j++) free((char *)t->fname[j]);
+        for (int j = 0; j < t->nm; j++) free((char *)t->mname[j]);
+        free((char *)t->name); free(t->fname); free(t->mname); free(t->mfi);
+    }
+    free(k->ins); free(k->line); free(k->k); free(k->fn); free(k->st); free(k);
+}
+internal void x_codes_free(struct xcodes *c) {   // (switched off before: nothing finds them any more)
+    for (int i = 0; i < c->n; i++) x_code_free(c->c[i].k);
+    free(c->c);
+    memset(c, 0, sizeof *c);
+}
+internal void x_codes_on(const struct xcodes *c, int on) { for (int i = 0; i < c->n; i++) c->c[i].u->saved = on ? c->c[i].k : NULL; }
+internal int x_texts_load(struct pread *r, const char ***text, int *n, struct xcodes *codes) {
+    int ops = pr_int(r), nt = pr_int(r);
+    if (r->bad || ops < 1 || ops > XI_COUNT || nt < 0 || (uint32_t)nt > r->n - r->o) { r->bad = 1; return 0; }
+    *text = x_alloc((size_t)nt * sizeof **text + 1);
+    codes->c = calloc((size_t)nt + 1, sizeof *codes->c);
+    if (!*text || !codes->c) { r->bad = 1; return 0; }
+    for (int i = 0; i < nt && !r->bad; i++) {
+        char *t = pr_text(r);
+        (*text)[i] = t ? x_strdup(t, strlen(t)) : "";
+        free(t);
+        if (r->bad || !pr_int(r)) continue;
+        const char *src = (*text)[i] + ((*text)[i][0] == X_BODY);
+        struct xunit *u = (struct xunit *)x_compiled(src);   // (one this mod can't read any more: its code runs all the same)
+        struct xcode *k = xs_get_code(r, u->src, ops);
+        if (!k) break;
+        k->text = 1;
+        if (r->bad || u->src == src) { x_code_free(k); continue; }   // (the cache full: this mod's own each time)
+        codes->c[codes->n].u = u;
+        codes->c[codes->n++].k = k;
+    }
+    *n = nt;
+    return !r->bad;
+}
+#endif

@@ -270,12 +270,12 @@ internal void texts_forget(void) {
     memset(g_word_en, 0, sizeof g_word_en);
     memset(g_word_alias_line, 0, sizeof g_word_alias_line);
 }
+#endif
 internal void prompt_free(struct persona *p) {
     for (int i = 0; p->prompt && i < N_TPL; i++) free(p->prompt[i]);
     free(p->prompt);
     p->prompt = NULL;
 }
-#endif
 internal void texts_load(void) {
     if (g_texts_loaded) return;
     g_texts_loaded = 1;

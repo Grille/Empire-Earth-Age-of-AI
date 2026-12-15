@@ -471,9 +471,14 @@ lines = {
   mistake there (lines are worked out more often than said - to choose one, for the model's prompts), so state
   changes only where something happened.
 - A name is a field or a name of the file, never both; `let` makes a variable inside a function's `{ }` only.
-- **Saved with the game** (the `.ageofai` file beside the save): a loaded game's AIs remember what they did. Matched
-  by name - a field you renamed or removed since is left out, a new one starts as written, another type or another
-  personality for that AI start afresh (each told in the log) - so editing a personality never breaks a save.
+- **Saved with the game** (the `.ageofai` file beside the save): a loaded game's AIs remember what they did - and the
+  save holds the personalities themselves, compiled, with their bases: it plays the ones it was made with, whatever the
+  files say since ("Editing while a game runs" below takes the files' instead).
+- **Editing while a game runs**: `> persona reload` in the game's chat reads the files again, in a loaded game too. All
+  or nothing: a mistake in any file is told, and every AI goes on as it was. Else each AI plays its file as it is now -
+  lines, decisions, priorities, leanings and style at once; its name and colour stay, and its fields, matched by name:
+  one you renamed or removed is left out, a new one starts as written, another type starts afresh (told in the log).
+  An AI whose file is gone has no personality. Not in a multiplayer game.
 - A whole example: `fuchs.eeai` (Princess Livia) keeps books - the slights against her and the favours by player, the
   territories taken and lost, whom she courts, her nemesis - written by her handlers and read by her lines ("That makes
   {lost[them] + 1}. Every one of them is in my book."), and by her title: five lands taken make Princess Livia an

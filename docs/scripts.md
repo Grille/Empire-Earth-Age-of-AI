@@ -810,6 +810,10 @@ Not saved: a function of a text (a personality's) held in a script's variable (t
 the game in the middle of its own turn (not the pipe's `save`, which is done after it) doesn't go on after the load -
 told; what it started does. A test with its own `setup=` scripts keeps to them - the save's are left out there.
 
+The personalities go the same way (the block `personalities`, dll/voice/persona_set.c): the compiled code of every text
+they lead to, their tables, their bases and the namespaces' names (`aoai.unitkinds` ...), which a saved script asks for
+too - only the words (`aoai.word`) and the system lines are the ones of today. `persona reload` reads the files instead.
+
 `script state` (a pipe command) saves the scripts and reads them back at once, as a save and its load do; `script
 state save <file>` / `script state load <file>` (a path without spaces) carry them from one game to another.
 

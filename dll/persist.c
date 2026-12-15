@@ -50,6 +50,8 @@ internal const struct { const char *tag; void *p; size_t n; } k_blocks[] = {
 };
 internal uint8_t *llm_mem_save(uint32_t *size);              // llm.c: the language model's memories (variable size)
 internal void llm_mem_load(const uint8_t *p, uint32_t size);
+internal uint8_t *persona_set_save(uint32_t *size);          // persona_set.c: the personalities themselves
+internal void persona_set_load(const uint8_t *p, uint32_t size);
 internal uint8_t *persona_state_save(uint32_t *size);        // persona.c: the personalities' fields (let), per AI
 internal void persona_state_load(const uint8_t *p, uint32_t size);
 internal uint8_t *persona_pick_save(uint32_t *size);         // persona.c: which AI has which personality, whether the game gives them
@@ -58,6 +60,9 @@ internal void persona_pick_load(const uint8_t *p, uint32_t size);
 internal const struct { const char *tag; uint8_t *(*save)(uint32_t *size); void (*load)(const uint8_t *p, uint32_t size); } k_var_blocks[] = {
     { "llm_memory", llm_mem_save, llm_mem_load },
     { "kill_log", kill_log_save, kill_log_load },   // diplo.c
+#ifndef EE_MOD_NATIVE   // (OpenEE64: a game plays its synced files, the host's - eeaimod.c game_synced_personalities)
+    { "personalities", persona_set_save, persona_set_load },   // persona_set.c - before the two that name one of them
+#endif
     { "persona_state", persona_state_save, persona_state_load },   // persona.c
     { "persona_pick", persona_pick_save, persona_pick_load },   // persona.c
     { "scripts", scripts_state_save, scripts_state_load },   // test/scripts.c: the scripts, their variables, triggers and timers

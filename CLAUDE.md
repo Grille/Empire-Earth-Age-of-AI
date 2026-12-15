@@ -143,7 +143,9 @@ and the runners, eectl, the MCP server), `results/` (log readers, scorers), `re/
   view only what a player picks an opponent by: price, epochs, population, vision, diplomacy) has [advanced] (on a group: all
   its keys): ageofai_config.exe lists it only with its Advanced box ticked or while the file sets it off its default.
 - The game reads the personality files from `config/personalities/` (`ai_dir` in the user's ageofai.ini): a change to
-  their format needs the matching installed DLL.
+  their format needs the matching installed DLL. A save plays the personalities it was made with (since 2026-12-15,
+  dll/voice/persona_set.c): a changed line or rule reaches it only by `persona reload` (pipe, or `> persona reload` in
+  the chat).
 
 ## Testing
 

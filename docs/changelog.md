@@ -281,6 +281,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### For modders (.eeai files)
 
+- A saved game holds the personalities it is played with, compiled, with their bases - as it holds its scripts: files
+  edited or removed later, or a newer version of the mod, change nothing in it. A save from before plays the files as
+  they are now.
+- `> persona reload` in the game's chat (or over the control pipe) reads the personality files again while a game runs,
+  in a loaded one too: every AI goes on with its file as it is now and keeps what it remembers. With a mistake in a
+  file nothing changes, and it says where the mistake is.
 - `namespace`, `using` and `class` lines end at the line's end like every other statement: no `;` after them (a
   leftover one is an error, as is a `{ }` after them - they hold the whole file).
 - A personality's fields are a C# class's: `name = value` at a class's top is a field, each AI's own (`slights =

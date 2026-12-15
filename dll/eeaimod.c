@@ -55,6 +55,7 @@ internal void autotest_first_tick(ee_player *pl);
 internal void settings_apply(ee_player *pl);
 internal void econ_tick(ee_player *pl, uint32_t now);
 internal void persona_new_game(ee_setup *setup);
+internal void personas_game_start(void), personas_old_free(void), personas_loaded(void);   // voice/persona_set.c
 internal void modmsg_test_seen(int from, const uint8_t *data, int n);   // testcmd.c: `modmsg`'s messages arriving
 internal void scripts_new_game(ee_setup *setup);   // test/scripts.c
 #ifdef EE_MOD_NATIVE
@@ -480,7 +481,9 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #ifdef EE_MOD_NATIVE
     game_synced_personalities();   // the game's own (the host's in multiplayer), before anything plans with them
 #endif
+    personas_game_start();   // a saved game's personalities go with it: the files' again (the save below may bring its own)
     scripts_new_game(setup);   // a test's scripts: their game.setup blocks choose for the planning below
+    personas_old_free();
     persona_new_game(setup);   // personalities and their colours, before the game creates the players
     if (!g_set.vanilla_compatible) {   // (vanilla_compatible: a PC without the mod knows no such message)
         mod_msg_register();        // the mod's own message (game/api/messages.c), on every PC before a message can come
@@ -561,7 +564,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     int sim = !g_set.vanilla_compatible;   // (vanilla_compatible: the game's own)
     if (sim) civ_powers_new_game(mode, 1);   // civ_powers.c: the same - a saved game's from its file
     if (sim) game_ai_new_game(mode, 1);   // econ.c: the game's computer player in a scenario (game_ai_scenarios) - a save's from its file:
-    if (mode == 2) { persist_load(name); takeover_loaded(); }   // a saved game: the mod's state from its .ageofai file
+    if (mode == 2) { persist_load(name); personas_loaded(); takeover_loaded(); }   // a saved game: the mod's state from its .ageofai file
     if (sim) game_ai_new_game(mode, 0);
     if (sim) civ_powers_new_game(mode, 0);
     char r = game_state_start(state, setup, p2);
@@ -613,6 +616,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/contact.c"   // FIRST CONTACT: who has met whom (no diplomacy between strangers)
 #include "voice/persona.c"
 #include "voice/texts.c"
+#include "voice/persona_set.c"   // the personalities in a saved game, and read again from their files
 #include "ai/memory.c"   // the AIs' memory: their opinions of the players, made of events
 #include "ai/diplo.c"
 #include "ai/regard.c"   // how each AI sees each player: protector, threat, prey ... (strength, opinion, trust)
