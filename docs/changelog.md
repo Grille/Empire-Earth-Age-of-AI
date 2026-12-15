@@ -93,6 +93,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   the share it asks, as with a demand, but it is an offer - refusing costs nothing (new line `offer_protection`).
   A computer player asked to become a vassal in peace weighs whether it needs the protection. Personalities: the
   new `attitude` row `quiet_<role>` - what a war without fighting adds to the peace score, above 0 the AI offers.
+- **Diplomacy - a beaten computer player takes your terms:** asked to surrender and give a share of its income, one
+  that had lost the war named a price in gold for it. Now it answers by how the war stands: the stronger you are
+  against it, the less of its income it still hopes to keep; with your army in its town it gives in as early as it
+  would by itself. Its refusal says at which income share it would give in, or that it would rather fight on.
 - **Messages in colours:** in the mod's white lines every player's name is in that player's colour, an alliance
   green, an enemy red, a peace teal, a tribute's amounts gold ("Master Builder Hedda offers an alliance against
   Princess Livia."). Modders: `mod/system.eeai` marks such words with `<allied>`, `<war>`, `<neutral>`,

@@ -34,6 +34,9 @@ peace or alliances. With the mod:
   ("set us allied"); accept and it pays and stays loyal. Proud personalities hold out longer. It
   has no time limit but no cease-fire either: the AI fights on until you accept, spending what it needs
   (you get what its stock still holds), and withdraws the offer once it holds its own again.
+  You can demand it yourself on the diplomacy screen, with a share of its income: from about four times its
+  strength on it listens (beaten in its own town, from the strength it gives in at by itself), and the stronger you
+  are, the larger a share it takes. Refusing, it says at which share it would give in, or that it fights on.
   A vassal has no diplomacy of its own: no offers, no betrayal, and whoever asks it for peace is sent to its lord.
   It still defends itself, and a lord who attacks his vassal sets it free.
 - **Reputation:** breaking an alliance is seen by every AI - each thinks worse of the traitor, the more loyal it

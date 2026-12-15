@@ -1959,6 +1959,9 @@ internal int surrender_instead(ee_player *pl, int ai, uint32_t now) {
     surrender_now(pl, ai);
     return 1;
 }
+internal int being_beaten(int ai, int a) {   // a's army is in ai's base, and stays, and it is losing buildings (treaty.c A SURRENDER too)
+    return g_ws.close_by[ai][a] >= 5 && g_pressure[ai][a] >= 15 && g_ws.peak[ai] >= 5 && g_ws.buildings[ai] * 10 < g_ws.peak[ai] * 9;
+}
 internal void check_capitulation(ee_player *pl, int ai, uint32_t now) {
     if (!g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || now < 600000 || is_vassal(ai)) return;
     if (g_surrender && beyond_saving(pl, ai)) return;   // nothing left to keep: it resigns instead (surrender)
@@ -1970,8 +1973,7 @@ internal void check_capitulation(ee_player *pl, int ai, uint32_t now) {
         if (g_offer_t[ai][j] && (g_offer_kind[ai][j] || mod_ai(j))) continue;   // a standing alliance offer gives way (below)
         if (!a || g_pressure[ai][j] > g_pressure[ai][a]) a = j;
     }
-    if (!a || g_ws.close_by[ai][a] < 5 || g_pressure[ai][a] < 15) return;      // its army is in the base, and stays
-    if (g_ws.peak[ai] < 5 || g_ws.buildings[ai] * 10 >= g_ws.peak[ai] * 9) return;   // and it is losing buildings
+    if (!a || !being_beaten(ai, a)) return;
     if (power_of(a) < capit_need(pl, ai, a) * power_of(ai)) return;
     if (g_offer_t[ai][a]) {   // its alliance offer to the player who is beating it now: a capitulation instead
         g_offer_t[ai][a] = 0;

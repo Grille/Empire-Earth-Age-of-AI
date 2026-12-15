@@ -11,6 +11,7 @@ internal const struct text_key k_tpl[] = {
     { "line", "situation audience language_name line keep" }, { "keep", "" }, { "audience_all", "" },
     { "audience_allies", "" }, { "audience_them", "" },
     { "treaty_answer", "treaty verdict language_name" }, { "treaty_good", "" }, { "treaty_short", "price" },
+    { "treaty_yields_at", "share" }, { "treaty_fights_on", "" },
     { "treaty_never", "reason" },
     { "talk_open", "situation language_name usual" }, { "talk_usual", "line" }, { "talk_answer", "language_name" },
     { "talk_last", "language_name" }, { "talk_alliance", "language_name" },

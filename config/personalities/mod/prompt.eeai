@@ -184,7 +184,7 @@ prompt = {
     audience_allies => "to your allies",
     audience_them => "to them",
     // [llm] llm_decide: the local player proposes a treaty on the diplomacy screen ({treaty}: its items; {verdict}:
-    // treaty_good, treaty_short or treaty_never)
+    // treaty_good, treaty_short, treaty_yields_at, treaty_fights_on or treaty_never)
     // in braces: {them} {treaty} {verdict} {language_name}
     treaty_answer => ("(Not a chat line: {them} proposes a treaty to you: {treaty}. Your advisers say {verdict} "
         "Decide: accept it with the tool accept_treaty - it is carried out at once -, or refuse it by calling no tool. "
@@ -192,6 +192,9 @@ prompt = {
     treaty_good => "it is a good deal for you.",
     // in braces: {price}
     treaty_short => "it is not enough for you - with {price} more for you it would be.",
+    // a surrender asked of it ({them} would be its lord): in braces: {share}, of its income
+    treaty_yields_at => "it asks too much: you are losing this war and would give in, but at {share} of your income, not more.",
+    treaty_fights_on => "you are not beaten: fight on rather than serve {them}.",
     // in braces: {reason}
     treaty_never => "you should not accept it: {reason}.",
     // [llm] llm_ai_talk: the opening message of a talk between AIs ({usual}: " The usual line would be ..." when there is one)

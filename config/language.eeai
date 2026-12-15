@@ -1896,6 +1896,26 @@ ds_tr_price = {
     pl = "Jego cena",
     ru = "Его цена",
 }
+ds_tr_yields_at = {
+    en = "It would give in at an income share of",
+    de = "Würde sich ergeben bei einem Einkommensanteil von",
+    fr = "Il se rendrait pour une part des revenus de",
+    es = "Se rendiría con una parte de los ingresos del",
+    it = "Si arrenderebbe con una quota delle entrate del",
+    pt_br = "Render-se-ia com uma parte da renda de",
+    pl = "Poddałby się przy udziale w dochodach",
+    ru = "Сдался бы при доле дохода",
+}
+ds_tr_fights_on = {
+    en = "It would rather fight on",
+    de = "Kämpft lieber weiter",
+    fr = "Il préfère continuer le combat",
+    es = "Prefiere seguir luchando",
+    it = "Preferisce continuare a combattere",
+    pt_br = "Prefere continuar lutando",
+    pl = "Woli walczyć dalej",
+    ru = "Предпочитает сражаться дальше",
+}
 ds_tr_r_player = {
     en = "a player is not in the game",
     de = "ein Spieler ist nicht im Spiel",

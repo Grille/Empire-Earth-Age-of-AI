@@ -32,7 +32,7 @@ internal const char *const k_words[] = {
     "ds_you", "ds_propose", "ds_ask", "ds_clear",
     "ds_tr_hint", "ds_tr_full", "ds_tr_proposed", "ds_tr_asked", "ds_tr_added", "ds_tr_not_sent", "res_food", "res_wood",
     "res_stone", "res_gold", "res_iron", "ds_ti_peace", "ds_ti_alliance", "ds_ti_war_on", "ds_ti_leave_with", "ds_ti_vassal",
-    "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_r_player", "ds_tr_r_empty",
+    "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_yields_at", "ds_tr_fights_on", "ds_tr_r_player", "ds_tr_r_empty",
     "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_not_allied", "ds_tr_r_vassal", "ds_tr_r_leave_vassal", "ds_tr_r_human",
     "ds_tr_r_lord", "ds_tr_r_never", "ds_tr_r_yield", "ds_tr_r_block", "ds_tr_r_soon", "ds_accept", "ds_reject", "ds_tr_rejected", "ds_tr_thinking", "ds_in_proposes", "ds_in_demands", "ds_in_protects", "ds_in_proposes_stance", "ds_in_proposes_see", "ds_in_offers_vs",
     "ds_ti_war", "ds_ti_leave", "ds_ti_tribute", "ds_tr_gives_all", "ds_give", "ds_threaten", "ds_tr_given", "ds_tr_gift", "ds_tr_declared", "ds_tr_left",
