@@ -325,6 +325,13 @@ internal inline int ui_control_bg(const ee_ui_control *c, float color[3], float 
     *opacity = get_opacity(c);
     return 1;
 }
+// the keyboard given to an edit box of a form shown, as the Tab key gives it (UIEditBox::TabbedTo: its caret's timer
+// started, its background opaque, the keyboard captured - SetupKeyboardForCapture, as a click into it), and its caret
+// put after col characters of its line (SetCaretLocation(column, line); a click puts it where the mouse is)
+internal inline void edit_box_tabbed_to(ee_ui_control *box) { ((void (__thiscall *)(ee_ui_control *))*(void **)data_ui_imports_iat_edit_box_tabbed_to)(box); }
+internal inline void edit_box_set_caret(ee_ui_control *box, unsigned long col) {
+    ((void (__thiscall *)(ee_ui_control *, unsigned long, unsigned long))*(void **)data_ui_imports_iat_edit_box_set_caret_location)(box, col, 0);
+}
 // its text (a UWideString) in font
 internal inline void button_set_text(ee_ui_control *b, const void *wstr, void *font) {
     ((void (__thiscall *)(ee_ui_control *, const void *, void *))*(void **)data_ui_imports_iat_button_set_text)(b, wstr, font);

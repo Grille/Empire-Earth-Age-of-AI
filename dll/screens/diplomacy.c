@@ -27,8 +27,8 @@
 // to read old chat"), a proposal of its to you waiting for your answer (a treaty, or an AI's standing offer: an
 // alliance, a capitulation, a block's peace - diplo.c) as a framed card with Accept, Reject and Counter (its items
 // copied into your offer, to change and propose), and under it your offer: its items a line each - a sentence with
-// its words to click underlined (AN OFFER'S LINE AS A SENTENCE), a tribute's amount to type -, a button to take one
-// out, the last answer or a hint under them. Under the timeline Propose - its text what the offer is (ai/treaty.c treaty_kind):
+// its words to click underlined (AN OFFER'S LINE AS A SENTENCE), a tribute's amount one of them (THE AMOUNT'S BOX)
+// -, a button to take one out, the last answer or a hint under them. Under the timeline Propose - its text what the offer is (ai/treaty.c treaty_kind):
 // Propose, Give (a gift, at once), Declare war (a second click within DS_ARM_MS declares it), Threaten; a threat
 // refused leaves its war alone in the offer and the time left to declare it in the answer's line -, "What would it
 // take?" (an AI's price, added as your tribute), Clear, and the line to write in and Send (or Enter). A line
@@ -37,7 +37,7 @@
 // the line and back to what they were after it. You selected: your relations and the tributes running instead.
 // THE ITEMS, right (the player 2026-12-12: "give resource and receive resource" with the resource chosen in the
 // offer's line; 2026-12-13: "unefy give and ask for resources to "Tribute" add the same actor toggle like for declare
-// war on"): Tribute (a line "You give [100] Gold" of a resource that giver doesn't give yet - who gives it, you
+// war on"): Tribute (a line "You give 100 (140) Gold" of a resource that giver doesn't give yet - who gives it, you
 // or the player selected, the resource stepping through the five that giver doesn't give in another line), peace, an alliance, the player selected becoming your vassal, war
 // (the player 2026-12-13: "declare war on should maybe also become a single entry? with 2 toggles for who and the
 // target"; "decalre war should become an item, on its own its a declaration, combined with demands it becomes threat"
@@ -59,6 +59,7 @@
 #define DS_CHAT_LH 24     // a line's height (design pixels)
 #define DS_OFFER 15       // your offer's lines shown at once: their controls (as many as fit in the timeline, cut ones too)
 #define DS_SEGS 4         // ... a line's texts at most: before, between and after its three places
+#define DS_UNDER 23.5f    // ... the line under a word to click: this far under the offer's line's top (design pixels)
 #define DS_TEXT 256
 #define DS_PAL 7          // the items' buttons: tribute, peace, an alliance, vassalage, an income share, war, an alliance left
 #define DS_LEGEND 4
@@ -67,7 +68,9 @@ enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
 // looks for its control through the groups from the last down and in a group takes the first shown one under it
 // (UIForm::UpdateMouseLocation 0x10072CAF), a label too: a frame in a group of the buttons over it took their clicks
 // (the player 2026-12-12: the players' names and Close under the backdrop) - the frames' group 0, looked at last
-enum { DS_G_FRAMES, DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_GROUPS };
+// (the last three THE AMOUNT'S BOX: the mouse finds a later group's control first - its click catcher, its panel
+// over that, its boxes and buttons over the panel)
+enum { DS_G_FRAMES, DS_G_ALWAYS, DS_G_OTHER, DS_G_CARD, DS_G_SHADE, DS_G_PANEL, DS_G_POPUP, DS_GROUPS };
 // THE COLUMNS SCROLL (the player 2026-12-12: the players, the timeline and the items each on their own): a column shows
 // what fits of what it holds, scrolled by pixels (the player 2026-12-12: "scrolling only works in full steps, are
 // partial steps possible?") - a row its edge cuts is drawn cut (THE COLUMNS CUT AT THEIR EDGES) -, the wheel over it
@@ -134,11 +137,10 @@ internal struct {
     // your offer (in the timeline: its title and the answer the timeline's labels, an item a line of controls - each
     // line those of the item placed there, as the timeline is scrolled)
     struct ds_tr_line {
-        ee_ui_control *txt[DS_SEGS], *who, *res, *amount, *del, *ul[2];   // ul: the lines under who and res
-        void *who_click, *res_click, *del_click;
-        char text[DS_SEGS][DS_TEXT], who_text[DS_TEXT], res_text[DS_TEXT];
+        ee_ui_control *txt[DS_SEGS], *who, *res, *amt, *del, *ul[3];   // ul: the lines under who, res and amt
+        void *who_click, *res_click, *amt_click, *del_click;
+        char text[DS_SEGS][DS_TEXT], who_text[DS_TEXT], res_text[DS_TEXT], amt_text[DS_TEXT];
         int of, item;        // the item it shows: of the treaty with player of (item -1: none)
-        int amount_shown;    // the amount last written into its box (-1: none)
         float at;            // its top as placed (-1: hidden)
         char laid[DS_TEXT];  // ... and what was laid out there: its sentence, words and colours (ds_tr_put's key)
     } tr[DS_OFFER];
@@ -147,6 +149,17 @@ internal struct {
     char offer_text[DS_TEXT], tr_status_text[DS_TEXT], tr_text[TREATY_ITEMS][DS_TEXT];
     char tr_pct[TREATY_ITEMS][8];   // ... an income share's percent (its tr_res_word)
     const char *tr_who_word[TREATY_ITEMS], *tr_res_word[TREATY_ITEMS];   // ... {1} who gives it; {2} a tribute's resource, a war's on whom
+    char tr_amt[TREATY_ITEMS][32];   // ... {3} a tribute's amount, with what its giver pays for it: "1234 (1728)"
+    // THE AMOUNT'S BOX: a tribute's amount typed, over the timeline
+    struct {
+        ee_ui_control *shade, *panel, *title, *label[2], *box[2], *fee, *ok, *cancel;   // label, box: received, paid
+        void *shade_click, *ok_click, *cancel_click;
+        int open, of, item;   // shown: for this item of the treaty with player of
+        int focus;            // the keyboard still to give to its first box
+        float rc[4];          // the panel's left, top, right, bottom: what the timeline holds there isn't drawn
+        char was[2][16];      // the boxes' texts as last read (one typed into: the other follows)
+        char title_text[DS_TEXT], fee_text[DS_TEXT], label_text[2][DS_TEXT];
+    } amt;
     ee_ui_control *propose, *ask, *clear;
     void *propose_click, *ask_click, *clear_click;
     char propose_text[DS_TEXT];
@@ -263,6 +276,14 @@ internal void ds_close(void) {
     if (g_ds.form && ui_current_form(ui_manager()) == g_ds.form) ui_form_hide_top();
 }
 internal uint32_t __thiscall ds_on_close(void *ev, ee_ui_form *form, uint32_t arg) { (void)ev; (void)form; (void)arg; ds_close(); return 0; }
+internal void ds_amt_close(void);
+// Escape: the amount's box down while it is open, else the screen
+internal uint32_t __thiscall ds_on_escape(void *ev, ee_ui_form *form, uint32_t arg) {
+    (void)ev; (void)form; (void)arg;
+    if (g_ds.amt.open) ds_amt_close();
+    else ds_close();
+    return 0;
+}
 
 // THE LAYOUT, in the design's pixels (THE SCALE): three columns inside the margin - the players (about a quarter of
 // the panel), the conversation, the items (a fifth) -, on one grid (the player 2026-12-13: "the ui looks a bit messy,
@@ -371,9 +392,19 @@ internal void ds_cut(int k) {
     float s = ds_px(DS_PAD - 2);
     ui_clip_set(p->x0 - s, ds_pane_cut_top(p), p->x1 + s, ds_pane_cut_bottom(p));
 }
+// under the amount's box (THE AMOUNT'S BOX): what the timeline holds there is not drawn while it is open - the texts
+// are drawn after the backgrounds, a line of the talk would stand in the box
+internal int ds_under_amt(const ee_ui_control *c, const struct ds_vt *e) {
+    const float *rc = g_ds.amt.rc;
+    if (!g_ds.amt.open || e->pane != DS_P_CHAT) return 0;
+    float top = ui_control_get_top(c), bottom = ui_control_get_bottom(c);
+    if (bottom - top < ds_px(4)) top -= ds_px(DS_UNDER);   // (the line under a word: gone with its word, whose foot it is)
+    return ui_control_get_right(c) > rc[0] && ui_control_get_left(c) < rc[2] && bottom > rc[1] && top < rc[3];
+}
 internal int __thiscall ds_draw_polygons(ee_ui_control *c) {
     struct ds_vt *e = ds_vt_of(c);
     if (!e) return 0;
+    if (ds_under_amt(c, e)) return 1;
     ds_cut(e->pane);
     int r = e->polys(c);
     ui_clip_off();
@@ -382,6 +413,7 @@ internal int __thiscall ds_draw_polygons(ee_ui_control *c) {
 internal int __thiscall ds_draw_text(ee_ui_control *c) {
     struct ds_vt *e = ds_vt_of(c);
     if (!e) return 0;
+    if (ds_under_amt(c, e)) return 1;
     ds_cut(e->pane);
     int r = e->text(c);
     ui_clip_off();
@@ -578,6 +610,7 @@ internal void ds_place(void) {
     ee_window *win = game_window();
     int w = (int)window_get_width(win), h = (int)window_get_height(win);
     if (w == g_ds.w && h == g_ds.h) return;
+    ds_amt_close();   // (placed for the window as it was)
     g_ds.w = w, g_ds.h = h;
     // the form's design by the scale: the window's width over the scale, 768 high
     ui_form_set_design_size(g_ds.form, (int)((float)w / ds_scale() + 0.5f), (int)DS_DESIGN_H);
@@ -816,8 +849,8 @@ internal void ds_tl_label(int i, const struct ds_trow *r, float t, float rh) {
 // each in its colour (a player's, a resource's, a share gold's; one dark on the backdrop lifted, ds_lift: a word to
 // click must be read) with a line under it in that colour (underlined: to click - the game's fonts have no such
 // style: a label without a text, its background the line, in the frames' group - the mouse finds the word first),
-// the word white while the mouse is over it (a button's gold is a player's colour too); {3} a tribute's amount, its box. A line wider than
-// the timeline: its names cut ("..."), the longer first.
+// the word white while the mouse is over it (a button's gold is a player's colour too); {3} a tribute's amount, a
+// word to click too, white (THE AMOUNT'S BOX). A line wider than the timeline: its names cut ("..."), the longer first.
 enum { DS_S_TEXT, DS_S_WHO, DS_S_RES, DS_S_AMOUNT };
 struct ds_seg { int kind, gap; float w; char s[DS_TEXT]; };   // a piece: gap a space before it; s a text's
 // sentence tpl in its pieces (at most max); the count
@@ -841,12 +874,10 @@ internal float ds_space(void) {
     float w = ds_width("a a") - ds_width("aa");
     return w > 0 ? w : ds_px(5);
 }
-#define DS_WORD_PAD 2     // a word to click: its button this much wider than it, each side (design pixels) - the box too
-#define DS_UNDER 23.5f    // ... its line: this far under the line's top
-#define DS_AMOUNT_W 70    // the amount's box
+#define DS_WORD_PAD 2     // a word to click: its button this much wider than it, each side (design pixels)
 // item i of the treaty with the player selected as one text (the pipe's rows): its sentence, a word to click
-// between underscores, the amount (as its box has it) in brackets
-internal void ds_tr_sentence(int i, const char *amount, char *out, int cap) {
+// between underscores
+internal void ds_tr_sentence(int i, char *out, int cap) {
     struct ds_seg seg[2 * DS_SEGS];
     int n = ds_sentence(g_ds.tr_text[i], seg, 2 * DS_SEGS), o = 0;
     out[0] = 0;
@@ -854,8 +885,7 @@ internal void ds_tr_sentence(int i, const char *amount, char *out, int cap) {
         const struct ds_seg *g = &seg[k];
         const char *sp = g->gap && k ? " " : "";
         if (g->kind == DS_S_TEXT) o += snprintf(out + o, (size_t)(cap - o), "%s%s", sp, g->s);
-        else if (g->kind == DS_S_AMOUNT) o += snprintf(out + o, (size_t)(cap - o), "%s[%s]", sp, amount);
-        else o += snprintf(out + o, (size_t)(cap - o), "%s_%s_", sp, g->kind == DS_S_WHO ? g_ds.tr_who_word[i] : g_ds.tr_res_word[i]);
+        else o += snprintf(out + o, (size_t)(cap - o), "%s_%s_", sp, g->kind == DS_S_WHO ? g_ds.tr_who_word[i] : g->kind == DS_S_RES ? g_ds.tr_res_word[i] : g_ds.tr_amt[i]);
     }
 }
 // an offer's line (s) showing item i of the treaty with the player selected, at top t: its sentence's pieces from the
@@ -867,7 +897,8 @@ internal void ds_tr_put(int s, int i, float t) {
     const struct treaty_item *it = &g_ds_draft[j].item[i];
     int lay = ds_tribute(it->kind) ? 1 : ds_stepped(it->kind) ? 2 : 0;
     const char *who = lay && g_ds.tr_who_word[i] ? g_ds.tr_who_word[i] : "", *res = lay && g_ds.tr_res_word[i] ? g_ds.tr_res_word[i] : "";
-    float rgb[2][3] = { { 1, 1, 1 }, { 1, 1, 1 } };   // who; on whom, the resource (a share: gold's)
+    const char *amt = lay == 1 ? g_ds.tr_amt[i] : "";
+    float rgb[3][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } };   // who; on whom, the resource (a share: gold's); the amount
     if (lay) {
         ds_player_rgb(it->by, rgb[0]);
         if (ds_third(it->kind)) ds_player_rgb(it->third, rgb[1]);
@@ -875,9 +906,9 @@ internal void ds_tr_put(int s, int i, float t) {
         ds_lift(rgb[0]), ds_lift(rgb[1]);
     }
     char key[DS_TEXT];
-    snprintf(key, sizeof key, "%d %02x%02x%02x %02x%02x%02x|%s|%s|%s", lay, (int)(rgb[0][0] * 255), (int)(rgb[0][1] * 255), (int)(rgb[0][2] * 255),
-             (int)(rgb[1][0] * 255), (int)(rgb[1][1] * 255), (int)(rgb[1][2] * 255), who, res, g_ds.tr_text[i]);
-    if (L->of != j || L->item != i) L->of = j, L->item = i, L->amount_shown = -1;
+    snprintf(key, sizeof key, "%d %02x%02x%02x %02x%02x%02x|%s|%s|%s|%s", lay, (int)(rgb[0][0] * 255), (int)(rgb[0][1] * 255), (int)(rgb[0][2] * 255),
+             (int)(rgb[1][0] * 255), (int)(rgb[1][1] * 255), (int)(rgb[1][2] * 255), who, res, amt, g_ds.tr_text[i]);
+    L->of = j, L->item = i;
     if (L->at != t || strcmp(L->laid, key)) {
         L->at = t;
         os_strcpyn(L->laid, key, DS_TEXT);
@@ -887,15 +918,16 @@ internal void ds_tr_put(int s, int i, float t) {
         int n = 1;
         if (lay) n = ds_sentence(g_ds.tr_text[i], seg, 2 * DS_SEGS);
         else seg[0].kind = DS_S_TEXT, seg[0].gap = 0, os_strcpyn(seg[0].s, g_ds.tr_text[i], DS_TEXT);
-        char word[2][DS_TEXT];   // who and res as they fit
+        char word[3][DS_TEXT];   // who and res as they fit, the amount
         os_strcpyn(word[0], who, DS_TEXT);
         os_strcpyn(word[1], res, DS_TEXT);
+        os_strcpyn(word[2], amt, DS_TEXT);
         float sp = ds_space(), pad = ds_px(DS_WORD_PAD);
         for (int pass = 0, first = 0; pass < 3; pass++) {
             float total = 0;
             for (int k = 0; k < n; k++) {
                 struct ds_seg *g = &seg[k];
-                g->w = g->kind == DS_S_TEXT ? ds_width(g->s) : g->kind == DS_S_AMOUNT ? ds_px(DS_AMOUNT_W) + 2 * pad : ds_width(word[g->kind == DS_S_RES]) + 2 * pad;
+                g->w = g->kind == DS_S_TEXT ? ds_width(g->s) : g->kind == DS_S_AMOUNT && lay != 1 ? 0 : ds_width(word[g->kind - 1]) + 2 * pad;
                 total += g->w + (g->gap && k ? sp : 0);
             }
             if (!lay || total <= room || pass == 2) break;
@@ -916,14 +948,12 @@ internal void ds_tr_put(int s, int i, float t) {
                     ds_set(L->txt[texts], L->text[texts], g->s);
                     texts++;
                 }
-            } else if (g->kind == DS_S_AMOUNT) {
-                if (lay == 1 && !put[DS_S_AMOUNT]++) ds_put_edit(L->amount, x + pad, t, x + g->w - pad, b);
-            } else if (!put[g->kind]++) {
-                int r = g->kind == DS_S_RES;
-                ee_ui_control *c = r ? L->res : L->who;
+            } else if ((g->kind != DS_S_AMOUNT || lay == 1) && !put[g->kind]++) {
+                int r = g->kind - 1;
+                ee_ui_control *c = r == 2 ? L->amt : r ? L->res : L->who;
                 float uy = t + ds_px(DS_UNDER), uh = (float)(ds_font_px(1.25f) ? ds_font_px(1.25f) : 1);
                 ds_put(c, x, t, x + g->w, b, ds_btn_font());
-                ds_button_set(c, r ? L->res_text : L->who_text, word[r], ds_btn_font());
+                ds_button_set(c, r == 2 ? L->amt_text : r ? L->res_text : L->who_text, word[r], ds_btn_font());
                 ds_button_rgb(c, rgb[r][0], rgb[r][1], rgb[r][2]);
                 ds_put(L->ul[r], x + pad, uy, x + g->w - pad, uy + uh, NULL);
                 ui_control_set_bg_color(L->ul[r], rgb[r]);
@@ -933,17 +963,7 @@ internal void ds_tr_put(int s, int i, float t) {
         for (int k = texts; k < DS_SEGS; k++) ds_hide(L->txt[k]), ds_set(L->txt[k], L->text[k], "");
         if (!put[DS_S_WHO]) ds_hide(L->who), ds_hide(L->ul[0]);
         if (!put[DS_S_RES]) ds_hide(L->res), ds_hide(L->ul[1]);
-        if (!put[DS_S_AMOUNT] && L->amount) edit_box_set_rectangle(L->amount, k_ds_none);
-    }
-    if (lay != 1) return;
-    if (L->amount && L->amount_shown != it->amount) {
-        char num[16];
-        snprintf(num, sizeof num, "%d", (int)it->amount);
-        __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
-        wstring_init_text(w, num);
-        edit_box_set_text(L->amount, w);
-        wstring_free(w);
-        L->amount_shown = it->amount;
+        if (!put[DS_S_AMOUNT]) ds_hide(L->amt), ds_hide(L->ul[2]);
     }
 }
 internal void ds_tr_hide(int s) {
@@ -952,16 +972,14 @@ internal void ds_tr_hide(int s) {
     if (L->at == -1) return;
     L->at = -1;
     for (int k = 0; k < DS_SEGS; k++) ds_hide(L->txt[k]);
-    ds_hide(L->who); ds_hide(L->res); ds_hide(L->del); ds_hide(L->ul[0]); ds_hide(L->ul[1]);
-    if (L->amount) edit_box_set_rectangle(L->amount, k_ds_none);
+    ds_hide(L->who); ds_hide(L->res); ds_hide(L->amt); ds_hide(L->del);
+    for (int k = 0; k < 3; k++) ds_hide(L->ul[k]);
 }
-internal void ds_tr_amounts_read(int j);
 // the timeline's rows placed where it is scrolled to - up from its foot (the talk with another player: back from the
 // newest), down from its top (you) - those it shows (cut at its edges); the card's frame round what shows of it, the bar
 internal void ds_tl_place(void) {
     struct ds_pane *p = &g_ds.pane[DS_P_CHAT];
     if (!g_ds.form || !g_ds.w || p->bottom <= p->top) return;
-    ds_tr_amounts_read(g_ds.sel);   // what was typed stays its item's (the lines may show others now)
     int n = g_ds_tl_n, lines = 0, used = 0, card = 0, buttons = 0;
     float ct = 0, cb = 0;
     p->total = ds_px(g_ds.tl_h), p->shown = p->bottom - p->top, p->step = ds_px(DS_CHAT_LH);
@@ -1046,11 +1064,140 @@ internal void ds_send(void) {
     ds_send_text(line);
 }
 internal uint32_t __thiscall ds_on_send(void *ev, ee_ui_form *form, uint32_t arg) { (void)ev; (void)form; (void)arg; ds_send(); return 0; }
-// the line's keyboard (while it has it): Enter sends
+// THE AMOUNT'S BOX (the player 2026-12-15, told that a tribute's number is what is received and that its giver pays
+// the game's tribute fee on top: ""1234 (1728)" as underscored text that open a small dialog maybe?"). A tribute's
+// amount in its line is a word to click as the others, white: what is received and, in brackets, what its giver pays
+// for it (ai/treaty.c tr_cost: the amount and the game's fee, 40% until its giver's upgrades halve it; no brackets
+// without a fee). The click opens a small box across the timeline's middle: the tribute's name, the amount received
+// and the amount paid as two boxes to type in - one typed into, the other follows at the next frame -, the fee under
+// them, OK (Enter) and Cancel (Escape, a click beside the box). While it is open the mouse reaches nothing else of
+// the screen (a click catcher over all of it, in a group of its own under the panel's: the mouse takes a later
+// group's control first) and what the timeline holds under it is not drawn (ds_under_amt).
+#define DS_AMT_W 320   // its controls' width at most (design pixels); the panel as wide as the timeline
+#define DS_AMT_H 196
+internal void ds_type(ee_ui_control *box, const char *text);
+internal void ds_tr_fill(int j);
+// what the giver of a tribute pays for amount
+internal int ds_amt_cost(int by, int amount) {
+    ee_player *p = by >= 1 && by <= 15 ? player_at(by) : NULL;
+    return p && amount > 0 ? tr_cost(p, amount) : amount;
+}
+// the most that is received for what its giver pays
+internal int ds_amt_for(int by, int paid) {
+    ee_player *p = by >= 1 && by <= 15 ? player_at(by) : NULL;
+    float fee = p ? player_get_tribute_fee(p) : 0;
+    int a = (int)((float)paid / (1 + (fee > 0 ? fee : 0)));
+    while (ds_amt_cost(by, a + 1) <= paid) a++;
+    while (a > 0 && ds_amt_cost(by, a) > paid) a--;
+    return a;
+}
+internal void ds_amt_hide(void) {
+    g_ds.amt.open = g_ds.amt.focus = 0;
+    if (!g_ds.form) return;
+    for (unsigned g = DS_G_SHADE; g <= DS_G_POPUP; g++) ui_form_group_hide(g_ds.form, g, 1);
+}
+internal void ds_amt_close(void) {
+    if (!g_ds.amt.open) return;
+    for (int k = 0; k < 2; k++)
+        if (g_ds.form && ui_form_get_keyboard_captured(g_ds.form) == g_ds.amt.box[k]) ui_control_release_captured_keyboard(g_ds.amt.box[k]);
+    g_ds.enter_was = 0;   // (an Enter that closed it was this box's: the line to write in sees the next one)
+    ds_amt_hide();
+}
+// box k's text set (0: empty), and remembered as read
+internal void ds_amt_box_set(int k, int v) {
+    if (v > 0) snprintf(g_ds.amt.was[k], sizeof g_ds.amt.was[k], "%d", v);
+    else g_ds.amt.was[k][0] = 0;
+    ds_type(g_ds.amt.box[k], g_ds.amt.was[k]);
+}
+// opened for item i of the treaty with the player selected (a tribute)
+internal void ds_amt_open(int i) {
+    int j = g_ds.sel;
+    if (!g_ds.form || !g_ds.w || j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) return;
+    const struct treaty_item *it = &g_ds_draft[j].item[i];
+    const struct ds_pane *p = &g_ds.pane[DS_P_CHAT];
+    ee_player *giver = player_at(it->by);
+    g_ds.amt.open = 1, g_ds.amt.of = j, g_ds.amt.item = i;
+    // the panel across the timeline's middle, its controls in the middle of that
+    float h = ds_px(DS_AMT_H), l = p->x0, r = p->x1, t = ds_whole((p->top + p->bottom - h) / 2), w = ds_px(DS_AMT_W);
+    if (w > r - l - ds_px(16)) w = r - l - ds_px(16);
+    float x0 = ds_whole((l + r - w) / 2), x1 = x0 + w, bh = ds_px(DS_BTN_H), y = t + ds_px(46);
+    g_ds.amt.rc[0] = l, g_ds.amt.rc[1] = t, g_ds.amt.rc[2] = r, g_ds.amt.rc[3] = t + h;
+    ds_put(g_ds.amt.shade, DS_LEFT * (float)g_ds.w, DS_TOP * (float)g_ds.h, DS_RIGHT * (float)g_ds.w, DS_BOTTOM * (float)g_ds.h, NULL);
+    ds_put(g_ds.amt.panel, l, t, r, t + h, NULL);
+    ui_control_set_border(g_ds.amt.panel, ds_bevel());
+    ds_put(g_ds.amt.title, x0, t + ds_px(10), x1, t + ds_px(38), ds_head_font());
+    for (int k = 0; k < 2; k++, y += bh + ds_px(8)) {
+        ds_put(g_ds.amt.label[k], x0, y, x1 - ds_px(112), y + bh, ds_body_font());
+        ds_put_edit(g_ds.amt.box[k], x1 - ds_px(104), y, x1, y + bh);
+    }
+    ds_put(g_ds.amt.fee, x0, y - ds_px(2), x1, y + ds_px(22), ds_small_font());
+    y += ds_px(30);
+    ds_put_button(g_ds.amt.ok, x0, y, (x0 + x1) / 2 - ds_px(4), y + bh, ds_btn_font());
+    ds_put_button(g_ds.amt.cancel, (x0 + x1) / 2 + ds_px(4), y, x1, y + bh, ds_btn_font());
+    char text[DS_TEXT];
+    snprintf(text, sizeof text, "%s: %s", word("ds_ti_tribute"), word(k_tr_res[it->res & 7]));
+    ds_set(g_ds.amt.title, g_ds.amt.title_text, text);
+    ds_set(g_ds.amt.label[0], g_ds.amt.label_text[0], word("ds_amt_get"));
+    ds_set(g_ds.amt.label[1], g_ds.amt.label_text[1], word("ds_amt_pay"));
+    int pct = giver ? (int)(player_get_tribute_fee(giver) * 100 + 0.5f) : 0, o = 0;
+    text[0] = 0;
+    for (const char *s = word("ds_amt_fee"); pct > 0 && *s && o < DS_TEXT - 12; s++) {   // its {1}: the percent
+        if (s[0] == '{' && s[1] == '1' && s[2] == '}') o += snprintf(text + o, 12, "%d", pct), s += 2;
+        else text[o++] = *s, text[o] = 0;
+    }
+    ds_set(g_ds.amt.fee, g_ds.amt.fee_text, text);
+    ds_amt_box_set(0, it->amount);
+    ds_amt_box_set(1, ds_amt_cost(it->by, it->amount));
+    for (unsigned g = DS_G_SHADE; g <= DS_G_POPUP; g++) ui_form_group_hide(g_ds.form, g, 0);
+    g_ds.amt.focus = 1;   // the keyboard to the amount received, once the click's button is up (ds_amt_update)
+}
+// every frame while it is open: closed when its item is gone; the keyboard to its first box, the caret after its
+// number (selected it could not be read: white on the selection's white), once the opening click's button is up (an
+// edit box gives the keyboard back at a press beside it, engine/camera.c hook_edit_keyboard); the box not typed into
+// follows the other
+internal void ds_amt_update(void) {
+    if (!g_ds.amt.open) return;
+    int j = g_ds.amt.of, i = g_ds.amt.item;
+    if (j != g_ds.sel || j < 1 || j > 15 || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) { ds_amt_close(); return; }
+    ee_input_mouse *ms = input_mouse();
+    if (g_ds.amt.focus && !(ms && (input_mouse_buttons_at(ms)[0] & 1))) {
+        g_ds.amt.focus = 0;
+        ui_control_set_bg_opacity(g_ds.amt.box[0], 0.4f);   // (TabbedTo makes it opaque, and nothing gives a box left by a click its own back)
+        edit_box_tabbed_to(g_ds.amt.box[0]);
+        edit_box_set_caret(g_ds.amt.box[0], (unsigned long)strlen(g_ds.amt.was[0]));   // (after its number: Backspace, digits)
+    }
+    int by = g_ds_draft[j].item[i].by;
+    char now[2][16];
+    for (int k = 0; k < 2; k++) {
+        const char *t = edit_text(g_ds.amt.box[k]);
+        os_strcpyn(now[k], t ? t : "", sizeof now[k]);
+    }
+    for (int k = 0; k < 2; k++) {
+        if (!strcmp(now[k], g_ds.amt.was[k])) continue;
+        os_strcpyn(g_ds.amt.was[k], now[k], sizeof g_ds.amt.was[k]);
+        int v = atoi(now[k]);
+        ds_amt_box_set(!k, v <= 0 ? 0 : k ? ds_amt_for(by, v) : ds_amt_cost(by, v));
+        break;
+    }
+}
+// OK, Enter: the amount received the item's (none typed: as it was)
+internal void ds_amt_ok(void) {
+    ds_amt_update();   // (the box typed into last: the other follows first)
+    if (!g_ds.amt.open) return;
+    int j = g_ds.amt.of, i = g_ds.amt.item;
+    const char *t = edit_text(g_ds.amt.box[0]);
+    int v = t ? atoi(t) : 0;
+    ds_amt_close();
+    if (v <= 0) return;
+    g_ds_draft[j].item[i].amount = v > 1000000 ? 1000000 : v;
+    ds_tr_fill(j);
+}
+// the line's keyboard (while it has it): Enter sends; the amount's boxes': Enter is OK
 internal int __thiscall ds_edit_keyboard(ee_ui_control *box) {
     int enter = ui_enter_key_pressed();
     int r = g_ds_edit_keyboard(box);
-    if (box == g_ds.input && enter && !g_ds.enter_was) ds_send();
+    if (box == g_ds.input && enter && !g_ds.enter_was && !g_ds.amt.open) ds_send();
+    else if ((box == g_ds.amt.box[0] || box == g_ds.amt.box[1]) && enter && !g_ds.enter_was && g_ds.amt.open) { ds_amt_ok(); return r; }
     g_ds.enter_was = enter;
     return r;
 }
@@ -1080,28 +1227,12 @@ internal const char *ds_tr_add(int j, int by, int kind, int res, int third, int 
     d->item[d->n++] = it;
     return NULL;
 }
-// the amounts typed into the tributes' boxes taken into the treaty with j (one not a number yet: as it was) - the
-// lines showing its items
-internal void ds_tr_amounts_read(int j) {
-    if (j < 1 || j > 15) return;
-    struct treaty *d = &g_ds_draft[j];
-    for (int s = 0; s < DS_OFFER; s++) {
-        struct ds_tr_line *L = &g_ds.tr[s];
-        if (L->of != j || L->item < 0 || L->item >= d->n || !ds_tribute(d->item[L->item].kind) || !L->amount) continue;
-        const char *t = edit_text(L->amount);
-        int v = t ? atoi(t) : 0;
-        if (v <= 0 || v == L->amount_shown) continue;
-        d->item[L->item].amount = v > 1000000 ? 1000000 : v;
-        L->amount_shown = v;
-    }
-}
 // the lines no longer an item's (the treaty's items moved, another player's): each written anew where it is placed
 internal void ds_tr_unbind(void) { for (int s = 0; s < DS_OFFER; s++) g_ds.tr[s].item = -1; }
 internal void ds_tr_fill(int j);
 internal void ds_tr_del(int i) {
     int j = g_ds.sel;
     if (j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n) return;
-    ds_tr_amounts_read(j);
     struct treaty *d = &g_ds_draft[j];
     memmove(&d->item[i], &d->item[i + 1], (size_t)(d->n - 1 - i) * sizeof *d->item);
     d->n--;
@@ -1241,7 +1372,6 @@ internal int ds_draft_kind(int j) {
 internal void ds_tr_send(int op) {
     int j = g_ds.sel, me = own_player();
     if (j < 1 || j > 15 || me < 1 || j == me) return;
-    ds_tr_amounts_read(j);
     struct treaty t = g_ds_draft[j];
     if (!t.n) { os_strcpyn(g_ds.status_now[j], word("ds_tr_r_empty"), DS_TEXT); ds_tr_fill(j); return; }
     t.from = (uint8_t)me, t.to = (uint8_t)j, t.op = (uint8_t)op;
@@ -1299,7 +1429,7 @@ internal void ds_tr_answers(void) {
     }
 }
 // your offer to player j as the timeline shows it: its title, a line an item (a sentence with its words to click:
-// "You give [100] Gold", "Khan declares war on Hedda" - ds_tr_put lays it out; "Peace": mutual), the last answer (or
+// "You give 100 (140) Gold", "Khan declares war on Hedda" - ds_tr_put lays it out; "Peace": mutual), the last answer (or
 // a hint while it is empty)
 internal void ds_tr_fill(int j) {
     const struct treaty *d = j >= 1 && j <= 15 ? &g_ds_draft[j] : NULL;
@@ -1314,8 +1444,11 @@ internal void ds_tr_fill(int j) {
         int you = it->by == me;
         g_ds.tr_who_word[i] = you ? by : persona_bare_name(it->by);
         if (ds_tribute(it->kind)) {   // {1} gives {3} {2}: who, the amount, the resource
+            int cost = ds_amt_cost(it->by, it->amount);   // what is received (what its giver pays, when that is more)
             snprintf(t, DS_TEXT, "%s", word(you ? "ds_line_give_you" : "ds_line_give"));
             g_ds.tr_res_word[i] = word(k_tr_res[it->res & 7]);
+            if (cost != it->amount) snprintf(g_ds.tr_amt[i], sizeof g_ds.tr_amt[i], "%d (%d)", (int)it->amount, cost);
+            else snprintf(g_ds.tr_amt[i], sizeof g_ds.tr_amt[i], "%d", (int)it->amount);
         } else if (it->kind == TI_SHARE) {   // {1} gives {2} of all income: who, the percent
             snprintf(t, DS_TEXT, "%s", word(you ? "ds_line_share_you" : "ds_line_share"));
             snprintf(g_ds.tr_pct[i], sizeof g_ds.tr_pct[i], "%d%%", (int)it->amount);
@@ -1482,7 +1615,6 @@ internal const char *ds_pal_why(int j, int i) {
 internal void ds_pal_click(int i) {
     int j = g_ds.sel, me = own_player();
     if (j < 1 || j > 15 || j == me || i < 0 || i >= g_ds.pal_n) return;
-    ds_tr_amounts_read(j);
     int kind = g_ds.pal_item[i].kind, by = ds_pal_by(j, i), res = 0;
     if (ds_tribute(kind)) {
         static const uint8_t order[5] = { 5, 2, 3, 4, 6 };
@@ -1562,7 +1694,10 @@ internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t a
         if (ev == L->del_click) { ds_tr_del(L->item); return 0; }
         if (ev == L->who_click) { ds_tr_who(L->item); return 0; }
         if (ev == L->res_click) { ds_tr_res(L->item); return 0; }
+        if (ev == L->amt_click) { ds_amt_open(L->item); return 0; }
     }
+    if (ev == g_ds.amt.ok_click) { ds_amt_ok(); return 0; }
+    if (ev == g_ds.amt.cancel_click || ev == g_ds.amt.shade_click) { ds_amt_close(); return 0; }
     for (int i = 0; i < DS_PAL; i++) if (ev == g_ds.pal_click[i]) ds_pal_click(i);
     if (ev == g_ds.propose_click) ds_tr_send(TR_PROPOSE);
     if (ev == g_ds.ask_click) ds_tr_send(TR_ASK);
@@ -1680,7 +1815,6 @@ internal void ds_refresh(void) {
     ds_header_fill(me);
     int j = g_ds.sel;
     ds_tr_answers();
-    ds_tr_amounts_read(j);   // (before the layout may change: it writes the boxes anew)
     ds_in_fill(j);
     ds_tr_fill(j);
     ds_pal_fill(j);
@@ -1777,7 +1911,8 @@ internal void ds_mouse(void) {
 // once when asked (0); the timeline at once when the talk has a new line
 internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
-    ds_mouse();
+    ds_amt_update();
+    if (!g_ds.amt.open) ds_mouse();   // (the columns don't scroll under the box)
     ds_glide();
     uint32_t now = os_ticks();
     if (g_ds.chat_seq != g_talk_seq && g_ds.w) ds_chat_fill(g_ds.sel);
@@ -1789,7 +1924,7 @@ internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t a
 // a row's click: its player selected, shown at once
 internal void ds_select(int player) {
     if (player != g_ds.sel) {
-        ds_tr_amounts_read(g_ds.sel);   // what was typed for the one before stays its
+        ds_amt_close();
         ds_tr_unbind();
         g_ds.propose_armed = 0;
         ds_pane_set(&g_ds.pane[DS_P_ITEMS], 0);   // its items from the top (the timeline: its newest, ds_chat_fill)
@@ -1934,14 +2069,37 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
             if (!(L->ul[k] = ds_label(f, index, "", ds_body_font(), DS_G_FRAMES))) return 0;
             ui_control_set_bg_opacity(L->ul[k], 1);
         }
-        if (!(L->amount = ds_edit(f, index, 7, DS_G_OTHER))) return 0;
+        if (!(L->amt = ds_button(f, index, "", ds_btn_font(), DS_G_OTHER, &L->amt_click))) return 0;
+        ui_control_set_border(L->amt, 0);
+        if (!(L->ul[2] = ds_label(f, index, "", ds_body_font(), DS_G_FRAMES))) return 0;
+        ui_control_set_bg_opacity(L->ul[2], 1);
         if (!(L->del = ds_button(f, index, "x", ds_body_font(), DS_G_OTHER, &L->del_click))) return 0;
-        L->item = L->amount_shown = -1;
+        L->item = -1;
         L->at = 0;   // (hidden by the first placing)
     }
     if (!(g_ds.propose = ds_button(f, index, word("ds_propose"), ds_btn_font(), DS_G_OTHER, &g_ds.propose_click))) return 0;
     if (!(g_ds.ask = ds_button(f, index, word("ds_ask"), ds_btn_font(), DS_G_OTHER, &g_ds.ask_click))) return 0;
     if (!(g_ds.clear = ds_button(f, index, word("ds_clear"), ds_btn_font(), DS_G_OTHER, &g_ds.clear_click))) return 0;
+    return 1;
+}
+// the amount's box (THE AMOUNT'S BOX): its click catcher, its panel, its texts, boxes and buttons, each in the group
+// the mouse needs it in - hidden until an amount is clicked
+internal int ds_make_amt(ee_ui_form *f, int *index) {
+    if (!(g_ds.amt.shade = ds_button(f, index, "", ds_btn_font(), DS_G_SHADE, &g_ds.amt.shade_click))) return 0;
+    ui_control_set_border(g_ds.amt.shade, 0);
+    if (!(g_ds.amt.panel = ds_label(f, index, "", ds_body_font(), DS_G_PANEL))) return 0;
+    ui_control_set_bg_opacity(g_ds.amt.panel, 0.93f);
+    if (!(g_ds.amt.title = ds_label(f, index, "", ds_head_font(), DS_G_POPUP))) return 0;
+    for (int k = 0; k < 2; k++) {
+        if (!(g_ds.amt.label[k] = ds_label(f, index, "", ds_body_font(), DS_G_POPUP))) return 0;
+        if (!(g_ds.amt.box[k] = ds_edit(f, index, k ? 8 : 7, DS_G_POPUP))) return 0;
+        *(void ***)g_ds.amt.box[k] = g_ds_edit_vt + 1;   // (the line's keyboard: Enter)
+    }
+    if (!(g_ds.amt.fee = ds_label(f, index, "", ds_small_font(), DS_G_POPUP))) return 0;
+    ds_label_rgb(g_ds.amt.fee, DS_GREY, DS_GREY, DS_GREY);
+    if (!(g_ds.amt.ok = ds_button(f, index, word("ok"), ds_btn_font(), DS_G_POPUP, &g_ds.amt.ok_click))) return 0;
+    if (!(g_ds.amt.cancel = ds_button(f, index, word("cancel"), ds_btn_font(), DS_G_POPUP, &g_ds.amt.cancel_click))) return 0;
+    ds_amt_hide();
     return 1;
 }
 // the items' buttons
@@ -1988,10 +2146,11 @@ internal int ds_make(void) {
     ui_button_on_click(close, ev);
     action_release(ev);   // the button keeps its own reference
     ui_form_put_in(f, close, DS_G_ALWAYS);
-    void *esc = ui_event_own(g_ds_escape_vt, (void *)ds_on_close);
+    void *esc = ui_event_own(g_ds_escape_vt, (void *)ds_on_escape);
     if (esc) ui_form_add_press_hotkey(f, 0x01, esc);   // DIK_ESCAPE; the form takes our reference over (no release)
     g_ds.form = f, g_ds.title = title, g_ds.close = close;
     if (!ds_make_players(f, &index) || !ds_make_conversation(f, &index) || !ds_make_items(f, &index)) return 0;
+    if (!ds_make_amt(f, &index)) return 0;   // (after all the columns hold: its panel's background drawn over theirs)
     // what the columns hold drawn cut to them (THE COLUMNS CUT AT THEIR EDGES)
     int cut = 1;
     for (int i = 0; i < DS_ROWS; i++) {
@@ -2002,8 +2161,8 @@ internal int ds_make(void) {
     ee_ui_control *in_tl[4] = { g_ds.card, g_ds.in_accept, g_ds.in_reject, g_ds.in_counter };
     for (int i = 0; i < 4; i++) cut &= ds_cut_in(in_tl[i], DS_P_CHAT);
     for (int s = 0; s < DS_OFFER; s++) {
-        ee_ui_control *lc[6] = { g_ds.tr[s].who, g_ds.tr[s].res, g_ds.tr[s].amount, g_ds.tr[s].del, g_ds.tr[s].ul[0], g_ds.tr[s].ul[1] };
-        for (int i = 0; i < 6; i++) cut &= ds_cut_in(lc[i], DS_P_CHAT);
+        ee_ui_control *lc[7] = { g_ds.tr[s].who, g_ds.tr[s].res, g_ds.tr[s].amt, g_ds.tr[s].del, g_ds.tr[s].ul[0], g_ds.tr[s].ul[1], g_ds.tr[s].ul[2] };
+        for (int i = 0; i < 7; i++) cut &= ds_cut_in(lc[i], DS_P_CHAT);
         for (int i = 0; i < DS_SEGS; i++) cut &= ds_cut_in(g_ds.tr[s].txt[i], DS_P_CHAT);
     }
     for (int i = 0; i < DS_PAL; i++) cut &= ds_cut_in(g_ds.pal[i], DS_P_ITEMS);
@@ -2060,6 +2219,7 @@ internal int ds_open(void) {
     g_ds.refreshed = 0;   // the rows read at its first frame
     ui_form_show(g_ds.form);
     ds_mid_layout(1);      // the groups shown as they should be
+    ds_amt_hide();
     g_ds.opened++;
     return 1;
 }
@@ -2112,14 +2272,20 @@ internal void cmd_dscreen(char *out, const char *args) {
         } else if (!strncmp(a, "amount ", 7)) {
             int i = -1, n = 0;
             if (sscanf(a + 7, "%d %d", &i, &n) < 2 || i < 0 || i >= TREATY_ITEMS) { REPLY("error: tr amount I A\n"); return; }
-            int s = 0;
-            while (s < DS_OFFER && (g_ds.tr[s].item != i || g_ds.tr[s].of != j)) s++;
-            if (s == DS_OFFER || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) { REPLY("error: line %d is no tribute's in view (scroll the timeline)\n", i); return; }
-            char num[16];
-            snprintf(num, sizeof num, "%d", n);
-            ds_type(g_ds.tr[s].amount, num);
-            ds_tr_amounts_read(j);
+            if (i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind) || n <= 0) { REPLY("error: line %d is no tribute's, or no amount\n", i); return; }
+            g_ds_draft[j].item[i].amount = n > 1000000 ? 1000000 : n;
             ds_tr_fill(j);
+        } else if (!strncmp(a, "edit ", 5)) {   // the amount's box: edit I opens it as a click on line I's amount, get N / pay N type, ok, cancel
+            ds_amt_open(atoi(a + 5));
+            if (!g_ds.amt.open) { REPLY("error: line %s is no tribute's\n", a + 5); return; }
+        } else if (!strncmp(a, "get ", 4) || !strncmp(a, "pay ", 4)) {
+            if (!g_ds.amt.open) { REPLY("error: the amount's box is not open (tr edit I)\n"); return; }
+            ds_type(g_ds.amt.box[a[0] == 'p'], a + 4);
+            ds_amt_update();
+        } else if (!strcmp(a, "ok")) {
+            ds_amt_ok();
+        } else if (!strcmp(a, "cancel")) {
+            ds_amt_close();
         } else if (!strncmp(a, "res ", 4)) ds_tr_res(atoi(a + 4));
         else if (!strncmp(a, "who ", 4)) ds_tr_who(atoi(a + 4));
         else if (!strncmp(a, "del ", 4)) ds_tr_del(atoi(a + 4));
@@ -2180,11 +2346,18 @@ internal void cmd_dscreen(char *out, const char *args) {
             const struct treaty_item *it = &g_ds_draft[j].item[i];
             int words = ds_tribute(it->kind) || ds_stepped(it->kind), s = 0;
             while (s < DS_OFFER && (g_ds.tr[s].item != i || g_ds.tr[s].of != j)) s++;
-            const char *t = ds_tribute(it->kind) && s < DS_OFFER && g_ds.tr[s].amount ? edit_text(g_ds.tr[s].amount) : NULL;
-            char num[16], line[DS_TEXT * 2];
-            snprintf(num, sizeof num, "%d", (int)it->amount);
-            if (words) ds_tr_sentence(i, t ? t : num, line, sizeof line);   // (a word to click: _Temur_)
+            char line[DS_TEXT * 2];
+            if (words) ds_tr_sentence(i, line, sizeof line);   // (a word to click: _Temur_)
             REPLY("  [%d] %s%s\n", i, words ? line : g_ds.tr_text[i], s < DS_OFFER ? "" : "  (not in view)");
+        }
+        if (g_ds.amt.open) {
+            char get[16];
+            const char *t = edit_text(g_ds.amt.box[0]);
+            os_strcpyn(get, t ? t : "", sizeof get);
+            t = edit_text(g_ds.amt.box[1]);
+            ee_ui_control *kb = ui_form_get_keyboard_captured(g_ds.form);
+            REPLY("amount's box, line %d: %s | %s [%s] | %s [%s] | %s | keyboard: %s\n", g_ds.amt.item, g_ds.amt.title_text, g_ds.amt.label_text[0], get,
+                  g_ds.amt.label_text[1], t ? t : "", g_ds.amt.fee_text, kb == g_ds.amt.box[0] ? "received" : kb == g_ds.amt.box[1] ? "paid" : "-");
         }
         if (g_ds.input) { const char *t = edit_text(g_ds.input); REPLY("input: %s\n", t ? t : ""); }
         REPLY("items:");

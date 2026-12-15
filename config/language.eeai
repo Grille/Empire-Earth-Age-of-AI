@@ -2358,7 +2358,8 @@ ds_ti_share = {
 }
 // an offer's line with words to click, as a sentence (screens/diplomacy.c AN OFFER'S LINE AS A SENTENCE): {1} who
 // gives or declares it - "You" (ds_you: the _you sentence, its verb's form) or a player's name -, {2} the resource,
-// the other player's name or the percent, {3} a tribute's amount (its box). The places in the language's own order;
+// the other player's name or the percent, {3} a tribute's amount - what is received and, in brackets, what its giver
+// pays: "100 (140)", a word to click too. The places in the language's own order;
 // a name stays as it is (no case endings: a sentence that needs none)
 ds_line_give_you = {
     en = "{1} give {3} {2}",
@@ -2439,6 +2440,38 @@ ds_line_share = {
     pt_br = "{1} cede {2} da renda",
     pl = "{1} oddaje {2} dochodów",
     ru = "{1} отдаёт {2} дохода",
+}
+// the amount's box, opened by a click on a tribute's amount (THE AMOUNT'S BOX): its two boxes' labels - what the
+// taker receives, what the giver pays with the game's tribute fee - and the fee's line, {1} its percent
+ds_amt_get = {
+    en = "Amount received",
+    de = "Erhaltene Menge",
+    fr = "Montant reçu",
+    es = "Cantidad recibida",
+    it = "Quantità ricevuta",
+    pt_br = "Quantia recebida",
+    pl = "Kwota otrzymana",
+    ru = "Получаемая сумма",
+}
+ds_amt_pay = {
+    en = "Amount paid",
+    de = "Gezahlte Menge",
+    fr = "Montant payé",
+    es = "Cantidad pagada",
+    it = "Quantità pagata",
+    pt_br = "Quantia paga",
+    pl = "Kwota zapłacona",
+    ru = "Уплачиваемая сумма",
+}
+ds_amt_fee = {
+    en = "Tribute fee: {1}%",
+    de = "Tributgebühr: {1} %",
+    fr = "Frais de tribut : {1} %",
+    es = "Tasa de tributo: {1} %",
+    it = "Tassa sul tributo: {1}%",
+    pt_br = "Taxa de tributo: {1}%",
+    pl = "Opłata za trybut: {1}%",
+    ru = "Сбор за дань: {1}%",
 }
 ds_tr_r_share_same = {
     en = "That income share runs already",
