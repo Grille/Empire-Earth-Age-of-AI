@@ -48,6 +48,15 @@
 // made two-sided at the next safe point (relation_normalize): at war if either is.
 
 enum { REL_ALLIED = 0, REL_ENEMY = 1, REL_NEUTRAL = 2 };
+// a relation's colour wherever the mod shows one - the diplomacy screen's dots, legend and items, a system line's
+// marked words (voice/chat.c): green allied, red at war, teal neutral and peace (the player 2026-12-15: "do you
+// think teal would be a good color for peace/neutral?" - grey, as it was, read as dimmed in a white line; a teal
+// darker and greener than the game's cyan player's 0, 1, 1, away from the green of an alliance; and asked whether
+// for the screen too, one colour everywhere: "yes")
+internal void relation_rgb(int rel, float *rgb) {
+    static const float k[3][3] = { { 0.3f, 0.85f, 0.3f }, { 1.0f, 0.3f, 0.3f }, { 0.2f, 0.75f, 0.7f } };
+    memcpy(rgb, k[rel == REL_ALLIED ? 0 : rel == REL_ENEMY ? 1 : 2], sizeof k[0]);
+}
 
 internal struct {
     uint8_t pair[16][16];   // [a][b]: a's stance towards b is neutral (the game's stance 0)

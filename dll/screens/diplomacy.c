@@ -214,12 +214,6 @@ internal void ds_text_white(ee_ui_label_text *t) {
 }
 internal void ds_label_rgb(ee_ui_control *c, float r, float g, float b) { if (c) ds_rgb(ui_label_get_text((ee_ui_label *)c), r, g, b); }
 internal void ds_button_rgb(ee_ui_control *c, float r, float g, float b) { if (c) ds_rgb(ui_button_get_text((ee_ui_button *)c), r, g, b); }
-// a relation's colour: green allied, grey neutral, red at war
-internal void ds_rel_rgb(int rel, float *rgb) {
-    rgb[0] = rel == REL_ENEMY ? 1 : rel == REL_ALLIED ? 0.3f : 0.65f;
-    rgb[1] = rel == REL_ALLIED ? 0.85f : rel == REL_ENEMY ? 0.3f : 0.65f;
-    rgb[2] = rel == REL_NEUTRAL ? 0.65f : 0.3f;
-}
 internal float k_ds_focus[3] = { 1, 0.85f, 0.45f };   // a button's text under the mouse
 internal float k_ds_word_focus[3] = { 1, 1, 1 };      // ... a word's to click in an offer's line (in a colour of its own)
 #define DS_GREY 0.6f        // the mod's lines, the answer, an item that can't be
@@ -1667,9 +1661,9 @@ internal void ds_pal_fill(int j) {
         ds_button_set(g_ds.pal[i], g_ds.pal_text[i], fit, ds_btn_font());
         float rgb[3] = { 1, 1, 1 }, c = pj && ds_pal_why(j, i) ? 0.45f : 1;   // (dimmed while it can't be)
         if (ds_tribute(kind) || kind == TI_SHARE) ds_res_rgb(5, rgb);   // resources: gold's
-        else if (kind == TI_PEACE) ds_rel_rgb(REL_NEUTRAL, rgb);
-        else if (kind == TI_ALLIANCE) ds_rel_rgb(REL_ALLIED, rgb);
-        else if (kind == TI_WAR) ds_rel_rgb(REL_ENEMY, rgb);
+        else if (kind == TI_PEACE) relation_rgb(REL_NEUTRAL, rgb);
+        else if (kind == TI_ALLIANCE) relation_rgb(REL_ALLIED, rgb);
+        else if (kind == TI_WAR) relation_rgb(REL_ENEMY, rgb);
         else if (kind == TI_LEAVE) rgb[0] = 1, rgb[1] = 0.7f, rgb[2] = 0.35f;   // (orange: between an alliance's and war's)
         ds_button_rgb(g_ds.pal[i], rgb[0] * c, rgb[1] * c, rgb[2] * c);
     }
@@ -1750,7 +1744,7 @@ internal void ds_rows_fill(int me) {
         int rel = s && j != s && !out && known && have_met(s, j) ? relation_of(s, j) : -1;   // (nor what the selected one has not met)
         g_ds.row[i].rel = rel;
         float rgb[3];
-        if (rel >= 0) ds_rel_rgb(rel, rgb), ds_label_rgb(g_ds.row[i].cell[DS_DOT], rgb[0], rgb[1], rgb[2]);
+        if (rel >= 0) relation_rgb(rel, rgb), ds_label_rgb(g_ds.row[i].cell[DS_DOT], rgb[0], rgb[1], rgb[2]);
         ds_set(g_ds.row[i].cell[DS_DOT], g_ds.row[i].text[DS_DOT], rel >= 0 ? "\x95" : "");   // a bullet (cp1252, cp1251 alike)
         if (known) ds_player_rgb(j, rgb);
         else rgb[0] = rgb[1] = rgb[2] = 0.5f;
@@ -2025,7 +2019,7 @@ internal int ds_make_players(ee_ui_form *f, int *index) {
         else snprintf(t, sizeof t, "(%s) %s", word("ds_mark_vassal"), word("vassal"));
         if (!(g_ds.legend[i] = ds_label(f, index, t, ds_small_font(), DS_G_ALWAYS))) return 0;
         float rgb[3] = { 1, 1, 1 };
-        if (i < 3) ds_rel_rgb(rels[i], rgb);
+        if (i < 3) relation_rgb(rels[i], rgb);
         ds_label_rgb(g_ds.legend[i], rgb[0], rgb[1], rgb[2]);
     }
     return 1;

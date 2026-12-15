@@ -151,8 +151,8 @@ internal void chat_title_piece(eeuic_chat_line *l, ee_text *t, const float clip[
 // maybe green?"). The game's chat line draws its text as one text in one colour, as its title: a system line's text
 // is drawn here in pieces too. What is coloured (line_colours, system_line): every player's name in the line, in
 // that player's colour - found in the text, whatever put it there -, and what the line's own text marks,
-// <allied>alliance</allied>, <war>enemy</war>, <tribute>200 gold</tribute>: the diplomacy screen's colours for an
-// alliance, a war and gold (mod/system.eeai's header; the marks never reach the screen or the log: line_plain). A
+// <allied>alliance</allied>, <war>enemy</war>, <neutral>peace</neutral>, <tribute>200 gold</tribute>: the diplomacy
+// screen's colours for an alliance, a war, a peace (game/neutral.c relation_rgb) and gold (mod/system.eeai's header; the marks never reach the screen or the log: line_plain). A
 // line is known by its text, the last few kept as the titles are; one too long for the screen goes on in a second
 // chat line, whose text is a part of the whole - found in it, the colours by where it lies.
 #define LINE_SPANS 12
@@ -160,9 +160,14 @@ internal void chat_title_piece(eeuic_chat_line *l, ee_text *t, const float clip[
 struct line_col { char text[LINE_TEXT]; int n; struct { uint16_t a, b; float rgb[3]; } span[LINE_SPANS]; };
 internal struct line_col g_line_col[8];
 internal volatile LONG g_line_col_n;
-internal const struct { const char *tag; float rgb[3]; } k_line_tags[] = {
-    { "allied", { 0.3f, 0.85f, 0.3f } }, { "war", { 1.0f, 0.3f, 0.3f } }, { "tribute", { 1.0f, 0.75f, 0.0f } },
+internal const struct { const char *tag; int rel; } k_line_tags[] = {   // rel: its relation's colour, -1 gold
+    { "allied", REL_ALLIED }, { "war", REL_ENEMY }, { "neutral", REL_NEUTRAL }, { "tribute", -1 },
 };
+internal void line_tag_rgb(int tag, float *rgb) {
+    static const float gold[3] = { 1.0f, 0.75f, 0.0f };
+    if (k_line_tags[tag].rel < 0) memcpy(rgb, gold, sizeof gold);
+    else relation_rgb(k_line_tags[tag].rel, rgb);
+}
 // [a, b) of the text in that colour, kept in the text's order - not over one there (a name inside a marked word)
 internal void line_span(struct line_col *c, int a, int b, const float *rgb) {
     if (a >= b || c->n >= LINE_SPANS) return;
@@ -190,7 +195,12 @@ internal void line_marks(char *out, size_t cap, const char *text, struct line_co
                 if (!strncmp(text + 1 + end, k_line_tags[k].tag, n) && text[1 + end + n] == '>') tag = k;
             }
         if (tag >= 0 && (end ? tag == open : open < 0)) {
-            if (end) { if (c) line_span(c, start, (int)o, k_line_tags[tag].rgb); open = -1; }
+            if (end) {
+                float rgb[3];
+                line_tag_rgb(tag, rgb);
+                if (c) line_span(c, start, (int)o, rgb);
+                open = -1;
+            }
             else open = tag, start = (int)o;
             text += strlen(k_line_tags[tag].tag) + 2 + (size_t)end;
             continue;
