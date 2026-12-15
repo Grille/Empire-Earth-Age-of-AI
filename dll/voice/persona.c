@@ -66,7 +66,7 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
     { "threat_yield", 100, 0, A_NAME },       { "threat_defy", 100, 0, A_NAME },       { "ally_ultimatum", 100, 0, A_NAME },
     { "ally_left", 100, 0, A_NAME },          { "spoils_denied", 100, 0, A_NAME },     { "spoils_shared", 100, 0, A_NAME },
     { "alliance_ended", 100, 0, A_NAME },     { "vassal_resents", 100, 900, A_NAME },
-    { "ally_idle", 100, 900, A_NAME },
+    { "ally_idle", 100, 900, A_NAME },             { "trade_offer", 100, 0, A_NAME },
 };
 // Who raises them: diplo.c the diplomacy, the war state and the epochs; ai/news.c the force's pushes (attack,
 // attack_threat, landing) and the territories (territory_taken, territory_lost, territory_held); THE SHOWN NAME below
@@ -398,7 +398,7 @@ internal const enum line_kind k_must[] = {
     L_BETRAY, L_CAPITULATE, L_CAPITULATE_ACCEPTED, L_CAPITULATE_REFUSED, L_BLOCK_REFUSE, L_BLOCK_REFUSE_OWN, L_ASK_LORD,
     L_ALL_SUBMITTED, L_OTHER_VICTORY, L_SURRENDER, L_DEFEATED, L_DEMAND_VASSAL, L_DEMAND_SUBMIT, L_DEMAND_DEFY,
     L_DEMAND_ACCEPTED, L_BREAK_PEACE, L_THREATEN, L_THREAT_YIELD, L_THREAT_DEFY, L_ALLY_ULTIMATUM, L_ALLY_LEFT,
-    L_SPOILS_DENIED, L_SPOILS_SHARED, L_ALLIANCE_ENDED, L_VASSAL_RESENTS, L_ALLY_IDLE,
+    L_SPOILS_DENIED, L_SPOILS_SHARED, L_ALLIANCE_ENDED, L_VASSAL_RESENTS, L_ALLY_IDLE, L_TRADE_OFFER,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);

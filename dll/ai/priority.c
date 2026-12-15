@@ -221,6 +221,12 @@ internal void prio_hold(ee_player *pl, unsigned spender, int reserve[7], int apa
     for (int n = 0; n < PRIO_N; n++)
         if (prio_applies(PRIO_IDX, n, spender)) g_prio[n].hold(pl, spender, g_prio[n].apart && apart ? apart : reserve);
 }
+// what every row that is on holds, whoever spends, added up in reserve: all the AI's plans want kept of each resource
+// now (ai/trade.c: under it the AI is short of that resource, well over it the rest is spare)
+internal void prio_hold_all(ee_player *pl, int reserve[7]) {
+    for (int n = 0; n < PRIO_N; n++)
+        if (!(g_prio_off[PRIO_IDX] >> n & 1)) g_prio[n].hold(pl, 0, reserve);
+}
 // BUILDINGS (spend_tiers for the outpost's row, default 0 until measured): the savings only ever held back units - a
 // building is paid the moment the build manager's round (every 3 s) places it, so an outpost's transport (250 wood)
 // waited 7-11 minutes for wood the buildings spent as it came in, with the whole stock open to it. A building that would

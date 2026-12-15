@@ -1531,6 +1531,8 @@ internal void ds_in_fill(int j) {
     for (int i = 0; i < (k ? in.n : 0); i++) {
         const struct treaty_item *it = &in.item[i];
         treaty_item_text(it, what, sizeof what);
+        if (it->kind == TI_TRIBUTE && ds_amt_cost(it->by, it->amount) != it->amount)   // received (paid), as an offer's own lines say it: a trade is judged by both
+            snprintf(what, sizeof what, "%d (%d) %s", (int)it->amount, ds_amt_cost(it->by, it->amount), word(k_tr_res[it->res & 7]));
         if (it->kind == TI_PEACE || it->kind == TI_ALLIANCE) snprintf(t, sizeof t, "%s", what);
         else snprintf(t, sizeof t, "%s: %s", it->by == me ? word("ds_you") : player_name(player_at(it->by)), what);
         ds_fit(g_ds.in_text[i], t, ds_tl_width() - ds_px(34));

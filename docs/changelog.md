@@ -72,6 +72,18 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - The strategist hero goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its
   whole sight, instead of standing back and being sent on every few seconds: it heals about a third of the time
   instead of a fifth.
+- **Diplomacy - trade:** a computer player weighs the resources in a treaty by what it has and needs. Until now a
+  unit was a unit: it sold the iron it was short of for wood it could not spend, at the same rate to a friend and
+  to an enemy. Now what its plans hold of a resource (buildings, research, the next epoch, units saved for) counts
+  double while it lacks it, and stock well beyond that counts half: it pays well for what it lacks, lets spare
+  stock go cheaply and wants a lot for what it needs itself. It asks a little more than it gives - an even trade
+  from one it likes, half as much again from one it dislikes - and gives an enemy at war nothing but for peace
+  ("no trade with an enemy"). Asked what a treaty would take, it names the resource it is short of. And it offers
+  trades itself: short of a resource for 2 minutes with another to spare, it offers the spare one for it - to
+  another computer player that gains by it too, else to you (its line `trade_offer`, a card on the diplomacy
+  screen with 3 minutes to answer; nothing under 200, at most one such offer in 5 minutes, fewer from a computer
+  player you keep refusing; saying no costs nothing). A personality's `trade` record sets all of it
+  (personalities\README.md "Trade").
 - **Diplomacy - allies of enemies:** two computer players that share an ally no longer make peace by themselves (it
   pulled every alliance and every vassal's old allies into one side, and the AIs' games ended with all of them
   allied). They fight on, and the one whose ally stands with its enemy thinks worse of that ally every minute

@@ -222,6 +222,8 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     vassal_resents => [],
     // you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for minutes: you carry this war alone, and you tell {them} so - heard by {them} only (at most every 900 s)
     ally_idle => [],
+    // you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer - heard by {them} only
+    trade_offer => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

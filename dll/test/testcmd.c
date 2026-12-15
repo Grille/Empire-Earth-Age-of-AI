@@ -334,7 +334,7 @@ internal void cmd_targets(char *out, const char *args) {
 // script: resource.gold, resource.all)
 internal void cmd_give(char *out, const char *args) {
     int p = 0, amount = 0, r = -1;
-    ee_player *pl = sscanf(args, "%d %d %d", &p, &amount, &r) == 3 && p >= 0 && p < 16 ? g_players[p] : NULL;
+    ee_player *pl = sscanf(args, "%d %d %d", &p, &amount, &r) == 3 && p >= 0 && p < 16 ? game_player(p) : NULL;   // (a human too: a trade's other side)
     if (!pl || r < 0 || r > 5) { REPLY("error: give P amount R (R: 0 all, 1 food .. 5 iron - resource.all, resource.gold ...)\n"); return; }
     for (int k = 2; k < 7; k++) if (!r || k == r + 1) player_set_stock(pl, k, player_get_stock(pl, k) + amount);
     REPLY("P%d: stock %d/%d/%d/%d/%d\n", p, player_get_stock(pl, 2), player_get_stock(pl, 3), player_get_stock(pl, 4),

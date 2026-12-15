@@ -616,6 +616,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/diplo.c"
 #include "ai/regard.c"   // how each AI sees each player: protector, threat, prey ... (strength, opinion, trust)
 #include "ai/treaty.c"
+#include "ai/trade.c"
 #include "game_script/relations.c"
 #include "game_script/units.c"
 #include "game_script/texfix.c"   // texfix.eeai

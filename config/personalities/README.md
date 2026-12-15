@@ -334,6 +334,7 @@ lines = {
 | `alliance_ended` | you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace | {them} | always |  |  |
 | `vassal_resents` | you are the vassal of {them} and have come to resent it - your service, and what they take of your income, for too little in return: you let them know, without breaking with them yet | {them} | always | 900 s |  |
 | `ally_idle` | you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for minutes: you carry this war alone, and you tell {them} so | {them} | always | 900 s |  |
+| `trade_offer` | you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -1010,6 +1011,44 @@ What a role means for what the AI does is the `attitude` record: a number per de
   nothing paid there is nothing to share - a vassal taken by a demand is the lord's alone. As the lord you are
   told which ally resents it; a tribute mends it as any tribute does.
 
+**Trade.** What a resource is worth to an AI depends on what it has of it - the `trade` record:
+
+```
+trade = {
+    short = 200%, spare = 50%, cushion = 3,
+    margin => max(100%, min(150%, 120% - 40% * opinion + 20% * (greed - 50%))),
+    rate = 70%,
+}
+```
+
+Under what its plans hold of a resource - the buildings it wants, its research, the next epoch, the units it saves
+for - the AI is short of it, and a unit counts `short` (200%: double). Well over that - by more than `cushion`
+minutes of what it gathers of that resource, 300 at least - the rest is spare, and a unit counts `spare` (50%).
+Between the two a unit counts 100%. A treaty's tributes are weighed so, along the way its stock would go: the
+first units of what it lacks count double, the rest of a large delivery less, and what it gives counts with the
+game's tribute fee on top (it pays that too). So an AI pays well for what it lacks, lets spare stock go cheaply and
+wants a lot for what it needs itself - 100 food for 300 gold is a good offer to an AI out of food and sitting on
+gold, and a bad one to an AI that saves its gold for the next epoch.
+
+`margin` is what it wants back for what it gives, by that worth (worked out with the other player: eeaimod's is an
+even trade for one it likes well, 120% from a stranger, up to 150% from one it dislikes, and more the greedier it
+is; never under 50%). What comes out is in the points every treaty is weighed in (20 to 100 resources a point,
+fewer the greedier it is), so resources still buy a peace or pay for a war declared - more of them from a rich AI
+than from a poor one. An AI at war with you gives you nothing in a treaty, whatever you offer - but for peace or
+an alliance in the same treaty, or under a threat ("no trade with an enemy"). Asked what it would take, it names
+the resource you can pay of which the least does it: what it is short of.
+
+`rate` makes its own offers: an AI that has been short of a resource for 2 minutes (by 100 or more) and has
+another to spare offers the spare one for it - as much as it can spare, no more than fills the gap, in steps of
+50, and `rate` of what it gives asked back (70%: with the tribute fee of 40% you then pay about what you get; 0:
+it makes no offers of its own). It asks the players it is not at war with and does not dislike, the one it thinks
+most of first: another AI that would say yes by these same rules (to the whole, a half or a quarter of it),
+else you, cut to what you can pay - its line
+`trade_offer` and a card on the diplomacy screen, with 3 minutes to answer. No answer and a refusal cost nothing.
+It asks the same AI again after 5 minutes at the earliest. You are asked less: nothing under 200, one AI's offer
+in 5 minutes, the same AI's after 10 - and 20, 30, 40 once you refused or ignored one, two, three of its offers in
+a row.
+
 How an AI answers a threat - yours from the diplomacy screen ("... or else war", "... or else the alliance ends")
 or another AI's: the threat adds to what the deal is worth to it, belief x cost x yield. Belief is the
 threatener's record of threats refused, (1 + kept) / (2 + kept + empty) - a half before the first, two thirds after
@@ -1017,13 +1056,14 @@ one kept, a third after one left empty; a threat to someone else counts half. Co
 by the two's strength: 20 points at equal strength, 40 against twice its strength, 60 at most, nothing from half
 its strength down, and 10 more while it is at war with someone no weaker than itself (an alliance left: half of
 that). Yield is the `yield` row above. A point is what a tribute is weighed
-in (20 to 100 resources, fewer the greedier it is), and what the AI gives counts one and a half times - so an AI of
-your strength that believes you by half gives up to about 7 points' worth. Having given in, it thinks worse of
+in (20 to 100 resources, fewer the greedier it is), and what the AI gives counts by its `trade` record (above: more
+of what it is short of, less of what it can spare, times its `margin`) - so an AI of your strength that believes
+you by half gives up to about 7 or 8 points' worth of resources it neither lacks nor has to spare. Having given in, it thinks worse of
 the threatener (`memory`: `threatened`, `gave_in`), and for 10 minutes no second threat weighs with it.
 
 How an AI weighs an income share (the diplomacy screen's item, a threat's, a demand's): as a tribute of what the
 giver gathers a minute (all resources, over the last five minutes; 200 at least) times the share, for ten minutes.
-What it gives counts one and a half times as any tribute of its own - half as much again from 50%, two and a half
+What it gives counts one and a half times - half as much again from 50%, two and a half
 times at 75%; what it gets counts 0.7 times (it may end) less the tribute fee, and a share it gets and would lose
 counts in full.
 

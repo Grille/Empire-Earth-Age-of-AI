@@ -2266,6 +2266,26 @@ ds_tr_r_gift_war = {
     pl = "żadnych prezentów z wypowiedzeniem wojny",
     ru = "никаких подарков с объявлением войны",
 }
+ds_tr_r_war_trade = {
+    en = "no trade with an enemy - only for peace",
+    de = "kein Handel mit einem Feind - nur für Frieden",
+    fr = "pas de commerce avec un ennemi - seulement pour la paix",
+    es = "no hay comercio con un enemigo - solo por la paz",
+    it = "nessun commercio con un nemico - solo per la pace",
+    pt_br = "sem comércio com um inimigo - só pela paz",
+    pl = "żadnego handlu z wrogiem - tylko za pokój",
+    ru = "никакой торговли с врагом - только ради мира",
+}
+ds_trade_expired = {
+    en = "The trade offer went unanswered: withdrawn.",
+    de = "Das Handelsangebot blieb unbeantwortet: zurückgezogen.",
+    fr = "L'offre d'échange est restée sans réponse : retirée.",
+    es = "La oferta de comercio quedó sin respuesta: retirada.",
+    it = "L'offerta di scambio è rimasta senza risposta: ritirata.",
+    pt_br = "A oferta de troca ficou sem resposta: retirada.",
+    pl = "Oferta handlu pozostała bez odpowiedzi: wycofana.",
+    ru = "Торговое предложение осталось без ответа: отозвано.",
+}
 ds_threat_left = {
     en = "Threat refused - time left to declare the war:",
     de = "Drohung abgelehnt - Zeit, den Krieg zu erklären:",

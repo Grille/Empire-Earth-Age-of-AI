@@ -553,6 +553,9 @@ internal int threat_may(int ai, int j, uint32_t now);
 internal int threat_due(int ai);
 internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **why);
 internal void threat_dump(char *out, int a, int b);
+internal void trade_pass(ee_player *pl, int ai, uint32_t now);   // ai/trade.c TRADE: what it is short of, its offer of the minute
+internal void trade_tick(void);
+internal void trade_dump(char *out, int a, int b);
 internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why);   // ai/treaty.c THE ULTIMATUM
 internal int leave_due(int ai);
 internal void threat_drop(int ai, int j);
@@ -2069,6 +2072,7 @@ internal void diplo_safe_point(void) {
     }
     treaty_threats();   // the threats refused: kept or empty
     treaty_shares();    // the income shares: ended by a war, the minutes' marks
+    trade_tick();       // an AI's trade offer a human left unanswered: gone (ai/trade.c)
     for (int i = 1; i < 16; i++) {   // attacks made of citizens: called off whatever the stance
         if (!g_cancel_cit_queue[i]) continue;
         LONG q = os_atomic_xchg(&g_cancel_cit_queue[i], 0);
@@ -2380,6 +2384,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         if (!first) regard_pass(pl, (int)ai, now);   // how it sees each player now (ai/regard.c)
         peace_track((int)ai, now);                    // whom it is at peace with, since when (PEACE BROKEN)
         if (!first && !allies_pass(pl, (int)ai, now)) diplo_initiative(pl, (int)ai, now);   // (ALLIES OF ENEMIES: its move of the minute)
+        if (!first) trade_pass(pl, (int)ai, now);   // what it is short of, and its trade offer (ai/trade.c TRADE)
     }
     if (!g_sit.last_sit[ai] || now - g_sit.last_sit[ai] >= 10000) {
         g_sit.last_sit[ai] = now ? now : 1;
@@ -2715,6 +2720,12 @@ internal void cmd_diplo(char *out, const char *args) {
         int h = own_player();
         REPLY("P%d: %s to P%d %s\n", a, k[kind], h, llm_propose(a, h, kind, b > 0 ? b : 0, game_time()) ? "put to the model" :
               "not asked (no decide mode, or a job is open)");
+        return;
+    }
+    if (!strncmp(args, "trade ", 6)) {   // diplo trade A [B]: AI A's view of its resources, the trade it would offer (ai/trade.c TRADE)
+        a = b = 0;
+        sscanf(args + 6, "%d %d", &a, &b);
+        trade_dump(out, a, b);
         return;
     }
     if (sscanf(args, "exit %d %d", &a, &b) == 2) {   // diplo exit A B: AI A ends its alliance with B now, without the chance (THE EXIT)

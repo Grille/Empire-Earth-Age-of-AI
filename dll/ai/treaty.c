@@ -42,8 +42,9 @@
 // both ways, peace, an alliance) - it waits for his answer as any proposal to a human.
 //
 // THE RULES' ANSWER (treaty_score), in the opinion's points, from the AI's side - accepted when the sum is above 0:
-//   tribute to it: + total / tribute_worth (as a tribute raises its opinion: diplo_tribute);
-//     tribute from it: - 1.5 x that, and it must have it now (with the game's tribute fee);
+//   its tributes: what it receives less its margin times what it gives, each resource by what it is worth to it now -
+//     short, plain or spare (ai/trade.c TRADE: trade_points) -, at tribute_worth units a point; what it gives it must
+//     have now (with the game's tribute fee); an enemy at war gets nothing of it but for peace or under a threat;
 //   peace while at war: its peace score (peace_offer's: its decide peace_score, its pride's time after a declaration);
 //     an alliance: the same - 15, + 15 with a common enemy (its strongest enemy at war with the other too), from peace
 //     (opinion - 20) / 2 instead of the peace score; an ally of its block that vetoes it: no (block_veto);
@@ -56,7 +57,8 @@
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
 //     threatener's record, times what the war would cost it, by their strengths);
 //   a vassal decides no peace, alliance or war of its own (it asks its lord), fixed teams none at all.
-// Refused for the score alone, the answer names the tribute that would tip it (rounded up to 50).
+// Refused for the score alone, the answer names the tribute that would tip it: the resource the proposer can pay of
+// which the least does it - what the AI is short of -, rounded up to 50 (tr_price).
 // A treaty's items at most: every one it can hold (the player 2026-12-12: the screen's offer "dosnt need a limit") -
 // resources given both ways (10), peace, an alliance, vassalage, war on each other player declared by either (26) -,
 // one mod message (MOD_MSG_MAX) at that (an alliance left as well: the screen says when it is full)
@@ -107,7 +109,7 @@ internal volatile LONG g_tr_game;   // raised by a game's start: the screen forg
 // much would bring. Parts of a resource are carried to the next load, per pair and resource.
 // AN AI WEIGHS IT (treaty_score: share_score) as a tribute of the giver's income - what it gathered a minute over
 // the last SHARE_MARKS - 1 minutes, all resources together, SHARE_INCOME_MIN at least - times the share for
-// SHARE_MINUTES. Giving weighs 1.5 times that as any tribute of its own, a half more from 50% and 2.5 times at 75%
+// SHARE_MINUTES. Giving weighs 1.5 times that, a half more from 50% and 2.5 times at 75%
 // (an economy that keeps a quarter is none); getting it 0.7 times (it may end), less the fee; losing one it gets,
 // once. Tests: treaty share A B PCT (set at once), treaty (the shares running, what arrived, the incomes).
 #define SHARE_STEP 25
@@ -227,6 +229,16 @@ internal int treaty_kind(const struct treaty *t) {
     }
     return war ? (answer ? TK_THREAT : TK_DECLARATION) : answer ? TK_PROPOSAL : TK_GIFT;
 }
+// nothing but resources in it: a trade, a gift
+internal int tr_only_tributes(const struct treaty *t) {
+    for (int i = 0; i < t->n; i++) if (t->item[i].kind != TI_TRIBUTE) return 0;
+    return t->n > 0;
+}
+internal float trade_points(const struct treaty *t, int ai, const char **hard);   // ai/trade.c TRADE
+internal int trade_amount_worth(ee_player *pl, int ai, int res, float value);
+internal float trade_margin(ee_player *pl, ee_player *them);
+internal void trade_new_game(void);
+internal void trade_answered(int ai, int h, int yes);
 internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_stone", "res_gold", "res_iron" };
 // an item in words: "500 Gold", "Peace", "War on Khan Temur", "Becomes vassal"
 internal void treaty_item_text(const struct treaty_item *it, char *out, int cap) {
@@ -473,16 +485,16 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
     ee_player *pl = player_at(ai);
     int h = ai == t->from ? t->to : t->from;
     uint32_t now = game_time();
-    float s = 0, worth = tribute_worth(pl);
+    float s = 0;
     int war = relation_of(ai, h) == REL_ENEMY || relation_of(h, ai) == REL_ENEMY, peace = 0, ally = 0, lead = strongest_enemy(pl, ai);
     *hard = NULL;
+    s += trade_points(t, ai, hard);   // its tributes together, each resource by what it is worth to it now (ai/trade.c)
+    if (*hard) return -1000;
     for (int i = 0; i < t->n; i++) {
         const struct treaty_item *it = &t->item[i];
         int mine = it->by == ai;
         switch (it->kind) {
-        case TI_TRIBUTE:
-            s += (mine ? -1.5f : 1.0f) * (float)it->amount / worth;
-            break;
+        case TI_TRIBUTE: break;   // (trade_points, above)
         case TI_PEACE: peace = 1; break;
         case TI_ALLIANCE: ally = 1; break;
         case TI_WAR: {
@@ -697,12 +709,30 @@ internal void treaty_threats(void) {
 }
 
 
-// the tribute that would tip a refusal by the score alone: the points missing (and one more) at the AI's worth of a
-// tribute, rounded up to 50, in the resource the proposer has most of (gold when alike)
-internal int tr_price(float s, ee_player *pf, ee_player *pt, int *res) {
-    *res = 5;
-    for (int r = 2; r < 7; r++) if (player_get_stock(pf, r) > player_get_stock(pf, *res)) *res = r;
-    return ((int)((1.0f - s) * tribute_worth(pt)) + 49) / 50 * 50;
+// the tribute that would tip a refusal by the score alone: the points missing (and one more) in the resource the
+// proposer can pay of which the least does it - what the AI is short of is worth more to it (ai/trade.c; gold when
+// alike) -, else the one the proposer has most of; rounded up to 50, and raised until the rules say yes (what the
+// treaty itself moves of that resource changes what more of it is worth)
+internal int tr_price(const struct treaty *t, float s, ee_player *pf, ee_player *pt, int *res) {
+    static const int k_order[5] = { 5, 6, 2, 3, 4 };
+    float value = (1.0f - s) * tribute_worth(pt);
+    int best = 0, most = 5;
+    for (int q = 0; q < 5; q++) {
+        int r = k_order[q], a = (trade_amount_worth(pt, t->to, r, value) + 49) / 50 * 50;
+        if (player_get_stock(pf, r) > player_get_stock(pf, most)) most = r;
+        if (tr_cost(pf, a) <= player_get_stock(pf, r) && (!best || a < best)) best = a, *res = r;
+    }
+    if (!best) *res = most, best = (trade_amount_worth(pt, t->to, most, value) + 49) / 50 * 50;
+    if (t->n < TREATY_ITEMS) {
+        struct treaty c = *t;
+        struct treaty_item *it = &c.item[c.n++];
+        const char *hard = NULL;
+        memset(it, 0, sizeof *it);
+        it->kind = TI_TRIBUTE, it->by = t->from, it->res = (uint8_t)*res, it->amount = best;
+        for (int k = 0; k < 40 && treaty_score(&c, t->to, &hard) <= 0 && !hard; k++) it->amount += 50;
+        best = it->amount;
+    }
+    return best;
 }
 
 // a human's answer (every PC): t.from the human, t.to the proposer - to its proposal (the items as he saw them) or to
@@ -742,6 +772,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
     }
     g_tr_pend[h][p].at = 0;
     os_atomic_inc(&g_tr_pend_seq);
+    if (mod_ai(p) && tr_only_tributes(&pend)) trade_answered(p, h, t->op != TR_REJECT);
     treaty_text(&pend, what, sizeof what);
     char ev[900];
     if (mod_ai(p) && h == own_player()) {   // the AI's memory of its exchange with him (the language model)
@@ -754,7 +785,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
         tr_answer(p, h, word("ds_tr_refused"), 0, 0);
         for (int i = 0; i < pend.n; i++)
             if (pend.item[i].kind == TI_PEACE || pend.item[i].kind == TI_ALLIANCE) { hist_refused(h, p); break; }
-        if (mod_ai(p)) op_event(OP_REFUSED, p, h, -3, 0);
+        if (mod_ai(p) && !tr_only_tributes(&pend)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
         if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
         return;
     }
@@ -805,7 +836,7 @@ internal void treaty_rules_answer(const struct treaty *t, const char *what) {
     char line[800] = "";
     if (hard) snprintf(line, sizeof line, "%s: %s", word("ds_tr_refused"), word(hard));
     else if (s <= 0) {
-        int res = 5, price = tr_price(s, pf, pt, &res);
+        int res = 5, price = tr_price(t, s, pf, pt, &res);
         snprintf(line, sizeof line, "%s (%s: %d %s)", word("ds_tr_refused"), word("ds_tr_price"), price, word(k_tr_res[res]));
     }
     char thr[160] = "";
@@ -830,7 +861,7 @@ internal int treaty_to_model(const struct treaty *t, const char *what) {
     if (hard) tsub(verdict, sizeof verdict, "treaty_never", pt, pf, "reason", word(hard), NULL);
     else if (s > 0) tsub(verdict, sizeof verdict, "treaty_good", pt, pf, NULL);
     else {
-        int res = 5, n = tr_price(s, pf, pt, &res);
+        int res = 5, n = tr_price(t, s, pf, pt, &res);
         snprintf(price, sizeof price, "%d %s", n, word(k_tr_res[res]));
         tsub(verdict, sizeof verdict, "treaty_short", pt, pf, "price", price, NULL);
     }
@@ -1053,8 +1084,8 @@ internal void threat_dump(char *out, int a, int b) {
         float part[4], w = threat_weight(a, b, 0, part), part2[4], w2 = threat_weight(a, b, 1, part2);
         REPLY("P%d (AI) on a threat of P%d's: believed %.0f%%, yield %.0f%% (P%d its %s), power %.0f vs its %.0f\n", b, a, part[0] * 100,
               part[2] * 100, a, regard_role_key(b, a), power_of(a), power_of(b));
-        REPLY("  of war: cost %.0f, weight %.1f - it gives up to %d resources for it; of leaving their alliance: cost %.0f, weight %.1f%s\n",
-              part[1], w, (int)(w * tribute_worth(pb) / 1.5f), part2[1], w2, part[3] != 0 ? " (it gave in lately: nothing weighs)" : "");
+        REPLY("  of war: cost %.0f, weight %.1f - it gives up to %d resources for it (plain ones: of what it is short of fewer, of spare ones more); of leaving their alliance: cost %.0f, weight %.1f%s\n",
+              part[1], w, (int)(w * tribute_worth(pb) / trade_margin(pb, pa)), part2[1], w2, part[3] != 0 ? " (it gave in lately: nothing weighs)" : "");
     } else REPLY("P%d is a human: it answers itself\n", b);
     if (mod_ai(a)) {
         double th = 0, bl = 0;
@@ -1127,7 +1158,7 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
         const char *hard = NULL;
         float s = bad ? -1000 : treaty_score(&t, t.to, &hard);
         int price = 0, res = 5;
-        if (!bad && !hard && s <= 0) price = tr_price(s, pf, pt, &res);
+        if (!bad && !hard && s <= 0) price = tr_price(&t, s, pf, pt, &res);
         if (bad || hard) snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad ? bad : hard));
         else if (s > 0) snprintf(line, sizeof line, "%s", word("ds_tr_would_accept"));
         else snprintf(line, sizeof line, "%s: %d %s", word("ds_tr_price"), price, word(k_tr_res[res]));
@@ -1150,6 +1181,7 @@ internal void treaty_new_game(void) {
     memset(&g_tr_threat, 0, sizeof g_tr_threat);
     memset(&g_tr_made, 0, sizeof g_tr_made);
     memset(&g_tr_share, 0, sizeof g_tr_share);
+    trade_new_game();
     os_atomic_inc(&g_tr_game);
 }
 internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen); }

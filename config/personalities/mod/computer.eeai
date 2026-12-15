@@ -175,6 +175,21 @@ attitude = {
     // against me (memory: spoils); with nothing paid there is nothing to share, and the vassal is mine alone
     share_spoils => 100% - greed,
 }
+// TRADE (ai/trade.c): what a resource is worth to me depends on what I have of it. Under what my plans hold of it -
+// the buildings I want, my research, the next epoch, the units I save for - I am short of it: a unit counts `short`.
+// Well over that - by more than `cushion` minutes of what I gather of it, 300 at least - the rest is spare: a unit
+// counts `spare`. Between, a unit counts 100%. So in a treaty I pay well for what I lack, let spare stock go cheaply
+// and want a lot for what I need myself. margin: what I want back for what I give, by that worth (worked out with
+// them: an even trade for one I like well, more from a stranger, most from one I dislike; never under 50%). With
+// one I am at war with I trade nothing - but for peace. rate: when I have been short of a resource for 2 minutes
+// and have another to spare, I offer the spare one for it to those I don't dislike, the one I think most of first
+// - this is what I ask back, of what I give (with the tribute fee of 40% they then pay about what they get); 0: I
+// make no offers of my own
+trade = {
+    short = 200%, spare = 50%, cushion = 3,
+    margin => max(100%, min(150%, 120% - 40% * opinion + 20% * (greed - 50%))),
+    rate = 70%,
+}
 
 decide = {
     // What the AI wants in its diplomacy - me is the AI, them the other player, enemy my strongest enemy (there may be
@@ -293,6 +308,10 @@ lines = {
     ally_left => [
         "You stand with {enemy}, {them}. Then you do not stand with us: our alliance is over.",
         "An ally of {enemy} is no ally of ours, {them}. We end our alliance.",
+    ],
+    trade_offer => [
+        "We have more than we need of one thing, {them}, and too little of another. Let us trade.",
+        "A trade, {them}: what we can spare for what we lack. Look at our offer.",
     ],
     ally_idle => [
         "We bleed against {enemy}, {them}, and your armies stand idle. Is this what you call an alliance?",
