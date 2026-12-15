@@ -2286,6 +2286,46 @@ ds_trade_expired = {
     pl = "Oferta handlu pozostała bez odpowiedzi: wycofana.",
     ru = "Торговое предложение осталось без ответа: отозвано.",
 }
+ds_tr_r_unmet = {
+    en = "the two have not met yet",
+    de = "die beiden sind sich noch nicht begegnet",
+    fr = "les deux ne se sont pas encore rencontrés",
+    es = "los dos aún no se han encontrado",
+    it = "i due non si sono ancora incontrati",
+    pt_br = "os dois ainda não se encontraram",
+    pl = "ci dwaj jeszcze się nie spotkali",
+    ru = "эти двое ещё не встречались",
+}
+ds_tr_r_unmet_third = {
+    en = "one of the two has not met that player",
+    de = "einer der beiden ist diesem Spieler noch nicht begegnet",
+    fr = "l'un des deux n'a pas encore rencontré ce joueur",
+    es = "uno de los dos aún no ha encontrado a ese jugador",
+    it = "uno dei due non ha ancora incontrato quel giocatore",
+    pt_br = "um dos dois ainda não encontrou esse jogador",
+    pl = "jeden z nich nie spotkał jeszcze tego gracza",
+    ru = "один из двоих ещё не встречал этого игрока",
+}
+ds_unknown_player = {
+    en = "Unknown player",
+    de = "Unbekannter Spieler",
+    fr = "Joueur inconnu",
+    es = "Jugador desconocido",
+    it = "Giocatore sconosciuto",
+    pt_br = "Jogador desconhecido",
+    pl = "Nieznany gracz",
+    ru = "Неизвестный игрок",
+}
+ds_met = {
+    en = "First contact.",
+    de = "Erste Begegnung.",
+    fr = "Premier contact.",
+    es = "Primer contacto.",
+    it = "Primo contatto.",
+    pt_br = "Primeiro contato.",
+    pl = "Pierwszy kontakt.",
+    ru = "Первый контакт.",
+}
 ds_threat_left = {
     en = "Threat refused - time left to declare the war:",
     de = "Drohung abgelehnt - Zeit, den Krieg zu erklären:",

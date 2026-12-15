@@ -669,12 +669,19 @@ internal void ds_opinion(char *out, size_t cap, int ai, int me) {
     const char *k = o < -50 ? "op_hostile" : o < -15 ? "op_unfriendly" : o <= 15 ? "op_indifferent" : o <= 50 ? "op_friendly" : "op_trusting";
     snprintf(out, cap, "%s (%+d)", word(k), ds_round(o));
 }
-// "Allied with: A, B" - player j's relation rel towards the others, "nobody" when none
+// player k's name as the player at this PC may read it: FIRST CONTACT (ai/contact.c) - one never met has none, also
+// where another's line or state names it (its lord, the third of a line between two others)
+internal const char *ds_name(int k) {
+    int me = own_player();
+    ee_player *pk = player_at(k);
+    return !pk ? "?" : me && !have_met(me, k) ? word("ds_unknown_player") : player_name(pk);
+}
+// "Allied with: A, B" - player j's relation rel towards the others it has met, "nobody" when none
 internal void ds_who(char *out, size_t cap, const char *title, int j, int rel) {
     int n = snprintf(out, cap, "%s: ", word(title)), any = 0;
     for (int k = 1; k < nplayers() && n > 0 && (size_t)n < cap; k++) {
         ee_player *pk = player_at(k);
-        if (k == j || !pk || is_out(pk) || relation_of(j, k) != rel) continue;
+        if (k == j || !pk || is_out(pk) || !have_met(j, k) || relation_of(j, k) != rel) continue;
         n += snprintf(out + n, cap - (size_t)n, "%s%s", any++ ? ", " : "", player_name(pk));
     }
     if (!any && n > 0 && (size_t)n < cap) snprintf(out + n, cap - (size_t)n, "%s", word("ds_nobody"));
@@ -766,7 +773,7 @@ internal void ds_talk_wrap(int j, float width) {
             char full[TALK_LEN + 160], part[8][DS_TEXT];
             ee_player *pf = l->from != TALK_SYSTEM ? player_at(l->from) : NULL, *pt = l->to ? player_at(l->to) : NULL;
             if (l->from == TALK_SYSTEM) snprintf(full, sizeof full, "%s", l->text);
-            else if (pt && l->to != me && l->from != me && l->to != l->from) snprintf(full, sizeof full, "%s -> %s: %s", pf ? player_name(pf) : "?", player_name(pt), l->text);
+            else if (pt && l->to != me && l->from != me && l->to != l->from) snprintf(full, sizeof full, "%s -> %s: %s", pf ? player_name(pf) : "?", ds_name(l->to), l->text);
             else snprintf(full, sizeof full, "%s: %s", pf ? player_name(pf) : "?", l->text);
             int k = ds_wrap(full, width, part, 8);
             while (k-- > 0 && got < cap) {
@@ -1515,7 +1522,7 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
         t->item[t->n++] = it;
     }
     if (head) {
-        if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), player_name(player_at(vs)));
+        if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), ds_name(vs));
         else snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(kind == 3 ? "ds_in_demands" : "ds_in_proposes"));
     }
     return 2;
@@ -1729,32 +1736,37 @@ internal void ds_rows_fill(int me) {
     }
     g_ds.rows = n;
     if (g_ds.sel && !player_at(g_ds.sel)) g_ds.sel = 0;
+    if (g_ds.sel && me && !have_met(me, g_ds.sel)) g_ds.sel = 0;   // FIRST CONTACT (ai/contact.c): no talk with one never met
     if (!g_ds.sel)
-        for (int i = 0; i < n && !g_ds.sel; i++) if (list[i] != me) g_ds.sel = list[i];
-    if (!g_ds.sel && n) g_ds.sel = list[0];
+        for (int i = 0; i < n && !g_ds.sel; i++) if (list[i] != me && (!me || have_met(me, list[i]))) g_ds.sel = list[i];
+    if (!g_ds.sel && n) g_ds.sel = me && player_at(me) ? me : list[0];
     if (moved || g_ds.sel != g_ds.sel_placed) ds_place_rows();
     int s = g_ds.sel;
     char t[DS_TEXT];
     for (int i = 0; i < n; i++) {
         int j = list[i], out = is_out(player_at(j));
         ee_player *pj = player_at(j);
-        int rel = s && j != s && !out ? relation_of(s, j) : -1;
+        int known = !me || have_met(me, j);   // FIRST CONTACT: one you have not met is a row without a name, stance or opinion
+        int rel = s && j != s && !out && known && have_met(s, j) ? relation_of(s, j) : -1;   // (nor what the selected one has not met)
         g_ds.row[i].rel = rel;
         float rgb[3];
         if (rel >= 0) ds_rel_rgb(rel, rgb), ds_label_rgb(g_ds.row[i].cell[DS_DOT], rgb[0], rgb[1], rgb[2]);
         ds_set(g_ds.row[i].cell[DS_DOT], g_ds.row[i].text[DS_DOT], rel >= 0 ? "\x95" : "");   // a bullet (cp1252, cp1251 alike)
-        ds_player_rgb(j, rgb);
+        if (known) ds_player_rgb(j, rgb);
+        else rgb[0] = rgb[1] = rgb[2] = 0.5f;
         ds_label_rgb(g_ds.row[i].cell[DS_NAME], rgb[0], rgb[1], rgb[2]);
         struct treaty in;
         char you[64] = "", mark[32] = "";
         if (j == me) snprintf(you, sizeof you, " (%s)", word("ds_you"));
         if (is_vassal(j)) snprintf(mark, sizeof mark, " (%s)", word("ds_mark_vassal"));
-        snprintf(t, sizeof t, "%s%s%s%s", player_name(pj), you, mark, ds_incoming(j, &in, NULL, 0) ? " *" : "");   // *: it proposes something
+        if (!known) snprintf(t, sizeof t, "%s", word("ds_unknown_player"));
+        else snprintf(t, sizeof t, "%s%s%s%s", player_name(pj), you, mark, ds_incoming(j, &in, NULL, 0) ? " *" : "");   // *: it proposes something
         char fit[DS_TEXT];
         ds_fit(fit, t, ds_line_width(g_ds.row[i].cell[DS_NAME]));
         ds_set(g_ds.row[i].cell[DS_NAME], g_ds.row[i].text[DS_NAME], fit);
         t[0] = 0;
-        if (!out && s == me && j != me && mod_ai(j) && me >= 1) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[j][me]));
+        if (!known || !have_met(s, j)) t[0] = 0;
+        else if (!out && s == me && j != me && mod_ai(j) && me >= 1) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[j][me]));
         else if (!out && s != me && j != s && mod_ai(s)) snprintf(t, sizeof t, "%+d", ds_round(g_opinion[s][j]));
         ds_set(g_ds.row[i].cell[DS_OPINION], g_ds.row[i].text[DS_OPINION], t);
     }
@@ -1781,7 +1793,7 @@ internal void ds_header_fill(int me) {
             DS_PART("%s", rel);
             if (me && g_lord[j] == me && is_vassal(j)) DS_PART("%s", word("your_vassal"));
             else if (me && g_lord[me] == j && is_vassal(me)) DS_PART("%s", word("your_lord"));
-            else if (is_vassal(j) && player_at(g_lord[j])) DS_PART("%s: %s", word("vassal"), player_name(player_at(g_lord[j])));
+            else if (is_vassal(j) && player_at(g_lord[j])) DS_PART("%s: %s", word("vassal"), ds_name(g_lord[j]));
             if (me && g_tr_share.pct[j][me]) DS_PART("%s: %d%%", word("ds_share_in"), g_tr_share.pct[j][me]);   // (INCOME SHARES)
             if (me && g_tr_share.pct[me][j]) DS_PART("%s: %d%%", word("ds_share_out"), g_tr_share.pct[me][j]);
         }
@@ -1925,6 +1937,8 @@ internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t a
 }
 // a row's click: its player selected, shown at once
 internal void ds_select(int player) {
+    int me = own_player();
+    if (me && player && !have_met(me, player)) return;   // FIRST CONTACT (ai/contact.c): an unknown player's row does nothing
     if (player != g_ds.sel) {
         ds_amt_close();
         ds_tr_unbind();
@@ -2324,7 +2338,8 @@ internal void cmd_dscreen(char *out, const char *args) {
     if (!strncmp(args, "select", 6)) {   // select P: as a click on P's row
         int p = atoi(args + 6);
         ds_select(player_at(p) ? p : 0);
-        REPLY("ok: P%d selected\n", g_ds.sel);
+        if (p != g_ds.sel && player_at(p)) REPLY("error: P%d is unknown to you (not met: diplo met) - P%d stays selected\n", p, g_ds.sel);
+        else REPLY("ok: P%d selected\n", g_ds.sel);
         return;
     }
     if (!strncmp(args, "rows", 4)) {   // the screen's texts as shown

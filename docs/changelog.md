@@ -72,6 +72,15 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - The strategist hero goes where its soldiers are hurt and attack-moves there, so it looks for the wounded over its
   whole sight, instead of standing back and being sent on every few seconds: it heals about a third of the time
   instead of a fifth.
+- **Diplomacy - first contact:** two players have no diplomacy with each other until they have met: a unit or
+  building of the one in the other's sight, or a fight between them. Allies know each other, and everyone their
+  ally knows. Until then a computer player makes the other no offers, threats or trades, has no opinion of them
+  and says nothing to them, no treaty can be made between the two ("the two have not met yet"), and the mod's
+  diplomacy screen lists them as "Unknown player". When you meet someone you read "You have met ...", and a
+  computer player greets you then - its first impression of you is that moment's. On a continent that is a matter
+  of minutes; across the sea it takes ships. Players who begin as enemies stay enemies they have not seen yet. Not
+  in scenarios, campaigns or with fixed teams; a saved game from before goes on with everyone met.
+  `[general] first_contact = 0` plays without it (everyone knows everyone from the start).
 - **Diplomacy - trade:** a computer player weighs the resources in a treaty by what it has and needs. Until now a
   unit was a unit: it sold the iron it was short of for wood it could not spend, at the same rate to a friend and
   to an enemy. Now what its plans hold of a resource (buildings, research, the next epoch, units saved for) counts

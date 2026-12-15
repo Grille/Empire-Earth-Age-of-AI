@@ -317,6 +317,7 @@ internal const char *treaty_check(const struct treaty *t) {
     if (!pf || !pt || t->from == t->to || is_out(pf) || is_out(pt)) return "ds_tr_r_player";
     if (!t->n || t->n > TREATY_ITEMS) return "ds_tr_r_empty";
     if (TEAMS_LOCKED) return "ds_tr_r_teams";
+    if (!have_met(t->from, t->to)) return "ds_tr_r_unmet";   // FIRST CONTACT (ai/contact.c): no diplomacy between strangers
     int cost[16][7], war_other = 0, against = 0, gift = 0, share = 0, calm = 0;
     memset(cost, 0, sizeof cost);
     for (int i = 0; i < t->n; i++) {
@@ -357,6 +358,7 @@ internal const char *treaty_check(const struct treaty *t) {
                 break;
             }
             if (!px || is_out(px) || it->third == t->from || it->third == t->to) return "ds_tr_r_player";
+            if (!have_met(by, it->third) || !have_met(other, it->third)) return "ds_tr_r_unmet_third";   // (both know whom it is about)
             if (relation_of(by, it->third) == REL_ENEMY) return "ds_tr_r_at_war";
             break;
         }
@@ -367,6 +369,7 @@ internal const char *treaty_check(const struct treaty *t) {
         case TI_LEAVE: {   // by's alliance with third left: allied both ways, not lord and vassal (that is a rebellion)
             ee_player *px = player_at(it->third);
             if (!px || is_out(px) || it->third == by) return "ds_tr_r_player";
+            if (!have_met(other, it->third)) return "ds_tr_r_unmet_third";
             if (it->third == other) {   // with the other side: the proposer's own, alone or as a threat
                 if (by != t->from || against) return "ds_tr_r_player";
                 against = 1;
@@ -622,6 +625,10 @@ internal void treaty_carry_out(const struct treaty *t) {
 // its own bookkeeping
 internal void tr_declare(int a, int b) {
     if (TEAMS_LOCKED || a == b || is_out(player_at(a)) || is_out(player_at(b)) || relation_of(a, b) == REL_ENEMY) return;
+    if (!have_met(a, b)) {   // FIRST CONTACT (ai/contact.c): no war declared on a stranger (the game's own screen lists everyone)
+        if (g_log) fprintf(g_log, "# treaty: P%d declares war on P%d - the two have not met: nothing\n", a, b);
+        return;
+    }
     if (mod_ai(a)) declare_war(a, b, game_time());
     else if (g_rel_two_sided) relation_war(a, b);
     else relation_set(a, b, REL_ENEMY);

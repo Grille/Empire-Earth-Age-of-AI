@@ -117,7 +117,7 @@ internal void regard_pass(ee_player *pl, int ai, uint32_t now) {
     for (int j = 1; j < nplayers() && j < 16; j++) {
         ee_player *pj = player_at(j);
         if (j == ai || !pj) continue;
-        if (is_out(pj)) { memset(&g_regard[ai][j], 0, sizeof g_regard[ai][j]); continue; }
+        if (is_out(pj) || !have_met(ai, j)) { memset(&g_regard[ai][j], 0, sizeof g_regard[ai][j]); continue; }   // (never met: no role - ai/contact.c)
         float theirs = g_ws.power[j], ratio = mine > 0 ? theirs / mine : theirs > 0 ? 100 : 1, op = g_opinion[ai][j];
         cause_pass(ai, j, now);
         int row = ratio >= g_rg_par[ai].stronger ? 0 : ratio <= g_rg_par[ai].weaker ? 2 : 1, tr = regard_trust(ai, j);

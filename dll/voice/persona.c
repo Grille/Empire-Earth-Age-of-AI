@@ -1499,7 +1499,9 @@ internal void epoch_text(ee_player *pl, char *out, int cap) { epoch_text_n(curre
 internal int line_heard(ee_player *pl, enum line_kind k, ee_player *other) {
     if (spectating()) return k_lines[k].aud == A_ALL;   // (the rest it reads along: persona_say_line)
     ee_player *me = local_player();
-    if (!me || me == pl || k_lines[k].aud == A_ALL) return 1;
+    if (!me || me == pl) return 1;
+    if (!have_met((int)player_get_index(pl) & 15, (int)player_get_index(me) & 15)) return 0;   // FIRST CONTACT (ai/contact.c): nothing is heard of one never met
+    if (k_lines[k].aud == A_ALL) return 1;
     if (k_lines[k].aud == A_NAME) return other == me;
     return is_ally(pl, me) && is_ally(me, pl);
 }

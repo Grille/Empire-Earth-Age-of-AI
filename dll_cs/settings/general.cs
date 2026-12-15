@@ -32,6 +32,13 @@ class general
         /// Players without units are still out, as in the original. Like the editor's victory flag, for every game
         [vanilla(true)]
         bool auto_victory = true;
+        /// First contact: 1 = two players have no diplomacy with each other until they have met - a unit or building of
+        /// the one in the other's sight, or a fight; allies know everyone their ally knows. Until then a computer player
+        /// makes the other no offers, threats or trades, thinks nothing of them and says nothing to them, no treaty can
+        /// be made between the two, and the mod's diplomacy screen lists the other as "Unknown player". Not in scenarios
+        /// or with fixed teams. 0 = everyone knows everyone from the start (original)
+        [vanilla(false)]
+        bool first_contact = true;
         /// The diplomacy screen: 1 = the mod's own (under construction: opinions, chat, treaties - for now an empty
         /// panel), 0 = the game's (default until the mod's is done)
         [local, advanced]

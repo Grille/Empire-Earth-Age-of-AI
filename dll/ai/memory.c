@@ -148,6 +148,7 @@ internal void mem_log(int kind, int ai, int j, float pts, int n) {
 // begins (first), one entry as an event's - with the points it did add
 internal void op_lasting(int kind, int ai, int j, float d, int n, int first) {
     if (ai < 1 || ai > 15 || j < 0 || j > 15) return;
+    if (!have_met(ai, j)) return;   // FIRST CONTACT (ai/contact.c): nothing is held against, or for, one never met
     mem_params(ai);
     float *p = &g_mem.part[ai][j][kind], was = *p;
     *p = op_capped(ai, kind, was + d * g_mem_par[ai].w[kind]);
@@ -166,6 +167,7 @@ internal void op_start(int ai, int j, float v) {
 // THE MINUTE: every kind's total fades (and is within its cap: a save from before the caps), then this minute's
 // deeds come (help, losses: each times its weight, to the kind's cap; of a point or more logged, n their units)
 internal void op_minute(int ai, int j, float help, float loss, int help_n, int loss_n) {
+    if (!have_met(ai, j)) return;   // (FIRST CONTACT)
     mem_params(ai);
     float *p = g_mem.part[ai][j];
     for (int k = 0; k < OP_KINDS; k++) p[k] = op_capped(ai, k, p[k] * g_mem_par[ai].keep[k]);

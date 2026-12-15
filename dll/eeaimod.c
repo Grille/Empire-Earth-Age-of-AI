@@ -610,6 +610,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/intel.c"
 #include "script/expr.c"
 #include "game_script/constants.c"
+#include "ai/contact.c"   // FIRST CONTACT: who has met whom (no diplomacy between strangers)
 #include "voice/persona.c"
 #include "voice/texts.c"
 #include "ai/memory.c"   // the AIs' memory: their opinions of the players, made of events

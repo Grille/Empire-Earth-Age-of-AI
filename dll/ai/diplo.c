@@ -503,6 +503,7 @@ __attribute__((used)) void __thiscall hook_kill_stat(ee_player_stats *stats, int
         }
         g_kills_min[b][k][v][c] += (uint16_t)d;
         if (td) kl_add(k, v, unit_type_get_id(td), d);
+        contact_hit(k, v);   // (ai/contact.c FIRST CONTACT: a fight is a meeting)
         fleet_kill(k, g_kill_unit, n);
         if (n == 3) fleet_lost(v, g_kill_unit);
         if (n == 3) mass_death(g_kill_unit);
@@ -525,7 +526,7 @@ internal int strongest_enemy(ee_player *pl, int ai) {
     int best = 0;
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
-        if (!pj || j == ai || is_out(pj) || !stance_of(pl, j)) continue;
+        if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !have_met(ai, j)) continue;   // (one it has met: ai/contact.c)
         if (!best || g_ws.power[j] > g_ws.power[best]) best = j;
     }
     return best;
@@ -679,6 +680,7 @@ internal int g_llm_rules;   // llm.c: the rules decide in the model's place
 // A pending peace offer of j (allied towards the AI while the AI is at war with him: one-way stances, a scenario)
 internal void peace_offer(ee_player *pl, int ai, int j, uint32_t now) {
     void *pj = player_at(j);
+    if (!have_met(ai, j)) return;   // (ai/contact.c FIRST CONTACT)
     if (is_vassal(ai) && !llm_unbound()) {   // not its decision (unless the model decides, unconstrained)
 
         if (!g_peace_refused[ai][j]) {
@@ -903,7 +905,7 @@ internal int at_war(int a, int b) { return relation_of(a, b) == REL_ENEMY || rel
 internal int ally_enemies(int ai, int a, int *out) {
     int n = 0;
     for (int e = 1; e < nplayers() && e < 16; e++)
-        if (e != ai && e != a && mutual(a, e) && at_war(ai, e)) out[n++] = e;
+        if (e != ai && e != a && mutual(a, e) && at_war(ai, e) && have_met(ai, e)) out[n++] = e;
     return n;
 }
 internal int ally_patience(ee_player *pl, int ai) {
@@ -1533,7 +1535,7 @@ internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
         double bs = -20;
         for (int j = 1; j < nplayers(); j++) {
             void *pj = player_at(j);
-            if (!pj || j == ai || j == lead || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, lead) || is_vanilla_idx(j)) continue;
+            if (!pj || j == ai || j == lead || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, lead) || is_vanilla_idx(j) || !have_met(ai, j)) continue;
             if (g_pressure[ai][j] >= 10) continue;   // not the one whose army is in its base right now
             if (g_offer_t[ai][j] || (g_offer_last[ai][j] &&
                                      now - g_offer_last[ai][j] < (600000u << (g_offer_ignored[ai][j] < 2 ? g_offer_ignored[ai][j] : 2))))
@@ -1909,7 +1911,7 @@ internal void check_capitulation(ee_player *pl, int ai, uint32_t now) {
     int a = 0;   // the attacker: whose soldiers have been in its base the most lately
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
-        if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, ai) || is_vanilla_idx(j)) continue;
+        if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, ai) || is_vanilla_idx(j) || !have_met(ai, j)) continue;
         if (g_offer_t[ai][j] && (g_offer_kind[ai][j] || mod_ai(j))) continue;   // a standing alliance offer gives way (below)
         if (!a || g_pressure[ai][j] > g_pressure[ai][a]) a = j;
     }
@@ -1926,7 +1928,7 @@ internal void check_capitulation(ee_player *pl, int ai, uint32_t now) {
 // a move put to the model: still possible when its answer comes? (the game went on meanwhile)
 internal int prop_valid(int ai, int h, int kind, int third) {
     ee_player *pl = player_at(ai), *ph = player_at(h);
-    if (!pl || !ph || is_out(pl) || is_out(ph) || g_offer_t[ai][h]) return 0;
+    if (!pl || !ph || is_out(pl) || is_out(ph) || g_offer_t[ai][h] || !have_met(ai, h)) return 0;
     int war = stance_of(pl, h) && stance_of(ph, ai), ally = !stance_of(pl, h) && !stance_of(ph, ai);
     switch (kind) {
     case P_ALLY: return stance_of(pl, h) && !is_vassal(ai) && third && player_at(third) && !is_out(player_at(third));
@@ -2070,6 +2072,7 @@ internal void diplo_safe_point(void) {
         relation_normalize();   // one-way pairs from before (a save, the pipe)
         treaty_requests();      // a stance set allied by one side: a proposal (on every PC alike)
     }
+    contact_pass();     // FIRST CONTACT: who has met by now (ai/contact.c)
     treaty_threats();   // the threats refused: kept or empty
     treaty_shares();    // the income shares: ended by a war, the minutes' marks
     trade_tick();       // an AI's trade offer a human left unanswered: gone (ai/trade.c)
@@ -2236,8 +2239,31 @@ internal void regard_reset(void);
 internal void regard_dump(char *out, int ai, int j);
 internal void regard_roles(char *out);
 internal void tv_targets_dump(char *out, int ai);   // ai/territories.c
+// FIRST CONTACT's moment (ai/contact.c contact_make): each AI of the two takes its first look at the other - its first
+// impression by the stance it finds, as the game's first look was for everyone until then; a human of the two is
+// told on his PC (not of the allies he begins with), and an AI he has met greets him (said on every PC alike, as
+// every line: its dice and its gaps are the game's - who reads it is line_heard's)
+internal void talk_note_for(int a, int b, const char *text);   // ai/treaty.c
+internal void contact_event(int a, int b, uint32_t now, int how) {
+    (void)how;
+    for (int s = 0; s < 2; s++) {
+        int ai = s ? b : a, j = s ? a : b;
+        ee_player *pl = player_at(ai), *pj = player_at(j);
+        if (!pl || !pj) continue;
+        if (mod_ai(ai) && g_diplo_seen[ai]) {   // (before its first tick: that tick's first look)
+            int mine = stance_of(pl, j);
+            op_start(ai, j, mine ? -10.0f : 20.0f);
+            g_own_prev[ai][j] = mine, g_diplo_prev[ai][j] = stance_of(pj, ai);
+        }
+        if (g_players[j] || now < 5000) continue;   // (j a computer player; the start's allies)
+        block_line(j, sysf("first_contact", pl, pj, NULL, NULL));
+        talk_note_for(ai, j, word("ds_met"));
+        if (mod_ai(ai) && !is_out(pl)) persona_say(pl, L_GREETING, pj, NULL);
+    }
+}
 internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
     persona_assign(pl);
+    contact_pass();    // FIRST CONTACT: who has met by now, before anyone is read
     x_errors_show();   // strict parsing: a mistake in the texts at once
     hist_scan(now);    // the history up to date before anything is said (a betrayal: them.betrayals(me))
     reputation_pass(now);
@@ -2250,6 +2276,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         void *pj = player_at(j);
         if (!pj || j == (int)ai) continue;
         int s = stance_of(pj, (int)ai), mine = stance_of(pl, j);
+        if (!have_met((int)ai, j)) { g_own_prev[ai][j] = mine, g_diplo_prev[ai][j] = s; continue; }   // FIRST CONTACT: nothing between the two yet (its first look: contact_event)
         if (!g_diplo_seen[ai]) {
             op_start((int)ai, j, mine ? -10.0f : 20.0f);
             if (!mine && !s && !neutral_of((int)ai, j) && !neutral_of(j, (int)ai)) g_ally_since[ai][j] = now ? now : 1;
@@ -2368,7 +2395,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                 }
                 burden_minute(pl, (int)ai, j, help, bleed, foe, now);   // THE UNEQUAL BURDEN
             }
-            if (hum_pair(j, (int)ai)) {   // what the human presumably thinks of this AI: the same drift, middling traits
+            if (hum_pair(j, (int)ai) && have_met(j, (int)ai)) {   // what the human presumably thinks of this AI: the same drift, middling traits
                 float h = 0;
                 if (!stance_of(pl, j) && !stance_of(pj, (int)ai)) h += 0.5f;
                 if (stance_of(pj, (int)ai)) h -= 0.25f;
@@ -2410,6 +2437,7 @@ internal void diplo_new_game(void) {
     memset(g_offer_ignored, 0, sizeof g_offer_ignored);
     memset(g_betrayal_t, 0, sizeof g_betrayal_t);
     mem_reset();
+    contact_new_game();
     regard_reset();
     memset(g_kills, 0, sizeof g_kills);
     memset(g_kills_min, 0, sizeof g_kills_min);
@@ -2720,6 +2748,20 @@ internal void cmd_diplo(char *out, const char *args) {
         int h = own_player();
         REPLY("P%d: %s to P%d %s\n", a, k[kind], h, llm_propose(a, h, kind, b > 0 ? b : 0, game_time()) ? "put to the model" :
               "not asked (no decide mode, or a job is open)");
+        return;
+    }
+    if (!strcmp(args, "met")) { contact_dump(out); return; }   // diplo met: who has met whom, when, how (ai/contact.c FIRST CONTACT)
+    if (sscanf(args, "unmeet %d %d", &a, &b) == 2) {   // diplo unmeet A B: the two have not met (a test's strangers)
+        if (a < 1 || a > 15 || b < 1 || b > 15 || a == b) { REPLY("error: diplo unmeet A B\n"); return; }
+        g_contact.at[a][b] = g_contact.at[b][a] = 0, g_contact.how[a][b] = g_contact.how[b][a] = 0;
+        REPLY("P%d and P%d have not met\n", a, b);
+        return;
+    }
+    if (sscanf(args, "meet %d %d", &a, &b) == 2) {   // diplo meet A B: the two meet now
+        if (a < 1 || a > 15 || b < 1 || b > 15 || a == b || !player_at(a) || !player_at(b)) { REPLY("error: diplo meet A B - two players in the game\n"); return; }
+        if (have_met(a, b)) { REPLY("P%d and P%d have met (diplo met)\n", a, b); return; }
+        contact_make(a, b, game_time(), CONTACT_TEST);
+        REPLY("P%d and P%d meet\n", a, b);
         return;
     }
     if (!strncmp(args, "trade ", 6)) {   // diplo trade A [B]: AI A's view of its resources, the trade it would offer (ai/trade.c TRADE)

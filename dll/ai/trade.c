@@ -159,6 +159,7 @@ internal const char *trade_partner(int ai, int j, struct treaty *t, uint32_t now
     const char *bad, *hard = NULL, *why = "they have too little of it to pay";
     int g0 = t->item[0].amount, w0 = t->item[1].amount;
     if (!pj || j == ai || is_out(pj)) return "no player in the game";
+    if (!have_met(ai, j)) return "the two have not met";   // (ai/contact.c FIRST CONTACT)
     if (!mod_ai(j) && !hum_pair(j, ai)) return "neither a human nor an AI of the mod";
     if (relation_of(ai, j) == REL_ENEMY || relation_of(j, ai) == REL_ENEMY) return "at war";
     if (regard_dislikes(ai, j)) return "it dislikes them";

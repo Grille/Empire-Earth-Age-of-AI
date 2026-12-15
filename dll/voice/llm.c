@@ -1539,7 +1539,7 @@ internal void llm_player_chat(const char *text) {
     if (!pm) return;
     for (int i = 1; i < nplayers(); i++) {
         void *pi = player_at(i);
-        if (!pi || !mod_ai(i) || is_out(pi) || i == h || !chat_reaches(pm, pi)) continue;
+        if (!pi || !mod_ai(i) || is_out(pi) || i == h || !chat_reaches(pm, pi) || !have_met(h, i)) continue;   // (one he has met: ai/contact.c)
         got++;
         only = i;
         size_t l = strlen(who);
@@ -1551,7 +1551,7 @@ internal void llm_player_chat(const char *text) {
     if (!to)   // it names an AI the filter keeps it from: no other one answers in its place
         for (int i = 1; i < nplayers(); i++) {
             void *pi = player_at(i);
-            if (!pi || !mod_ai(i) || is_out(pi) || i == h || chat_reaches(pm, pi) || word_in(text, player_name(pi)) < 0) continue;
+            if (!pi || !mod_ai(i) || is_out(pi) || i == h || chat_reaches(pm, pi) || word_in(text, player_name(pi)) < 0 || !have_met(h, i)) continue;
             if (g_llm_log && g_log) fprintf(g_log, "# llm: chat line names P%d, whom the filter keeps it from: %s\n", i, text);
             llm_chat_hint(sysf("chat_filtered", pi, NULL, NULL, NULL));
             return;

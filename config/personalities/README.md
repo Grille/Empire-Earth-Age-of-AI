@@ -842,6 +842,12 @@ multiplayer game decides alike. Every PC must have the same files then.
 
 ## memory: what the AI remembers
 
+An AI knows only the players it has met (`[general] first_contact`, on by default): one of the two has had a unit
+or building of the other in its sight, they fought, or an ally of the one knows the other. Before that it has no
+opinion of them and no role for them (below), books nothing about them, makes them no offer, threat, demand or
+trade, and none of its lines reaches them; its first impression is the moment they meet, and it greets a human
+it meets with its line `greeting`.
+
 An AI's opinion of a player (`opinion`, -100%..100%) is made of what happened between them: each event is of a kind
 (a war declared, a betrayal, a tribute, an alliance, a threat ...), and the diplomacy screen shows the largest kinds
 under the relation ("Why: war declared on it -52, first impression +20"). Each kind fades: `memory = { ... }` in
