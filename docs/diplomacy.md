@@ -10,7 +10,9 @@ peace or alliances. With the mod:
   recently you attacked it and its character. Tribute buys goodwill. AIs ally against a much stronger enemy,
   and a disloyal one may betray a weak ally. Nothing changes in scenarios or with locked teams.
 - **Offers to you are messages:** an AI offering you an alliance (or peace inside your block) only says so; it
-  stays at war until you set it to allied (2 minutes), and only then turns allied itself.
+  stays at war until you set it to allied (2 minutes), and only then turns allied itself. An alliance offer waits
+  5 minutes for your answer (Accept or Reject on the diplomacy screen): left unanswered, the AI withdraws it with
+  a line of its own and asks later the next time (after 20, then 40 minutes) - as after a refusal.
 - **Stance lines** (`stance_lines`): only the AIs' stance changes towards you are shown, naming the AI ("Khan
   Temur is now your enemy"). The game's line for every change - also between AIs, without saying towards whom - is
   `stance_lines=all`; `none` shows none (the personalities still speak).
@@ -21,8 +23,8 @@ peace or alliances. With the mod:
   against one of yours (and says who stands in the way). Vassals have no say in their lord's alliances - they
   make peace as told, grumbling if they hold a grudge.
 - **Capitulation:** when your army is in its base and the fight is lost, an AI offers peace and tribute
-  ("set us allied"); accept and it pays and stays loyal. Proud personalities hold out longer. Like every offer to
-  you, it has no time limit but no cease-fire either: the AI fights on until you accept, spending what it needs
+  ("set us allied"); accept and it pays and stays loyal. Proud personalities hold out longer. It
+  has no time limit but no cease-fire either: the AI fights on until you accept, spending what it needs
   (you get what its stock still holds), and withdraws the offer once it holds its own again.
   A vassal has no diplomacy of its own: no offers, no betrayal, and whoever asks it for peace is sent to its lord.
   It still defends itself, and a lord who attacks his vassal sets it free.

@@ -80,8 +80,8 @@
 // screen, free again by declaring war on it (a betrayal like any). With it the AI asks a share of what they gather
 // (attitude.demand_share; ai/treaty.c INCOME SHARES) - no vassal pays by itself.
 //
-// STANDING OFFERS: an offer to a human - an alliance, a capitulation, the language model's peace, peace for an ally's sake,
-// a demand to become its vassal -
+// STANDING OFFERS: an offer to a human - a capitulation, the language model's peace, peace for an ally's sake,
+// a demand to become its vassal (an alliance: OFFER_HUMAN_MS, below) -
 // has no time limit: it tells the player the AI would take peace now, and the AI fights on until they accept it (the
 // diplomacy screen's Accept, or their stance set allied: offer_accept - an alliance and a capitulation allied, a
 // peace neutral), so waiting gains them nothing. It is off when its reason is gone (offer_off: the common enemy is no common enemy
@@ -92,6 +92,10 @@
 // player allied with the enemy it was against offer_spurned, the AI at peace with that enemy itself offer_settled
 // (Hedda's "Not interested, Grille?" a minute after her offer, when she had allied with Livia herself - and it
 // counted as an offer of hers he had ignored); the enemy out, the AI a vassal, an ally in the way: no line.
+// And an alliance offer a human leaves unanswered for OFFER_HUMAN_MS is withdrawn with offer_withdrawn, counted as
+// ignored (the player, told the above: "maybe the should say it to the human player too after a few minutes?
+// rejecting i s possiblke now after all, so ignoring them is a choiße" - the diplomacy screen's Reject): the system
+// line says how long it waits.
 // An offer to an AI is answered by its model within the talk; it runs out after OFFER_AI_MS (offer_withdrawn).
 //
 // PEACE ENDS ATTACKS: an attack keeps its target player from the launch. Whenever an AI's own stance towards a
@@ -119,6 +123,7 @@
 #define TEAMS_LOCKED  (*teams_locked_var())
 internal int g_answer_war = 1, g_ai_diplomacy = 1;
 #define OFFER_AI_MS 120000u   // an offer to an AI (its model answers in the talk): off unanswered after 2 minutes
+#define OFFER_HUMAN_MS 300000u   // an alliance offer to a human: withdrawn unanswered after 5 minutes (STANDING OFFERS)
 internal int g_diplo_seen[16];
 internal int g_diplo_prev[16][16];        // [ai][j]: player j's stance towards the AI at the last look
 internal uint32_t g_diplo_due[16][16];    // [ai][j]: answer war at this time (0 = nothing pending)
@@ -1192,7 +1197,9 @@ internal void offer_alliance(int ai, int best, int lead, uint32_t now) {
         g_offer_t[ai][best] = now ? now : 1;
         g_offer_kind[ai][best] = 0;
         g_offer_vs[ai][best] = (uint8_t)lead;
-        block_line(best, sysf("alliance_offer", pl, player_at(best), player_at(lead), NULL));
+        char mins[12];
+        snprintf(mins, sizeof mins, "%u", OFFER_HUMAN_MS / 60000u);
+        block_line(best, sysf("alliance_offer", pl, player_at(best), player_at(lead), "wait_minutes", mins, NULL));
         if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (human) an alliance against P%d\n", ai, best, lead);
     }
 }
@@ -1845,8 +1852,8 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet, int *lin
     g_veto_quiet = 1;
     int veto = block_veto(ai, j, now, NULL);
     g_veto_quiet = 0;
-    if (veto) *quiet = 1;
-    return veto ? "an ally stands in the way" : NULL;
+    if (veto) { *quiet = 1; return "an ally stands in the way"; }
+    return now - g_offer_t[ai][j] > OFFER_HUMAN_MS ? "no answer" : NULL;   // a human's choice too: Reject is one click
 }
 // no answer from the model: the rules decide, as they did at once before
 internal void ai_offer_rules(int from, int to) {

@@ -77,7 +77,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   it was against - it tells you so (new line `offer_spurned`); it made peace with that enemy itself - it says the
   offer no longer stands (new line `offer_settled`), and that no longer counts as an offer you ignored; the enemy
   defeated, or the offerer a vassal by now - the offer just ends. Personalities: both lines optional, `{enemy}`
-  is the player the alliance was against.
+  is the player the alliance was against. And an alliance offer to you no longer stands for ever: it waits 5
+  minutes for your answer (the offer's message says so), then the computer player withdraws it with its "you
+  did not answer" line and waits longer before it asks again - as after a refusal.
 - **Diplomacy - first contact:** two players have no diplomacy with each other until they have met: a unit or
   building of the one in the other's sight, or a fight between them. Allies know each other, and everyone their
   ally knows. Until then a computer player makes the other no offers, threats or trades, has no opinion of them

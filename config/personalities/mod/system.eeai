@@ -44,9 +44,9 @@ system = {
     veto_own => "{me} refuses: its ally {ally} won't make peace with {them}.",
     // in braces: {me} {them} {ally}
     veto_block => "{me} refuses: no peace with {them} while allied with {ally}.",
-    // in braces: {me} {enemy}
+    // in braces: {me} {enemy} {wait_minutes} (how long it waits for the answer)
     alliance_offer => ("{me} offers an alliance against {enemy}: set {me} to allied to accept - it fights on until "
-        "then."),
+        "then, and waits {wait_minutes} minutes for your answer."),
     // in braces: {me} {tribute}
     capitulation => ("{me} would surrender and pay {tribute}: set {me} to allied to accept - it fights on until then, "
         "and pays what its stock still holds."),
