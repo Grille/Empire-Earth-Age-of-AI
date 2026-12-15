@@ -3,6 +3,10 @@
 // {me} the AI, {them} you - and the few texts only the mod has (listed above each key).
 // Short (the player 2026-12-15: "trim down the system messages, the details can be read in the diplomacy screen"):
 // a line says what happened - how to answer an offer, what it costs and how long it stands is the screen's.
+// In colours (the same day: "both player titles in their colors, and alliance maybe green?"): every player's name
+// in a line shown on the screen is in that player's colour by itself, and a line may mark words of its own -
+// <allied>alliance</allied> green, <war>enemy</war> red, <tribute>{tribute}</tribute> gold, the diplomacy screen's
+// colours. Only these three marks; they are taken out before the line is shown or logged.
 //
 // key = value, a value is an expression: "a string" ({placeholders} and {expressions} in it), ["a list", "of
 // strings"] (one at random), allied ? "a condition", a ?? b, numbers ... The keys the mod reads stand in records
@@ -19,9 +23,9 @@ using aoai.situation   // me, them, enemy, lord and my relations with them: who 
 system = {
     // an AI's stance towards you changed
     // in braces: {me}
-    now_enemy => "{me} is now your enemy.",
+    now_enemy => "{me} is now your <war>enemy</war>.",
     // in braces: {me}
-    now_ally => "{me} is now your ally.",
+    now_ally => "{me} is now your <allied>ally</allied>.",
     // in braces: {me}
     now_neutral => "{me} is now at peace with you.",
     // FIRST CONTACT: you and {me} have met - a unit or building of the one in the other's sight, a fight, or an ally
@@ -46,9 +50,9 @@ system = {
     // in braces: {me} {them} {ally}
     veto_block => "{me} refuses: no peace with {them} while allied with {ally}.",
     // in braces: {me} {enemy}
-    alliance_offer => "{me} offers an alliance against {enemy}.",
+    alliance_offer => "{me} offers an <allied>alliance</allied> against {enemy}.",
     // in braces: {me} {tribute}
-    capitulation => "{me} would surrender and pay {tribute}.",
+    capitulation => "{me} would surrender and pay <tribute>{tribute}</tribute>.",
     // the language model's peace offer ([llm] llm_decide)
     // in braces: {me}
     peace_offer => "{me} offers peace.",
@@ -63,10 +67,10 @@ system = {
     // in braces: {me} {share}
     vassal_demand_share => "{me} demands that you become its vassal and give it {share} of what you gather.",
     // in braces: {me} {tribute}
-    tribute_sent => "{me} sends you a tribute: {tribute}.",
+    tribute_sent => "{me} sends you a tribute: <tribute>{tribute}</tribute>.",
     // a computer player that took a vassal you fought too passes your share of its tribute on
     // in braces: {me} {enemy} (the vassal) {tribute}
-    spoils_share => "{me} sends you your share of {enemy}'s tribute: {tribute}.",
+    spoils_share => "{me} sends you your share of {enemy}'s tribute: <tribute>{tribute}</tribute>.",
     // you took a vassal, and a computer player allied with you fought it too
     // in braces: {me} {enemy} (the vassal)
     spoils_resented => "{me} fought {enemy} too and resents that the prize is yours alone.",

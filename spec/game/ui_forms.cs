@@ -209,6 +209,11 @@ unsafe struct EEUICChatLine
     [offset(0xBC), found(c)]
     GEText* title;
 
+    /// its text as drawn, right of the title (draw_text draws the two, the title first: +0xBC, +0xC0, both builds;
+    /// copy_data puts it 5 px behind the title's right end, at the line's left without a title)
+    [offset(0xC0), found(c)]
+    GEText* text;
+
     /// shown (draw_text draws nothing while 0)
     [offset(0xCC), found(c)]
     uint8 drawn;

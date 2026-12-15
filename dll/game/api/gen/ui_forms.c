@@ -552,6 +552,11 @@ internal inline uint8_t *eeuic_chat_line_clip_at(const eeuic_chat_line *o) { ret
 internal inline ee_text *eeuic_chat_line_get_title(const eeuic_chat_line *o) { return *(ee_text **)((uint8_t *)o + of_eeuic_chat_line_title); }
 internal inline void eeuic_chat_line_set_title(eeuic_chat_line *o, ee_text *v) { *(ee_text **)((uint8_t *)o + of_eeuic_chat_line_title) = v; }
 internal inline ee_text **eeuic_chat_line_title_at(const eeuic_chat_line *o) { return (ee_text **)((uint8_t *)o + of_eeuic_chat_line_title); }
+// its text as drawn, right of the title (draw_text draws the two, the title first: +0xBC, +0xC0, both builds;
+// copy_data puts it 5 px behind the title's right end, at the line's left without a title)
+internal inline ee_text *eeuic_chat_line_get_text(const eeuic_chat_line *o) { return *(ee_text **)((uint8_t *)o + of_eeuic_chat_line_text); }
+internal inline void eeuic_chat_line_set_text(eeuic_chat_line *o, ee_text *v) { *(ee_text **)((uint8_t *)o + of_eeuic_chat_line_text) = v; }
+internal inline ee_text **eeuic_chat_line_text_at(const eeuic_chat_line *o) { return (ee_text **)((uint8_t *)o + of_eeuic_chat_line_text); }
 // shown (draw_text draws nothing while 0)
 internal inline uint8_t eeuic_chat_line_get_drawn(const eeuic_chat_line *o) { return *(uint8_t *)((uint8_t *)o + of_eeuic_chat_line_drawn); }
 internal inline void eeuic_chat_line_set_drawn(eeuic_chat_line *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_eeuic_chat_line_drawn) = v; }
@@ -3979,6 +3984,7 @@ internal int spec_ui_forms_select(int build) {
         size_eeuic_chat_line = 0xD0;
         of_eeuic_chat_line_clip = 0xA0;
         of_eeuic_chat_line_title = 0xBC;
+        of_eeuic_chat_line_text = 0xC0;
         of_eeuic_chat_line_drawn = 0xCC;
         fn_eeuic_chat_line_init = (eeuic_chat_line_init_fn)0x00640C0B;
         fn_eeuic_chat_line_copy_data = (eeuic_chat_line_copy_data_fn)0x00640EF1;
@@ -4375,6 +4381,7 @@ internal int spec_ui_forms_select(int build) {
         size_eeuic_chat_line = 0xD0;
         of_eeuic_chat_line_clip = 0xA0;
         of_eeuic_chat_line_title = 0xBC;
+        of_eeuic_chat_line_text = 0xC0;
         of_eeuic_chat_line_drawn = 0xCC;
         fn_eeuic_chat_line_init = (eeuic_chat_line_init_fn)0x00657223;
         fn_eeuic_chat_line_copy_data = (eeuic_chat_line_copy_data_fn)0x0065750E;

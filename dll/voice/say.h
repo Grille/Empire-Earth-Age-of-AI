@@ -34,6 +34,7 @@ internal int chat_level(void);
 internal void chat_tick(ee_player *pl, unsigned idx, uint32_t now);
 internal void chat_stance_line(ee_player *pl, int stance);   // the game's own line on a change of stance
 internal void system_line(const char *text, int ms);
+internal void line_plain(char *out, size_t cap, const char *text);   // a system line's text without its colour marks (chat.c)
 internal int persona_say(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third);   // a situation's line
 internal void persona_attack(ee_player *pl, ee_player *target);   // the game's attack wave sets out (attack.c's route hook)
 internal void persona_attack_launched(unsigned ai);

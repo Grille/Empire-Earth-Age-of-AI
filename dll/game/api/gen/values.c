@@ -3087,6 +3087,7 @@ internal uint32_t vt_eeuic_chat_line;
 internal uint32_t size_eeuic_chat_line;
 internal uint32_t of_eeuic_chat_line_clip;
 internal uint32_t of_eeuic_chat_line_title;
+internal uint32_t of_eeuic_chat_line_text;
 internal uint32_t of_eeuic_chat_line_drawn;
 internal uint32_t vt_eeuic_command_units;
 internal uint32_t size_eeuic_command_units;

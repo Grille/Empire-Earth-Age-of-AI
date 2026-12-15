@@ -146,38 +146,149 @@ internal void chat_title_piece(eeuic_chat_line *l, ee_text *t, const float clip[
     text_set_red(t, rgb[0]), text_set_green(t, rgb[1]), text_set_blue(t, rgb[2]);
     ui_form_draw_clipped_text(eeuic_chat_line_get_form(l), clip, t, l);
 }
+// A SYSTEM LINE IN COLOURS (the player 2026-12-15, of "Master Builder Hedda offers an alliance against Princess
+// Livia.": "can you also use text coloring in these messages? ... both player titles in their colors, and alliance
+// maybe green?"). The game's chat line draws its text as one text in one colour, as its title: a system line's text
+// is drawn here in pieces too. What is coloured (line_colours, system_line): every player's name in the line, in
+// that player's colour - found in the text, whatever put it there -, and what the line's own text marks,
+// <allied>alliance</allied>, <war>enemy</war>, <tribute>200 gold</tribute>: the diplomacy screen's colours for an
+// alliance, a war and gold (mod/system.eeai's header; the marks never reach the screen or the log: line_plain). A
+// line is known by its text, the last few kept as the titles are; one too long for the screen goes on in a second
+// chat line, whose text is a part of the whole - found in it, the colours by where it lies.
+#define LINE_SPANS 12
+#define LINE_TEXT 512
+struct line_col { char text[LINE_TEXT]; int n; struct { uint16_t a, b; float rgb[3]; } span[LINE_SPANS]; };
+internal struct line_col g_line_col[8];
+internal volatile LONG g_line_col_n;
+internal const struct { const char *tag; float rgb[3]; } k_line_tags[] = {
+    { "allied", { 0.3f, 0.85f, 0.3f } }, { "war", { 1.0f, 0.3f, 0.3f } }, { "tribute", { 1.0f, 0.75f, 0.0f } },
+};
+// [a, b) of the text in that colour, kept in the text's order - not over one there (a name inside a marked word)
+internal void line_span(struct line_col *c, int a, int b, const float *rgb) {
+    if (a >= b || c->n >= LINE_SPANS) return;
+    int at = c->n;
+    for (int i = 0; i < c->n; i++) {
+        if (a < c->span[i].b && c->span[i].a < b) return;
+        if (a < c->span[i].a && at == c->n) at = i;
+    }
+    memmove(&c->span[at + 1], &c->span[at], (size_t)(c->n - at) * sizeof c->span[0]);
+    c->span[at].a = (uint16_t)a, c->span[at].b = (uint16_t)b;
+    memcpy(c->span[at].rgb, rgb, sizeof c->span[at].rgb);
+    c->n++;
+}
+// the text without its marks (out, cap bytes), and what they colour (c: NULL nothing kept). A mark is one of
+// k_line_tags' in <> with its </>; anything else in <> is the text's own
+internal void line_marks(char *out, size_t cap, const char *text, struct line_col *c) {
+    size_t o = 0;
+    int open = -1, start = 0;
+    if (c) c->n = 0;
+    while (*text && o + 1 < cap) {
+        int tag = -1, end = text[0] == '<' && text[1] == '/';
+        if (text[0] == '<')
+            for (int k = 0; k < (int)(sizeof k_line_tags / sizeof k_line_tags[0]) && tag < 0; k++) {
+                size_t n = strlen(k_line_tags[k].tag);
+                if (!strncmp(text + 1 + end, k_line_tags[k].tag, n) && text[1 + end + n] == '>') tag = k;
+            }
+        if (tag >= 0 && (end ? tag == open : open < 0)) {
+            if (end) { if (c) line_span(c, start, (int)o, k_line_tags[tag].rgb); open = -1; }
+            else open = tag, start = (int)o;
+            text += strlen(k_line_tags[tag].tag) + 2 + (size_t)end;
+            continue;
+        }
+        out[o++] = *text++;
+    }
+    out[o] = 0;
+}
+internal void line_plain(char *out, size_t cap, const char *text) { line_marks(out, cap, text, NULL); }
+internal int line_word_char(char ch) { return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (unsigned char)ch >= 0x80; }
+// the players named in the text, each name in its player's colour (whole words: "Livia" not in "Livias")
+internal void line_names(const char *text, struct line_col *c) {
+    for (int i = 1; i < nplayers(); i++) {
+        ee_player *pl = game_player(i);
+        const char *name = pl ? player_name(pl) : NULL;
+        size_t n = name ? strlen(name) : 0;
+        if (n < 2) continue;
+        for (const char *p = strstr(text, name); p; p = strstr(p + n, name))
+            if ((p == text || !line_word_char(p[-1])) && !line_word_char(p[n]))
+                line_span(c, (int)(p - text), (int)(p - text + (ptrdiff_t)n), (const float *)player_color_at(pl));
+    }
+}
+// the kept line this chat line's text is (or is a part of: a long line's second half), *off where in it; NULL none
+internal const struct line_col *line_col_of(const char *text, int *off) {
+    if (strlen(text) < 4) return NULL;
+    for (int i = 0; i < 8; i++) {
+        const char *p = g_line_col[i].text[0] ? strstr(g_line_col[i].text, text) : NULL;
+        if (p) { *off = (int)(p - g_line_col[i].text); return &g_line_col[i]; }
+    }
+    return NULL;
+}
 internal int __thiscall hook_chat_line_draw(eeuic_chat_line *l) {
     static ee_text *measure;   // the drawing thread's alone
-    ee_text *t = eeuic_chat_line_get_title(l);
-    const char *now = t && eeuic_chat_line_get_drawn(l) ? wstring_text(text_string_at(t)) : NULL;
+    ee_text *t = eeuic_chat_line_get_title(l), *b = eeuic_chat_line_get_text(l);
+    int drawn = eeuic_chat_line_get_drawn(l), off = 0;
+    const char *now = t && drawn ? wstring_text(text_string_at(t)) : NULL;
+    const char *body = b && drawn ? wstring_text(text_string_at(b)) : NULL;
     struct chat_to *e = NULL;
     if (now && strstr(now, CHAT_ARROW))
         for (int i = 0; i < 16 && !e; i++) if (!strcmp(g_chat_to[i].title, now)) e = &g_chat_to[i];
-    if (e && !measure) measure = text_new(text_get_font(t));
-    if (!e || !measure || !eeuic_chat_line_get_form(l)) return eeuic_chat_line_draw_text(l);
-    char title[128], from[128];   // the title's own text is rewritten by the pieces
-    snprintf(title, sizeof title, "%s", now);
-    size_t n = strlen(title) - strlen(CHAT_ARROW) - strlen(e->to);
-    snprintf(from, sizeof from, "%.*s", (int)n, title);
-    static const float white[3] = { 1.0f, 1.0f, 1.0f };
+    const struct line_col *c = body && *body ? line_col_of(body, &off) : NULL;
+    if ((e || c) && !measure) measure = text_new(text_get_font(e ? t : b));
+    if ((!e && !c) || !measure || !eeuic_chat_line_get_form(l)) return eeuic_chat_line_draw_text(l);
     const float *clip = (const float *)eeuic_chat_line_clip_at(l);
-    if (text_get_font(measure) != text_get_font(t)) text_set_font(measure, text_get_font(t));   // another resolution's
-    float x = text_get_x(t), all = chat_text_width(measure, title), to = chat_text_width(measure, e->to);
-    char tail[80];
-    snprintf(tail, sizeof tail, "%s%s", CHAT_ARROW, e->to);
-    float x1 = floorf(x + all - chat_text_width(measure, tail)), x2 = floorf(x + all - to);
-    float was[3] = { text_get_red(t), text_get_green(t), text_get_blue(t) };
-    chat_title_piece(l, t, clip, x, from, e->from_rgb);
-    chat_title_piece(l, t, clip, x1, CHAT_ARROW, white);
-    chat_title_piece(l, t, clip, x2, e->to, e->to_rgb);
-    text_set_string(t, title);
-    text_set_x(t, x);
-    // the game's draw: the title drawn already, clipped to nothing by its text left out
-    eeuic_chat_line_set_title(l, measure);
+    float was[3] = { 0, 0, 0 }, bwas[3] = { 0, 0, 0 };
+    if (e) {
+        char title[128], from[128];   // the title's own text is rewritten by the pieces
+        snprintf(title, sizeof title, "%s", now);
+        size_t n = strlen(title) - strlen(CHAT_ARROW) - strlen(e->to);
+        snprintf(from, sizeof from, "%.*s", (int)n, title);
+        static const float white[3] = { 1.0f, 1.0f, 1.0f };
+        if (text_get_font(measure) != text_get_font(t)) text_set_font(measure, text_get_font(t));   // another resolution's
+        float x = text_get_x(t), all = chat_text_width(measure, title), to = chat_text_width(measure, e->to);
+        char tail[80];
+        snprintf(tail, sizeof tail, "%s%s", CHAT_ARROW, e->to);
+        float x1 = floorf(x + all - chat_text_width(measure, tail)), x2 = floorf(x + all - to);
+        was[0] = text_get_red(t), was[1] = text_get_green(t), was[2] = text_get_blue(t);
+        chat_title_piece(l, t, clip, x, from, e->from_rgb);
+        chat_title_piece(l, t, clip, x1, CHAT_ARROW, white);
+        chat_title_piece(l, t, clip, x2, e->to, e->to_rgb);
+        text_set_string(t, title);
+        text_set_x(t, x);
+    }
+    if (c) {   // the text in its pieces: the coloured ones and what lies between them, each from its first letter
+        char full[LINE_TEXT], piece[LINE_TEXT];   // (a piece's place: the whole less what follows from there - a text's blanks in front may not count)
+        snprintf(full, sizeof full, "%s", body);
+        int len = (int)strlen(full), at = 0;
+        if (text_get_font(measure) != text_get_font(b)) text_set_font(measure, text_get_font(b));
+        float x = text_get_x(b), all = chat_text_width(measure, full);
+        bwas[0] = text_get_red(b), bwas[1] = text_get_green(b), bwas[2] = text_get_blue(b);
+        for (int i = 0; i <= c->n; i++) {
+            int a = i < c->n ? (int)c->span[i].a - off : len, z = i < c->n ? (int)c->span[i].b - off : len;
+            a = a < 0 ? 0 : a > len ? len : a, z = z < a ? a : z > len ? len : z;
+            for (int k = 0; k < 2; k++) {   // what lies before the coloured piece, then the piece
+                int from = k ? a : at, to = k ? z : a;
+                while (from < to && full[from] == ' ') from++;
+                if (from >= to) continue;
+                snprintf(piece, sizeof piece, "%.*s", to - from, full + from);
+                chat_title_piece(l, b, clip, floorf(x + all - chat_text_width(measure, full + from)), piece, k ? c->span[i].rgb : bwas);
+            }
+            at = z;
+        }
+        text_set_string(b, full);
+        text_set_x(b, x);
+    }
+    // the game's draw: what is drawn already left out, an empty text in its place
+    if (e) eeuic_chat_line_set_title(l, measure);
+    if (c) eeuic_chat_line_set_text(l, measure);
     text_set_string(measure, "");
     int r = eeuic_chat_line_draw_text(l);
-    eeuic_chat_line_set_title(l, t);
-    text_set_red(t, was[0]), text_set_green(t, was[1]), text_set_blue(t, was[2]);
+    if (e) {
+        eeuic_chat_line_set_title(l, t);
+        text_set_red(t, was[0]), text_set_green(t, was[1]), text_set_blue(t, was[2]);
+    }
+    if (c) {
+        eeuic_chat_line_set_text(l, b);
+        text_set_red(b, bwas[0]), text_set_green(b, bwas[1]), text_set_blue(b, bwas[2]);
+    }
     return r;
 }
 
@@ -191,6 +302,23 @@ internal void system_line(const char *text, int ms) {
     void *res = string_resources(), *ui = game_get_ui();
     if (!res || !ui || !*text) return;
     float white[3] = { 1.0f, 1.0f, 1.0f };
+    // its colours (A SYSTEM LINE IN COLOURS): kept by its text for the thread that draws - the text goes in last
+    static struct line_col c;   // (the simulation's alone)
+    char plain[LINE_TEXT];
+    line_marks(plain, sizeof plain, text, &c);
+    line_names(plain, &c);
+    if (c.n) {
+        struct line_col *e = NULL;
+        for (int i = 0; i < 8 && !e; i++) if (!strcmp(g_line_col[i].text, plain)) e = &g_line_col[i];
+        if (!e) e = &g_line_col[(unsigned)os_atomic_inc(&g_line_col_n) % 8];
+        e->text[0] = 0;
+        os_barrier();
+        e->n = c.n;
+        memcpy(e->span, c.span, sizeof e->span);
+        os_barrier();
+        memcpy(e->text, plain, sizeof e->text);
+    }
+    text = plain;
     __attribute__((aligned(8))) uint8_t name[GAME_STRING_ROOM], line[GAME_STRING_ROOM];
     wstring_init(name);
     wstring_init(line);

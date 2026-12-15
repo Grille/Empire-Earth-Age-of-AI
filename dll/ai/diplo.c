@@ -777,7 +777,9 @@ internal void block_line(int to, const char *text) {   // a system line, only on
     if (to != (int)local_player_index()) return;
     ee_game_data *opt = game_data();
     system_line(text, opt ? game_data_get_line_ms(opt) * 2 : 20000);
-    if (g_log) fprintf(g_log, "# system line: %s\n", text);
+    char plain[700];
+    line_plain(plain, sizeof plain, text);   // (without its colour marks: voice/chat.c A SYSTEM LINE IN COLOURS)
+    if (g_log) fprintf(g_log, "# system line: %s\n", plain);
 }
 
 // an offer's system line for player `to`: short - what is offered; how to take it is the diplomacy screen's (the player
