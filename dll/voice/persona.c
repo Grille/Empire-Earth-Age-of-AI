@@ -1393,6 +1393,13 @@ internal void persona_tick(ee_player *pl, unsigned idx, uint32_t now) {   // eve
     g_pshow_t[idx] = now ? now : 1;
     persona_show(pl, idx, 1);
 }
+// player p's name without its title ("Temur" of "Khan Temur"): its personality's name - a player without one (a
+// human, an AI of the game's): its name as it is. For where room is short (the diplomacy screen's buttons)
+internal const char *persona_bare_name(int p) {
+    if (p > 0 && p < 16 && g_persona_of[p] >= 0 && g_pname[p][0]) return g_pname[p];
+    ee_player *pl = p >= 0 ? player_at(p) : NULL;
+    return pl ? player_name(pl) : "?";
+}
 internal const char *persona_title(int p) { return p > 0 && p < 16 && g_persona_of[p] >= 0 && g_ptitle[p][0] ? g_ptitle[p] : NULL; }   // X.title
 
 // AI pl (player idx) is personality pick from now on: its name, civilization, style (persona_assign, cmd_persona)

@@ -41,8 +41,9 @@
 // or the player selected, the resource stepping through the five that giver doesn't give in another line), peace, an alliance, the player selected becoming your vassal, war
 // (the player 2026-12-13: "declare war on should maybe also become a single entry? with 2 toggles for who and the
 // target"; "decalre war should become an item, on its own its a declaration, combined with demands it becomes threat"
-// - a line "[You] War on [Khan]": who declares it, you or the player selected, and on whom - the player selected
-// first, then the others -, each a button in the line stepping to the next war that can be) - grey while it can't be
+// - a line "[You] War on [Temur]": who declares it, you or the player selected, and on whom - the player selected
+// first, then the others -, each a button in the line stepping to the next war that can be; a button has a player's
+// name without its title, voice/persona.c persona_bare_name) - grey while it can't be
 // (ai/treaty.c treaty_check: a click tells why).
 // A treaty written per player (kept while you look at another), emptied when accepted; the answers come back as lines
 // of the timeline and, the last, in your offer's title.
@@ -1223,7 +1224,9 @@ internal void ds_tr_fill(int j) {
         const struct treaty_item *it = &d->item[i];
         const char *by = it->by == me ? word("ds_you") : player_name(player_at(it->by));
         char *t = g_ds.tr_text[i];
-        g_ds.tr_who_word[i] = by;
+        // the line's buttons: the name alone, no title (the player 2026-12-15: "maybe for the toggle buttons onyl the
+        // names should be used? not full titles" - "Khan Temur" didn't fit one, "Temur" does)
+        g_ds.tr_who_word[i] = it->by == me ? by : persona_bare_name(it->by);
         if (ds_tribute(it->kind)) {   // [who] [resource] [amount]
             t[0] = 0;
             g_ds.tr_res_word[i] = word(k_tr_res[it->res & 7]);
@@ -1234,7 +1237,7 @@ internal void ds_tr_fill(int j) {
         } else if (ds_third(it->kind)) {   // [who] War on [whom], [who] Leave alliance with [whom]
             ee_player *px = player_at(it->third);
             snprintf(t, DS_TEXT, "%s", word(it->kind == TI_WAR ? "ds_ti_war_on" : "ds_ti_leave_with"));
-            g_ds.tr_res_word[i] = px ? player_name(px) : "?";
+            g_ds.tr_res_word[i] = px ? persona_bare_name(it->third) : "?";
         } else {
             treaty_item_text(it, what, sizeof what);
             if (it->kind == TI_PEACE || it->kind == TI_ALLIANCE) snprintf(t, DS_TEXT, "%s", what);
