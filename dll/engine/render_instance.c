@@ -598,6 +598,7 @@ internal void in_draw(const in_ctx *c, void *tex, vec3 col, float alpha, const D
 internal int g_uh_on;   // render_units.c: a broken ship's half is drawn - its parts are its own (uh_part)
 internal int g_uh_take;   // ... its parts being taken: every model of the walk let through the view's test
 internal int uh_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world);
+internal const float *ub_draped(const float *va, const ee_material *mat, uint32_t *n);   // render_units.c: a debris' part laid on the ground
 internal void in_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world, const WORD *idx, DWORD ni) {
     if (g_kt_cap) { kt_capture(m, mat, tex, p, world, idx, ni); return; }
     if (g_in_capture) {
@@ -612,6 +613,8 @@ internal void in_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex,
     const float *pa = (p->va ? p->va : (const float *)vertices_get_data(fr[p->frame])) + first * 8;
     // (a kept tree taken into a chunk: both frames whatever its sway now - the chunk's sway is the clock's, later)
     const float *pb = frac != 0 || g_tc_cap ? (const float *)vertices_get_data(fr[p->next]) + first * 8 : pa;
+    const float *draped = p->va ? ub_draped(p->va, mat, &n) : NULL;
+    if (draped) pa = pb = draped, idx = dr_order(), ni = n;
     g_in_cap_m = m, g_in_cap_mat = mat;
     in_draw(c, tex, material_get_colour(mat), p->alpha * material_get_alpha(mat), world, pa, pb, frac, n, idx, ni, IN_FILL);
     g_in_cap_m = NULL, g_in_cap_mat = NULL;

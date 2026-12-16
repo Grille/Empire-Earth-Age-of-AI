@@ -1192,6 +1192,11 @@ its 3D mode) with the detail bias by detail_mode; then the same for what its gfx
    editor's ground changes; bl_bend bends no blend). Compared: 286 000 bent records' kept copies against one bent anew,
    none stale; 742 copies in the test. The records' draw 5.6 ms a frame by the game's, 4.1 by ours, the units' 8.1 and
    6.6 (the same run, the two alternating; the machine shared with other games).
+   A debris' copy is draped since 2026-12-16 (render_drape.c): its triangles cut along the drawn ground's edges - the
+   tiles' sides and their diagonals - and every corner put at the ground's height, kept with the copy and made again
+   with it (a debris is a few triangles over up to 4 x 4 tiles: with its corners alone on the ground a slope or a
+   levelled edge covered most of it). An earthquake's strip of cracks the same way at each draw (dr_strip, at the
+   device: the game fits its corners, a tile apart, every frame). The pipe's `picture draw` counts both.
 3. Done (2026-11-11, the player: "keep b in mind as a task after"): the trees' record draw ours (render_units.c ut_draw,
    with the records': draw_tree EE 0x50AE59 / AoC 0x515674 set the opacity, the texture, the frames, the sway as the
    fraction, the size and the place into its caller's turn on the shared model, then PrepareTransforms and Draw - here an

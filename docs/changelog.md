@@ -312,6 +312,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- An earthquake's cracks and the debris of destroyed buildings lie on the ground everywhere. On a hillside, and worst
+  beside a building that had levelled its ground, large parts of them were hidden under it: their triangles are a tile
+  wide or more, and only the corners were put on the ground.
 - Starting as nomads, by landfall or planetfall on an Age of AI map, your first town building is a Capitol again, as
   the game means it: without a town your citizens can build one Capitol for 100 wood. The Settlement's button lay over
   the Capitol's, and a Settlement needs 5 citizens to become a Town Center - a start with fewer could hardly be

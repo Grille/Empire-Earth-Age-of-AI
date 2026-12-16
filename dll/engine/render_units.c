@@ -134,8 +134,49 @@ internal void ud_gate(ee_model *m, float open) {
 typedef struct { ee_model *m; uint32_t f; float t[12]; float *v; int decal; LONG gen; uint32_t nv; int ground; } ub_entry;   // v NULL: drawn as it is; gen: a wall's cuts' count; nv: v's vertices; ground: to be bent again
 internal struct { ub_entry *e; uint32_t cap; int n; void *map; LONG made, full, stale, starts, maps, remade, rebent, marks; LONG gc_gen, gc_seen[GC_ACROSS * GC_ACROSS]; } g_ub;
 internal void mo_forget(void);   // render_morph.c
+// A copy's memory: its vertices, and before them its materials cut along the ground's edges and laid on it (render_drape.c
+// - a debris' few large triangles, whose corners alone at the ground's height left most of it under a slope). The kept
+// parts know the vertices' address only, so what is drawn instead is found by it (ub_draped)
+typedef struct { const ee_material *mat; float *v; uint32_t n; } ub_piece;
+typedef struct { ub_piece *p; uint32_t n, pad[2]; } ub_head;
+internal ub_head *ub_head_of(const float *v) { return (ub_head *)((uintptr_t)v - sizeof(ub_head)); }
+internal float *ub_alloc(uint32_t nv) {
+    ub_head *h = nv ? calloc(1, sizeof *h + (size_t)nv * 8 * sizeof(float)) : NULL;
+    return h ? (float *)(h + 1) : NULL;
+}
+internal void mo_stale(const float *src, uint32_t n);   // render_morph.c
+internal void ub_undrape(ub_head *h, int stale) {
+    for (uint32_t i = 0; i < h->n; i++) {
+        if (stale) mo_stale(h->p[i].v, h->p[i].n);   // (its address may hold other vertices next)
+        free(h->p[i].v);
+    }
+    free(h->p);
+    h->p = NULL; h->n = 0;
+}
+internal void ub_free(float *v, int stale) {
+    if (!v) return;
+    ub_undrape(ub_head_of(v), stale);
+    free(ub_head_of(v));
+}
+// a debris' copy: its materials draped anew (after each bend); a material that can't be is drawn from the bent copy
+internal void ub_drape(float *v, ee_model *m, uint32_t f, const float *t) {
+    ub_head *h = ub_head_of(v);
+    ub_undrape(h, 1);
+    uint32_t nm = model_get_material_count(m);
+    h->p = calloc(nm ? nm : 1, sizeof *h->p);
+    for (uint32_t i = 0; h->p && i < nm; i++) {
+        ee_material *mat = model_get_materials(m)[i];
+        float *d = dr_material(m, mat, f, t);
+        if (d) h->p[h->n++] = (ub_piece){ mat, d, g_dr.n };
+    }
+}
+internal const float *ub_draped(const float *va, const ee_material *mat, uint32_t *n) {
+    const ub_head *h = ub_head_of(va);
+    for (uint32_t i = 0; i < h->n; i++) if (h->p[i].mat == mat) { *n = h->p[i].n; return h->p[i].v; }
+    return NULL;
+}
 internal void ub_clear(void *map) {
-    for (uint32_t i = 0; i < g_ub.cap; i++) free(g_ub.e[i].v);
+    for (uint32_t i = 0; i < g_ub.cap; i++) ub_free(g_ub.e[i].v, 0);
     if (g_ub.n) mo_forget();
     if (g_ub.e) memset(g_ub.e, 0, (size_t)g_ub.cap * sizeof *g_ub.e);
     g_ub.n = 0;
@@ -143,7 +184,6 @@ internal void ub_clear(void *map) {
     g_ub.gc_gen = g_gc_gen;
     for (int c = 0; c < GC_ACROSS * GC_ACROSS; c++) g_ub.gc_seen[c] = g_gc_cell[c];
 }
-internal void mo_stale(const float *src, uint32_t n);   // render_morph.c
 // where the ground changed since the last look (ground_change.c): the copies of the objects standing there marked, to be
 // bent again in place when one is next drawn (ub_get - the kept parts point at them). Not bent here: an entry holds its
 // model without a user, and a graphics' last user going frees its models - an AoC game's re-bend of every entry read a
@@ -211,22 +251,27 @@ internal const ub_entry *ub_get(ee_model *m, uint32_t f, const float *t) {
         if (e->m != m || e->f != f || memcmp(e->t, t, sizeof e->t)) continue;
         uint32_t now = vertices_get_count(model_get_vertices(m)[f]);
         if (e->v && e->nv != now) {   // another model at this one's address (a game gone): its copy made anew, or none
-            float *v = now ? realloc(e->v, (size_t)now * 8 * sizeof(float)) : NULL;
-            if (!v) free(e->v);
+            ub_free(e->v, 1);
+            float *v = ub_alloc(now);
             e->v = v; e->nv = v ? now : 0;
-            if (v && !bl_bend_at(m, f, t, v)) { free(v); e->v = NULL; e->nv = 0; }
+            if (v && !bl_bend_at(m, f, t, v)) { ub_free(v, 0); e->v = NULL; e->nv = 0; }
+            if (e->v && e->decal) ub_drape(e->v, m, f, t);
             e->ground = 0;
             InterlockedIncrement(&g_ub.remade);
             return e;
         }
         if (e->ground) {   // the ground under it changed (ub_ground)
             e->ground = 0;
-            if (e->v && bl_bend_at(m, f, t, e->v)) { mo_stale(e->v, e->nv); g_ub.rebent++; }
+            if (e->v && bl_bend_at(m, f, t, e->v)) {
+                mo_stale(e->v, e->nv);
+                if (e->decal) ub_drape(e->v, m, f, t);
+                g_ub.rebent++;
+            }
         }
         LONG gen = ws_cut_gen();
         if (e->gen != gen && bl_noted_wall(m)) {   // (its copy in place: kept parts point at it)
             uint32_t nv = vertices_get_count(model_get_vertices(m)[f]);
-            if (!e->v && nv) e->v = malloc((size_t)nv * 8 * sizeof(float)), e->nv = e->v ? nv : 0;
+            if (!e->v && nv) e->v = ub_alloc(nv), e->nv = e->v ? nv : 0;
             if (e->v && !bl_bend_at(m, f, t, e->v)) {
                 ee_vertex *data = vertices_get_data(model_get_vertices(m)[f]);
                 for (uint32_t k = 0; k < nv; k++) memcpy(e->v + k * 8, vertex_at(data, k), 8 * sizeof(float));
@@ -242,8 +287,9 @@ internal const ub_entry *ub_get(ee_model *m, uint32_t f, const float *t) {
     ub_entry *e = &g_ub.e[h];
     int decal = bl_noted_decal(m);
     uint32_t nv = vertices_get_count(model_get_vertices(m)[f]);
-    float *v = decal >= 0 && nv ? malloc((size_t)nv * 8 * sizeof(float)) : NULL;
-    if (v && !bl_bend_at(m, f, t, v)) { free(v); v = NULL; }   // (not standing on the ground: drawn as it is)
+    float *v = decal >= 0 ? ub_alloc(nv) : NULL;
+    if (v && !bl_bend_at(m, f, t, v)) { ub_free(v, 0); v = NULL; }   // (not standing on the ground: drawn as it is)
+    if (v && decal > 0) ub_drape(v, m, f, t);
     LONG gen = ws_cut_gen();
     e->m = m; e->f = f; memcpy(e->t, t, sizeof e->t); e->v = v; e->nv = v ? nv : 0; e->decal = decal > 0; e->gen = gen;
     g_ub.n++;
@@ -1579,6 +1625,7 @@ internal int ud_pipe(char *out, const char *mode, const char *arg) {
     long bleft;
     bl_counts(&bm, &bg, &bleft);
     REPLY("the bent objects' models noted %d (of %d graphics; models left out, the table full: %ld)\n", bm, bg, bleft);
+    REPLY("draped on the ground: debris' parts made %ld, an earthquake's strips drawn %ld, left as they came (too many corners) %ld\n", (long)g_dr_made, (long)g_dr_strips, (long)g_dr_over);
     return 1;
 }
 #endif

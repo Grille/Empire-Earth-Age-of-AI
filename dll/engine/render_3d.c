@@ -971,6 +971,7 @@ internal volatile LONG g_rp_state;   // the pipe's rprobe (below)
 internal volatile LONG g_rwl_writes;   // writes to the world ended, any holder's (rd_hook_write_unlock): its readers tell a change
 internal volatile int g_rwl_writes_on;   // ... counted: the world's lock known (the frame's first wait for it)
 #endif
+#include "render_drape.c"     // an earthquake's cracks and debris cut along the ground's edges, so all of them lies on it
 #include "render_ground.c"    // the ground from the map itself, on the GPU (the own renderer's only ground)
 #include "render_fxaa.c"      // the picture's sharpness ([display] antialias, anisotropy)
 #ifdef _WIN32
@@ -2378,6 +2379,8 @@ internal HRESULT __stdcall rd_dev_draw_indexed_vb(rd_device *d, D3DPRIMITIVETYPE
     LONGLONG t0 = rd_cyc();
     RD_LOCK();
     rd3_overlay_before(d);
+    rd_vb *draped = dr_strip(d, type, vb, start, nv, idx, ni);   // an earthquake's cracks (render_drape.c)
+    if (draped) vb = draped, start = 0, nv = ni = draped->n, idx = (WORD *)dr_order();
     mo_run *ma = NULL, *mb = NULL;
     float box[6];
     int morph = mo_take(d, type, vb, start, nv, &ma, &mb, box);   // its vertices not in the buffer: the GPU blends them
