@@ -5259,10 +5259,41 @@ internal int mg_start_aboard(struct mg *g, ee_player *pl, int x, int y, int want
     }
     return made;
 }
+// THE FIRST CAPITOL of a start with no town (the player 2026-12-16: "when no town or capitol exists its possibel to build
+// a capitol directly once, in our maps that dosnt happen, wich causes sub 5 citezen game to be nearly imposible"): the
+// game counts a player's Town Centers and Capitols, laid or standing (citizen_buildings), and while there are none its
+// citizens build a Capitol - for a Settlement's 100 wood - and no Settlement. Both, and the Town Center, are one button
+// of the panel (dbbuttons: one record, so one slot), which shows those queueable: the game closes the one as it opens
+// the other, but only where the last town is lost (EEPlayer::vf49 0x55C397) and after a load (vf8
+// 0x55A091) - never on a map begun without a town, all its own random maps laying a Capitol. There both stayed open, the
+// Settlement's button over the Capitol's, and a Settlement needs 5 citizens for its Town Center. So the load's rule is
+// applied to the starts with no town here, at every safe point until the first one is laid (the game's own code goes on
+// from there): Art of Conquest's Expansionism, a power chosen as the game begins, opens the Town Center in the
+// Settlement's place - closed there as the Settlement is (its vf49 and vf8 do; the 2017 update leaves the Town Center's
+// at 1 throughout). Only the panel reads it (can_build doesn't), so nothing here is the simulation's
+internal unsigned g_mg_townless;   // the players (a bit each, by index) begun with no town, none laid yet
+internal void mg_first_capitol(void) {
+    if (!ut_has(UT(B_CAPITOL)) || !ut_has(UT(B_SETTLEMENT)) || !ut_has(UT(B_TOWN_CENTER))) { g_mg_townless = 0; return; }
+    for (int i = 0; i < 16; i++) {
+        if (!(g_mg_townless >> i & 1)) continue;
+        ee_player *pl = game_player(i);
+        ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
+        ee_tech *cap = tt ? tech_tree_lookup(tt, unit_type_get_tech(type_data(UT(B_CAPITOL)))) : NULL;
+        ee_tech *set = tt ? tech_tree_lookup(tt, unit_type_get_tech(type_data(UT(B_SETTLEMENT)))) : NULL;
+        ee_tech *town = tt ? tech_tree_lookup(tt, unit_type_get_tech(type_data(UT(B_TOWN_CENTER)))) : NULL;
+        if (!cap || !set || !town || player_get_citizen_buildings(pl) > 0) { g_mg_townless &= ~(1u << i); continue; }
+        int aoc = build_is("aoc");
+        if (tech_get_queueable(cap) && !tech_get_queueable(set) && !(aoc && tech_get_queueable(town))) continue;
+        tech_set_queueable(cap, 1); tech_set_queueable(set, 0);
+        if (aoc) tech_set_queueable(town, 0);
+        if (g_log) log_locked("# mapgen: P%d has no town: its first building of one is a Capitol (no Settlement until it is laid)\n", i);
+    }
+}
 // the safe point between the loop's passes (test/control.c hook_sim_receive, a game's or the editor's): the start's
 // citizens aboard, the towns' silos made (THE FIELDS) and their citizens sent to work (THE WORK) - in a game once it
 // runs (running: the simulation's, control.c sim_started) and its clock does, in the editor once it has drawn the map
 internal void mapgen_safe_point(int running) {
+    if (running && g_mg_townless) mg_first_capitol();
     if (!g_mg_board_ready) return;
     if (g_mg_board_editor ? !g_ws_ed_seen || (LONG)((DWORD)g_ws_ed_seen - g_mg_board_made) <= 0 : !running || game_time() <= 0) return;
     os_atomic_xchg(&g_mg_board_ready, 0);
@@ -5545,7 +5576,7 @@ internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32
     }
     g_mg_host.got = 0;   // this game's (the next game's options come with its own Start)
     os_atomic_xchg(&g_mg_board_ready, 0);   // (a map before that never ran)
-    g_mg_boards = 0; g_mg_works = 0; g_mg_fields = 0;
+    g_mg_boards = 0; g_mg_works = 0; g_mg_fields = 0; g_mg_townless = 0;
     int editor = g_mg_editor;
     g_mg_editor = 0;
     mg_steps(g);
@@ -5585,6 +5616,7 @@ internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32
             units += mg_start_capitol(g, pl, g->sx[seat[i]], g->sy[seat[i]], want - working, took);
         }
         g->started[how]++;
+        if (how >= MG_START_NOMADS && !editor) g_mg_townless |= 1u << (player_get_index(pl) & 15);   // THE FIRST CAPITOL
         if (i + 1 == human) { start[0] = vx; start[1] = vy; }
     }
     free(took);

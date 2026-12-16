@@ -293,6 +293,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- Starting as nomads, by landfall or planetfall on an Age of AI map, your first town building is a Capitol again, as
+  the game means it: without a town your citizens can build one Capitol for 100 wood. The Settlement's button lay over
+  the Capitol's, and a Settlement needs 5 citizens to become a Town Center - a start with fewer could hardly be
+  played. In a game already running, save and load it: the Capitol's button is there then. Computer players now lay
+  a Capitol first too, where they laid a Town Center.
 - An AI sent its soldiers into the land of players it was at peace or allied with but didn't trust yet, as if to
   attack there: they walked in, found no enemy, came back and went again - instead of standing at their stations.
   Its pushes and the part of its force that stands ready to attack now count only the buildings of enemies; the

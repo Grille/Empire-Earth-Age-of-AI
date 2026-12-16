@@ -250,6 +250,12 @@ internal int towns_laid(ee_player *pl, int settle) {
     }
     return n;
 }
+// the first town's building: a Capitol, as the game gives a player with no town (mapgen.c THE FIRST CAPITOL; one, for a
+// Settlement's 100 wood) - more hit points and room than the Town Center the AI laid until 2026-12-16, which no
+// player's citizen can -, a Town Center where it can't be built or one is laid
+internal int first_town_type(ee_player *pl) {
+    return player_get_citizen_buildings(pl) == 0 && ut_has(UT(B_CAPITOL)) && can_build(pl, UT(B_CAPITOL)) ? UT(B_CAPITOL) : UT(B_TOWN_CENTER);
+}
 internal int found_hold(unsigned idx);   // founding.c
 internal int found_town_due(ee_player *pl, unsigned idx, uint32_t now, ivec2 *p);   // founding.c A TOWN OF ITS OWN
 internal int prio_first_town(ee_player *pl, int type, int *first) {
@@ -257,7 +263,7 @@ internal int prio_first_town(ee_player *pl, int type, int *first) {
     if (!ut_has(UT(B_SETTLEMENT)) || cz_producers(pl) > 0) return 0;
     *first = 1;
     if (found_hold((unsigned)player_get_index(pl) & 15)) return 1;   // THE FOUNDING (founding.c): no town before it settles on a place
-    if (type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER)) return 0;
+    if (type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) return 0;
     if (towns_laid(pl, 1) > 0) return 0;   // one stands or is laid
     for (int r = 2; r < 7; r++) {
         int c = unit_cost(pl, type, r), need = unit_cost(pl, UT(B_SETTLEMENT), r);
@@ -271,7 +277,7 @@ internal int prio_refuses(ee_player *pl, int type) {
     unsigned idx = PRIO_IDX, s = S_BUILD;
     int first = 0;
     if (prio_first_town(pl, type, &first)) return 1;
-    if (first && (type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER))) return 0;
+    if (first && (type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL))) return 0;
     // A TOWN OF ITS OWN (founding.c): a founding's party settled on a place of its own - its Town Center waits for no
     // row, and no other building takes its price meanwhile (the first test: laid at 7.7, 9.5 and 13.6 minutes, its wood
     // spent on the first town's buildings each time)

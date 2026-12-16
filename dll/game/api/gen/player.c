@@ -183,10 +183,11 @@ internal inline int *player_pop_b10_at(const ee_player *o) { return (int *)((uin
 internal inline int player_get_objects(const ee_player *o) { return *(int *)((uint8_t *)o + of_player_objects); }
 internal inline void player_set_objects(ee_player *o, int v) { *(int *)((uint8_t *)o + of_player_objects) = v; }
 internal inline int *player_objects_at(const ee_player *o) { return (int *)((uint8_t *)o + of_player_objects); }
-// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
-// counts its finished buildings of tech 0x432's set (0x5BEFCB): 0 or more switches techs 0x41D / 0x404 queueable;
-// 0x5EC2C3 forbids deleting such a building while it is 1, EEMBuildUnit::vf10 0x4B3D85 tests it
-// (the AoC decompilation: mNumCapitols, its code counting the units of the Citizen tech's set)
+// counts its buildings that train citizens (the Citizen tech 0x432's set, 0x5BEFCB: Town Centers, Capitols), laid or
+// standing: the first one (vf10, its add 0x5549D1) makes the Settlement's tech 0x404 queueable and the Capitol's
+// 0x41D not, the last one's loss the other way round, a load by the count; a map begun without one leaves both at
+// their 1 (mapgen.c THE FIRST CAPITOL). 0x5EC2C3 forbids deleting such a building while it is 1,
+// EEMBuildUnit::vf10 0x4B3D85 lays a Capitol only at 0 (the AoC decompilation: mNumCapitols)
 internal inline int player_get_citizen_buildings(const ee_player *o) { return *(int *)((uint8_t *)o + of_player_citizen_buildings); }
 internal inline void player_set_citizen_buildings(ee_player *o, int v) { *(int *)((uint8_t *)o + of_player_citizen_buildings) = v; }
 internal inline int *player_citizen_buildings_at(const ee_player *o) { return (int *)((uint8_t *)o + of_player_citizen_buildings); }

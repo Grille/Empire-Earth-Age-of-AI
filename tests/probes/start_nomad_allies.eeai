@@ -2,7 +2,7 @@
 // explorers see (the player 2026-12-13: "when having multiple allied ais with a explorer start, they all share vision,
 // and as such all get pulled in (over the whole map) by the first resource patch that is found. they shoudl try to
 // find their own"; founding.c AN ALLY'S PLACE). Any random-map base ini with map_start=nomads, reveal_map=0 and 3+ AIs.
-// Score: "# setup: ping allies_probe:" lines - each AI's first Town Center (where, when), and the "# founding:" lines'
+// Score: "# setup: ping allies_probe:" lines - each AI's first Capitol or Town Center (where, when), and the "# founding:" lines'
 // "settled" (the place, how far from where its citizens began).
 
 using aoai.game
@@ -15,8 +15,8 @@ for i in 2..len(game.players) {
 game.timer(0.5min, () => {
     for i in 2..len(game.players) {
         let p = player(i)
-        let towns = p.units(unit.b_town_center)
+        let towns = p.units([unit.b_capitol, unit.b_town_center])
         let at = len(towns) > 0 ? "{towns[1].pos.x},{towns[1].pos.y}" : "-"
-        ping("allies_probe: P{i} {game.minutes} min town centers {len(towns)} at {at} citizens {len(p.units(kind.citizen))} food {p.food} wood {p.wood}")
+        ping("allies_probe: P{i} {game.minutes} min towns {len(towns)} at {at} citizens {len(p.units(kind.citizen))} food {p.food} wood {p.wood}")
     }
 })

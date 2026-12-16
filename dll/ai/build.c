@@ -1376,15 +1376,15 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             else if (!guard && score < tbest && !ring_holds(idx, p.x, p.y)) { tbest = score; tp = p; tfirst = 0; }   // defence.c ONE RING AN AREA: a laid ring holds it
         }
         // THE FIRST TOWN (priority.c; the player 2026-12-05, a nomad start at sea): with no Town Center or Capitol, standing
-        // or laid, nothing trains a citizen - the drop site is a Town Center then, as cheap as a Settlement in the game's
-        // data (100 wood) and a producer once built, where a Settlement needs 5 citizens used up (garrison.c NO PRODUCER:
-        // the way left when a Town Center can't be laid)
+        // or laid, nothing trains a citizen - the drop site is a Capitol then (first_town_type), as cheap as a Settlement in
+        // the game's data (100 wood) and a producer once built, where a Settlement needs 5 citizens used up (garrison.c NO PRODUCER:
+        // the way left when none can be laid)
         // THE FOUNDING (founding.c: at sea, on foot, a town lost): the place it settled on, looked at, in place of the nearest
         // mine - that one only once a founding found no place on any land it reached
         ivec2 ssp;
-        int sea = found_spot(idx, &ssp);
-        if (!type && !placed && (sbest < 0x7FFFFFFF || sea) && !wait[1] && ut_has(UT(B_TOWN_CENTER)) && !towns_laid(pl, 0) && can_build(pl, UT(B_TOWN_CENTER)) && bd_pays(pl, UT(B_TOWN_CENTER), com)) {
-            if (bd_spot(pl, idx, UT(B_TOWN_CENTER), sea ? ssp : sp, 2, sea ? BD_SEA_R : 6, &at)) { type = UT(B_TOWN_CENTER); what = sea ? "the first Town Center at the place the founding settled on" : "the first Town Center by a mine (no citizen producer)"; } else { b->no_spot++; if (sea) found_no_room(idx); }
+        int sea = found_spot(idx, &ssp), ft = first_town_type(pl);
+        if (!type && !placed && (sbest < 0x7FFFFFFF || sea) && !wait[1] && ut_has(ft) && !towns_laid(pl, 0) && can_build(pl, ft) && bd_pays(pl, ft, com)) {
+            if (bd_spot(pl, idx, ft, sea ? ssp : sp, 2, sea ? BD_SEA_R : 6, &at)) { type = ft; what = sea ? "the first town at the place the founding settled on" : "the first town by a mine (no citizen producer)"; } else { b->no_spot++; if (sea) found_no_room(idx); }
         }
         // A TOWN OF ITS OWN (founding.c): a party of the founding settled on a place of its own - its Town Center there
         ivec2 own;
@@ -1778,7 +1778,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         }
     }
     ivec2 sea_at;
-    if ((type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER)) && found_spot(idx, &sea_at) && ivec2_dist2(at, sea_at) > (BD_SEA_R + 2) * (BD_SEA_R + 2) && !found_town_at(idx, at))
+    if ((type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) && found_spot(idx, &sea_at) && ivec2_dist2(at, sea_at) > (BD_SEA_R + 2) * (BD_SEA_R + 2) && !found_town_at(idx, at))
         type = 0;   // THE FOUNDING settled on a place: its town there, none elsewhere (founding.c)
     if (type) {
         census_build_ask(bm, type);   // the test log's count: the mod's, not the game's entry

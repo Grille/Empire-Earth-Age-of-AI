@@ -194,10 +194,12 @@ unsafe struct EEPlayer
     [offset((ee)0xB14, (aoc)0xB18), found(c)]
     int32 objects;
 
-    /// counts its finished buildings of tech 0x432's set (0x5BEFCB): 0 or more switches techs 0x41D / 0x404 queueable;
-    /// 0x5EC2C3 forbids deleting such a building while it is 1, EEMBuildUnit::vf10 0x4B3D85 tests it
-    /// (the AoC decompilation: mNumCapitols, its code counting the units of the Citizen tech's set)
-    [offset((ee)0xB18, (aoc)0xB1C), found(c), guess]
+    /// counts its buildings that train citizens (the Citizen tech 0x432's set, 0x5BEFCB: Town Centers, Capitols), laid or
+    /// standing: the first one (vf10, its add 0x5549D1) makes the Settlement's tech 0x404 queueable and the Capitol's
+    /// 0x41D not, the last one's loss the other way round, a load by the count; a map begun without one leaves both at
+    /// their 1 (mapgen.c THE FIRST CAPITOL). 0x5EC2C3 forbids deleting such a building while it is 1,
+    /// EEMBuildUnit::vf10 0x4B3D85 lays a Capitol only at 0 (the AoC decompilation: mNumCapitols)
+    [offset((ee)0xB18, (aoc)0xB1C), found(c)]
     int32 citizen_buildings;
 
     [offset((ee)0xB1C, (aoc)0xB20), found(c)]
