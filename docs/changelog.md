@@ -312,6 +312,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- A mine beside a newly placed building follows the levelled ground. The height under every mine, tree and remembered
+  building was looked up once a game: where the levelling had moved it, mines hung in the air or sank in, trees kept
+  their old height. And a mine on a tile left steep and twisted by it could come out too high or too low as well.
 - An earthquake's cracks and the debris of destroyed buildings lie on the ground everywhere. On a hillside, and worst
   beside a building that had levelled its ground, large parts of them were hidden under it: their triangles are a tile
   wide or more, and only the corners were put on the ground.

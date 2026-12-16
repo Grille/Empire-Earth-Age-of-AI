@@ -1823,7 +1823,7 @@ internal int bl_sheared(const ee_unit_type *td) {
 // scale and turn kept). on_ground: only when its height is the ground's at its middle (not a lily pad on the water; a
 // building is left to its own height). 0: left as it was
 internal int bl_shear(const ee_map *map, float *m, int size, int on_ground) {
-    float g = ground_at(map, m[3], m[7]);
+    float g = ground_drawn(map, m[3], m[7]);
     if (g != g || (on_ground && fabsf(m[11] - g) > BL_ON_GROUND)) return 0;
     float r = size > 1 ? 0.5f * (float)size : 0.5f;
     float gx = (ground_at(map, m[3] + r, m[7]) - ground_at(map, m[3] - r, m[7])) / (2 * r);
@@ -2061,11 +2061,11 @@ internal int wc_bend_at(ee_model *m, uint32_t f, const float *t, float *out) {
 // corners - one corner down in the cliff tilted it up on the far side, and the rocks past a corner rose with it (the
 // player, 2026-11-30: "it good now to the sides, but the corners still produce the arc")
 internal float bl_fit(ee_map *map, const float *t, float h, float x, float y) {
-    float qx = fminf(fmaxf(x, t[3] - h), t[3] + h), qy = fminf(fmaxf(y, t[7] - h), t[7] + h), g = ground_at(map, qx, qy);
+    float qx = fminf(fmaxf(x, t[3] - h), t[3] + h), qy = fminf(fmaxf(y, t[7] - h), t[7] + h), g = ground_drawn(map, qx, qy);
     float dx = x - qx, dy = y - qy, l = sqrtf(dx * dx + dy * dy);
     if (!(l > 1e-6f)) return g;
-    float e = fminf(h, 0.5f), back = ground_at(map, qx - dx / l * e, qy - dy / l * e);
-    float plane = back == back ? g + (g - back) / e * l : g, real = ground_at(map, x, y);
+    float e = fminf(h, 0.5f), back = ground_drawn(map, qx - dx / l * e, qy - dy / l * e);
+    float plane = back == back ? g + (g - back) / e * l : g, real = ground_drawn(map, x, y);
     return real == real ? fminf(fmaxf(real, plane - BL_CLIFF), plane + BL_CLIFF) : plane;
 }
 // frame f of a model bent onto the ground under its transformation t: its vertices in place (their heights kept in
@@ -2082,8 +2082,10 @@ internal int bl_bend_at(ee_model *m, uint32_t f, const float *t, float *out) {
     ee_vertex *data = vertices_get_data(a);
     if (!data || cnt > BL_BEND_MAX || fabsf(t[10]) < 1e-3f) return 0;
     // level at the ground's height at its middle, as the collection made it (one not standing there - a lily pad on the
-    // water - left as it is)
-    float g0 = ground_at(map, t[3], t[7]);
+    // water - left as it is). The ground as it is drawn, like the collection's: the four corners' mix (ground_at) stood up
+    // to a few tenths off it on a tile twisted by a building's levelling beside it - the rocks sank in or floated by that, or
+    // the mine counted as not on the ground and wasn't bent (the player, 2026-12-16: "it only seem to happen sometimes")
+    float g0 = ground_drawn(map, t[3], t[7]);
     if (g0 != g0 || fabsf(t[11] - g0) > BL_ON_GROUND) return 0;
     float span = BL_SPAN * sqrtf(t[0] * t[0] + t[4] * t[4]);
     float h = w >= 0 ? g_bl_models[w].half : 0.5f;   // OWN TILES: the ground followed on the object's own tiles only

@@ -77,6 +77,15 @@ internal inline float ground_at(const ee_map *map, float x, float y) {
     float a = ground_corner(map, ix, iy), b = ground_corner(map, ix + 1, iy), c = ground_corner(map, ix, iy + 1), d = ground_corner(map, ix + 1, iy + 1);
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
 }
+// the drawn ground's height at a point: its tile's triangle there, as the engine's GetMeshZ has it (a tile is split from
+// (x, y) to (x + 1, y + 1)). ground_at's mix is off it inside a twisted tile, most beside a building's levelled ground;
+// NAN off the map
+internal inline float ground_drawn(const ee_map *map, float x, float y) {
+    int ix = (int)floorf(x), iy = (int)floorf(y);
+    float u = x - (float)ix, v = y - (float)iy;
+    float z00 = ground_corner(map, ix, iy), z10 = ground_corner(map, ix + 1, iy), z01 = ground_corner(map, ix, iy + 1), z11 = ground_corner(map, ix + 1, iy + 1);
+    return v >= u ? z00 + v * (z01 - z00) + u * (z11 - z01) : z00 + u * (z10 - z00) + v * (z11 - z10);
+}
 // the map's diamond: a tile with x + y = edge_sum or edge_sum_2, or y - x or x - y = edge_diff, is on its edge (no
 // unit enters it - the path search's tile test)
 // the unit grid (map +0x181724, unit_grid()): cells of cs tiles, nx x ny of them; a cell's units begin .. end

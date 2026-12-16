@@ -1197,6 +1197,9 @@ its 3D mode) with the detail bias by detail_mode; then the same for what its gfx
    with it (a debris is a few triangles over up to 4 x 4 tiles: with its corners alone on the ground a slope or a
    levelled edge covered most of it). An earthquake's strip of cracks the same way at each draw (dr_strip, at the
    device: the game fits its corners, a tile apart, every frame). The pipe's `picture draw` counts both.
+   The bend goes by the ground as it is drawn (map.c ground_drawn: the tile's triangle, as the engine's GetMeshZ) since
+   2026-12-16, and the fills' kept heights (collect_ground.c) last until the ground changes: kept for the whole game,
+   with the bend by the four corners' mix, a mine beside a levelled site floated, sank in or wasn't bent at all.
 3. Done (2026-11-11, the player: "keep b in mind as a task after"): the trees' record draw ours (render_units.c ut_draw,
    with the records': draw_tree EE 0x50AE59 / AoC 0x515674 set the opacity, the texture, the frames, the sway as the
    fraction, the size and the place into its caller's turn on the shared model, then PrepareTransforms and Draw - here an

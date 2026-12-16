@@ -14,14 +14,6 @@ typedef struct { float v[8], x, y; } dr_vert;   // a D3DVERTEX (place, normal, t
 internal struct { dr_vert v[DR_MAX]; uint32_t n; int over; } g_dr;   // the mesh being cut (the render thread's)
 internal LONG g_dr_strips, g_dr_made, g_dr_over;   // cracks' strips drawn so, debris parts made, meshes too large for it
 
-// the drawn ground's height at a point: its tile's triangle there (ground_at's is the four corners' mix, off the drawn
-// ground inside a twisted tile); NAN off the map
-internal float dr_ground(const ee_map *map, float x, float y) {
-    int ix = (int)floorf(x), iy = (int)floorf(y);
-    float u = x - (float)ix, v = y - (float)iy;
-    float z00 = ground_corner(map, ix, iy), z10 = ground_corner(map, ix + 1, iy), z01 = ground_corner(map, ix, iy + 1), z11 = ground_corner(map, ix + 1, iy + 1);
-    return v >= u ? z00 + v * (z01 - z00) + u * (z11 - z01) : z00 + u * (z10 - z00) + v * (z11 - z10);
-}
 // which of the ground's lines a corner is at, in the direction: the tiles' sides (0 x, 1 y), their diagonals (2)
 internal inline float dr_at(const dr_vert *a, int dir) { return dir == 0 ? a->x : dir == 1 ? a->y : a->x - a->y; }
 // a convex piece cut along the lines of the directions from dir on, then into triangles onto g_dr
@@ -97,7 +89,7 @@ internal rd_vb *dr_strip(const rd_device *d, D3DPRIMITIVETYPE type, const rd_vb 
     if (!g_dr.n) return NULL;
     for (uint32_t i = 0; i < g_dr.n; i++) {
         dr_vert *v = &g_dr.v[i];
-        float g = dr_ground(map, v->x, v->y), *o = (float *)(mem + (size_t)i * 36);
+        float g = ground_drawn(map, v->x, v->y), *o = (float *)(mem + (size_t)i * 36);
         if (g == g) v->v[2] = (g + DR_LIFT - w->_43) / w->_33;
         memcpy(o, v->v, 24);
         memcpy(o + 6, &col, 4);
@@ -137,7 +129,7 @@ internal float *dr_material(ee_model *m, ee_material *mat, uint32_t f, const flo
     if (!out) return NULL;
     for (uint32_t i = 0; i < g_dr.n; i++) {
         dr_vert *v = &g_dr.v[i];
-        float g = dr_ground(map, v->x, v->y);
+        float g = ground_drawn(map, v->x, v->y);
         if (g == g) v->v[2] += (g - t[11]) / t[10];
         memcpy(out + i * 8, v->v, 32);
     }

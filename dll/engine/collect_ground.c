@@ -1,11 +1,15 @@
 // THE GROUND'S HEIGHT KEPT: the fills ask the engine for the ground's height under every tree, building and remembered
 // object at every update (GETerrainMesh::GetMeshZ: the mesh's triangle under the point - about 5 % of the render thread
-// zoomed out over 3000 units, paused). The ground doesn't change while a game runs, so each point's answer is kept,
-// the engine's own to the bit, by the point in a table (a point met again: its slot's; another in its slot: asked
-// anew). Made anew with a new game (the same mesh's memory may hold another map), never while none runs (the
-// scenario editor changes the ground under them).
+// zoomed out over 3000 units, paused). So each point's answer is kept, the engine's own to the bit, by the point in a
+// table (a point met again: its slot's; another in its slot: asked anew), as long as the ground is the same: an answer
+// carries ground_change.c's count from when it was asked, and once the ground changed anywhere it is asked anew when next
+// wanted. (Kept for the whole game at first: a building flattening its ground moved the ground away from the mines, trees
+// and remembered buildings beside it, and they were drawn at its old height - a mine whose middle had moved by more than
+// walls.c's BL_ON_GROUND was no longer bent onto the ground at all; the player, 2026-12-16: "it was a mine that didnt
+// update, it only seem to happen sometimes".) Made anew with a new game (the same mesh's memory may hold another map),
+// never while none runs (the scenario editor changes the ground under them).
 #define UG_SLOTS 32768
-typedef struct { uint32_t x, y; float z; const void *mesh; } ug_entry;
+typedef struct { uint32_t x, y; float z; const void *mesh; LONG gen; } ug_entry;   // gen: g_gc_gen when asked
 internal struct { ug_entry e[UG_SLOTS]; LONG starts; } g_ug;
 internal float uc_mesh_z(const void *mesh, float x, float y) {
     if (!game_time()) return mesh_z(mesh, x, y);
@@ -13,9 +17,10 @@ internal float uc_mesh_z(const void *mesh, float x, float y) {
     uint32_t a, b;
     memcpy(&a, &x, 4), memcpy(&b, &y, 4);
     ug_entry *e = &g_ug.e[(a * 2654435761u ^ b * 2246822519u) >> 17];
-    if (e->mesh == mesh && e->x == a && e->y == b) return e->z;
+    LONG gen = g_gc_gen;   // (read before the height)
+    if (e->mesh == mesh && e->x == a && e->y == b && e->gen == gen) return e->z;
     float z = mesh_z(mesh, x, y);
-    e->x = a, e->y = b, e->z = z, e->mesh = mesh;
+    e->x = a, e->y = b, e->z = z, e->mesh = mesh, e->gen = gen;
     return z;
 }
 // A TREE'S, BY ITS TILE: a tree stands at one point of its tile (shifted by its id), kept by the tile in blocks of
@@ -24,7 +29,7 @@ internal float uc_mesh_z(const void *mesh, float x, float y) {
 // trees) that one read was 7 % of the render thread (the player's planets, 2026-11-23). A point other than the one kept
 // for the tile (another tree there): asked through the points' table, as before.
 #define UGT_B 64
-typedef struct { uint32_t x, y; float z; uint32_t ok; } ugt_entry;
+typedef struct { uint32_t x, y; float z; uint32_t ok; } ugt_entry;   // ok: g_gc_gen when asked, with bit 31 set; 0: none yet
 internal struct { ugt_entry **blk; uint32_t bw, size; const void *mesh; LONG starts; } g_ugt;
 internal float uc_tree_z(const void *mesh, uint32_t size, int tx, int ty, float x, float y) {
     if (!game_time()) return mesh_z(mesh, x, y);
@@ -40,9 +45,10 @@ internal float uc_tree_z(const void *mesh, uint32_t size, int tx, int ty, float 
     ugt_entry *e = &(*b)[(uint32_t)ty % UGT_B * UGT_B + (uint32_t)tx % UGT_B];
     uint32_t a, c;
     memcpy(&a, &x, 4), memcpy(&c, &y, 4);
-    if (e->ok && e->x == a && e->y == c) return e->z;
-    if (e->ok) return uc_mesh_z(mesh, x, y);
+    uint32_t ok = (uint32_t)g_gc_gen | 1u << 31;   // (read before the height)
+    if (e->ok == ok && e->x == a && e->y == c) return e->z;
+    if (e->ok == ok) return uc_mesh_z(mesh, x, y);   // (from before a change: the first tree asking takes it)
     float z = mesh_z(mesh, x, y);
-    e->x = a, e->y = c, e->z = z, e->ok = 1;
+    e->x = a, e->y = c, e->z = z, e->ok = ok;
     return z;
 }
