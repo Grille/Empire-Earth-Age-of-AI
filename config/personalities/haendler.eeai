@@ -188,6 +188,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My counter-offer, {them}. I think you will find it fair.",
         "I have corrected your figures, {them}. Have a look.",
     ],
+    land_claim => [
+        "You hold a {claim} mine I have a great interest in, {them}. Let us talk about it some day soon.",
+        "The market is out of {claim}, {them}, and you own the last mine in reach. That makes you interesting.",
+    ],
+    land_demand => [
+        "My books need {claim}, {them}. Deliver some, or I acquire the whole mine - by other means.",
+        "A last offer for your {claim}, {them}: you pay in {claim}, and I do not pay in soldiers.",
+    ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for the {them.tribute(me, 30)}, {them}. The partnership is hereby dissolved.",

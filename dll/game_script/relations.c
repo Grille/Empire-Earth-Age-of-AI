@@ -145,6 +145,11 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
         if (g_regard[a][b].role && g_regard[a][b].role < RG_N) xstr(v, k_rg_key[g_regard[a][b].role]);
         return;
     }
+    else if (!strcmp(n, "claim")) {   // ai/landclaim.c - an AI's alone
+        int res = g_players[a] ? lc_res(a, b) : 0;
+        xstr(v, res >= 2 && res <= 6 ? k_resource_const[res - 2] : "");
+        return;
+    }
     else if (!strcmp(n, "at_war")) r = war;
     else if (!strcmp(n, "allied")) r = ally;
     else if (!strcmp(n, "hostile")) r = stance_of(pa, b) != 0;

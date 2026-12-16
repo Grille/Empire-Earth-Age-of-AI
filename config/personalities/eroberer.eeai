@@ -198,6 +198,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Hear the Khan's own terms, {them}.",
         "Not your price, {them}. The Khan names his.",
     ],
+    land_claim => [
+        "The Khan's smiths cry for {claim}, {them}, and your people dig it before his eyes.",
+        "You camp on {claim} that the Khan wants, {them}. He has seen it. He does not forget.",
+    ],
+    land_demand => [
+        "The Khan wants {claim}, {them}. Send it, or his riders fetch the whole mine.",
+        "Hear me, {them}: {claim} for the Khan, or hooves over your mine. Choose.",
+    ],
     betray => [
         weakling && chance(60%) ? "You have grown weak, {them}. On the steppe, weakness is a death sentence.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Your gold was welcome, {them}. Now I take the rest.",

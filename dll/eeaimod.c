@@ -649,6 +649,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/watch.c"         // its own ground out of its sight: patrols' patches (stations.c), watch towers' places (build.c)
 #include "ai/clearing.c"      // clearing ground: buildings no longer of use taken down where a wanted one finds no spot (build.c)
 #include "ai/build.c"         // building by territory: fields, a Settlement and a tower by every mine - the same
+#include "ai/landclaim.c"     // THE CLAIM ON ANOTHER'S MINE: no mine left to settle, so it wants a neighbour's - said, traded for, demanded
 #include "ai/research.c"      // research by rank: the Town Center's, University's and Hospital's, the fielded lines', the epoch, the rest
 #include "ai/exits.c"         // the exits: a production building's way out kept clear of the AI's idle units
 #include "ai/scen_targets.c"   // a scenario's attack and defend targets (the trigger Modify AI Military Target)

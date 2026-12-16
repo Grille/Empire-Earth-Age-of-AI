@@ -28,6 +28,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Fishing boats with no fish left no longer lie by the docks: up to 24 of an AI's go exploring - the water round its
   docks, then other coasts, then the open sea - and patrol when all of it is known. Where they find fish they go back
   to fishing. On the player's save an AI with 45 idle boats had them all at work again within ten minutes.
+- **Diplomacy - claims on mines:** once the free land is gone, mines cause friction. A computer player that is short
+  of gold, iron or stone and has no mine of it left to settle claims one that a neighbour holds. It tells you so, in
+  its own voice and with your minimap flaring at the mine, and the diplomacy screen shows "Wants a mine of yours: Iron"
+  beside how it sees you. It asks for a trade first; some of that resource, or a share of your income, lets the claim
+  rest. After ten minutes without a deal it may demand the resource of a neighbour it is at peace with, or else war.
+  Allies only ask. It is no part of its opinion of you. Personalities: the new lines `land_claim`, `land_demand`, the
+  row `claim` in `attitude` and the name `claim` (the resource).
 - The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
   12 tiles of the shortest way only, so a few archers across that way were walked into.
 - **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place

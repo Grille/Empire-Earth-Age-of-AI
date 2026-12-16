@@ -2864,6 +2864,16 @@ mem_left_alliance = {
     pl = "opuścił sojusz",
     ru = "вышел из союза",
 }
+ds_claims = {
+    en = "Wants a mine of yours",
+    de = "Will eine Ihrer Minen",
+    fr = "Convoite une de vos mines",
+    es = "Quiere una de sus minas",
+    it = "Vuole una delle sue miniere",
+    pt_br = "Quer uma das suas minas",
+    pl = "Chce jednej z twoich kopalni",
+    ru = "Претендует на одну из ваших шахт",
+}
 ds_sees_you_as = {
     en = "Sees you as",
     de = "Sieht Sie als",

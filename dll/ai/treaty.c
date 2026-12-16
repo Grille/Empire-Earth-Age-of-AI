@@ -656,7 +656,10 @@ internal void treaty_carry_out(const struct treaty *t) {
             memcpy(vpaid, paid, sizeof vpaid);
             break;
         }
-        case TI_TRIBUTE: tr_pay(it->by, other, it->res, it->amount); break;
+        case TI_TRIBUTE:
+            tr_pay(it->by, other, it->res, it->amount);
+            if (mod_ai(other)) lc_deal(other, it->by, it->res);   // (a claim on a mine of theirs rests: ai/landclaim.c)
+            break;
         case TI_SHARE: share_set(it->by, other, it->amount); os_atomic_inc(&g_tr_pend_seq); break;
         }
     }
@@ -1084,7 +1087,8 @@ internal void treaty_proposed(const struct treaty *t) {
 // AN AI THREATENS (the player 2026-12-13: AIs threaten, "keep by default, a bluff
 // trait"; 2026-12-14: "yes, go ahead"). Where an AI would end a peace (diplo.c PEACE BROKEN: its dice have fallen on
 // a player it is at peace with) it may say so first: a treaty of its own - they pay it a tribute, once (its
-// personality's attitude.threat_tribute, worked out with them: of the resource they have most of, rounded up to 10 -
+// personality's attitude.threat_tribute, worked out with them: of the resource they have most of - of the one it
+// claims a mine of theirs for, ai/landclaim.c, while they have some of it -, rounded up to 10 -
 // no more than their stock of it pays, with the tribute's fee; under 10 it asks nothing: who has nothing gets no
 // warning), or else war. Until 2026-12-14 it was a tribute each minute for 10 minutes (the player: "the 10
 // minutes thing is janky anyways, ai either should ask for a single payment or in more extrem cases the resource
@@ -1126,13 +1130,16 @@ internal int leave_due(int ai) {
 internal void threat_drop(int ai, int j) { g_tr_threat.until[ai & 15][j & 15] = 0; }
 // what AI ai would ask of j for its peace, once: the amount (0: nothing - its personality asks none, or j has none
 // to give) and the resource
+#define THREAT_CLAIM 200   // of the resource it claims a mine of theirs for: this much in their bank at least
 internal int threat_demand(int ai, int j, int *res) {
     ee_player *pl = player_at(ai), *pj = player_at(j);
     double per = 0;
     *res = 5;
     if (!pl || !pj || persona_value(pl, pj, "attitude.threat_tribute", &per, NULL, 0) != 1 || per < 1) return 0;
-    for (int r = 2; r < 7; r++) if (player_get_stock(pj, r) > player_get_stock(pj, *res)) *res = r;
     if (per > 1000000) per = 1000000;
+    int claim = lc_res(ai, j);   // a mine of theirs it claims: what it would bring - unless they have next to none of it
+    if (claim && player_get_stock(pj, claim) >= THREAT_CLAIM) *res = claim;
+    else for (int r = 2; r < 7; r++) if (player_get_stock(pj, r) > player_get_stock(pj, *res)) *res = r;
     int amount = ((int)per + 9) / 10 * 10, has = player_get_stock(pj, *res);
     while (amount >= 10 && tr_cost(pj, amount) > has) amount = amount > 2 * has ? has / 10 * 10 : amount - 10;   // (down to what it can pay)
     return amount < 10 ? 0 : amount;
@@ -1162,7 +1169,7 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
     g_tr_made.bluff[ai][j] = (uint8_t)(bluff != 0);
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min threatens P%d (%s): %s or else war%s - its %s, power %.0f vs %.0f\n", ai,
                        now / 60000.0, j, mod_ai(j) ? "AI" : "human", ask, bluff ? " (a bluff)" : "", regard_role_key(ai, j), power_of(ai), power_of(j));
-    persona_say(pl, L_THREATEN, pj, NULL);
+    persona_say(pl, lc_res(ai, j) && (share || res == lc_res(ai, j)) ? L_LAND_DEMAND : L_THREATEN, pj, NULL);   // (for the mine it claims of them: ai/landclaim.c)
     treaty_proposed(&t);
     return 1;
 }

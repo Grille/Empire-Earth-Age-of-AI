@@ -69,7 +69,7 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
     { "ally_idle", 100, 900, A_NAME },             { "trade_offer", 100, 0, A_NAME },      { "offer_spurned", 100, 0, A_NAME },
     { "offer_settled", 100, 0, A_NAME },           { "offer_peace", 100, 0, A_NAME },      { "offer_protection", 100, 0, A_NAME },
     { "offer_low", 100, 15, A_NAME },              { "offer_insult", 100, 15, A_NAME },    { "offer_tired", 100, 30, A_NAME },
-    { "offer_counter", 100, 15, A_NAME },
+    { "offer_counter", 100, 15, A_NAME },          { "land_claim", 100, 0, A_NAME },       { "land_demand", 100, 0, A_NAME },
 };
 // Who raises them: diplo.c the diplomacy, the war state and the epochs; ai/news.c the force's pushes (attack,
 // attack_threat, landing) and the territories (territory_taken, territory_lost, territory_held); THE SHOWN NAME below
@@ -404,6 +404,7 @@ internal const enum line_kind k_must[] = {
     L_DEMAND_ACCEPTED, L_BREAK_PEACE, L_THREATEN, L_THREAT_YIELD, L_THREAT_DEFY, L_ALLY_ULTIMATUM, L_ALLY_LEFT,
     L_SPOILS_DENIED, L_SPOILS_SHARED, L_ALLIANCE_ENDED, L_VASSAL_RESENTS, L_ALLY_IDLE, L_TRADE_OFFER, L_OFFER_SPURNED,
     L_OFFER_SETTLED, L_OFFER_PEACE, L_OFFER_PROTECTION, L_OFFER_LOW, L_OFFER_INSULT, L_OFFER_TIRED, L_OFFER_COUNTER,
+    L_LAND_CLAIM, L_LAND_DEMAND,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);

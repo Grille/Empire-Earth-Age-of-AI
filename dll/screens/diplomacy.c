@@ -1820,6 +1820,8 @@ internal void ds_header_fill(int me) {
         regard_why(rg, sizeof rg, j, me, g_set.diplomacy_numbers);
         snprintf(t, sizeof t, "%s: %s%s%s", word("ds_sees_you_as"), regard_word(j, me), rg[0] ? "  \x96  " : "", rg);
     }
+    if (ai && mod_ai(j) && me) lc_why(rg, sizeof rg, j, me); else rg[0] = 0;   // the mine of yours it claims (ai/landclaim.c): beside the role, no part of the opinion
+    if (rg[0]) { int at = (int)strlen(t); snprintf(t + at, sizeof t - (size_t)at, "%s%s", at ? "  \xB7  " : "", rg); }
     ds_fit(fit, t, ds_line_width(g_ds.rg));
     ds_set(g_ds.rg, g_ds.rg_text, fit);
 }

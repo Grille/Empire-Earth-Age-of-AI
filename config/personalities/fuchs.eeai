@@ -233,6 +233,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Let me help you with that, {them}. How about this?",
         "So close, darling {them}. Sign mine instead.",
     ],
+    land_claim => [
+        "What a lovely {claim} mine you have there, {them}. I find myself thinking of it rather often.",
+        "Darling {them}, all that {claim}, so close to my border. One could almost call it mine.",
+    ],
+    land_demand => [
+        "I did admire your {claim} so politely, {them}. Now be a dear and share it - before I stop asking.",
+        "A little {claim}, darling {them}, and we stay friends. Otherwise that mine will need a new owner.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You taught me this game yourself, {them}. Do you like my progress?",

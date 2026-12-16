@@ -163,6 +163,14 @@ attitude = {
     leave_protector = 0, leave_threat => 100% - caution, leave_danger => 100% - caution,
     leave_friend = 0, leave_rival => them.strength > me.strength ? 100% - caution : 100%, leave_enemy = 100%,
     leave_ward = 0, leave_nobody = 50%, leave_prey = 100%,
+    // claim: once I am short of gold, iron or stone and no mine of it is left for me to settle, I claim one that a
+    // neighbour holds: I tell them (land_claim), and my trade offers for it go to them first. After 10 minutes
+    // without a deal I may demand it of one I am at peace with, not allied: some of that resource - as much as a
+    // threat asks, below -, or war (land_demand). Times my chance a minute, (100% - loyalty) x aggression / 10, twice
+    // that after 20 minutes, three times after 30; 0: never of one I see so
+    claim_protector = 0, claim_threat = 0, claim_danger = 0,
+    claim_friend = 0, claim_rival => them.strength > me.strength ? 100% : 200%, claim_enemy = 300%,
+    claim_ward = 0, claim_nobody = 200%, claim_prey = 300%,
     // threats: where I would end a peace I may say so first - they pay me a tribute, once, or it is war. threaten:
     // the share of such peaces I announce (the rest I end without a word); threat_tribute: what I ask, of the
     // resource they have most of (never more than they have; who has nothing to give gets no warning);
@@ -361,6 +369,16 @@ lines = {
     offer_counter => [
         "Not like this, {them}. Here is what we would agree to.",
         "We make you a counter-offer, {them}.",
+    ],
+    // no mine of {claim} is left for us, and {them} holds one beside our land: we want it (ai/landclaim.c)
+    land_claim => [
+        "Your people sit on the {claim} we need, {them}. We have no mine of it left.",
+        "We are short of {claim}, {them}, and you hold the mine beside our land. We have our eye on it.",
+    ],
+    // ... and after ten minutes without a deal a demand: {claim}, or war
+    land_demand => [
+        "We need {claim}, {them}. Give us some of yours, or we come for the mine.",
+        "You have {claim} and we have none, {them}. Share it, or there will be war between us.",
     ],
     trade_offer => [
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",

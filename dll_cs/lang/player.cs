@@ -126,6 +126,10 @@ class player
     /// or before A's first look (a minute into the game)
     [relation]
     public extern text? role(player b);
+    /// the resource - "gold", "iron" or "stone" - AI A claims a mine of B's for: it is short of it, has no mine of its
+    /// own left to settle, and B holds one beside its land or across the water - "" without a claim
+    [relation]
+    public extern text claim(player b);
     /// how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't
     /// end it; in peace_accept: the war just ended) - nothing without a war
     [relation]

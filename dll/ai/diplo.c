@@ -573,6 +573,13 @@ internal void trade_tick(void);
 internal int haggle_like(ee_player *pl, int least, int dice);   // ai/haggle.c: what an AI asks where `least` would do
 internal void haggle_tick(void);
 internal void trade_dump(char *out, int a, int b);
+internal void lc_pass(ee_player *pl, int ai, uint32_t now);      // ai/landclaim.c THE CLAIM ON ANOTHER'S MINE: its minute
+internal int lc_demand(ee_player *pl, int ai, uint32_t now);     // ... a demand made of it
+internal int lc_res(int ai, int j);                              // ... the resource AI ai claims a mine of from j (0: none)
+internal int lc_of(int ai, int *res);                            // ... its claim's holder and resource
+internal void lc_deal(int ai, int j, int res);                   // ... a deal that brings it that resource
+internal void lc_new_game(void);
+internal int lc_cmd(char *out, const char *args);
 internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c A QUIET WAR: why the war of a and b is none (NULL: it is)
 internal int war_fought(int a, int b);   // ... the two fight: units lost between them lately, soldiers at the other's base
 internal float peace_quiet(ee_player *pl, int ai, int j, uint32_t now);   // ... what a quiet war adds to its will for peace
@@ -1335,13 +1342,10 @@ internal void peace_track(int ai, uint32_t now) {
         else if (!g_peace_since[ai][j]) g_peace_since[ai][j] = now ? now : 1;
     }
 }
-internal const char *peace_break_why(ee_player *pl, int ai, int j, uint32_t now, double *chance, int *front) {
-    static char why[160];
+// what keeps AI ai's peace with j whatever it thinks of them (NULL: nothing)
+internal const char *peace_kept(int ai, int j, uint32_t now) {
+    static char why[64];
     ee_player *pj = j > 0 && j < 16 ? player_at(j) : NULL;
-    const char *busy = NULL;
-    double share;
-    *chance = 0;
-    *front = 0;
     if (!pj || j == ai || is_out(pj)) return "no player in the game";
     if (relation_of(ai, j) != REL_NEUTRAL || relation_of(j, ai) != REL_NEUTRAL) return "not at peace with it (peace is the neutral stance)";
     if (is_vassal(ai)) return "a vassal: its lord decides";
@@ -1358,16 +1362,29 @@ internal const char *peace_break_why(ee_player *pl, int ai, int j, uint32_t now,
     if (threat_open(ai, j)) return "its threat to them stands";
     if (treaty_share_of(j, ai)) return "paid for: they give it a share of their income";
     if (threat_paid(ai, j, now)) return "paid for: they gave in to its threat";
+    return NULL;
+}
+// the second front it can't afford: at war with someone no weaker than itself (NULL: it isn't)
+internal const char *peace_front(ee_player *pl, int ai) {
+    static char why[128];
+    int lead = strongest_enemy(pl, ai);
+    if (!lead || power_of(lead) < power_of(ai)) return NULL;
+    os_sprintf(why, "at war with P%d, no weaker than itself (power %d vs %d)", lead, (int)power_of(lead), (int)power_of(ai));
+    return why;
+}
+internal const char *peace_break_why(ee_player *pl, int ai, int j, uint32_t now, double *chance, int *front) {
+    static char why[96];
+    double share;
+    *chance = 0;
+    *front = 0;
+    const char *kept = peace_kept(ai, j, now), *busy;
+    if (kept) return kept;
     if (!regard_attitude(pl, ai, j, "war", &share) || share <= 0) {
         os_sprintf(why, "not one it sees as %s (war 0)", regard_role_key(ai, j));
         return why;
     }
-    int lead = strongest_enemy(pl, ai);
-    if (lead && power_of(lead) >= power_of(ai)) {
-        os_sprintf(why, "at war with P%d, no weaker than itself (power %d vs %d)", lead, (int)power_of(lead), (int)power_of(ai));
-        busy = why;
-        *front = 1;
-    }
+    busy = peace_front(pl, ai);
+    *front = busy != NULL;
     *chance = (100 - trait(pl, T_LOYALTY)) * trait(pl, T_AGGRESSION) * share;
     return busy;
 }
@@ -2473,7 +2490,8 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         }
         if (!first) regard_pass(pl, (int)ai, now);   // how it sees each player now (ai/regard.c)
         peace_track((int)ai, now);                    // whom it is at peace with, since when (PEACE BROKEN)
-        if (!first && !allies_pass(pl, (int)ai, now)) diplo_initiative(pl, (int)ai, now);   // (ALLIES OF ENEMIES: its move of the minute)
+        if (!first) lc_pass(pl, (int)ai, now);       // the mine it claims of another (ai/landclaim.c)
+        if (!first && !allies_pass(pl, (int)ai, now) && !lc_demand(pl, (int)ai, now)) diplo_initiative(pl, (int)ai, now);   // (ALLIES OF ENEMIES, a claim's demand: its move of the minute)
         if (!first) trade_pass(pl, (int)ai, now);   // what it is short of, and its trade offer (ai/trade.c TRADE)
     }
     if (!g_sit.last_sit[ai] || now - g_sit.last_sit[ai] >= 10000) {
@@ -2488,6 +2506,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
 
 // a new game (the game start hook): forget everything about the last one
 internal void diplo_new_game(void) {
+    lc_new_game();
     memset(g_diplo_seen, 0, sizeof g_diplo_seen);
     memset(g_diplo_prev, 0, sizeof g_diplo_prev);
     memset(g_diplo_due, 0, sizeof g_diplo_due);
@@ -2827,6 +2846,7 @@ internal void cmd_diplo(char *out, const char *args) {
         REPLY("P%d and P%d meet\n", a, b);
         return;
     }
+    if (lc_cmd(out, args)) return;      // diplo claim A [B RES] (ai/landclaim.c)
     if (quiet_cmd(out, args)) return;   // diplo quiet A [B], diplo protect A B (ai/quiet.c A QUIET WAR)
     if (!strncmp(args, "trade ", 6)) {   // diplo trade A [B]: AI A's view of its resources, the trade it would offer (ai/trade.c TRADE)
         a = b = 0;
@@ -2973,6 +2993,7 @@ internal void cmd_diplo(char *out, const char *args) {
         mem_why(why, sizeof why, a, b, 3, 1);
         REPLY("why: %s\n", why);
         regard_dump(out, a, b);
+        if (lc_res(a, b)) REPLY("claim: it wants a mine of theirs - diplo claim %d\n", a);
         REPLY("the last events:\n");
         for (uint32_t q = 0, shown = 0; q < MEM_N && q < g_mem.next && shown < 20; q++) {
             uint32_t i = (g_mem.next - 1 - q) % MEM_N;

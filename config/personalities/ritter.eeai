@@ -186,6 +186,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "These are terms I could swear to, {them}.",
         "Hear my own proposal, {them}, honestly meant.",
     ],
+    land_claim => [
+        "My smiths lack {claim}, {them}, and you hold the mine beside my land. I tell you so openly.",
+        "{them}, your {claim} mine lies at my border while my own land has none. This cannot rest for ever.",
+    ],
+    land_demand => [
+        "I have asked with patience, {them}. Grant my people {claim}, or we settle by the sword whose mine it is.",
+        "My people need {claim}, {them}. Share it in honour, or I shall take the field for it.",
+    ],
     // said while still allied: alliance_minutes holds, my_shame is an earlier betrayal
     betray => [
         my_shame ? [

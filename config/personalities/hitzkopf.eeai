@@ -169,6 +169,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Rubbish! Let's do it MY way, {them}!",
         "No, no, no, {them}! Like THIS!",
     ],
+    land_claim => [
+        "Hey, {them}! That {claim} over there? I need that! Why do YOU have it?!",
+        "I'm out of {claim} and you're sitting on a heap of it, {them}! That's not fair!",
+    ],
+    land_demand => [
+        "Hand over some {claim}, {them}, or I'm coming for the whole mine! I mean it!",
+        "Give me {claim}! Now, {them}! Or I kick you off that mine!",
+    ],
     betray => [
         pushover && chance(60%) ? "You've gone soft, {them}! And soft things need a good thump!",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thanks for the presents, {them}! Here's one back: a punch!",

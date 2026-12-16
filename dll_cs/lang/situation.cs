@@ -27,6 +27,8 @@ class situation
     int? trust => me.trust(them);
     /// how I see them: protector, friend, ward, threat, rival, nobody, danger, enemy, prey
     text? role => me.role(them);
+    /// the resource I claim a mine of theirs for: gold, iron, stone - "" without a claim
+    text claim => me.claim(them);
     /// the game's language: de, en, fr, ... - nothing in a decision, alike on every PC
     text language;
     /// 1 when the language model is told nothing of who plays the computer ([llm] llm_equal; 0 in a multiplayer

@@ -48,6 +48,7 @@ internal const struct xmember k_xmembers[] = {
     { "hostile", XM_REL, "1 when A treats B as an enemy (whatever B does)", XT_BOOL, 1, 1, 0, 0 },
     { "trust", XM_REL, "whether AI A trusts B: 1 - allied, its trust earned (the alliance has held long enough, by A's caution); -1 - B betrayed A once, or another so lately that it still counts (by A's forgiveness); 0 neither - nothing for a human A", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
     { "role", XM_REL, "how AI A sees B, by B's strength against A's own and A's opinion and trust (the personality's regard record): \"protector\", \"friend\", \"ward\", \"threat\", \"rival\", \"nobody\", \"danger\", \"enemy\" or \"prey\" - nothing for a human A or before A's first look (a minute into the game)", XT_TEXT | X_NULLABLE, 1, 1, 0, 0 },
+    { "claim", XM_REL, "the resource - \"gold\", \"iron\" or \"stone\" - AI A claims a mine of B's for: it is short of it, has no mine of its own left to settle, and B holds one beside its land or across the water - \"\" without a claim", XT_TEXT, 1, 1, 0, 0 },
     { "war_minutes", XM_REL, "how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't end it; in peace_accept: the war just ended) - nothing without a war", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
     { "alliance_minutes", XM_REL, "how long A and B have been allied - nothing when they are not", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
     { "betrayals", XM_REL, "how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is war, not betrayal) - (B, minutes): in the last minutes; in betrayed the betrayals before the one it is about", XT_INT, 1, 2, 0, 0 },
@@ -66,7 +67,7 @@ internal const struct xmember k_xmembers[] = {
     { "spawn", XM_DO, "a script's: p.spawn(unit.inf10_doughboy, vec(40, 40), 10) - new units of one type at a place (2 tiles apart, in a square), as a scenario's Create makes them, at the game's next step: returned at once, the script goes on and holds only when it first uses one of them or asks the map (p.units(), game.unit(id)); a trigger's are there at once", X_LIST_OF + XK_UNIT, 2, 3, 0, 0 },
 };
 #define N_XMEMBERS (int)(sizeof k_xmembers / sizeof *k_xmembers)
-enum { XMI_NAME, XMI_TITLE, XMI_SOLDIERS, XMI_CITIZENS, XMI_POPULATION, XMI_BUILDINGS, XMI_TOWERS, XMI_WALLS, XMI_COUNT, XMI_UNITS, XMI_CENTERS, XMI_TERRITORIES, XMI_STRENGTH, XMI_RANK, XMI_EPOCH, XMI_COLOR, XMI_CIVILIZATION, XMI_CIVILIZATION_EN, XMI_ALIVE, XMI_HUMAN, XMI_VASSALS, XMI_ALLIES, XMI_ENEMIES, XMI_AGGRESSION, XMI_LOYALTY, XMI_PRIDE, XMI_GREED, XMI_FORGIVENESS, XMI_CAUTION, XMI_TALK, XMI_LORD, XMI_FOOD, XMI_WOOD, XMI_STONE, XMI_GOLD, XMI_IRON, XMI_STOCK, XMI_UNIT_LIMIT, XMI_MAP_REVEALED, XMI_OPINION, XMI_AT_WAR, XMI_ALLIED, XMI_HOSTILE, XMI_TRUST, XMI_ROLE, XMI_WAR_MINUTES, XMI_ALLIANCE_MINUTES, XMI_BETRAYALS, XMI_REFUSALS, XMI_IGNORED, XMI_TRIBUTE, XMI_NEAR, XMI_IN_TOWN, XMI_ATTACK_MINUTES, XMI_KILLS, XMI_WIN, XMI_LOSE, XMI_WAR, XMI_ALLY, XMI_FLARE, XMI_SPAWN };
+enum { XMI_NAME, XMI_TITLE, XMI_SOLDIERS, XMI_CITIZENS, XMI_POPULATION, XMI_BUILDINGS, XMI_TOWERS, XMI_WALLS, XMI_COUNT, XMI_UNITS, XMI_CENTERS, XMI_TERRITORIES, XMI_STRENGTH, XMI_RANK, XMI_EPOCH, XMI_COLOR, XMI_CIVILIZATION, XMI_CIVILIZATION_EN, XMI_ALIVE, XMI_HUMAN, XMI_VASSALS, XMI_ALLIES, XMI_ENEMIES, XMI_AGGRESSION, XMI_LOYALTY, XMI_PRIDE, XMI_GREED, XMI_FORGIVENESS, XMI_CAUTION, XMI_TALK, XMI_LORD, XMI_FOOD, XMI_WOOD, XMI_STONE, XMI_GOLD, XMI_IRON, XMI_STOCK, XMI_UNIT_LIMIT, XMI_MAP_REVEALED, XMI_OPINION, XMI_AT_WAR, XMI_ALLIED, XMI_HOSTILE, XMI_TRUST, XMI_ROLE, XMI_CLAIM, XMI_WAR_MINUTES, XMI_ALLIANCE_MINUTES, XMI_BETRAYALS, XMI_REFUSALS, XMI_IGNORED, XMI_TRIBUTE, XMI_NEAR, XMI_IN_TOWN, XMI_ATTACK_MINUTES, XMI_KILLS, XMI_WIN, XMI_LOSE, XMI_WAR, XMI_ALLY, XMI_FLARE, XMI_SPAWN };
 enum { XUI_ID, XUI_ALIVE, XUI_TYPE, XUI_OWNER, XUI_POS, XUI_HP, XUI_MAX_HP, XUI_AMMO, XUI_POWER, XUI_STANCE, XUI_KILL, XUI_REMOVE };
 internal const struct xmember k_xglobals[] = {
     { "me", XM_PLAYER, "the AI that speaks - its name in a text; me.soldiers ...", XK_PLAYER, -1, -1, 0, 0 },
@@ -78,6 +79,7 @@ internal const struct xmember k_xglobals[] = {
     { "allied", XM_REL, "me.allied(them): 1 when we are allied, both of us", XT_BOOL, -1, -1, 0, 0 },
     { "trust", XM_REL, "me.trust(them): whether I trust them: 1 trusted, -1 distrusted, 0 neither", XT_INT | X_NULLABLE, -1, -1, 0, 0 },
     { "role", XM_REL, "me.role(them): how I see them: protector, friend, ward, threat, rival, nobody, danger, enemy, prey", XT_TEXT | X_NULLABLE, -1, -1, 0, 0 },
+    { "claim", XM_REL, "me.claim(them): the resource I claim a mine of theirs for: gold, iron, stone - \"\" without a claim", XT_TEXT, -1, -1, 0, 0 },
     { "language", XM_PLAYER, "the game's language: de, en, fr, ... - nothing in a decision, alike on every PC", XT_TEXT, -1, -1, 0, 0 },
     { "llm_equal", XM_PLAYER, "1 when the language model is told nothing of who plays the computer ([llm] llm_equal; 0 in a multiplayer game's decision)", XT_BOOL, -1, -1, 0, 0 },
     { "llm_constrained", XM_PLAYER, "1 when the language model decides within the rules' limits ([llm] llm_constrained; 0 in a multiplayer game's decision)", XT_BOOL, -1, -1, 0, 0 },
@@ -129,6 +131,7 @@ internal const struct x_kmember k_xk_player[] = {
     { "hostile", 1, 1, XT_BOOL, 0 },
     { "trust", 1, 1, XT_INT | X_NULLABLE, 0 },
     { "role", 1, 1, XT_TEXT | X_NULLABLE, 0 },
+    { "claim", 1, 1, XT_TEXT, 0 },
     { "war_minutes", 1, 1, XT_INT | X_NULLABLE, 0 },
     { "alliance_minutes", 1, 1, XT_INT | X_NULLABLE, 0 },
     { "betrayals", 1, 2, XT_INT, 0 },

@@ -41,6 +41,8 @@
 // as long as what comes is worth more to it than what goes, without its margin: what it waits for is the epoch. Its minute's
 // ordinary offer comes only when nothing is missing so, or nobody takes it. A human's smallest offer (TRADE_MIN_HUMAN)
 // doesn't count for it, the times between two offers do.
+// A MINE CLAIMED (ai/landclaim.c): while it claims another's mine it asks for that resource before any other it is short
+// of, and its holder before the rest; nobody to trade it, then its ordinary offer.
 // Tests: diplo trade A [B] (its view of the five resources, what it would offer, and to B: its margin, why not).
 #define TRADE_MIN 100              // an offer's spare amount at least
 #define TRADE_STEP 50              // ... in steps of
@@ -164,13 +166,16 @@ internal float trade_points(const struct treaty *t, int ai, const char **hard) {
 }
 
 // the trade AI ai would offer now, as a treaty without its other side yet (item 0 what it gives, item 1 what it
-// asks, t->to 0); why not (NULL: it would)
-internal const char *trade_offer(ee_player *pl, int ai, const struct trade_view *v, struct treaty *t) {
+// asks, t->to 0); why not (NULL: it would). claimed: for the resource it claims another's mine of alone
+internal const char *trade_offer(ee_player *pl, int ai, const struct trade_view *v, struct treaty *t, int claimed) {
     int want = 0, give = 0;
     double rate = 0;
     memset(t, 0, sizeof *t);
     for (int r = 2; r < 7; r++)
         if (g_trade.short_min[ai & 15][r] >= TRADE_SHORT_MIN && (!want || v->need[r] - v->stock[r] > v->need[want] - v->stock[want])) want = r;
+    int cres = 0, cj = claimed ? lc_of(ai, &cres) : 0;
+    if (claimed && (!cj || g_trade.short_min[ai & 15][cres] < TRADE_SHORT_MIN)) return "no mine claimed, or not short of it";
+    if (claimed) want = cres;
     if (!want) return "short of nothing for 2 minutes";
     for (int r = 2; r < 7; r++) {
         float over = (float)(v->stock[r] - v->need[r]) - v->cushion[r];
@@ -275,7 +280,7 @@ internal const char *trade_epoch(ee_player *pl, int ai, const struct trade_view 
 internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
     if (!pl || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game()) return;
     struct trade_view v;
-    struct treaty t;
+    struct treaty t, ct;
     trade_view_of(pl, ai, &v);
     for (int r = 2; r < 7; r++) {
         uint8_t *m = &g_trade.short_min[ai][r];
@@ -283,21 +288,23 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
     }
     uint8_t *lm = &g_trade.short_min[ai][0];   // THE EPOCH'S LAST UNITS
     *lm = v.last ? (uint8_t)(*lm < 250 ? *lm + 1 : 250) : 0;
-    int last = *lm >= TRADE_SHORT_MIN, plain = !trade_offer(pl, ai, &v, &t);
-    if (now < 600000 || (!last && !plain)) return;
+    int last = *lm >= TRADE_SHORT_MIN, plain = !trade_offer(pl, ai, &v, &t, 0), claim = !trade_offer(pl, ai, &v, &ct, 1);
+    if (now < 600000 || (!last && !plain && !claim)) return;
     int order[16], n = 0;   // the players, the one it thinks most of first
     for (int j = 1; j < nplayers() && j < 16; j++) {
         int k = n++;
         for (; k > 0 && g_opinion[ai][order[k - 1]] < g_opinion[ai][j]; k--) order[k] = order[k - 1];
         order[k] = j;
     }
-    for (int q = last ? 0 : 2 * n; q < 3 * n; q++) {   // the epoch's last units from the AIs (a yes or no at once), then the humans; then the ordinary trade
+    int cres = 0, cj = claim ? lc_of(ai, &cres) : 0;   // the holder of the mine it claims first
+    for (int k = n - 1; cj && k > 0; k--) if (order[k] == cj) order[k] = order[k - 1], order[k - 1] = cj;
+    for (int q = last ? 0 : 2 * n; q < 4 * n; q++) {   // the epoch's last units from the AIs (a yes or no at once), then the humans; then the resource it claims a mine of; then the ordinary trade
         struct treaty e;
         int j = order[q % n], ep = q < 2 * n;
-        if (!ep && !plain) break;
+        if (!ep && !(q < 3 * n ? claim : plain)) continue;
         if (ep && !mod_ai(j) != (q >= n)) continue;
-        if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(ai, j, &t, now)) continue;
-        if (ep) t = e;
+        if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(ai, j, q < 3 * n ? &ct : &t, now)) continue;
+        if (ep) t = e; else if (q < 3 * n) t = ct;
         g_trade.asked[ai][j] = now ? now : 1;
         if (g_trade.offered[ai] < 60000) g_trade.offered[ai]++;
         if (mod_ai(j) && g_trade.agreed[ai] < 60000) g_trade.agreed[ai]++;
@@ -353,7 +360,8 @@ internal void trade_dump(char *out, int a, int b) {
         if (no) REPLY("  no trade for them with P%d: %s\n", b, no);
         else REPLY("  its offer to P%d for them: %d %s for %d %s\n", b, (int)e.item[0].amount, k_trade_res[e.item[0].res], (int)e.item[1].amount, k_trade_res[e.item[1].res]);
     }
-    const char *why = trade_offer(pl, a, &v, &t);
+    const char *why = trade_offer(pl, a, &v, &t, 1);
+    if (why) why = trade_offer(pl, a, &v, &t, 0);
     if (why) REPLY("  no offer: %s\n", why);
     else REPLY("  its offer: %d %s for %d %s\n", (int)t.item[0].amount, k_trade_res[t.item[0].res], (int)t.item[1].amount, k_trade_res[t.item[1].res]);
     if (!pb || b == a) return;

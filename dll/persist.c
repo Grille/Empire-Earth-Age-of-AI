@@ -45,7 +45,7 @@ internal const struct { const char *tag; void *p; size_t n; } k_blocks[] = {
     B(g_gate_lock),   // ai/gatelock.c: the gates the AIs locked (the lock itself is in the game's save)
     B(g_found), B(g_found_town), B(g_found_ntown),   // ai/founding.c: the search for the first town, its parties and what it gave up - pointers found again by id
     B(g_neutral),   // game/neutral.c: the neutral stances (the game's array holds 0 for them)
-    B(g_tr_pend), B(g_tr_threat), B(g_tr_made), B(g_tr_share), B(g_trade), B(g_haggle), B(g_contact),   // ai/treaty.c: the proposals waiting for a human, the threats; ai/trade.c: the trade offers made, the minutes short; ai/contact.c: who has met whom
+    B(g_tr_pend), B(g_tr_threat), B(g_tr_made), B(g_tr_share), B(g_trade), B(g_haggle), B(g_lc), B(g_contact),   // ai/treaty.c: the proposals waiting for a human, the threats; ai/trade.c: the trade offers made, the minutes short; ai/landclaim.c: the AIs' claims on others' mines; ai/contact.c: who has met whom
 #undef B
 };
 internal uint8_t *llm_mem_save(uint32_t *size);              // llm.c: the language model's memories (variable size)

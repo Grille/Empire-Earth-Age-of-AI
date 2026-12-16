@@ -343,6 +343,8 @@ lines = {
 | `offer_insult` | {them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it | {them} | always | 15 s |  |
 | `offer_tired` | {them} has made you one bad offer after the other: you refuse this one too, and you have had enough of their offers for a while | {them} | always | 30 s |  |
 | `offer_counter` | {them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its terms, you name no amounts | {them} | always | 15 s |  |
+| `land_claim` | you are short of {claim} and have no mine of it left to settle, and {them} holds one beside your land: you want that mine, and you let {them} know - a grievance, not a threat yet | {them} | always |  |  |
+| `land_demand` | you are short of {claim} and {them} holds a mine of it beside your land: you demand some of their {claim} now, or there will be war between you | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -619,6 +621,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.hostile(B)` | 1 when A treats B as an enemy (whatever B does) |
 | `A.trust(B)` | whether AI A trusts B: 1 - allied, its trust earned (the alliance has held long enough, by A's caution); -1 - B betrayed A once, or another so lately that it still counts (by A's forgiveness); 0 neither - nothing for a human A |
 | `A.role(B)` | how AI A sees B, by B's strength against A's own and A's opinion and trust (the personality's regard record): "protector", "friend", "ward", "threat", "rival", "nobody", "danger", "enemy" or "prey" - nothing for a human A or before A's first look (a minute into the game) |
+| `A.claim(B)` | the resource - "gold", "iron" or "stone" - AI A claims a mine of B's for: it is short of it, has no mine of its own left to settle, and B holds one beside its land or across the water - "" without a claim |
 | `A.war_minutes(B)` | how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't end it; in peace_accept: the war just ended) - nothing without a war |
 | `A.alliance_minutes(B)` | how long A and B have been allied - nothing when they are not |
 | `A.betrayals(B)` | how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is war, not betrayal) - (B, minutes): in the last minutes; in betrayed the betrayals before the one it is about |
@@ -643,6 +646,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `allied` | me.allied(them): 1 when we are allied, both of us |
 | `trust` | me.trust(them): whether I trust them: 1 trusted, -1 distrusted, 0 neither |
 | `role` | me.role(them): how I see them: protector, friend, ward, threat, rival, nobody, danger, enemy, prey |
+| `claim` | me.claim(them): the resource I claim a mine of theirs for: gold, iron, stone - "" without a claim |
 | `language` | the game's language: de, en, fr, ... - nothing in a decision, alike on every PC |
 | `llm_equal` | 1 when the language model is told nothing of who plays the computer ([llm] llm_equal; 0 in a multiplayer game's decision) |
 | `llm_constrained` | 1 when the language model decides within the rules' limits ([llm] llm_constrained; 0 in a multiplayer game's decision) |
@@ -1007,11 +1011,23 @@ What a role means for what the AI does is the `attitude` record: a number per de
   betrayal) it may leave with a common enemy too. eeaimod's: `leave_rival = 100%`, `leave_enemy = 100%`, `leave_prey = 100%`, `leave_nobody = 50%`,
   `leave_threat` and `leave_danger` `=> 100% - caution` (the cautious stay beside a stronger ally they fear), as
   is `leave_rival` for a rival that is the stronger of the two, the liked roles 0.
+- `claim` - another's mine: an AI short of gold, iron or stone - its citizens wanting places at the mines for 3
+  minutes - with no mine of it left to settle claims one another player holds beside its land or across the water. It
+  says so (line `land_claim`, again every 15 minutes; `{claim}` is the resource), its trade offers ask for that
+  resource first and go to the holder first, and once the claim is 10 minutes old it may demand the resource of them
+  or else war - a threat like any other (below: `threat_tribute` or `threat_share`, `bluff`), with the line
+  `land_demand`: at the role's number times the betrayal's chance a minute ((100% - loyalty) x aggression / 10) -
+  twice that once the claim is 20 minutes old, three times after 30 -, 0 never. Only of one it is at peace with, not allied, and never where it wouldn't end a peace either (`war`, above:
+  paid for, an ally in common, at war with someone no weaker). A treaty that brings it some of the resource lets the
+  claim rest for 10 minutes. It is no part of the opinion; the diplomacy screen shows it, and the texts have it as
+  `claim` (`"iron"`, `""` without one). eeaimod's: `claim_rival = 200%` (100% for one stronger
+  than itself), `claim_nobody = 200%`, `claim_enemy = 300%`, `claim_prey = 300%`, the others 0.
 - `threaten`, `threat_tribute`, `threat_share`, `bluff` - four numbers, not by role: where the AI would end a peace
   (`war`, above) it may threaten first. `threaten` is the share of such peaces it announces (100%: always; 0: it
-  ends them without a word), `threat_tribute` what it asks, once, of the resource the other has most of (worked
-  out with them: eeaimod's `=> 500 + them.stock / 10`, rounded up to 10, and no more than their stock of it pays -
-  who has nothing to give gets no warning) - or else war. `threat_share`, where it is above 0 with them, is asked
+  ends them without a word), `threat_tribute` what it asks, once, of the resource the other has most of - or of the
+  one it claims a mine of theirs for (`claim`), when they have enough of it (worked out with them: eeaimod's `=> 500
+  + them.stock / 10`, rounded up to 10, and no more than their stock of it pays - who has nothing to give gets no
+  warning) - or else war. `threat_share`, where it is above 0 with them, is asked
   instead: that share of what they gather from then on (25%, 50% or 75%) - a raw deal without a lord's
   protection, so eeaimod's asks it only of one it is four times as strong as (`=> me.strength >= 4 * max(1,
   them.strength) ? 25% : 0`). Its line `threaten`, one threat to a player in 10 minutes. Another AI answers at once

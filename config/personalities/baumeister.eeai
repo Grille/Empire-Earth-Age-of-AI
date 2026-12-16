@@ -180,6 +180,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I have redrawn your plan, {them}. Build it like this and it will stand.",
         "Here, {them}: my own drawing. Sturdier than yours.",
     ],
+    land_claim => [
+        "Every wall needs {claim}, {them}, and my last quarry of it is spoken for. You sit on the next one.",
+        "I have plans and no {claim}, {them}. You have a mine of it right beside my land.",
+    ],
+    land_demand => [
+        "I cannot build without {claim}, {them}. Share yours, or I come and dig for it myself.",
+        "The plan needs {claim}, {them}. Send some - or I tear down what stands between me and that mine.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You broke our first alliance, {them}. I am only finishing what you started.",
