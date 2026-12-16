@@ -164,8 +164,8 @@ attitude = {
     leave_friend = 0, leave_rival => them.strength > me.strength ? 100% - caution : 100%, leave_enemy = 100%,
     leave_ward = 0, leave_nobody = 50%, leave_prey = 100%,
     // claim: once I am short of gold, iron or stone and no mine of it is left for me to settle, I claim one that a
-    // neighbour holds: I tell them (land_claim), and my trade offers for it go to them first. After 10 minutes
-    // without a deal I may demand it of one I am at peace with, not allied: some of that resource - as much as a
+    // neighbour holds: I offer them a trade for some of it (land_claim), once, unless we are at war. After 10 minutes
+    // without a deal I may demand it, once, of one I am at peace with, not allied: some of that resource - as much as a
     // threat asks, below -, or war (land_demand). Times my chance a minute, (100% - loyalty) x aggression / 10, twice
     // that after 20 minutes, three times after 30; 0: never of one I see so
     claim_protector = 0, claim_threat = 0, claim_danger = 0,
@@ -376,12 +376,13 @@ lines = {
         "Not like this, {them}. Here is what we would agree to.",
         "We make you a counter-offer, {them}.",
     ],
-    // no mine of {claim} is left for us, and {them} holds one beside our land: we want it (ai/landclaim.c)
+    // no mine of {claim} is left for us, and {them} holds one beside our land: we offer a trade for some of it, once a
+    // claim (ai/landclaim.c) - the diplomacy screen shows the amounts
     land_claim => [
-        "Your people sit on the {claim} we need, {them}. We have no mine of it left.",
-        "We are short of {claim}, {them}, and you hold the mine beside our land. We have our eye on it.",
+        "We are short of {claim}, {them}, and you hold the mine beside our land. Sell us some of yours.",
+        "No mine of {claim} is left for us, {them}, but you have one. We offer you a trade.",
     ],
-    // ... and after ten minutes without a deal a demand: {claim}, or war
+    // ... and after ten minutes or more without a deal a demand, once: {claim}, or war
     land_demand => [
         "We need {claim}, {them}. Give us some of yours, or we come for the mine.",
         "You have {claim} and we have none, {them}. Share it, or there will be war between us.",

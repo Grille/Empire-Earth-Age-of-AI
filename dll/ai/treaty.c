@@ -1088,7 +1088,7 @@ internal void treaty_proposed(const struct treaty *t) {
 // trait"; 2026-12-14: "yes, go ahead"). Where an AI would end a peace (diplo.c PEACE BROKEN: its dice have fallen on
 // a player it is at peace with) it may say so first: a treaty of its own - they pay it a tribute, once (its
 // personality's attitude.threat_tribute, worked out with them: of the resource they have most of - of the one it
-// claims a mine of theirs for, ai/landclaim.c, while they have some of it -, rounded up to 10 -
+// claims a mine of theirs for, ai/landclaim.c, once a claim and while they have some of it -, rounded up to 10 -
 // no more than their stock of it pays, with the tribute's fee; under 10 it asks nothing: who has nothing gets no
 // warning), or else war. Until 2026-12-14 it was a tribute each minute for 10 minutes (the player: "the 10
 // minutes thing is janky anyways, ai either should ask for a single payment or in more extrem cases the resource
@@ -1137,7 +1137,7 @@ internal int threat_demand(int ai, int j, int *res) {
     *res = 5;
     if (!pl || !pj || persona_value(pl, pj, "attitude.threat_tribute", &per, NULL, 0) != 1 || per < 1) return 0;
     if (per > 1000000) per = 1000000;
-    int claim = lc_res(ai, j);   // a mine of theirs it claims: what it would bring - unless they have next to none of it
+    int claim = lc_ask(ai, j);   // a mine of theirs it claims: what it would bring - unless they have next to none of it
     if (claim && player_get_stock(pj, claim) >= THREAT_CLAIM) *res = claim;
     else for (int r = 2; r < 7; r++) if (player_get_stock(pj, r) > player_get_stock(pj, *res)) *res = r;
     int amount = ((int)per + 9) / 10 * 10, has = player_get_stock(pj, *res);
@@ -1169,7 +1169,10 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
     g_tr_made.bluff[ai][j] = (uint8_t)(bluff != 0);
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min threatens P%d (%s): %s or else war%s - its %s, power %.0f vs %.0f\n", ai,
                        now / 60000.0, j, mod_ai(j) ? "AI" : "human", ask, bluff ? " (a bluff)" : "", regard_role_key(ai, j), power_of(ai), power_of(j));
-    persona_say(pl, lc_res(ai, j) && (share || res == lc_res(ai, j)) ? L_LAND_DEMAND : L_THREATEN, pj, NULL);   // (for the mine it claims of them: ai/landclaim.c)
+    int claim = lc_ask(ai, j);   // (for the mine it claims of them: ai/landclaim.c)
+    claim = claim && (share || res == claim);
+    persona_say(pl, claim ? L_LAND_DEMAND : L_THREATEN, pj, NULL);
+    if (claim) lc_asked(ai, now);
     treaty_proposed(&t);
     return 1;
 }

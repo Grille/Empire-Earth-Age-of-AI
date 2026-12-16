@@ -170,8 +170,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "No, no, no, {them}! Like THIS!",
     ],
     land_claim => [
-        "Hey, {them}! That {claim} over there? I need that! Why do YOU have it?!",
-        "I'm out of {claim} and you're sitting on a heap of it, {them}! That's not fair!",
+        "Hey, {them}! That {claim} mine over there? I need some of that! Come on, trade with me!",
+        "I'm out of {claim} and you're sitting on a heap of it, {them}! I'll even pay! Deal?!",
     ],
     land_demand => [
         "Hand over some {claim}, {them}, or I'm coming for the whole mine! I mean it!",

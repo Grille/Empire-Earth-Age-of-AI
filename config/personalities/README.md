@@ -343,7 +343,7 @@ lines = {
 | `offer_insult` | {them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it | {them} | always | 15 s |  |
 | `offer_tired` | {them} has made you one bad offer after the other: you refuse this one too, and you have had enough of their offers for a while | {them} | always | 30 s |  |
 | `offer_counter` | {them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its terms, you name no amounts | {them} | always | 15 s |  |
-| `land_claim` | you are short of {claim} and have no mine of it left to settle, and {them} holds one beside your land: you want that mine, and you let {them} know - a grievance, not a threat yet | {them} | always |  |  |
+| `land_claim` | you are short of {claim} and have no mine of it left to settle, and {them} holds one beside your land: you offer {them} a trade for some of their {claim} and name that mine - no threat yet; {them} sees the amounts in your offer | {them} | always |  |  |
 | `land_demand` | you are short of {claim} and {them} holds a mine of it beside your land: you demand some of their {claim} now, or there will be war between you | {them} | always |  |  |
 <!-- /situations -->
 
@@ -1011,18 +1011,21 @@ What a role means for what the AI does is the `attitude` record: a number per de
   betrayal) it may leave with a common enemy too. eeaimod's: `leave_rival = 100%`, `leave_enemy = 100%`, `leave_prey = 100%`, `leave_nobody = 50%`,
   `leave_threat` and `leave_danger` `=> 100% - caution` (the cautious stay beside a stronger ally they fear), as
   is `leave_rival` for a rival that is the stronger of the two, the liked roles 0.
-- `claim` - another's mine: an AI short of gold, iron or stone - its citizens wanting places at the mines for 3
+- `claim` - another's mine: an AI short of gold, iron or stone - its citizens wanting places at the mines for 4
   minutes - with no mine of it left to settle claims one another player holds beside its land or across the water. It
-  says so (line `land_claim`, again every 15 minutes; `{claim}` is the resource), its trade offers ask for that
-  resource first and go to the holder first, and once the claim is 10 minutes old it may demand the resource of them
-  or else war - a threat like any other (below: `threat_tribute` or `threat_share`, `bluff`), with the line
-  `land_demand`: at the role's number times the betrayal's chance a minute ((100% - loyalty) x aggression / 10) -
-  twice that once the claim is 20 minutes old, three times after 30 -, 0 never. Only of one it is at peace with, not allied, and never where it wouldn't end a peace either (`war`, above:
-  paid for, an ally in common, at war with someone no weaker). A treaty that brings it some of the resource lets the
-  claim rest for 10 minutes. It is no part of the opinion; the diplomacy screen shows it, and the texts have it as
-  `claim` (`"iron"`, `""` without one). eeaimod's: `claim_rival = 200%` (100% for one stronger
+  speaks of it only with something to answer, and only while it is short of the resource in its bank too: a trade
+  offer for that resource to the holder (line `land_claim`; `{claim}` is the resource), one a claim, to an ally as
+  well, never at war; and once the claim is 10 minutes old (20 with a human it could not offer a trade) it may demand
+  the resource of them or else war, one demand a claim - a threat like any other (below: `threat_tribute` or
+  `threat_share`, `bluff`), with the line `land_demand` and a flare at the mine on a human's minimap: at the role's
+  number times the betrayal's chance a minute ((100% - loyalty) x aggression / 10) - twice that once the claim is 20
+  minutes old, three times after 30 -, 0 never. Only of one it is at peace with, not allied, and never where it
+  wouldn't end a peace either (`war`, above: paid for, an ally in common, at war with someone no weaker). A human
+  hears of two claims at least 5 minutes apart. A treaty that brings it some of the resource lets the claim rest for
+  30 minutes; then it may offer and demand once again. It is no part of the opinion; the diplomacy screen shows it,
+  and the texts have it as `claim` (`"iron"`, `""` without one). eeaimod's: `claim_rival = 200%` (100% for one stronger
   than itself), `claim_nobody = 200%`, `claim_enemy = 300%`, `claim_prey = 300%`, the others 0.
-- `claim_war` - one number, not by role: a claim of 10 minutes or more that no deal holds adds this share of the
+- `claim_war` - one number, not by role: a claim of 10 minutes or more that no deal holds, the resource short in its bank and not demanded yet, adds this share of the
   role's `claim` to its `war` - so it ends a peace with the holder it would otherwise keep (with its threat first,
   as `threaten` says; line `break_peace`, where `claim` is the resource). At war with the holder its pushes go for
   the mine's territory before any other beside it, and its buildings count double where the force is shared out -

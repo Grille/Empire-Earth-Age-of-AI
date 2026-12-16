@@ -187,8 +187,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Hear my own proposal, {them}, honestly meant.",
     ],
     land_claim => [
-        "My smiths lack {claim}, {them}, and you hold the mine beside my land. I tell you so openly.",
-        "{them}, your {claim} mine lies at my border while my own land has none. This cannot rest for ever.",
+        "My smiths lack {claim}, {them}, and you hold the mine beside my land. I ask for a fair trade.",
+        "{them}, your {claim} mine lies at my border while my own land has none. Let us settle it by trade, as neighbours should.",
     ],
     land_demand => [
         "I have asked with patience, {them}. Grant my people {claim}, or we settle by the sword whose mine it is.",

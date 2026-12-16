@@ -199,8 +199,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Not your price, {them}. The Khan names his.",
     ],
     land_claim => [
-        "The Khan's smiths cry for {claim}, {them}, and your people dig it before his eyes.",
-        "You camp on {claim} that the Khan wants, {them}. He has seen it. He does not forget.",
+        "The Khan's smiths cry for {claim}, {them}, and the mine is yours. Today he still pays for it.",
+        "You camp on {claim} that the Khan wants, {them}. He offers you a trade. Few are offered one.",
     ],
     land_demand => [
         "The Khan wants {claim}, {them}. Send it, or his riders fetch the whole mine.",

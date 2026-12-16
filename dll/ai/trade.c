@@ -42,7 +42,9 @@
 // ordinary offer comes only when nothing is missing so, or nobody takes it. A human's smallest offer (TRADE_MIN_HUMAN)
 // doesn't count for it, the times between two offers do.
 // A MINE CLAIMED (ai/landclaim.c): while it claims another's mine it asks for that resource before any other it is short
-// of, and its holder before the rest; nobody to trade it, then its ordinary offer.
+// of, and its holder before the rest; nobody to trade it, then its ordinary offer. The first to the holder names the
+// mine (line land_claim); a human holder is offered a trade for that resource no second time (lc_open) until a deal
+// and its rest are over - the last units of its epoch apart.
 // Tests: diplo trade A [B] (its view of the five resources, what it would offer, and to B: its margin, why not).
 #define TRADE_MIN 100              // an offer's spare amount at least
 #define TRADE_STEP 50              // ... in steps of
@@ -303,6 +305,8 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
         int j = order[q % n], ep = q < 2 * n;
         if (!ep && !(q < 3 * n ? claim : plain)) continue;
         if (ep && !mod_ai(j) != (q >= n)) continue;
+        int named = !ep && lc_res(ai, j) == (q < 3 * n ? ct : t).item[1].res, open = named && lc_open(ai, j, now);   // A MINE CLAIMED: theirs, for that resource
+        if (named && !open && !mod_ai(j)) continue;
         if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(ai, j, q < 3 * n ? &ct : &t, now)) continue;
         if (ep) t = e; else if (q < 3 * n) t = ct;
         g_trade.asked[ai][j] = now ? now : 1;
@@ -313,7 +317,8 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
                            ai, now / 60000.0, j, mod_ai(j) ? "AI" : "human", g_opinion[ai][j], (int)t.item[0].amount, k_trade_res[t.item[0].res], (int)t.item[1].amount,
                            k_trade_res[t.item[1].res], v.stock[t.item[0].res], k_trade_res[t.item[0].res], v.need[t.item[0].res], v.stock[t.item[1].res],
                            k_trade_res[t.item[1].res], v.need[t.item[1].res], g_trade.short_min[ai][t.item[1].res], ep ? " - the last of its epoch's price" : "");
-        persona_say(pl, L_TRADE_OFFER, player_at(j), NULL);
+        persona_say(pl, open ? L_LAND_CLAIM : L_TRADE_OFFER, player_at(j), NULL);
+        if (open) lc_offered(ai, now);
         treaty_proposed(&t);
         return;
     }

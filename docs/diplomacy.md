@@ -18,13 +18,16 @@ peace or alliances. With the mod:
   protection: you become its vassal for the share of your income it asks. Both are offers on the diplomacy
   screen, withdrawn after 5 minutes without an answer; refusing the protection costs nothing.
 - **A mine it wants:** an AI that is short of gold, iron or stone and has no mine of it left to settle claims one a
-  neighbour holds, beside its land or across the water. It says so (your minimap flares at the mine) and the
+  neighbour holds, beside its land or across the water. The
   diplomacy screen shows it beside how it sees you: "Wants a mine of yours: Iron". It is no part of its opinion of
-  you. Its trade offers for that resource go to you first; a deal that brings it some, or a share of your income, lets
-  the claim rest. After 10 minutes without one it may demand the resource of a neighbour it is at peace with, or else
-  war (its personality's `claim` row: by default of an equal rival, of those it dislikes and of the weak). An ally is
-  told and asked to trade, no more. A claim of 10 minutes or more without a deal also makes it likelier that the AI ends
-  its peace with you (`claim_war`), and at war with you its attacks from beside the mine go there first. The claim ends when it finds another mine, needs none or you give yours up.
+  you. While it is short of the resource in its bank too, it makes you one trade offer that names the mine; a deal that
+  brings it some, or a share of your income, lets the claim rest for 30 minutes. Without one it may, after 10 minutes
+  or more, demand the resource once of a neighbour it is at peace with, or else war (its personality's `claim` row: by
+  default of an equal rival, of those it dislikes and of the weak) - your minimap flares at the mine then. An ally, and
+  an AI that finds you too strong, only offers the trade; one at war with you says nothing. Several AIs' offers and
+  demands come at least 5 minutes apart. A claim of 10 minutes or more without a deal also makes it likelier that the
+  AI ends its peace with you (`claim_war`), and at war with you its attacks from beside the mine go there first. The
+  claim ends when it finds another mine, needs none or you give yours up.
 - **Offers to you are messages:** an AI offering you an alliance (or peace inside your block) only says so; it
   stays at war until you set it to allied (2 minutes), and only then turns allied itself. An alliance offer waits
   5 minutes for your answer (Accept or Reject on the diplomacy screen): left unanswered, the AI withdraws it with

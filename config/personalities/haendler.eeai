@@ -189,8 +189,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I have corrected your figures, {them}. Have a look.",
     ],
     land_claim => [
-        "You hold a {claim} mine I have a great interest in, {them}. Let us talk about it some day soon.",
-        "The market is out of {claim}, {them}, and you own the last mine in reach. That makes you interesting.",
+        "You hold a {claim} mine I have a great interest in, {them}. Here is my offer for some of it.",
+        "The market is out of {claim}, {them}, and you own the last mine in reach. Take this deal and we both profit.",
     ],
     land_demand => [
         "My books need {claim}, {them}. Deliver some, or I acquire the whole mine - by other means.",

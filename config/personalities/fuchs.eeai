@@ -234,8 +234,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "So close, darling {them}. Sign mine instead.",
     ],
     land_claim => [
-        "What a lovely {claim} mine you have there, {them}. I find myself thinking of it rather often.",
-        "Darling {them}, all that {claim}, so close to my border. One could almost call it mine.",
+        "What a lovely {claim} mine you have there, {them}. Sell me a little of it, would you?",
+        "Darling {them}, all that {claim}, so close to my border. Let us share it - I am paying, of course.",
     ],
     land_demand => [
         "I did admire your {claim} so politely, {them}. Now be a dear and share it - before I stop asking.",

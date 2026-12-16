@@ -16,15 +16,25 @@
 //   half of 75 claims in 6 games of 140 minutes were over within 8); when it has had a mine left to settle or the holder
 //   has had the mine no longer for LC_GONE minutes; at once with the holder out, its lord or its vassal.
 // What it does with it, once a minute (lc_pass, lc_demand - diplo.c's minute, alike on every PC):
-// - SAYS SO (line land_claim, {claim} the resource; a human's minimap flares at the mine) - again after LC_SAY_MS.
+// - SPEAKS ONLY WHERE IT CAN BE ANSWERED (the player 2026-12-16: "the ai now spams the mine messages, and the flare also
+//   gets a bit anyoing. its probably usless for alredy enemies. for peace, maybe always combine it with a demand?"; on
+//   the rules here: "yes, go ahead"). Until then it said so every 15 minutes with a flare, whatever the two were to each
+//   other: 54 times in one player's game, never with a demand, one AI complaining of iron while its trades asked for
+//   gold. Now its words come with an offer or a demand, one of each a claim (lc_st.told), and only while it is short of
+//   the resource in the bank too (lc_bank: the citizens without a place alone are no need). An enemy hears nothing: there
+//   the claim only aims its attacks. An ally and one too strong to threaten get the offer alone.
 // - TRADES: its own trade offers are for the claimed resource and go to the holder first (trade.c trade_offer,
-//   trade_pass) - as long as it is short of it in the bank too, as any trade.
-// - DEMANDS: at peace with the holder and the claim LC_DEMAND_MS old, it threatens (treaty.c AN AI THREATENS): the
-//   claimed resource, or war (line land_demand) - not while the peace is paid for or held by anything else that keeps
+//   trade_pass). The first to the holder names the mine (line land_claim, {claim} the resource); a human holder gets
+//   no other offer for that resource from it until a deal and its rest are over (lc_open).
+// - DEMANDS: at peace with the holder and the claim LC_DEMAND_MS old - with a human it hasn't offered a trade yet,
+//   having nothing to spare or disliking them, twice that -, it threatens (treaty.c AN AI THREATENS): the
+//   claimed resource, or war (line land_demand; a human's minimap flares at the mine, the claim's only flare) - not
+//   while the peace is paid for or held by anything else that keeps
 //   one (diplo.c peace_kept), not while at war with someone no weaker than itself. The chance a minute is a broken
 //   peace's, (100 - loyalty) x aggression / 100000, times its personality's attitude.claim_<role>, and its patience wears
 //   thin: twice that once the claim is twice LC_DEMAND_MS old, three times at three times. Refused and meant,
-//   the war follows as from any threat. Allies are only told and asked to trade.
+//   the war follows as from any threat.
+// - ONE AFTER THE OTHER: a human hears no offer and no demand of a claim within LC_APART_MS of another's.
 // - THE WAR FOR IT (the player 2026-12-16, to the second step: "go ahead with the second step"): the claim LC_DEMAND_MS old
 //   and no deal holding it, the share of its peaces with the holder it ends grows by the personality's attitude.claim_<role>
 //   x attitude.claim_war (lc_war; diplo.c peace_break_why: PEACE BROKEN's rules, its threat first as before any such war).
@@ -38,7 +48,7 @@
 //   The ground cleared, the push holds it until a building of its stands there, as after any push, and the claim ends as
 //   the holder has the mine no more.
 // - SETTLED for LC_EASE_MS by any treaty in which the holder gives it some of that resource, while the holder gives it a
-//   share of its income, and after it gave in to a demand: no word and no demand meanwhile.
+//   share of its income, and after it gave in to a demand: no word and no demand meanwhile; then it may offer and demand once again.
 // It is no part of its opinion (the player: deeds count there, ai/memory.c): the diplomacy screen shows it beside its
 // role for you, the texts ask me.claim(them).
 // What it costs (2026-12-16, docs/testing.md): with every AI claiming, more wars and a quarter fewer mines at minute 140 on
@@ -50,16 +60,18 @@
 #define LC_MIN 4              // the minutes short of it before a claim
 #define LC_CALM 10            // ... at most: not short for that long the claim ends
 #define LC_GONE 3             // minutes in a row without the claim's other reasons before it ends
-#define LC_SAY_MS 900000u     // the line again
+#define LC_APART_MS 300000u   // between two claims' words to one human
 #define LC_DEMAND_MS 600000u  // a claim this old may become a demand
-#define LC_EASE_MS 600000u    // a deal for the resource holds it this long
+#define LC_EASE_MS 1800000u   // a deal for the resource holds it this long
 #define LC_TEST 1             // lc_st.test: made by the pipe, its reasons not asked
+#define LC_OFFERED 1          // lc_st.told: its trade offer that names the mine made
+#define LC_DEMANDED 2         // ... its demand
 
 internal struct lc_st {
-    uint32_t since, said, eased;        // the claim's start; its line last said; the last deal for it (0: none)
+    uint32_t since, said, eased;        // the claim's start; its last offer or demand; the last deal for it (0: none)
     short x, y;                         // the mine
     uint8_t res, j, gone, test;         // the resource (0: no claim), its holder; minutes without its reason
-    uint8_t short_min[7], pad;          // the minutes short of places at each resource's mines, those it wasn't taken off (LC_CALM at most)
+    uint8_t short_min[7], told;         // the minutes short of places at each resource's mines, those it wasn't taken off (LC_CALM at most); LC_OFFERED, LC_DEMANDED
     uint16_t claims, demands, deals;    // the pipe's counts
     uint16_t ripe, pad2;                // the minutes a demand was possible, this claim's (the log's)
 } g_lc[16];   // (saved with the game)
@@ -161,11 +173,37 @@ internal int lc_eased_now(const struct lc_st *c, int ai, uint32_t now) {
 // the resource AI ai claims a mine of from player j (0: no claim on them), for the trades, the threats, the texts
 internal int lc_res(int ai, int j) { return ai > 0 && ai < 16 && g_lc[ai].res && g_lc[ai].j == j ? g_lc[ai].res : 0; }
 internal int lc_of(int ai, int *res) { *res = ai > 0 && ai < 16 ? g_lc[ai].res : 0; return *res ? g_lc[ai].j : 0; }   // its holder and the resource
+// is AI ai short of resource res in the bank, as its trades see it (a test's claim: taken to be)
+internal int lc_bank(int ai, int res) { return g_trade.short_min[ai & 15][res] >= TRADE_SHORT_MIN || (g_lc[ai & 15].test && g_lc[ai & 15].res == res); }
+// human h heard a claim's offer or demand, from whomever, within LC_APART_MS (an AI: never too much)
+internal int lc_apart(int h, uint32_t now) {
+    if (mod_ai(h)) return 0;
+    for (int a = 1; a < 16; a++) if (g_lc[a].res && g_lc[a].j == h && g_lc[a].said && now >= g_lc[a].said && now - g_lc[a].said < LC_APART_MS) return 1;
+    return 0;
+}
+// may AI ai's trade offer to player j name the mine it claims of them now
+internal int lc_open(int ai, int j, uint32_t now) {
+    return lc_res(ai, j) && !(g_lc[ai].told & LC_OFFERED) && !lc_eased_now(&g_lc[ai], ai, now) && !lc_apart(j, now);
+}
+internal void lc_offered(int ai, uint32_t now) { g_lc[ai & 15].told |= LC_OFFERED, g_lc[ai & 15].said = now ? now : 1; }
+// the resource a threat of AI ai's to player j may ask for its claim (0: none, or asked already, or it has enough of it)
+internal int lc_ask(int ai, int j) {
+    int r = lc_res(ai, j);
+    return r && !(g_lc[ai].told & LC_DEMANDED) && lc_bank(ai, r) ? r : 0;
+}
+// ... it does: a human's minimap flares at the mine (the flare's own message comes with it on every PC alike)
+internal void lc_asked(int ai, uint32_t now) {
+    struct lc_st *c = &g_lc[ai & 15];
+    ee_player *pj = player_at(c->j);
+    int at[2] = { c->x, c->y };
+    c->told |= LC_DEMANDED, c->said = now ? now : 1;
+    if (pj && !mod_ai(c->j)) flare_add(player_flares_at(pj), at, 3, pj, -1, 1);
+}
 // a treaty carried out brings AI ai amount of resource res from j
 internal void lc_deal(int ai, int j, int res) {
     if (!res || lc_res(ai, j) != res) return;
     uint32_t now = game_time();
-    g_lc[ai].eased = now ? now : 1;
+    g_lc[ai].eased = now ? now : 1, g_lc[ai].told = 0;
     if (g_lc[ai].deals < 60000) g_lc[ai].deals++;
     if (g_log) fprintf(g_log, "# claim: P%d at %.1f min: a deal with P%d brings it %s - its claim rests\n", ai, now / 60000.0, j, k_trade_res[res]);
 }
@@ -173,25 +211,16 @@ internal void lc_end(int ai, uint32_t now, const char *why) {
     struct lc_st *c = &g_lc[ai];
     if (g_log) fprintf(g_log, "# claim: P%d at %.1f min: its claim on P%d's %s mine at %d,%d is over after %.0f min (a demand possible for %d): %s\n", ai, now / 60000.0, c->j,
                        k_trade_res[c->res], c->x, c->y, (now - c->since) / 60000.0, c->ripe, why);
-    c->res = c->j = c->gone = c->test = 0, c->since = c->said = c->eased = 0, c->ripe = 0;
+    c->res = c->j = c->gone = c->test = c->told = 0, c->since = c->said = c->eased = 0, c->ripe = 0;
 }
 internal void lc_begin(int ai, int j, int res, ivec2 at, uint32_t now, int test) {
     struct lc_st *c = &g_lc[ai];
     c->res = (uint8_t)res, c->j = (uint8_t)j, c->x = (short)at.x, c->y = (short)at.y, c->since = now ? now : 1;
-    c->said = c->eased = 0, c->gone = 0, c->test = (uint8_t)test;
+    c->said = c->eased = 0, c->gone = c->told = 0, c->test = (uint8_t)test;
     if (c->claims < 60000) c->claims++;
     if (g_log) fprintf(g_log, "# claim: P%d at %.1f min claims P%d's %s mine at %d,%d (%s, its %s, opinion %.0f): short of places at %s mines for %d min (%d citizens beyond %d places)\n",
                        ai, now / 60000.0, j, k_trade_res[res], at.x, at.y, relation_of(ai, j) == REL_ENEMY ? "at war" : relation_of(ai, j) == REL_ALLIED ? "allied" : "at peace",
                        regard_role_key(ai, j), g_opinion[ai][j], k_trade_res[res], c->short_min[res], g_wk[ai].mine_short_of[res], g_wk[ai].places[res]);
-}
-// the claim's line; a human's minimap flares at the mine (its own message comes with it on every PC alike)
-internal void lc_say(ee_player *pl, int ai, uint32_t now) {
-    struct lc_st *c = &g_lc[ai];
-    ee_player *pj = player_at(c->j);
-    int at[2] = { c->x, c->y };
-    c->said = now ? now : 1;
-    persona_say(pl, L_LAND_CLAIM, pj, NULL);
-    if (pj && !mod_ai(c->j)) flare_add(player_flares_at(pj), at, 3, pj, -1, 1);
 }
 // each AI's minute
 internal void lc_pass(ee_player *pl, int ai, uint32_t now) {
@@ -203,7 +232,8 @@ internal void lc_pass(ee_player *pl, int ai, uint32_t now) {
         int n = g_wk[ai].mine_short_of[r];
         uint8_t *m = &c->short_min[r];
         *m = n >= LC_SHORT || (n >= LC_SHORT_NONE && !g_wk[ai].places[r]) ? (uint8_t)(*m < LC_CALM ? *m + 1 : LC_CALM) : (uint8_t)(*m ? *m - 1 : 0);
-        if (*m >= LC_MIN && (!res || n > g_wk[ai].mine_short_of[res])) res = r;
+        int b = lc_bank(ai, r), bb = res && lc_bank(ai, res);   // (what it lacks in the bank too before what only its citizens want)
+        if (*m >= LC_MIN && (!res || b > bb || (b == bb && n > g_wk[ai].mine_short_of[res]))) res = r;
     }
     if (!c->res && !res) return;
     int left = 0;
@@ -221,14 +251,12 @@ internal void lc_pass(ee_player *pl, int ai, uint32_t now) {
         c->gone = no ? (uint8_t)(c->gone + 1) : 0;
         if (!no && !c->short_min[c->res] && !c->test) { lc_end(ai, now, "it has places enough"); return; }
         if (c->gone >= LC_GONE) { lc_end(ai, now, no); return; }
-        if (!no && now - c->said >= LC_SAY_MS && !lc_eased_now(c, ai, now)) lc_say(pl, ai, now);
         return;
     }
     int j = lc_look(pl, ai, res, 0, &left, &at);
     if (left || !j) return;
     lc_begin(ai, j, res, at, now, 0);
     c->short_min[res] = LC_CALM;
-    lc_say(pl, ai, now);
 }
 // why AI ai makes no demand of its claim's holder now (NULL: it would, *chance per 100000 a minute)
 internal const char *lc_demand_why(ee_player *pl, int ai, uint32_t now, double *chance) {
@@ -238,7 +266,11 @@ internal const char *lc_demand_why(ee_player *pl, int ai, uint32_t now, double *
     *chance = 0;
     if (!c->res) return "no claim";
     if (c->gone) return "the claim's reason is gone";
-    if (now - c->since < LC_DEMAND_MS) return "the claim is too young";
+    if (c->told & LC_DEMANDED) return "it demanded it already";
+    if (!lc_bank(ai, c->res)) return "enough of it in the bank";
+    if (now - c->since < LC_DEMAND_MS * (mod_ai(c->j) || (c->told & LC_OFFERED) ? 1 : 2)) return "the claim is too young";
+    if (g_tr_pend[c->j][ai].at || g_tr_pend[ai][c->j].at) return "a proposal between the two waits for an answer";
+    if (lc_apart(c->j, now)) return "they heard a claim lately";
     if ((why = peace_kept(ai, c->j, now)) != NULL) return why;
     if (lc_eased_now(c, ai, now)) return "a deal holds it";
     if (!threat_may(ai, c->j, now)) return "it threatened them lately";
@@ -252,7 +284,7 @@ internal const char *lc_demand_why(ee_player *pl, int ai, uint32_t now, double *
 internal double lc_war(ee_player *pl, int ai, int j, uint32_t now) {
     const struct lc_st *c = &g_lc[ai & 15];
     double role, part;
-    if (!lc_res(ai, j) || c->gone || now - c->since < LC_DEMAND_MS || lc_eased_now(c, ai, now)) return 0;
+    if (!lc_ask(ai, j) || c->gone || now - c->since < LC_DEMAND_MS || lc_eased_now(c, ai, now)) return 0;
     if (!regard_attitude(pl, ai, j, "claim", &role) || role <= 0) return 0;
     return persona_value(pl, player_at(j), "attitude.claim_war", &part, NULL, 0) == 1 && part > 0 ? role * part : 0;
 }
@@ -274,6 +306,7 @@ internal int lc_demand(ee_player *pl, int ai, uint32_t now) {
     if (persona_value(pl, player_at(j), "attitude.bluff", &bl, NULL, 0) != 1) bl = 0;
     if (!threat_make(ai, j, now, (double)(rnd_game32() % 1000u) < bl * 1000, NULL)) return 0;
     if (g_lc[ai].demands < 60000) g_lc[ai].demands++;
+    if (g_lc[ai].eased != (now ? now : 1)) g_lc[ai].told |= LC_DEMANDED;   // (also one for another resource: they had none of it)
     if (g_log) fprintf(g_log, "# claim: P%d at %.1f min: its claim on P%d's %s mine becomes a demand (%d)\n", ai, now / 60000.0, j, k_trade_res[g_lc[ai].res], g_lc[ai].demands);
     return 1;
 }
@@ -300,7 +333,6 @@ internal int lc_cmd(char *out, const char *args) {
         if (!r) { REPLY("P%d's claim is off\n", a); return 1; }
         if (r < 4 || r > 6 || !lc_may(a, b) || !lc_look(pl, a, r, b, &left, &at)) { REPLY("P%d knows no mine of that kind it could claim of P%d\n", a, b); return 1; }
         lc_begin(a, b, r, at, now, LC_TEST);
-        lc_say(pl, a, now);
     }
     REPLY("P%d's claim (ai/landclaim.c): %d claims, %d demands, %d deals so far; %d territories in its reach, %d buildings of others' that hold land\n", a, c->claims, c->demands, c->deals, reach, g_lc_nhold);
     for (r = 4; r < 7; r++) {
@@ -311,8 +343,8 @@ internal int lc_cmd(char *out, const char *args) {
     if (!c->res) { REPLY("  no claim\n"); return 1; }
     double ch;
     const char *why = lc_demand_why(pl, a, now, &ch);
-    REPLY("  claims P%d's %s mine at %d,%d for %.1f min%s%s\n", c->j, k_trade_res[c->res], c->x, c->y, (now - c->since) / 60000.0, c->test ? " (a test's)" : "",
-          lc_eased_now(c, a, now) ? ", at rest: a deal" : "");
+    REPLY("  claims P%d's %s mine at %d,%d for %.1f min%s%s; %s in the bank%s%s\n", c->j, k_trade_res[c->res], c->x, c->y, (now - c->since) / 60000.0, c->test ? " (a test's)" : "",
+          lc_eased_now(c, a, now) ? ", at rest: a deal" : "", lc_bank(a, c->res) ? "short of it" : "enough of it", c->told & LC_OFFERED ? ", its offer made" : "", c->told & LC_DEMANDED ? ", its demand made" : "");
     int lt = lc_target(a);
     if (lt >= 0) REPLY("  at war with them: its pushes beside territory %d go there first\n", lt);
     double wr = lc_war(pl, a, c->j, now);

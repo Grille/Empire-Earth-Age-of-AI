@@ -240,7 +240,7 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     offer_tired => [],
     // {them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its terms, you name no amounts - heard by {them} only (at most every 15 s)
     offer_counter => [],
-    // you are short of {claim} and have no mine of it left to settle, and {them} holds one beside your land: you want that mine, and you let {them} know - a grievance, not a threat yet - heard by {them} only
+    // you are short of {claim} and have no mine of it left to settle, and {them} holds one beside your land: you offer {them} a trade for some of their {claim} and name that mine - no threat yet; {them} sees the amounts in your offer - heard by {them} only
     land_claim => [],
     // you are short of {claim} and {them} holds a mine of it beside your land: you demand some of their {claim} now, or there will be war between you - heard by {them} only
     land_demand => [],

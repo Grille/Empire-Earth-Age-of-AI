@@ -585,6 +585,10 @@ internal double lc_war(ee_player *pl, int ai, int j, uint32_t now);   // ... wha
 internal int lc_target(int ai);                                  // ... the territory its pushes go for first (-1)
 internal int lc_of(int ai, int *res);                            // ... its claim's holder and resource
 internal void lc_deal(int ai, int j, int res);                   // ... a deal that brings it that resource
+internal int lc_open(int ai, int j, uint32_t now);               // ... its trade offer to j may name the mine: once a claim
+internal void lc_offered(int ai, uint32_t now);                  // ... it does
+internal int lc_ask(int ai, int j);                              // ... the resource a threat may ask for it: once a claim (0)
+internal void lc_asked(int ai, uint32_t now);                    // ... it does
 internal void lc_new_game(void);
 internal int lc_cmd(char *out, const char *args);
 internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c A QUIET WAR: why the war of a and b is none (NULL: it is)
