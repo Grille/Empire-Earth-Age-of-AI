@@ -582,8 +582,8 @@ internal void upgrade_reserve(ee_player *pl, int reserve[7]) {
 // and the walls; (2) a citizen with no goal more than 15 tiles from its nearest finished town, or walking to within
 // 3 tiles of the base while a town of its is 10 tiles nearer, is sent to the nearest finished town on its land with
 // no enemy soldiers it sees within 12 tiles (none safe: it stays) - not one a landing, an outpost's ferry or a new
-// town (towns.c) holds; (3) of the AI's unfinished buildings of one type on one tile all but one are removed (vf24
-// (0, 0, 0), as the round above). "# base:", "# home:" lines.
+// town (towns.c) holds; (3) of the AI's unfinished buildings of one type on one tile all but one are taken up,
+// their price back (world.c foundation_take_up). "# base:", "# home:" lines.
 // THE BASE AT THE MAIN TOWN (the player 2026-11-30: "id like to get away from threating the starting point as special,
 // games like a new world are expected to more or less abandon it" - "carry on until all systems that need to are moved
 // over"): the base point was the start's until it had no town - and every system that asks it (the build manager's
@@ -708,7 +708,7 @@ internal void citizens_home(ee_player *pl, unsigned idx, uint32_t now) {
             if (k < ns) { if (ne < 512) extra[ne++] = u; continue; }
             if (ns < 256) { seen[ns].p = p; seen[ns].type = type; ns++; }
         }
-        for (int k = 0; k < ne; k++) { unit_destroy(extra[k], 0, 0, 0); removed++; }
+        for (int k = 0; k < ne; k++) { foundation_take_up(extra[k]); removed++; }
         if (removed && g_log) fprintf(g_log, "# home: P%u at %.1f min: %d unfinished buildings stacked on another of their type removed\n", idx, now / 60000.0, removed);
     }
     if (g_log && (idle || to_base))

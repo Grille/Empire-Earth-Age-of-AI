@@ -477,7 +477,7 @@ internal int bd_on_field_place(unsigned idx, ivec2 q, int s) {   // the footprin
 // other players, and thats on purpose, if two player lay a foundation on the same spot tahts fine, the one that start
 // building first wins"): only once that one is built on and in sight has it won. Taken up, not destroyed (the
 // player 2026-12-08, his Dock over P2's Dock foundation: "the foundation should be gracefully removed in this case, not
-// destroyed"): it vanishes and what it was paid comes back (vf24 (0, 0, 0), as towns.c takes up a town's unbuilt).
+// destroyed"): it vanishes and what it was paid comes back (world.c foundation_take_up).
 // Under another player's building that is the rule above at work, a log line; under its own it is a fault of its
 // planning, a notice.
 // The footprints are the game's own record (map.c unit_footprint, the tiles' object lists): exact for any size and
@@ -1045,7 +1045,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         else if (g_log)
             log_locked("# build: P%u's %s foundation at %d,%d taken up: P%d's %s stands there (built on first)\n", idx, a ? unit_type_get_name(a) : "?", p.x, p.y,
                        unit_owner_index(ov), o ? unit_type_get_name(o) : "?");
-        unit_destroy(openb[k], 0, 0, 0);
+        foundation_take_up(openb[k]);
         openb[k] = openb[--no]; b->buried++;
     }
     b->open = no; b->lost_ground = lost_ground;

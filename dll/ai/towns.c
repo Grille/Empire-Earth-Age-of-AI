@@ -153,7 +153,7 @@ internal int tn_alive(struct tn_proj *p) {
     ee_unit *b = p->b;
     return unit_same(b, p->id) && unit_get_type_data(b) && unit_alive(b);
 }
-// its buildings laid but not finished removed (vf24 (0, 0, 0): refunded, as econ.c removes stacked ones): their 1-hp
+// its buildings laid but not finished taken up, refunded (world.c foundation_take_up): their 1-hp
 // foundations drew the game's repair round's citizens to them (attack.c ONE AT A TIME); the count
 internal int tn_remove_unbuilt(struct tn_town *t) {
     int removed = 0;
@@ -161,7 +161,7 @@ internal int tn_remove_unbuilt(struct tn_town *t) {
         struct tn_proj *p = &t->proj[j];
         ee_unit *bs = p->state == 1 && tn_alive(p) ? unit_get_physics(p->b) : NULL;
         if (p->state != 1 || !tn_alive(p) || (bs && unit_is_built(p->b))) continue;
-        unit_destroy(p->b, 0, 0, 0);
+        foundation_take_up(p->b);
         p->b = NULL; p->state = 3; removed++;
     }
     return removed;

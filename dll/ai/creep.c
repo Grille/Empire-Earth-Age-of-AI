@@ -242,12 +242,12 @@ internal void cr_end(unsigned idx, struct cr_st *c, uint32_t now, const char *wh
                           idx, now / 60000.0, c->ttype, c->tp.x, c->tp.y, why ? "dropped:" : "done: its target is gone", (now - c->start_t) / 60000.0, c->ntow,
                           c->started, c->down, c->dropped);
     if (why && g_log) log_locked("# creep: P%u   why: %s\n", idx, why);
-    // dropped: its towers going up removed, refunded (vf24 (0, 0, 0), as towns.c removes a town's) - a foundation left
+    // dropped: its towers going up taken up, refunded (world.c foundation_take_up) - a foundation left
     // in another's land drew build.c's builders to it
     for (int k = 0; why && k < c->ntow; k++)
-        if (unit_same(c->tow[k], c->tow_id[k]) && !unit_is_built(c->tow[k])) unit_destroy(c->tow[k], 0, 0, 0);
+        if (unit_same(c->tow[k], c->tow_id[k]) && !unit_is_built(c->tow[k])) foundation_take_up(c->tow[k]);
     if (why && unit_same(c->temple, c->temple_id) && unit_alive(c->temple) && !unit_is_built(c->temple))
-        unit_destroy(c->temple, 0, 0, 0);
+        foundation_take_up(c->temple);
     c->temple = NULL; c->temple_id = 0; c->temple_t = 0;
     c->target = NULL; c->ntow = 0; c->ncrew = 0; c->end_t = now ? now : 1;
 }
@@ -867,7 +867,7 @@ internal void reach_unbuilt(ee_player *pl, unsigned idx, struct cr_st *c) {
         ee_unit_type *td = unit_get_type_data(hit[k]);
         int type = unit_type_get_id(td), x = unit_get_x(hit[k]), y = unit_get_y(hit[k]);
         const struct defence *d = in_reach(idx, type, x, y);
-        unit_destroy(hit[k], 0, 0, 0);   // refunded (vf24 (0, 0, 0), as towns.c takes up a town's unbuilt)
+        foundation_take_up(hit[k]);
         g_reach_removed[idx]++;
         if (d) reach_log(idx, "taken up again", type, x, y, d);
     }

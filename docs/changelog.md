@@ -313,6 +313,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Four more things left such a start without a town for good: builders that arrived together and blocked each other at
   the foundation, a place with room for the town only at the edge of where it may go, citizens put off on a bare rock
   beside their ship, and - on the mod's own maps - a ship that started in a strip of water or space cut off from the rest.
+- Computer players get the price back for a building site they take up again - a lost town's, a forward tower's, one in
+  an enemy tower's reach -, of one half built the part not built yet. They lost all of it before.
 - An AI sent its soldiers into the land of players it was at peace or allied with but didn't trust yet, as if to
   attack there: they walked in, found no enemy, came back and went again - instead of standing at their stations.
   Its pushes and the part of its force that stands ready to attack now count only the buildings of enemies; the

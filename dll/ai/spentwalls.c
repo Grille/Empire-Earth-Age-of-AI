@@ -510,7 +510,7 @@ internal void spent_walls_tick(ee_player *pl, unsigned idx, void *wm, uint32_t n
         p->x = (int16_t)x; p->y = (int16_t)y; p->u = u; p->serial = (uint32_t)unit_get_serial(u);
         p->done = 0; p->finished = (uint8_t)fin; p->lost = 0;
     }
-    for (int k = 0; k < under; k++) unit_destroy(fire[k], 0, 0, 0);
+    for (int k = 0; k < under; k++) foundation_take_up(fire[k]);
     if (under) {
         g_sw[idx].under_towers += (unsigned)under;
         if (g_log) fprintf(g_log, "# spent walls: P%u took up %d pieces not finished in an enemy tower's reach (%u so far)\n", idx, under, g_sw[idx].under_towers);
@@ -587,7 +587,7 @@ internal void spent_walls_tick(ee_player *pl, unsigned idx, void *wm, uint32_t n
             if (p->lost) continue;
             fin += p->finished;
             sw_not_lost(idx, p->x, p->y);
-            unit_destroy(p->u, p->finished, 0, 0);
+            if (p->finished) unit_destroy(p->u, 1, 0, 0); else foundation_take_up(p->u);
         }
         g_sw[idx].stretches++; g_sw[idx].pieces += (unsigned)(g_sww.nst - holes);
         if (g_log) {
