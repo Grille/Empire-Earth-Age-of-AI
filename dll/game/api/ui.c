@@ -253,6 +253,8 @@ internal inline void ui_control_fire_select(ee_ui_control *c) { ui_control_fire(
 internal inline void ui_control_fire_click(ee_ui_control *c) { ui_control_fire(c, value_ui_trigger_button_up); }
 // a button's click (released over it) runs ev (an event: ui_event_own)
 internal inline void ui_button_on_click(ee_ui_control *b, void *ev) { ui_control_set_trigger_event(b, value_ui_trigger_button_up, ev); }
+// ... its right click (a dual_button_new's only)
+internal inline void ui_button_on_right_click(ee_ui_control *b, void *ev) { ui_control_set_trigger_event(b, value_ui_trigger_right_button_up, ev); }
 // a form's controls (UIForm.controls: an array by their index, controls_n long - the game setup screen's 272 controls
 // then empty slots): how many slots, the i-th (NULL an empty one)
 internal inline unsigned ui_form_control_count(const ee_ui_form *f) { return f && ui_form_get_controls(f) ? ui_form_get_controls_n(f) : 0; }
@@ -307,6 +309,12 @@ internal inline ee_ui_control *button_new(unsigned long id, void *normal, void *
     if (!b) return NULL;
     typedef void *(__thiscall *ctor_fn)(void *, unsigned long, void *, void *, void *, const float *, ee_ui_form *, unsigned long, unsigned long);
     (*(ctor_fn *)data_ui_iat_button_ctor)(b, id, normal, focused, pressed, rect, form, index, border);
+    return b;
+}
+// a button without pictures that takes a right click too (UIDualButton: a UIButton in all else)
+internal inline ee_ui_control *dual_button_new(unsigned long id, const float rect[4], ee_ui_form *form, unsigned long index, unsigned long border) {
+    void *b = game_new(size_ui_dual_button);
+    if (b) ui_dual_button_init(b, id, NULL, NULL, NULL, (void *)rect, form, index, border);
     return b;
 }
 // a control's background: its colour (a GEColor: r, g, b floats) and opacity, by UIControl::GetBgColor and

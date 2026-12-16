@@ -555,6 +555,7 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   written, as Enter - Enter itself comes through the keyboard device, not from the pipe; `wtype` types into the line
   after a `vclick` on it); your offer to the player selected:
   `tr item I` (the items' button I: 0 tribute, 1 peace, 2 alliance, 3 vassal, 4 income share - the player selected's first -, 5 war, 6 leave the alliance - on (with) the player selected first),
+  `tr item I back` / `tr res I back` (as a right click: the item's last line out again, the word a step back),
   `tr who I` (line I's giver switched: you, the player selected; a war's who declares it, who leaves an alliance),
   `tr res I` (line I's resource stepped; a war's: on whom, an alliance left: with whom, an income share's: its percent), `tr add me|them KIND [X] [A]`
   (KIND tribute|peace|alliance|war|vassal|leave|share; X a resource 2-6 food..iron, the war's / alliance's player, or the share's percent), `tr amount I A` (typed into line I's box),

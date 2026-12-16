@@ -980,6 +980,17 @@ unsafe struct UIButton
     extern void mouse_over();
 }
 
+/// a button a right click presses too (Low-Level Engine.dll's, nothing of its own but the two mouse functions: a right
+/// button released over it fires trigger_right_button_up - the diplomacy screen's tribute buttons, the setup screen's
+/// colours)
+[@base(typeof(UIButton)), size((ee)0x104, (aoc)0x104)]
+unsafe struct UIDualButton
+{
+    /// as UIButton's constructor (iat_button_ctor)
+    [export("Low-Level Engine.dll", "??0UIDualButton@@QAE@KPAVGEBitmap@@00ABVGERectangle@@PAVUIForm@@KK@Z")]
+    extern void* init(uint32 id, void* normal, void* focused, void* pressed, void* rect, UIForm* form, uint32 index, uint32 border);
+}
+
 /// the game's dialog made in code (EEUIFError, 0x1BC bytes: the error and OK / Cancel boxes) - the pattern of a form of
 /// the mod's own: UIForm.init (7 controls, 1 group, no row), its layout fractions, an EEUIBGenericBackground, its
 /// texts and buttons; shown by EEUserInterface.push, its OK (EEUIFEBOK) pops it, its close posts dialog_closed
@@ -1386,6 +1397,10 @@ static unsafe class ui
     /// ... a button released over itself (UIButton::MouseLButtonUp - the setup screen's buttons' events)
     [value(0x3F0)]
     static uint32 trigger_button_up;
+
+    /// ... the right button released over a UIDualButton (its MouseRButtonUp; the setup screen's colour goes back by it)
+    [value(0x3F6)]
+    static uint32 trigger_right_button_up;
 
     /// the font of the scenario editor's check boxes and radio buttons
     [address((ee)0x009197B8, (aoc)0x00931934)]

@@ -44,6 +44,10 @@
 // first, then the others -, each a word in the line to click, stepping to the next war that can be; such a word is a
 // player's name without its title, voice/persona.c persona_bare_name) - grey while it can't be
 // (ai/treaty.c treaty_check: a click tells why).
+// A RIGHT CLICK GOES THE OTHER WAY (the player 2026-12-16: "the buttons and toggle should react to right cliks to,
+// moving in the oposite direction, like the color selector" - the setup screen's colour button): a word of a line that
+// steps goes to the one before (who gives it: the other of the two, as a left click), an item's button takes its last
+// line out of the offer again. These buttons are UIDualButtons (ds_button_dual); the others have no other way to go.
 // A treaty written per player (kept while you look at another), emptied when accepted; the answers come back as lines
 // of the timeline and, the last, in your offer's title.
 // WHAT THE AI THINKS IN WORDS (the player 2026-12-15: "the price naming or full numbers should maybe be hidden into an
@@ -142,6 +146,7 @@ internal struct {
     struct ds_tr_line {
         ee_ui_control *txt[DS_SEGS], *who, *res, *amt, *del, *ul[3];   // ul: the lines under who, res and amt
         void *who_click, *res_click, *amt_click, *del_click;
+        void *who_back, *res_back;   // (a right click)
         char text[DS_SEGS][DS_TEXT], who_text[DS_TEXT], res_text[DS_TEXT], amt_text[DS_TEXT];
         int of, item;        // the item it shows: of the treaty with player of (item -1: none)
         float at;            // its top as placed (-1: hidden)
@@ -172,7 +177,7 @@ internal struct {
     LONG game;           // g_tr_game as read
     // the items
     ee_ui_control *pal[DS_PAL];
-    void *pal_click[DS_PAL];
+    void *pal_click[DS_PAL], *pal_back[DS_PAL];   // (a left click, a right one)
     char pal_text[DS_PAL][DS_TEXT];
     struct { uint8_t kind, by; } pal_item[DS_PAL];   // by: 0 you, 1 the player selected (a war's: its line's)
     int pal_n, pal_for, pal_mask;          // the items made for that player, those in the game (bits)
@@ -1260,13 +1265,13 @@ internal const char *ds_third_why(int j, int kind, int by, int third) {
     t.item[0] = it;
     return treaty_check(&t);
 }
-// the next third player of such an item by player by in the treaty with j after third (0: from the first; round to
-// itself): one that can be, not in another line than skip (-2: in the treaty or not) - 0 none
-internal int ds_third_next(int j, int kind, int by, int third, int skip) {
+// the next third player of such an item by player by in the treaty with j after third (0: from the first; way -1: the
+// one before; round to itself): one that can be, not in another line than skip (-2: in the treaty or not) - 0 none
+internal int ds_third_next(int j, int kind, int by, int third, int skip, int way) {
     const struct treaty *d = &g_ds_draft[j];
     int me = own_player();
     for (int step = 1; step <= 15; step++) {
-        int k = (third + step - 1) % 15 + 1, dup = 0;
+        int k = (third - 1 + way * step + 30) % 15 + 1, dup = 0;
         ee_player *pk = k < nplayers() ? player_at(k) : NULL;
         if (!pk || is_out(pk) || k == me || ds_third_why(j, kind, by, k)) continue;   // (on j: yours, a declaration or a threat)
         for (int q = 0; q < d->n && !dup && skip != -2; q++)   // (either kind: a war and leaving with one player don't go together)
@@ -1286,10 +1291,11 @@ internal const char *ds_share_why(int j, int by, int pct) {
     const char *why = treaty_check(&t);
     return why && !strcmp(why, "ds_tr_r_share_war") ? NULL : why;
 }
-// the percent after pct (25, 50, 75, 0: no longer - round to itself) that by can give; -1 none
-internal int ds_share_next(int j, int by, int pct) {
-    for (int step = 1; step <= 4; step++) {
-        int p = (pct + SHARE_STEP * step) % (SHARE_MAX + SHARE_STEP);
+// the percent after pct (25, 50, 75, 0: no longer - round to itself; way -1: the one before) that by can give; -1 none
+internal int ds_share_next(int j, int by, int pct, int way) {
+    const int all = SHARE_MAX + SHARE_STEP;
+    for (int step = 1; step * SHARE_STEP <= all; step++) {
+        int p = (pct + way * SHARE_STEP * step + all) % all;
         if (!ds_share_why(j, by, p)) return p;
     }
     return -1;
@@ -1304,7 +1310,7 @@ internal int ds_share_used(int j, int by, int skip) {
 internal void ds_third_switch(int i) {
     int j = g_ds.sel, me = own_player();
     struct treaty_item *it = &g_ds_draft[j].item[i];
-    int by = it->by == me ? j : me, k = ds_third_next(j, it->kind, by, it->third - 1, i);
+    int by = it->by == me ? j : me, k = ds_third_next(j, it->kind, by, it->third - 1, i, 1);
     const char *why = k ? NULL : ds_third_why(j, it->kind, by, it->third);
     if (k) it->by = (uint8_t)by, it->third = (uint8_t)k, g_ds.status_now[j][0] = 0;
     else os_strcpyn(g_ds.status_now[j], word(why ? why : "ds_tr_r_player"), DS_TEXT);
@@ -1315,29 +1321,29 @@ internal int ds_tr_res_used(const struct treaty *d, int by, int res, int skip) {
         if (k != skip && ds_tribute(d->item[k].kind) && d->item[k].by == by && d->item[k].res == res) return 1;
     return 0;
 }
-// the resource after res (round to itself: food, wood, stone, gold, iron) that giver by doesn't give in another line
-// of the treaty with j than skip - 0 none
-internal int ds_res_next(int j, int by, int res, int skip) {
+// the resource after res (round to itself: food, wood, stone, gold, iron; way -1: before) that giver by doesn't give in
+// another line of the treaty with j than skip - 0 none
+internal int ds_res_next(int j, int by, int res, int skip, int way) {
     for (int step = 1; step <= 5; step++) {
-        int r = 2 + (res - 2 + step) % 5;
+        int r = 2 + (res - 2 + way * step + 5) % 5;
         if (!ds_tr_res_used(&g_ds_draft[j], by, r, skip)) return r;
     }
     return 0;
 }
 // a tribute's resource stepped to the next its giver doesn't give in another line; a war's on whom (an alliance's with
-// whom) to the next that can be
-internal void ds_tr_res(int i) {
+// whom) to the next that can be; way -1: to the one before
+internal void ds_tr_res(int i, int way) {
     int j = g_ds.sel;
     if (j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n) return;
     struct treaty_item *it = &g_ds_draft[j].item[i];
     if (it->kind == TI_SHARE) {   // the next percent its giver can give
-        int p = ds_share_next(j, it->by, it->amount);
+        int p = ds_share_next(j, it->by, it->amount, way);
         if (p < 0) return;
         it->amount = p;
         ds_tr_fill(j);
         return;
     }
-    int k = ds_third(it->kind) ? ds_third_next(j, it->kind, it->by, it->third, i) : ds_tribute(it->kind) ? ds_res_next(j, it->by, it->res, i) : 0;
+    int k = ds_third(it->kind) ? ds_third_next(j, it->kind, it->by, it->third, i, way) : ds_tribute(it->kind) ? ds_res_next(j, it->by, it->res, i, way) : 0;
     if (!k) return;
     if (ds_third(it->kind)) it->third = (uint8_t)k; else it->res = (uint8_t)k;
     ds_tr_fill(j);
@@ -1350,12 +1356,12 @@ internal void ds_tr_who(int i) {
     struct treaty_item *it = &g_ds_draft[j].item[i];
     if (ds_third(it->kind)) ds_third_switch(i);
     else if (it->kind == TI_SHARE) {   // the other gives it: the percent kept when it can, else the next it can (none, a line of its own: why)
-        int by = it->by == me ? j : me, p = ds_share_why(j, by, it->amount) ? ds_share_next(j, by, it->amount) : it->amount;
+        int by = it->by == me ? j : me, p = ds_share_why(j, by, it->amount) ? ds_share_next(j, by, it->amount, 1) : it->amount;
         const char *why = ds_share_used(j, by, i) ? "ds_tr_r_share_same" : p < 0 ? ds_share_why(j, by, it->amount) : NULL;
         if (why) os_strcpyn(g_ds.status_now[j], word(why), DS_TEXT);
         else it->by = (uint8_t)by, it->amount = p, g_ds.status_now[j][0] = 0;
     } else if (ds_tribute(it->kind)) {
-        int by = it->by == me ? j : me, r = ds_res_next(j, by, it->res - 1 < 2 ? 6 : it->res - 1, i);
+        int by = it->by == me ? j : me, r = ds_res_next(j, by, it->res - 1 < 2 ? 6 : it->res - 1, i, 1);
         struct treaty t;
         memset(&t, 0, sizeof t);
         t.from = (uint8_t)me, t.to = (uint8_t)j, t.n = 1;
@@ -1603,9 +1609,9 @@ internal int ds_pal_by(int j, int i) { return g_ds.pal_item[i].by ? j : own_play
 internal const char *ds_pal_why(int j, int i) {
     int me = own_player(), by = ds_pal_by(j, i), kind = g_ds.pal_item[i].kind;
     if (kind == TI_VASSAL && !mod_ai(by)) return "ds_tr_r_vassal";
-    if (kind == TI_SHARE) return ds_share_next(j, me, 0) >= 0 || ds_share_next(j, j, 0) >= 0 ? NULL : "ds_tr_r_share_max";
+    if (kind == TI_SHARE) return ds_share_next(j, me, 0, 1) >= 0 || ds_share_next(j, j, 0, 1) >= 0 ? NULL : "ds_tr_r_share_max";
     if (ds_third(kind)) {
-        if (ds_third_next(j, kind, me, 0, -2) || ds_third_next(j, kind, j, 0, -2)) return NULL;
+        if (ds_third_next(j, kind, me, 0, -2, 1) || ds_third_next(j, kind, j, 0, -2, 1)) return NULL;
         for (int k = 1; k < nplayers() && k < 16; k++) {
             ee_player *pk = player_at(k);
             if (pk && !is_out(pk) && k != me) return ds_third_why(j, kind, me, k) ? ds_third_why(j, kind, me, k) : "ds_tr_r_player";
@@ -1637,19 +1643,30 @@ internal void ds_pal_click(int i) {
     int third = 0, on_j = ds_third(kind) && !ds_third_why(j, kind, me, j);
     for (int q = 0; on_j && q < g_ds_draft[j].n; q++) on_j = !(ds_third(g_ds_draft[j].item[q].kind) && g_ds_draft[j].item[q].third == j);
     if (on_j) third = j, by = me;   // yours on (with) the player selected first
-    for (int q = 0; ds_third(kind) && !third && q < 4; q++) third = ds_third_next(j, kind, by = q & 1 ? j : me, 0, q < 2 ? -1 : -2);
+    for (int q = 0; ds_third(kind) && !third && q < 4; q++) third = ds_third_next(j, kind, by = q & 1 ? j : me, 0, q < 2 ? -1 : -2, 1);
     const char *bad = ds_third(kind) && !third ? (ds_pal_why(j, i) ? ds_pal_why(j, i) : "ds_tr_r_player") : ds_pal_why(j, i);
     int amount = ds_tribute(kind) ? 100 : 0;
     if (kind == TI_SHARE && !bad) {
-        int first = !ds_share_used(j, j, -1) && ds_share_next(j, j, 0) >= 0 ? j : me;
+        int first = !ds_share_used(j, j, -1) && ds_share_next(j, j, 0, 1) >= 0 ? j : me;
         by = ds_share_used(j, first, -1) ? 0 : first;
-        amount = by ? ds_share_next(j, by, 0) : -1;
+        amount = by ? ds_share_next(j, by, 0, 1) : -1;
         if (amount < 0) bad = by ? ds_share_why(j, by, SHARE_STEP) : "ds_tr_r_share_same";
     }
     if (!bad) bad = ds_tr_add(j, by, kind, res, third, amount);
     if (bad) os_strcpyn(g_ds.status_now[j], word(bad), DS_TEXT); else g_ds.status_now[j][0] = 0;
     g_ds.pane[DS_P_CHAT].to = 0;   // your offer in view (gliding there)
     ds_tr_fill(j);
+}
+// an item's right click: its last line out of your offer again (whoever gives it), none: nothing
+internal void ds_pal_back(int i) {
+    int j = g_ds.sel;
+    if (j < 1 || j > 15 || i < 0 || i >= g_ds.pal_n) return;
+    const struct treaty *d = &g_ds_draft[j];
+    int q = d->n - 1;
+    while (q >= 0 && d->item[q].kind != g_ds.pal_item[i].kind) q--;
+    if (q < 0) return;
+    g_ds.pane[DS_P_CHAT].to = 0;   // your offer in view (gliding there)
+    ds_tr_del(q);
 }
 // the items as shown for player j: an item's text and grey while it can't be; Propose's text
 internal void ds_pal_fill(int j) {
@@ -1704,13 +1721,16 @@ internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t a
         const struct ds_tr_line *L = &g_ds.tr[s];
         if (L->item < 0 || L->of != g_ds.sel) continue;
         if (ev == L->del_click) { ds_tr_del(L->item); return 0; }
-        if (ev == L->who_click) { ds_tr_who(L->item); return 0; }
-        if (ev == L->res_click) { ds_tr_res(L->item); return 0; }
+        if (ev == L->who_click || ev == L->who_back) { ds_tr_who(L->item); return 0; }
+        if (ev == L->res_click || ev == L->res_back) { ds_tr_res(L->item, ev == L->res_back ? -1 : 1); return 0; }
         if (ev == L->amt_click) { ds_amt_open(L->item); return 0; }
     }
     if (ev == g_ds.amt.ok_click) { ds_amt_ok(); return 0; }
     if (ev == g_ds.amt.cancel_click || ev == g_ds.amt.shade_click) { ds_amt_close(); return 0; }
-    for (int i = 0; i < DS_PAL; i++) if (ev == g_ds.pal_click[i]) ds_pal_click(i);
+    for (int i = 0; i < DS_PAL; i++) {
+        if (ev == g_ds.pal_click[i]) ds_pal_click(i);
+        if (ev == g_ds.pal_back[i]) ds_pal_back(i);
+    }
     if (ev == g_ds.propose_click) ds_tr_send(TR_PROPOSE);
     if (ev == g_ds.ask_click) ds_tr_send(TR_ASK);
     if (ev == g_ds.in_accept_click) ds_in_answer(1);
@@ -1971,11 +1991,14 @@ internal ee_ui_control *ds_label(ee_ui_form *f, int *index, const char *text, ee
     ui_form_put_in(f, c, group);
     return c;
 }
-// a button of the dialogs' look with text, into group, its click ds_on_button's (*click: its event, naming it)
-internal ee_ui_control *ds_button(ee_ui_form *f, int *index, const char *text, ee_font *font, unsigned group, void **click) {
-    ee_ui_control *b = button_new((unsigned long)*index + 100, NULL, NULL, NULL, k_ds_none, f, (unsigned long)*index, 1);
+// a button of the dialogs' look with text, into group, its click ds_on_button's (*click: its event, naming it) - with
+// back its right click too (A RIGHT CLICK GOES THE OTHER WAY)
+internal ee_ui_control *ds_button_dual(ee_ui_form *f, int *index, const char *text, ee_font *font, unsigned group, void **click, void **back) {
+    ee_ui_control *b = back ? dual_button_new((unsigned long)*index + 100, k_ds_none, f, (unsigned long)*index, 1)
+                            : button_new((unsigned long)*index + 100, NULL, NULL, NULL, k_ds_none, f, (unsigned long)*index, 1);
     void *ev = b ? ui_event_own(g_ds_btn_vt, (void *)ds_on_button) : NULL;
-    if (!ev) return NULL;
+    void *right = ev && back ? ui_event_own(g_ds_btn_vt, (void *)ds_on_button) : NULL;
+    if (!ev || (back && !right)) return NULL;
     (*index)++;
     __attribute__((aligned(8))) uint8_t w[GAME_STRING_ROOM];
     wstring_init_text(w, text);
@@ -1986,8 +2009,16 @@ internal ee_ui_control *ds_button(ee_ui_form *f, int *index, const char *text, e
     ui_button_on_click(b, ev);
     *click = ev;   // (the button keeps the event)
     action_release(ev);
+    if (back) {
+        ui_button_on_right_click(b, right);
+        *back = right;
+        action_release(right);
+    }
     ui_form_put_in(f, b, group);
     return b;
+}
+internal ee_ui_control *ds_button(ee_ui_form *f, int *index, const char *text, ee_font *font, unsigned group, void **click) {
+    return ds_button_dual(f, index, text, font, group, click, NULL);
 }
 // a flat button without a text (a row's frame, the card's)
 internal ee_ui_control *ds_frame(ee_ui_form *f, int *index, unsigned group) {
@@ -2080,8 +2111,8 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
         for (int k = 0; k < DS_SEGS; k++)
             if (!(L->txt[k] = ds_label(f, index, "", ds_body_font(), DS_G_OTHER))) return 0;
         // the words to click: buttons without a frame, a line under each (AN OFFER'S LINE AS A SENTENCE)
-        if (!(L->who = ds_button(f, index, "", ds_btn_font(), DS_G_OTHER, &L->who_click))) return 0;
-        if (!(L->res = ds_button(f, index, "", ds_btn_font(), DS_G_OTHER, &L->res_click))) return 0;
+        if (!(L->who = ds_button_dual(f, index, "", ds_btn_font(), DS_G_OTHER, &L->who_click, &L->who_back))) return 0;
+        if (!(L->res = ds_button_dual(f, index, "", ds_btn_font(), DS_G_OTHER, &L->res_click, &L->res_back))) return 0;
         ui_control_set_border(L->who, 0);
         ui_control_set_border(L->res, 0);
         ui_button_set_focused_text_color((ee_ui_button *)L->who, k_ds_word_focus);
@@ -2126,7 +2157,7 @@ internal int ds_make_amt(ee_ui_form *f, int *index) {
 // the items' buttons
 internal int ds_make_items(ee_ui_form *f, int *index) {
     for (int i = 0; i < DS_PAL; i++)
-        if (!(g_ds.pal[i] = ds_button(f, index, "", ds_btn_font(), DS_G_OTHER, &g_ds.pal_click[i]))) return 0;
+        if (!(g_ds.pal[i] = ds_button_dual(f, index, "", ds_btn_font(), DS_G_OTHER, &g_ds.pal_click[i], &g_ds.pal_back[i]))) return 0;
     return 1;
 }
 
@@ -2270,7 +2301,7 @@ internal void ds_type(ee_ui_control *box, const char *text) {
 // setting) or closed, or the game's shown, a player selected as a click on its row, the screen's texts, a column scrolled
 // (scroll rows|chat|items N, as the wheel and the bars do), a chat line
 // sent; tr item I (the items' button I clicked), tr who I (line I's giver
-// switched), tr res I (line I's resource stepped; a war's on whom), tr propose (Propose
+// switched), tr res I (line I's resource stepped; a war's on whom), either with " back" as a right click, tr propose (Propose
 // clicked: a declaration twice), tr add
 // me|them KIND [RES|P|PCT] [A] (KIND tribute|peace|alliance|war|vassal|leave|share, RES 2-6 food..iron), tr amount I A (typed
 // into line I's box), tr del I, tr propose, tr ask, tr clear, tr accept, tr reject, tr counter (a proposal
@@ -2279,7 +2310,8 @@ internal void cmd_dscreen(char *out, const char *args) {
     if (!strncmp(args, "tr ", 3)) {
         const char *a = args + 3;
         int j = g_ds.sel, me = own_player();
-        if (!strncmp(a, "item ", 5)) ds_pal_click(atoi(a + 5));
+        int back = strstr(a, " back") != NULL;   // (a right click)
+        if (!strncmp(a, "item ", 5)) { if (back) ds_pal_back(atoi(a + 5)); else ds_pal_click(atoi(a + 5)); }
         else if (!strncmp(a, "add ", 4)) {
             char who[8], kind[16];
             int x = 0, n = 0;
@@ -2307,7 +2339,7 @@ internal void cmd_dscreen(char *out, const char *args) {
             ds_amt_ok();
         } else if (!strcmp(a, "cancel")) {
             ds_amt_close();
-        } else if (!strncmp(a, "res ", 4)) ds_tr_res(atoi(a + 4));
+        } else if (!strncmp(a, "res ", 4)) ds_tr_res(atoi(a + 4), back ? -1 : 1);
         else if (!strncmp(a, "who ", 4)) ds_tr_who(atoi(a + 4));
         else if (!strncmp(a, "del ", 4)) ds_tr_del(atoi(a + 4));
         else if (!strcmp(a, "propose")) ds_tr_send(TR_PROPOSE);
