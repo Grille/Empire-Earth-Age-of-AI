@@ -382,6 +382,18 @@ internal inline uint16_t continent_mgr_region(ee_continent_mgr *continent_mgr, i
 typedef uint16_t (__thiscall *continent_mgr_unit_area_fn)(ee_continent_mgr *, ee_unit *);
 internal continent_mgr_unit_area_fn fn_continent_mgr_unit_area;
 internal inline uint16_t continent_mgr_unit_area(ee_continent_mgr *continent_mgr, ee_unit *u) { return fn_continent_mgr_unit_area(continent_mgr, u); }
+// the area number per tile, x * tile_area_w + y (what unit_area reads, 0x412F4C); NULL on a small map of a PC with
+// less than 1000 MB (0x427D42 frees it): the area objects' own numbers then
+internal inline uint16_t *continent_mgr_get_tile_area(const ee_continent_mgr *o) { return *(uint16_t **)((uint8_t *)o + of_continent_mgr_tile_area); }
+internal inline void continent_mgr_set_tile_area(ee_continent_mgr *o, uint16_t *v) { *(uint16_t **)((uint8_t *)o + of_continent_mgr_tile_area) = v; }
+internal inline uint16_t **continent_mgr_tile_area_at(const ee_continent_mgr *o) { return (uint16_t **)((uint8_t *)o + of_continent_mgr_tile_area); }
+// the map's tiles in x, and in y: the bounds of tile_area
+internal inline uint32_t continent_mgr_get_tile_area_w(const ee_continent_mgr *o) { return *(uint32_t *)((uint8_t *)o + of_continent_mgr_tile_area_w); }
+internal inline void continent_mgr_set_tile_area_w(ee_continent_mgr *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_continent_mgr_tile_area_w) = v; }
+internal inline uint32_t *continent_mgr_tile_area_w_at(const ee_continent_mgr *o) { return (uint32_t *)((uint8_t *)o + of_continent_mgr_tile_area_w); }
+internal inline uint32_t continent_mgr_get_tile_area_h(const ee_continent_mgr *o) { return *(uint32_t *)((uint8_t *)o + of_continent_mgr_tile_area_h); }
+internal inline void continent_mgr_set_tile_area_h(ee_continent_mgr *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_continent_mgr_tile_area_h) = v; }
+internal inline uint32_t *continent_mgr_tile_area_h_at(const ee_continent_mgr *o) { return (uint32_t *)((uint8_t *)o + of_continent_mgr_tile_area_h); }
 
 // class EEMiniMap (ee_minimap)
 // the minimap (EEMiniMap)
@@ -586,6 +598,9 @@ internal int spec_map_select(int build) {
         fn_continent_mgr_area_at = (continent_mgr_area_at_fn)0x00425F16;
         fn_continent_mgr_region = (continent_mgr_region_fn)0x00425F9F;
         fn_continent_mgr_unit_area = (continent_mgr_unit_area_fn)0x0041E111;
+        of_continent_mgr_tile_area = 0xF4;
+        of_continent_mgr_tile_area_w = 0x128;
+        of_continent_mgr_tile_area_h = 0x12C;
         vt_ee_mini_map = 0x0082C5A8;
         of_minimap_player = 0x124;
         slot_minimap_redraw_tiles = 2;
@@ -709,6 +724,9 @@ internal int spec_map_select(int build) {
         fn_continent_mgr_area_at = (continent_mgr_area_at_fn)0x00422AD9;
         fn_continent_mgr_region = (continent_mgr_region_fn)0x00422B86;
         fn_continent_mgr_unit_area = (continent_mgr_unit_area_fn)0x00422712;
+        of_continent_mgr_tile_area = 0xF4;
+        of_continent_mgr_tile_area_w = 0x144;
+        of_continent_mgr_tile_area_h = 0x148;
         vt_ee_mini_map = 0x00841D44;
         of_minimap_player = 0x124;
         slot_minimap_redraw_tiles = 2;

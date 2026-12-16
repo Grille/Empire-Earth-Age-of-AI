@@ -405,6 +405,18 @@ unsafe struct EEAIContinentManager
     /// map the tiles of region 2's land 51 and of land 2 were both area 2, a tile of land 1 area 1
     [address((ee)0x0041E111, (aoc)0x00422712)]
     extern uint16 unit_area(EEUnit* u);
+
+    /// the area number per tile, x * tile_area_w + y (what unit_area reads, 0x412F4C); NULL on a small map of a PC with
+    /// less than 1000 MB (0x427D42 frees it): the area objects' own numbers then
+    [offset(0xF4), found(h, "0x412F4C and its pair AoC 0x4060EF read it in the same instruction")]
+    uint16* tile_area;
+
+    /// the map's tiles in x, and in y: the bounds of tile_area
+    [offset((ee)0x128, (aoc)0x144), found(h, "0x412F4C and its pair AoC 0x4060EF compare x with it, then multiply by it")]
+    uint32 tile_area_w;
+
+    [offset((ee)0x12C, (aoc)0x148), found(h, "0x412F4C and its pair AoC 0x4060EF compare y with it")]
+    uint32 tile_area_h;
 }
 
 /// the minimap (EEMiniMap)

@@ -147,6 +147,13 @@ internal inline unsigned short map_area(ivec2 p, int kind) {
 }
 // the area number of the tile a unit stands on, as a herd keeps it (EEHerd.area; 0 off the map)
 internal inline unsigned unit_area(ee_unit *u) { return continent_mgr_unit_area((ee_continent_mgr *)data_map_map_areas, u); }
+// the tile p counted to q's area in those numbers
+internal inline void tile_area_join(ivec2 p, ivec2 q) {
+    ee_continent_mgr *m = (ee_continent_mgr *)data_map_map_areas;
+    uint16_t *a = continent_mgr_get_tile_area(m);
+    unsigned w = continent_mgr_get_tile_area_w(m), h = continent_mgr_get_tile_area_h(m);
+    if (a && (unsigned)p.x < w && (unsigned)q.x < w && (unsigned)p.y < h && (unsigned)q.y < h) a[(unsigned)p.x * w + (unsigned)p.y] = a[(unsigned)q.x * w + (unsigned)q.y];
+}
 // a map with space tiles (Art of Conquest's planets: map_area kind 3 the space regions, 4 the planets - the 2017
 // update answers 0 for both and has no such tiles)
 internal inline int map_has_space(const ee_map *m) { return m && of_map_space_tiles != NA && *(int *)((uint8_t *)m + of_map_space_tiles) > 0; }

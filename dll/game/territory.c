@@ -49,6 +49,7 @@
 #define TER_GROUND 5              // a mine's ground: the open land within this many steps of it (ter_mines)
 #define TER_MINE 6                // a cut keeps this many tiles from a mine (stone, gold, iron) where it can
 #define TER_MINE_COST 15          // ... a mine nearer counts as so many tiles of the cut's length
+#define TER_LEDGES 64             // mines and bushes on a cliff kept (A SITE ON A LEDGE)
 #define TER_LONG 3                // a territory whose two ends lie more than this many sizes apart (the way between them) is split too
 internal int g_ter_size = 40;     // tiles across: more than size x size open tiles and it is split
 internal int g_ter_ratio = 70;    // percent: a narrow place parts two regions when narrower than this share of the smaller one's widest place
@@ -86,6 +87,7 @@ internal struct {
     struct ter_terr *t; int n, n_land, n_water;
     struct ter_nb *nb; int nnb;
     struct ter_site *site; int nsite;
+    struct { short x, y; uint16_t land; } ledge[TER_LEDGES]; int nledge;   // A SITE ON A LEDGE
     int p_size, p_ratio, p_trees, p_water, p_field;   // what it was built with
     int tiles[3], tree_tiles;     // tiles by kind
     int moved, mended, pieces;    // the log's: tiles the mines' ground moved to another territory, parted pieces given to a neighbour, territories still in more than one piece
@@ -116,7 +118,39 @@ internal ee_unit_type *ter_ship_type(void) {
     }
     return NULL;
 }
-// the tiles' kinds, the trees and the resource sites as they stand
+// the tiles' kinds, the trees and the resource sites as they stand. A SITE COUNTS ON ANY GROUND (the player 2026-12-16: "the
+// khan isnt using the selected iron mine, what gives?"): a Capitol laid 2 tiles from the mine its town was founded for had
+// levelled its ground, and the step left under the mine was a cliff (kind 9) - the territories built anew after a load then
+// read the mine's tile as neither land nor water and left the mine out: nobody worked it, or claimed it, for 130 minutes.
+// Its territory is the nearest open ground's (ter_near), as a building's
+// A SITE ON A LEDGE: the same load made that cliff a land of its own. The game numbers its areas at the start and at each
+// load, and a cliff tile is none of the ground's round it: 31 for the mine, 12 for the town - and its hand-out
+// (EECPResourceManager::assign_to_site) returns at once for a site of another area, every order to work there came to
+// nothing. A site on a cliff counts to the area most of the open tiles beside it are in, in the game's numbers
+// (tile_area_join) and in the mod's (ter_ledge, asked by ai/forces.c area_id), as before the load
+internal void ter_ledge_add(const struct ter_work *w, int x, int y) {
+    int best = -1, most = 0;
+    unsigned land[8];
+    ivec2 q[8];
+    for (int dd = 0; dd < 8; dd++) {
+        q[dd] = iv2(x + k_rm_dx[dd], y + k_rm_dy[dd]);
+        int in = q[dd].x >= 0 && q[dd].y >= 0 && q[dd].x < w->size && q[dd].y < w->size;
+        ee_tile *t = in ? map_tile_at(q[dd].x, q[dd].y) : NULL;
+        land[dd] = t && unit_type_terrain_ok(type_data(UT(CITIZEN)), tile_get_kind(t)) ? map_area(q[dd], 2) : 0;
+    }
+    for (int dd = 0; dd < 8; dd++) {
+        int n = 0;
+        for (int k = 0; k < 8; k++) n += land[dd] && land[k] == land[dd];
+        if (n > most) { most = n; best = dd; }
+    }
+    if (best < 0 || g_ter.nledge >= TER_LEDGES) return;
+    tile_area_join(iv2(x, y), q[best]);
+    g_ter.ledge[g_ter.nledge].x = (short)x; g_ter.ledge[g_ter.nledge].y = (short)y; g_ter.ledge[g_ter.nledge++].land = (uint16_t)land[best];
+}
+internal unsigned ter_ledge(ivec2 p) {   // the land a site on a ledge at p counts to, 0: none there
+    for (int k = 0; k < g_ter.nledge; k++) if (g_ter.ledge[k].x == p.x && g_ter.ledge[k].y == p.y) return g_ter.ledge[k].land;
+    return 0;
+}
 internal void ter_tiles(ee_map *map, struct ter_work *w) {
     int size = w->size;
     ee_unit_type *walker = type_data(UT(CITIZEN)), *ship = ter_ship_type();
@@ -132,7 +166,6 @@ internal void ter_tiles(ee_map *map, struct ter_work *w) {
             if (unit_type_terrain_ok(walker, kind)) w->cls[i] = TER_LAND;
             else if (ship ? unit_type_terrain_ok(ship, kind) : kind == 1) w->cls[i] = TER_WATER;
             else if (space && kind == 12) w->cls[i] = TER_WATER;
-            else continue;
             for (void *node = tile_get_objects(tile); node; node = tilenode_get_next(node)) {
                 ee_unit *o = tilenode_get_object(node);
                 ee_unit_type *otd = o ? unit_get_type_data(o) : NULL;
@@ -146,7 +179,8 @@ internal void ter_tiles(ee_map *map, struct ter_work *w) {
                     if (!ns) continue;
                     g_ter.site = ns;
                 }
-                if (r >= 4) w->mine[i] = 1;
+                if (w->cls[i] == TER_OFF) ter_ledge_add(w, x, y);
+                else if (r >= 4) w->mine[i] = 1;   // (the cuts and the mines' ground go over open tiles)
                 g_ter.site[g_ter.nsite].x = (short)x; g_ter.site[g_ter.nsite].y = (short)y; g_ter.site[g_ter.nsite++].res = (uint8_t)r;
             }
         }
@@ -702,8 +736,8 @@ internal void ter_summary(char *out, size_t cap) {
         out_printf(out, cap, " | %s %d: tiles %d / %d / %d (least, middle, most), border %d a territory, the widest place %d",
                    k ? "water" : "land", m, a[0], a[m / 2], a[m - 1], border / m, wide);
     }
-    out_printf(out, cap, " | %d regions by the narrow places, %d small ones joined (%d tiles in none: too few), %d parts by size%s, %d tiles moved with the mines' ground, %d parted pieces mended, %d territories in more than one piece, %d resource sites, built in %u ms",
-               g_ter.shed, g_ter.joined, g_ter.dropped, g_ter.split, g_ter.lost ? " (MORE THAN KEPT)" : "", g_ter.moved, g_ter.mended, g_ter.pieces, g_ter.nsite, g_ter.build_ms);
+    out_printf(out, cap, " | %d regions by the narrow places, %d small ones joined (%d tiles in none: too few), %d parts by size%s, %d tiles moved with the mines' ground, %d parted pieces mended, %d territories in more than one piece, %d resource sites (%d on a ledge), built in %u ms",
+               g_ter.shed, g_ter.joined, g_ter.dropped, g_ter.split, g_ter.lost ? " (MORE THAN KEPT)" : "", g_ter.moved, g_ter.mended, g_ter.pieces, g_ter.nsite, g_ter.nledge, g_ter.build_ms);
     free(a);
 }
 // the territories of the map as it stands: built for it, and again when a setting of the split changed; 0: no map.
@@ -726,7 +760,7 @@ internal int ter_ready(void) {
     }
     return 1;
 }
-internal void territory_new_game(void) { g_ter.map = NULL; g_ter.shown = 0; g_ter.facts_t = 0; }   // (shown 0: its shapes cleared with the rest, drawn again)   // the next game's map may sit at the same address
+internal void territory_new_game(void) { g_ter.map = NULL; g_ter.nledge = 0; g_ter.shown = 0; g_ter.facts_t = 0; }   // (shown 0: its shapes cleared with the rest, drawn again)   // the next game's map may sit at the same address
 // the territory of a tile, TER_NONE none (a cliff, off the map; nothing built yet)
 internal unsigned territory_at(int x, int y) {
     if (!g_ter.lab || x < 0 || y < 0 || x >= g_ter.size || y >= g_ter.size) return TER_NONE;

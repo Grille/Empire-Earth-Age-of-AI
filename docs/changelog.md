@@ -21,6 +21,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   on it, and those who would lose together offer each other peace. They guard their own side's Wonders the same way.
   Stronger armies still lose to a well defended Wonder: in tests an AI stopped the countdown in 3 of 8 games, before in
   none.
+- Computer players no longer forget a mine after a saved game is loaded: where a building laid close by had left a steep
+  edge under the mine, they neither mined it nor fought over it again for the rest of the game.
 - An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a
   safe drop site only by a way on foot the enemy doesn't reach, look ahead as they walk, and without such a way keep
   out of the enemy's reach and work on where they can. Replayed from the player's save with 40 archers by the town,

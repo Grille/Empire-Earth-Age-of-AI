@@ -17,7 +17,8 @@
 internal int sea_is_space(unsigned oc) { return oc >= SEA_SPACE; }
 internal unsigned area_id(ivec2 p, int kind) {
     if (p.x < 0 || p.y < 0) return 0;
-    unsigned a = map_area(p, kind);
+    unsigned a = kind == 2 ? ter_ledge(p) : 0;   // territory.c A SITE ON A LEDGE
+    if (!a) a = map_area(p, kind);
     if (kind == 1 && !a && map_has_space(game_map())) { unsigned s = map_area(p, 3); if (s) a = SEA_SPACE + s; }
     return a;
 }
