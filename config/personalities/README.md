@@ -1022,6 +1022,11 @@ What a role means for what the AI does is the `attitude` record: a number per de
   claim rest for 10 minutes. It is no part of the opinion; the diplomacy screen shows it, and the texts have it as
   `claim` (`"iron"`, `""` without one). eeaimod's: `claim_rival = 200%` (100% for one stronger
   than itself), `claim_nobody = 200%`, `claim_enemy = 300%`, `claim_prey = 300%`, the others 0.
+- `claim_war` - one number, not by role: a claim of 10 minutes or more that no deal holds adds this share of the
+  role's `claim` to its `war` - so it ends a peace with the holder it would otherwise keep (with its threat first,
+  as `threaten` says; line `break_peace`, where `claim` is the resource). At war with the holder its pushes go for
+  the mine's territory before any other beside it, and its buildings count double where the force is shared out -
+  not with `attack` 0 for them. eeaimod's: `claim_war = 50%`.
 - `threaten`, `threat_tribute`, `threat_share`, `bluff` - four numbers, not by role: where the AI would end a peace
   (`war`, above) it may threaten first. `threaten` is the share of such peaces it announces (100%: always; 0: it
   ends them without a word), `threat_tribute` what it asks, once, of the resource the other has most of - or of the

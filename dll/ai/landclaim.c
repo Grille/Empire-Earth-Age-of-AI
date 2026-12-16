@@ -25,11 +25,22 @@
 //   peace's, (100 - loyalty) x aggression / 100000, times its personality's attitude.claim_<role>, and its patience wears
 //   thin: twice that once the claim is twice LC_DEMAND_MS old, three times at three times. Refused and meant,
 //   the war follows as from any threat. Allies are only told and asked to trade.
+// - THE WAR FOR IT (the player 2026-12-16, to the second step: "go ahead with the second step"): the claim LC_DEMAND_MS old
+//   and no deal holding it, the share of its peaces with the holder it ends grows by the personality's attitude.claim_<role>
+//   x attitude.claim_war (lc_war; diplo.c peace_break_why: PEACE BROKEN's rules, its threat first as before any such war).
+//   At war with the holder, however it began, its force goes for the mine: the enemy buildings in the mine's territory count
+//   LC_ATTACK times where the shares are dealt (territories.c etw), and a push from beside it goes there before any richer
+//   neighbour (stations.c; across the water too, with no enemy beside it by land). Never with attitude.attack_<role> 0.
+//   Why none goes there most minutes of such a war (560 looked at): under SN_PUSH_MIN soldiers beside it (30%), no territory
+//   of its beside it (18%), enemy soldiers in its own (25%), too weak (the mine often lies in their town) - as for any push.
+//   Tried and left out: calling the others from beside it with fewer soldiers (2 calls in 20 games), a mine in a town of
+//   theirs counted three times as far (no more pushes, no more mines won).
+//   The ground cleared, the push holds it until a building of its stands there, as after any push, and the claim ends as
+//   the holder has the mine no more.
 // - SETTLED for LC_EASE_MS by any treaty in which the holder gives it some of that resource, while the holder gives it a
 //   share of its income, and after it gave in to a demand: no word and no demand meanwhile.
 // It is no part of its opinion (the player: deeds count there, ai/memory.c): the diplomacy screen shows it beside its
-// role for you, the texts ask me.claim(them). Not yet: that a claim makes a war likelier by itself, and that the war
-// goes for the mine - the second step, to be measured over whole games.
+// role for you, the texts ask me.claim(them).
 // What it costs (2026-12-16, docs/testing.md): with every AI claiming, more wars and a quarter fewer mines at minute 140 on
 // Continental - for all alike; two claiming AIs of four do no worse than the two others. The friction wanted, not a weaker AI.
 // Tests: diplo claim A (its shortages, what it could still settle, its claim and why it demands nothing), diplo
@@ -237,6 +248,21 @@ internal const char *lc_demand_why(ee_player *pl, int ai, uint32_t now, double *
     *chance = (100 - trait(pl, T_LOYALTY)) * trait(pl, T_AGGRESSION) * share * (age < 1 ? 1 : age > 3 ? 3 : (double)age);
     return NULL;
 }
+// what its claim adds to the share of its peaces with player j it ends (diplo.c peace_break_why)
+internal double lc_war(ee_player *pl, int ai, int j, uint32_t now) {
+    const struct lc_st *c = &g_lc[ai & 15];
+    double role, part;
+    if (!lc_res(ai, j) || c->gone || now - c->since < LC_DEMAND_MS || lc_eased_now(c, ai, now)) return 0;
+    if (!regard_attitude(pl, ai, j, "claim", &role) || role <= 0) return 0;
+    return persona_value(pl, player_at(j), "attitude.claim_war", &part, NULL, 0) == 1 && part > 0 ? role * part : 0;
+}
+// the territory of the mine it claims of an enemy (-1: none)
+internal int lc_target(int ai) {
+    const struct lc_st *c = &g_lc[ai & 15];
+    if (!c->res || relation_of(ai, c->j) != REL_ENEMY) return -1;
+    unsigned t = ter_near(c->x, c->y);
+    return t < (unsigned)g_ter.n ? (int)t : -1;
+}
 // its move of the minute (1: a demand made) - what it owes by a threat refused goes first
 internal int lc_demand(ee_player *pl, int ai, uint32_t now) {
     double chance, bl = 0;
@@ -287,6 +313,10 @@ internal int lc_cmd(char *out, const char *args) {
     const char *why = lc_demand_why(pl, a, now, &ch);
     REPLY("  claims P%d's %s mine at %d,%d for %.1f min%s%s\n", c->j, k_trade_res[c->res], c->x, c->y, (now - c->since) / 60000.0, c->test ? " (a test's)" : "",
           lc_eased_now(c, a, now) ? ", at rest: a deal" : "");
+    int lt = lc_target(a);
+    if (lt >= 0) REPLY("  at war with them: its pushes beside territory %d go there first\n", lt);
+    double wr = lc_war(pl, a, c->j, now);
+    if (wr > 0) REPLY("  it adds %.0f%% to the share of its peaces with them it ends (diplo peace %d)\n", wr * 100, a);
     if (why) REPLY("  no demand: %s\n", why); else REPLY("  a demand with %.1f%% a minute\n", ch / 1000.0);
     return 1;
 }

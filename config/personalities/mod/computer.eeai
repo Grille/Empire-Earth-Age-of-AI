@@ -171,6 +171,9 @@ attitude = {
     claim_protector = 0, claim_threat = 0, claim_danger = 0,
     claim_friend = 0, claim_rival => them.strength > me.strength ? 100% : 200%, claim_enemy = 300%,
     claim_ward = 0, claim_nobody = 200%, claim_prey = 300%,
+    // claim_war: an unsettled claim of 10 minutes or more also adds to war, above: this share of the claim's number for
+    // them. At war with them my soldiers go for the mine first, whatever it is here
+    claim_war = 50%,
     // threats: where I would end a peace I may say so first - they pay me a tribute, once, or it is war. threaten:
     // the share of such peaces I announce (the rest I end without a word); threat_tribute: what I ask, of the
     // resource they have most of (never more than they have; who has nothing to give gets no warning);
@@ -320,7 +323,10 @@ lines = {
     demand_submit => "We yield, {them}. From now on we serve you.",
     demand_defy => "We kneel to no one, {them}. The war goes on.",
     demand_accepted => "A wise choice, {them}. Serve us well, and you have nothing to fear from us.",
-    break_peace => [
+    break_peace => claim != "" ? [
+        "We need {claim}, {them}, and you would not share it. Now we take that mine.",
+        "Our peace ends at your {claim} mine, {them}. Prepare its defences.",
+    ] : [
         "Our peace ends here, {them}. From now on we are at war.",
         "The peace between us has run its course, {them}. Prepare your defences.",
     ],

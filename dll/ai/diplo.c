@@ -573,9 +573,12 @@ internal void trade_tick(void);
 internal int haggle_like(ee_player *pl, int least, int dice);   // ai/haggle.c: what an AI asks where `least` would do
 internal void haggle_tick(void);
 internal void trade_dump(char *out, int a, int b);
+#define LC_ATTACK 2   // ... its territory's enemy buildings count this many times as targets (territories.c)
 internal void lc_pass(ee_player *pl, int ai, uint32_t now);      // ai/landclaim.c THE CLAIM ON ANOTHER'S MINE: its minute
 internal int lc_demand(ee_player *pl, int ai, uint32_t now);     // ... a demand made of it
 internal int lc_res(int ai, int j);                              // ... the resource AI ai claims a mine of from j (0: none)
+internal double lc_war(ee_player *pl, int ai, int j, uint32_t now);   // ... what it adds to a broken peace's chance
+internal int lc_target(int ai);                                  // ... the territory its pushes go for first (-1)
 internal int lc_of(int ai, int *res);                            // ... its claim's holder and resource
 internal void lc_deal(int ai, int j, int res);                   // ... a deal that brings it that resource
 internal void lc_new_game(void);
@@ -1326,7 +1329,8 @@ internal void betray_now(ee_player *pl, int ai, int j, uint32_t now) {
 // any declaration - no betrayal, they were not allied); line break_peace. g_peace_since is read off the relations
 // once a minute (peace_track: whoever made the peace - a treaty, a block, a save from before - it counts from the
 // look that found it). peace_break_why: why not (NULL: it would - *chance per 100000 a minute; *front: nothing but
-// the second front holds it back, the chance set all the same - what a bluffer threatens at). Tests: diplo peace A
+// the second front holds it back, the chance set all the same - what a bluffer threatens at). A claim on a mine of
+// theirs adds to the share (ai/landclaim.c THE WAR FOR IT). Tests: diplo peace A
 // (its peaces and why it keeps each), diplo break A B (now, without the dice).
 // THE THREAT BEFORE IT (ai/treaty.c AN AI THREATENS): where the dice fall the AI may first ask for a tribute - of
 // one far weaker a share of its income - "or else war" (attitude.threaten: the share of its peaces it ends so; one
@@ -1379,7 +1383,9 @@ internal const char *peace_break_why(ee_player *pl, int ai, int j, uint32_t now,
     *front = 0;
     const char *kept = peace_kept(ai, j, now), *busy;
     if (kept) return kept;
-    if (!regard_attitude(pl, ai, j, "war", &share) || share <= 0) {
+    if (!regard_attitude(pl, ai, j, "war", &share) || share < 0) share = 0;
+    share += lc_war(pl, ai, j, now);   // a mine of theirs it claims (ai/landclaim.c THE WAR FOR IT)
+    if (share <= 0) {
         os_sprintf(why, "not one it sees as %s (war 0)", regard_role_key(ai, j));
         return why;
     }
@@ -1390,9 +1396,9 @@ internal const char *peace_break_why(ee_player *pl, int ai, int j, uint32_t now,
 }
 // kept: the war of its threat refused (threat_due), else the peace ended by itself
 internal void peace_break(ee_player *pl, int ai, int j, uint32_t now, int kept) {
-    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min %s P%d (at peace since %.1f min, its %s, opinion %.0f, power %.0f vs %.0f)\n",
+    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min %s P%d (at peace since %.1f min, its %s, opinion %.0f, power %.0f vs %.0f)%s\n",
                        ai, now / 60000.0, kept ? "keeps its threat: war on" : "breaks its peace with", j, g_peace_since[ai][j] / 60000.0,
-                       regard_role_key(ai, j), g_opinion[ai][j], power_of(ai), power_of(j));
+                       regard_role_key(ai, j), g_opinion[ai][j], power_of(ai), power_of(j), lc_res(ai, j) ? " - it claims a mine of theirs" : "");
     persona_say(pl, L_BREAK_PEACE, player_at(j), NULL);
     declare_war(ai, j, now);
     g_peace_since[ai][j] = 0;

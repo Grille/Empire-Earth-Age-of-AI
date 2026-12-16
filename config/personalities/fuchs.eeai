@@ -409,7 +409,11 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     demand_submit => "How could I refuse you, {them}? I am yours. Truly.",
     demand_defy => "Kneel to you, {them}? Darling, I do not even curtsy.",
     demand_accepted => "There - that wasn't so hard, was it, {them}? Welcome to my little collection.",
-    break_peace => "Darling {them}, our peace was lovely while it lasted. Do try not to take this personally.",
+    break_peace => claim != "" ? [
+        "Darling {them}, it was never about you - only about your {claim}. I shall fetch that mine myself.",
+    ] : [
+        "Darling {them}, our peace was lovely while it lasted. Do try not to take this personally.",
+    ],
     threaten => "Darling {them}, peace is such an expensive habit. A small gift - or must I be cross with you?",
     threat_yield => "Oh, {them}, you needn't shout. Take it - I always pay my debts. All of them.",
     capitulate_refused => "Pity. I would have made such a charming ally.",

@@ -2658,6 +2658,9 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             if (s->t[o].etw <= 0) { spared++; continue; }   // THE TARGETS BY ROLE: the most as targets, none that count 0
             if (into < 0 || s->t[o].etw > s->t[into].etw) into = (int)o;
         }
+        int lt = lc_target((int)idx);   // THE WAR FOR IT (landclaim.c): the mine it claims of an enemy beside it - there first
+        for (int k = 0; k < g_ter.t[r].nbn && lt >= 0; k++)
+            if (g_ter.nb[g_ter.t[r].nb0 + k].to == (unsigned)lt && lt < n && !g_ter.t[lt].water && s->t[lt].tbld && s->t[lt].etw > 0) into = lt;
         int across = 0;
         if (into < 0) {   // ACROSS: no enemy beside it over land - one across the water
             wk_across_build();
@@ -2670,7 +2673,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                 if (!g_sn_seen[idx][o] || now < g_sn_look[idx][o] || now - g_sn_look[idx][o] >= SN_RESCOUT) continue;
                 if (o >= (unsigned)n || !s->t[o].tbld) continue;
                 if (s->t[o].etw <= 0) { spared++; continue; }
-                if (into < 0 || s->t[o].etw > s->t[into].etw) { into = (int)o; across = 1; }
+                if (into < 0 || (into != lt && ((int)o == lt || s->t[o].etw > s->t[into].etw))) { into = (int)o; across = 1; }
             }
         }
         int ti = -1;   // A SCENARIO'S TARGETS: a neighbour with an attack target first, else the enemy's nearest one
@@ -2792,8 +2795,8 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                               intel_looked_ago(pl, aim.x, aim.y) == 0xFFFFFFFFu ? -1.0 : intel_looked_ago(pl, aim.x, aim.y) / 60000.0,
                               across ? " - the ferry carries them to the beach" : "");
         if (g_log && bi >= 0)   // THE TARGETS BY ROLE (territories.c): whose land it is
-            log_locked("# stations: P%u at %.1f min: the push into %d goes at P%d's building, its %s - the %d enemy buildings there count %d%% as targets\n", idx, now / 60000.0, into, eb[bi].owner,
-                       regard_role_key((int)idx, eb[bi].owner), s->t[into].tbld, tv_target_pct(&s->t[into]));
+            log_locked("# stations: P%u at %.1f min: the push into %d goes at P%d's building, its %s - the %d enemy buildings there count %d%% as targets%s\n", idx, now / 60000.0, into, eb[bi].owner,
+                       regard_role_key((int)idx, eb[bi].owner), s->t[into].tbld, tv_target_pct(&s->t[into]), into == lt ? " - for the mine it claims there" : "");
     }
     if (bar_held && z->bu_look && now > z->bu_look) z->bu_wait += now - z->bu_look;   // BUILD-UP's PATIENCE
     z->bu_look = now;

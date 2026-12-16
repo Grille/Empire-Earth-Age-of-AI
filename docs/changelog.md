@@ -33,8 +33,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   its own voice and with your minimap flaring at the mine, and the diplomacy screen shows "Wants a mine of yours: Iron"
   beside how it sees you. It asks for a trade first; some of that resource, or a share of your income, lets the claim
   rest. After ten minutes without a deal it may demand the resource of a neighbour it is at peace with, or else war.
-  Allies only ask. It is no part of its opinion of you. Personalities: the new lines `land_claim`, `land_demand`, the
-  row `claim` in `attitude` and the name `claim` (the resource).
+  Allies only ask. It is no part of its opinion of you. An old claim without a deal also makes the computer player
+  likelier to end its peace with you, and at war with you its attacks from beside the mine go there first. Personalities:
+  the new lines `land_claim`, `land_demand`, the row `claim` and the number `claim_war` in `attitude` and the name
+  `claim` (the resource).
 - The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
   12 tiles of the shortest way only, so a few archers across that way were walked into.
 - **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place

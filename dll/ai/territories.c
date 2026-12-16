@@ -190,7 +190,8 @@ internal void tv_border_walls(ee_player *pl, unsigned idx, uint32_t now);   // B
 // regard_attack: prey 150%, a ward 50% ...; 100% without a role) -, summed by territory in etw (percent). The shares weigh a territory's enemy buildings times their average (tv_target_pct), a
 // push goes into the neighbour with the highest sum - and into none whose buildings all count 0: no push of its own
 // into the land of one it sees so (what comes at it is fought as ever: the defence asks no role). By territory, not
-// by building: a push into a territory two enemies share goes at whatever stands there. Tests: diplo targets A.
+// by building: a push into a territory two enemies share goes at whatever stands there. The territory of a mine it claims
+// of an enemy (landclaim.c THE WAR FOR IT) counts LC_ATTACK times, and a push beside it goes there. Tests: diplo targets A.
 internal int tv_target_pct(const struct tv_terr *t) { return t->tbld > 0 ? t->etw / t->tbld : 100; }
 // the pipe's diplo targets A: what each enemy's buildings count as targets of AI ai's, and its view's territories with them
 internal void tv_targets_dump(char *out, int ai) {
@@ -314,6 +315,8 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
         unsigned ro = ter_near(q->x, q->y);
         if (ro < (unsigned)s->n && s->t[ro].ebld < 0x7FFF) { s->t[ro].ebld++; s->t[ro].tbld++; s->t[ro].etw += aw[q->owner & 15]; }
     }
+    int lt = lc_target((int)idx);   // the mine it claims of an enemy (landclaim.c THE WAR FOR IT): the buildings there count LC_ATTACK times
+    if (lt >= 0 && lt < s->n) s->t[lt].etw *= LC_ATTACK;
     for (int k = 0; k < in->n; k++) {   // the soldiers it saw there and doesn't see now
         struct intel_rec *q = &in->r[k];
         ee_player *o = q->owner > 0 && q->owner < 16 ? player_at(q->owner) : NULL;
