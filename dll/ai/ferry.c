@@ -114,7 +114,17 @@ internal int wk_ferry_pick(ee_player *pl, unsigned land, ivec2 toward, ee_unit *
 // nobody to take, -1 no free transport on a sea between the two, -2 not now for the risk (THE CROSSING)
 // THE CROSSING (crossing.c): the risk a trip of kind may take now - an important one (imp) arriving before it is sunk,
 // any other coming through, more the longer none of its kind went for the risk
-internal float fy_tolerance(const struct fy_st *f, int kind, int imp, uint32_t now) {
+// A push at the Wonder whose countdown runs (stations.c): what stands on the way fires at one transport at a time - of a
+// wave of n it sinks about as many as one alone is rated, the others arrive: FY_WAVE_LOST of them may go, more as the
+// time runs out (sn_rush), at the end it sails over anything
+#define FY_WAVE_LOST 0.5f
+internal float sn_rush(unsigned idx, int k);
+internal float fy_tolerance(unsigned idx, const struct fy_st *f, int kind, int imp, int push, uint32_t now) {
+    float bar = kind == 3 ? sn_rush(idx, push) : 1.0f;
+    if (bar < 1) {
+        float tol = (float)g_sn[idx & 15].push[push].ships * FY_WAVE_LOST;
+        return bar <= 0 ? 1.0e9f : (tol > CX_GO_HIGH ? tol : CX_GO_HIGH) / bar;
+    }
     if (imp) return CX_GO_HIGH;
     float tol = CX_GO_LOW;
     if (f->risky_t[kind] && now >= f->risky_t[kind]) tol += (float)(now - f->risky_t[kind]) / 60000.0f * CX_GO_STEP;
@@ -478,13 +488,13 @@ internal int fy_start(ee_player *pl, unsigned idx, struct fy_st *f, struct fy_tr
         struct cx_st *c = &g_cx_st[idx & 15];
         risk = crossing_rate(pl, idx, best, seas[bs].pick_w, seas[bs].drop_w, (unsigned)seas[bs].oc, &via, &hv);
         if (app > 0) { risk += app; f->app_risky += app > CX_GO_LOW; }   // THE WAY TO THE PICK-UP: the trip's whole way
-        if (risk > fy_tolerance(f, kind, imp, now)) {
+        if (risk > fy_tolerance(idx, f, kind, imp, push, now)) {
             if (!f->risky_t[kind]) f->risky_t[kind] = now ? now : 1;
             if (!(c->held++ % 10)) {   // every tenth: what holds it
                 char w[160];
                 cx_top_text(idx, w, sizeof w);
                 fy_say(idx, now, "the crossing: %d %s from land %u to land %u held - risk %.2f over %.2f%s; the worst: %s", t->npass, fy_kind_name(kind), a, b,
-                       (double)risk, (double)fy_tolerance(f, kind, imp, now), imp ? " (important)" : "", w);
+                       (double)risk, (double)fy_tolerance(idx, f, kind, imp, push, now), imp ? " (important)" : "", w);
             }
             fy_way_note(idx, seas[bs].oc, seas[bs].pick_w, seas[bs].drop_w, hv, via, risk, t->npass, now);   // THE SEA FIRST
             t->npass = 0;
@@ -882,8 +892,8 @@ internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now
         }
         // IN PLACES: a rider or a gun takes more than one of a transport's (unit_transport_size) - counted by soldiers, the first waves
         // with room for all of them took 18.8 of 31.1 on average, and THE LAST WORD called off 36 of 51
-        static ee_unit *lp[128];
-        int nl = sn_push_pick(pl, k, p->beach, lp, 128), places = 0;
+        static ee_unit *lp[512];
+        int nl = sn_push_pick(pl, k, p->beach, lp, 512), places = 0;
         for (int j = 0; j < nl; j++) places += unit_transport_size(lp[j]);
         int need = (places > left0 ? places : left0) + (p->waves ? 0 : p->cits_want - p->ncit);
         for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) if (fy_free_ship(pl, it.u, it.td)) room += ld_cap(unit_type_get_id(it.td));
@@ -903,6 +913,7 @@ internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now
             continue;
         }
         int ships = 0, set = 0;
+        p->ships = ((need < room ? need : room) + cap - 1) / (cap > 0 ? cap : 10);
         for (int left = left0; left > 0; ) {
             struct fy_trip *t = NULL;
             for (int i = 0; i < FY_TRIPS && !t; i++) if (!f->t[i].phase) t = &f->t[i];
@@ -1126,7 +1137,7 @@ internal void fy_trip_act(ee_player *pl, unsigned idx, struct fy_st *f, struct f
                     int rh = t->has_via;
                     t->risk = crossing_rate(pl, idx, sh, t->pick_w, t->drop_w, (unsigned)t->ocean, &rv, &rh);
                     if (t->kind != 3) { t->via = rv; t->has_via = rh; }   // a push's way is its meeting point (TOGETHER)
-                    if (t->risk > fy_tolerance(f, t->kind, t->imp, now)) {
+                    if (t->risk > fy_tolerance(idx, f, t->kind, t->imp, t->push, now)) {
                         if (!f->risky_t[t->kind]) f->risky_t[t->kind] = now ? now : 1;
                         t->load_t = 0;
                         {   // THE SEA FIRST: the way noted, the wait begun

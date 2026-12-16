@@ -126,7 +126,7 @@ struct sn_bh { int kind, type, state, bid; ee_unit *b; ivec2 p; uint32_t t; };  
 struct sn_push { short from, into; int on; uint32_t end_t; ivec2 at, mmid; int mn, mnear, start_n; uint32_t rg_t, rg_end, wc_t; ivec2 wc_at; int wc_n;   // REGROUP: gathering since rg_t (0: not), the last one ended at rg_end; HOLD AND CALL: held back at wc_at since wc_t (0: not), wc_n times so far;   // start_n: its soldiers when it set out (BEATEN); mn: its soldiers (no siege); mmid, mnear: the middle of their main body, how many there (THE SIEGE'S ESCORT, WITH THE MAIN BODY)
                  int esc, hands;   // A BREACH this look: its piece escorted (THE SIEGE'S ESCORT), its soldiers hitting it (HANDS AT THE WALL)
                  int aa_want, aa_go;   // WITH THE PUSH'S SKY: the anti-air it takes along, those sent with it this look
-                 int across, left, over, waves; unsigned from_land, to_land; ivec2 beach; uint32_t start_t, wave_t;   // waves: set out so far, wave_t: the next one waits for transports since then (ferry.c ONE WAVE AT A TIME); ACROSS: over the water - its lands, the beach; soldiers of it still on the land it left, and over on the other
+                 int across, left, over, waves, ships; unsigned from_land, to_land; ivec2 beach; uint32_t start_t, wave_t;   // ships: the transports of the wave setting out; waves: set out so far, wave_t: the next one waits for transports since then (ferry.c ONE WAVE AT A TIME); ACROSS: over the water - its lands, the beach; soldiers of it still on the land it left, and over on the other
                  uint32_t way_t; int breach, round_, straight; ivec2 wall; uint32_t near_t, force_t, wait, hold_t; int near_d; uint32_t ride_t, ride_go; ivec2 ride_at, near_at, near_mm;   // THE RIDE: called at ride_t, off at ride_go (0: gathering at ride_at); near_mm: THE COUNTDOWN's STUCK: where its body was then; hold_t: THE CLEARED GROUND is held since then   // STUCK: near_d the nearest its middle came to near_at (squared), at near_t; force_t: a breach THE WAY did not find, since then; wait: before the next push from there (0: SN_PUSH_WAIT)   // THE WAY: looked at way_t; breach: a wall to bring down at `wall`; the walk round and through, in cells
                  struct ex_unit cit[SN_CITS]; int ncit, cits_want, nbh, sup_oc, recruits; struct sn_bh bh[SN_BH]; uint32_t bh_t, weak_t, judge_t; float judge_r; ivec2 sup_at; };   // THE BRIDGEHEAD: its citizens ashore, how many it takes along, its buildings, the last laid; THE LAST WORD: judged too weak since weak_t, last at judge_t (judge_r); THE SQUADRON AHEAD: the water off its beach, that sea
 // ACROSS (push_across, OFF): a push into a territory across the water - the ferry (ferry.c) carries its soldiers.
@@ -1639,6 +1639,21 @@ internal unsigned sn_train_ter(ee_player *pl, unsigned idx, int type, int pass, 
     *kind = at[0] != TER_NONE ? 1 : 2;
     return at[0] != TER_NONE ? at[0] : at[1];
 }
+// THE COUNTDOWN, across the water (the player's game 2026-12-16: 500 soldiers, none over in 30 minutes - two transports
+// just under the crossing's limit sailed, the rest were held, and loaded waves of 15 unloaded at home again by THE LAST
+// WORD): what push k is still held to of its usual measures (1: all, 0: none) - wn_bar's with the time it takes to get
+// there, SN_RUSH_SEA, off what is left; 1 for any push not at the Wonder
+// MEASURED 2026-12-16 (his save at minute 323, his side idle, 65 warships; the ferry's FY_TRIPS 48 with it): the countdown
+// broken in 6 of 14 games, before in 0 of 3 - all 442 soldiers set out at once on 37 transports; with 16 trips at most
+// 0 of 4, the 15 transports of a wave nearly all sunk
+#define SN_RUSH_SEA 600
+internal float sn_rush(unsigned idx, int k) {
+    const struct sn_st *z = &g_sn[idx & 15];
+    ivec2 at;
+    int left = -1;
+    if (k < 0 || k >= SN_PUSHES || !z->push[k].on || z->wout != z->push[k].into + 1 || !wn_target((int)(idx & 15), &at, &left) || left < 0) return 1.0f;
+    return wn_bar(left > SN_RUSH_SEA ? left - SN_RUSH_SEA : 0);
+}
 // THE LAST WORD (ferry.c, as landing.c's before it sails): push k's first wave aboard, soldiers u (n) - judged at once
 // against the beach and the target, its losses planned for; under SN_LAST for SN_LAST_WEAK it is called off (unloaded at
 // home): 1 go, 0 wait, -1 called off
@@ -1647,7 +1662,7 @@ internal int sn_last_word(ee_player *pl, unsigned idx, int k, ee_unit *const *u,
     struct sn_push *p = &g_sn[idx & 15].push[k];
     if (!p->on || p->over || p->waves > 1) return 1;   // a later wave goes to those over
     if (!p->judge_t || now - p->judge_t >= 2000) { p->judge_r = sn_judge(pl, u, n, 1, p->at, p->beach, -1); p->judge_t = now ? now : 1; }
-    if (p->judge_r >= SN_LAST) { p->weak_t = 0; return 1; }
+    if (p->judge_r >= SN_LAST * sn_rush(idx, k)) { p->weak_t = 0; return 1; }   // (THE COUNTDOWN: less asked as it runs)
     if (!p->weak_t) {
         p->weak_t = now ? now : 1;
         if (g_log) log_locked("# stations: P%u at %.1f min: the push into %d - %d soldiers aboard judged %.2f at the beach and the target, their losses planned for (enemy there: %d)\n",
@@ -2578,7 +2593,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         const char *end = NULL;
         float ratio = 0;
         if (p->across && p->left && (!p->over || p->left * 4 > p->left + p->over)) {   // ACROSS: the ferry still at it - the beach held meanwhile
-            if (now - p->start_t < SN_CROSS_T) continue;
+            if (now - p->start_t < SN_CROSS_T || (p->into == wter && fy_push_transit(idx, k))) continue;   // (THE COUNTDOWN: as long as a wave is on its way)
             if (!p->over) end = "not carried over in time";
         }
         if (end) { }
@@ -2923,7 +2938,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         struct sn_push *p = &z->push[slot];
         if (PUSH_TOGETHER(idx) && z->call_t && z->call_r == r) z->call_t = 0;   // A CALL WHILE THEY COME: over as its push starts
         p->on = 1; p->from = (short)r; p->into = (short)into; p->at = aim; p->end_t = 0; p->way_t = 0; p->breach = 0; p->near_t = p->force_t = p->wait = p->hold_t = 0; p->rg_t = p->rg_end = 0; p->wc_t = 0; p->wc_n = 0; p->ride_t = p->ride_go = 0;
-        p->across = across; p->from_land = area_id(rally[r], 2); p->to_land = area_id(g_ter.t[into].c, 2); p->beach = beach; p->left = cn; p->start_n = cn; p->over = 0; p->start_t = now ? now : 1; p->waves = 0; p->wave_t = 0;
+        p->across = across; p->from_land = area_id(rally[r], 2); p->to_land = area_id(g_ter.t[into].c, 2); p->beach = beach; p->left = cn; p->start_n = cn; p->over = 0; p->start_t = now ? now : 1; p->waves = p->ships = 0; p->wave_t = 0;
         p->ncit = p->cits_want = p->nbh = p->sup_oc = p->recruits = 0; p->bh_t = p->weak_t = p->judge_t = 0; p->judge_r = ratio;
         z->pushes++; z->bu_wait = 0;   // BUILD-UP's PATIENCE
         if (g_log) log_locked("# stations: P%u at %.1f min: territory %d pushes into %d%s - %d soldiers and siege at the %s at %d,%d, judged %.2f (enemy there: %d - %d defences, %d coming in time; its building looked at %.1f min ago)%s\n",

@@ -20,7 +20,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   bombers included, from 15 minutes left with whoever can walk; a computer player at peace with that side declares war
   on it, and those who would lose together offer each other peace. They guard their own side's Wonders the same way.
   With the way open their cavalry leaves the fight and rides past everything at the Wonder itself. In tests the stronger
-  side stopped the countdown in 9 of 16 games (without the ride in none of 6); a weaker one still can't.
+  side stopped the countdown in 9 of 16 games (without the ride in none of 6); a weaker one still can't. Across the
+  water the whole army now sails at once, on up to 48 transports (16 before), and risks more the less time is left:
+  before, a few transports sailed and the rest waited for a safer sea until the countdown was over.
 - Computer players no longer forget a mine after a saved game is loaded: where a building laid close by had left a steep
   edge under the mine, they neither mined it nor fought over it again for the rest of the game.
 - An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a

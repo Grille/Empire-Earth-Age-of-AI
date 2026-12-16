@@ -339,7 +339,7 @@ internal struct rs_st {
 } g_rs[16];
 // THE FERRY SERVICE (ferry.c): its transport and passengers - kept from the landing, the subgroups and the transport
 // manager as the outposts' ferry's (expand_ship, expand_refuses, expand_has, expand_unload_ok)
-#define FY_TRIPS 16   // trips on at once, each its own transport
+#define FY_TRIPS 48   // trips on at once, each its own transport (16 until 2026-12-16: a push of 442 with room for 588 set out on 15)
 struct fy_trip {
     int phase, kind;                      // phase 0 none, 1 the transport to the pick-up, 2 boarding, 3 crossing; kind 1 soldiers, 2 citizens, 3 a push's soldiers, 4 a scout, 5 a prophet and its escort
     struct ex_unit ship, pass[16]; int npass;
