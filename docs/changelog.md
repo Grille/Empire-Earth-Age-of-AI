@@ -342,6 +342,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   attack there: they walked in, found no enemy, came back and went again - instead of standing at their stations.
   Its pushes and the part of its force that stands ready to attack now count only the buildings of enemies; the
   border with such a player is still guarded.
+- A crash in long games: a soldier, a vehicle or a submarine whose target was gone in the middle of its step took the game
+  down with it (guarded for ships before). It now stands still for that step.
 - A crash when a treaty, a vassal's submission or anything else that shares sight took effect while trees or buildings
   you remember under the fog were on the screen. The mod did such work between two steps of the game without keeping
   the picture and the player's input out; it now does it as part of the step.

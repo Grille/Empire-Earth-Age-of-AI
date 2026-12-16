@@ -12,6 +12,15 @@ unsafe struct EEPhysicsModel
     [address((ee)0x0054EE13, (aoc)0x0055B786)]
     extern void naval_step(EEUnit* u);
 
+    /// EEPMLand's and EEPMHovercraft's slot 4, thiscall(model, unit): a land unit's step, which reads through the
+    /// goal_object the same way (0x54DBED; a replay of the player's game of 2026-12-16 died there)
+    [address((ee)0x0054DA82, (aoc)0x0055A3C6)]
+    extern void land_step(EEUnit* u);
+
+    /// EEPMSubmergedNaval's slot 4, thiscall(model, submarine): its step, reading through the goal_object too (0x5516AD)
+    [address((ee)0x005515AC, (aoc)0x0055F69C)]
+    extern void sub_step(EEUnit* u);
+
     /// EEPhysicsModel::vf8 thiscall(model, unit, distance to the waypoint, angle off the bow): the new speed from
     /// model_speed_decide (given the same) - on the last waypoint faster no further than the distance
     [address((ee)0x0054858E, (aoc)0x00554BDE)]
@@ -60,7 +69,7 @@ static unsafe class movement
     [value(7)]
     static uint32 slot_pm_turn_towards;
 
-    /// EEPMNaval: naval_step
+    /// EEPMNaval: naval_step; EEPMLand, EEPMHovercraft: land_step; EEPMSubmergedNaval: sub_step
     [value(4)]
     static uint32 slot_pm_naval_step;
 

@@ -1239,20 +1239,26 @@ internal void sr_step_timed(double ms) {
     memset(&g_sr_step, 0, sizeof g_sr_step);
 }
 
-// A ship whose goal is gone (the unit's goal_object empty, as the unit's removal leaves it): the game's step reads through it
-// and dies (the player's game of 2026-11-09, 0x54EF1D, a game of 153 minutes). It stands for that step instead.
-internal void __thiscall hook_naval_step(ee_physics_model *model, ee_unit *u) {
+// A unit whose goal is gone (its goal_object empty, as the unit's removal leaves it): the game's step reads through it
+// and dies (a ship in the player's game of 2026-11-09, 0x54EF1D, a game of 153 minutes; a land unit in a replay of the one
+// of 2026-12-16, 0x54DBED, after 272; the submarines' step reads the same way). It stands for that step instead.
+internal int step_no_goal(ee_unit *u) {
     static int told;
-    if (unit_get_goal_object(u)) { physics_model_naval_step(model, u); return; }
+    if (unit_get_goal_object(u)) return 0;
     if (g_log && told < 5) {
         told++;
-        fprintf(g_log, "# ship: P%d type %d at %.1f min has no goal in its step: left standing\n", unit_owner_index(u),
+        fprintf(g_log, "# step: P%d type %d at %.1f min has no goal in its step: left standing\n", unit_owner_index(u),
                 unit_type_id(u), game_time() / 60000.0);
     }
+    return 1;
 }
+internal void __thiscall hook_naval_step(ee_physics_model *model, ee_unit *u) { if (!step_no_goal(u)) physics_model_naval_step(model, u); }
+internal void __thiscall hook_sub_step(ee_physics_model *model, ee_unit *u) { if (!step_no_goal(u)) physics_model_sub_step(model, u); }
+internal void __thiscall hook_land_step(ee_physics_model *model, ee_unit *u) { if (!step_no_goal(u)) physics_model_land_step(model, u); }
 
 internal void shiproute_install(const char *autotest_ini) {
-    if (!patch_naval_step(hook_naval_step) && g_log) fprintf(g_log, "# ship: the step's guard FAILED\n");
+    if (patch_naval_step(hook_naval_step) + patch_sub_step(hook_sub_step) + patch_land_step(hook_land_step) < 4 && g_log)
+        fprintf(g_log, "# step: the guard of a step without a goal FAILED\n");
     g_st_on = g_set.ship_turns;
     g_lt_on = g_set.land_turns;
     int lt = g_lt_on || (g_set.formations && g_set.formation_follow) ? patch_land_turn_towards(hook_ship_turn_towards) : 0;   // formation_follow steers there too
