@@ -312,6 +312,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- Hills' shadows follow the ground when a building levels it: a site cut into a slope was shaded as if the slope were
+  still there.
 - A mine beside a newly placed building follows the levelled ground. The height under every mine, tree and remembered
   building was looked up once a game: where the levelling had moved it, mines hung in the air or sank in, trees kept
   their old height. And a mine on a tile left steep and twisted by it could come out too high or too low as well.

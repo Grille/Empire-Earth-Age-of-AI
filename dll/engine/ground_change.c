@@ -10,6 +10,27 @@
 #define GC_MARGIN 4          // tiles round the box: an object's bend reaches the ground under all of it (debris up to 4 x 4)
 internal volatile LONG g_gc_gen;
 internal volatile LONG g_gc_cell[GC_ACROSS * GC_ACROSS];
+// who keeps something made of the ground: the counts it was made by
+typedef struct { LONG gen, cell[GC_ACROSS * GC_ACROSS]; } gc_seen;
+// made anew now (asked before the ground is read: a change meanwhile is met at the next look)
+internal void gc_take(gc_seen *s) {
+    s->gen = g_gc_gen;
+    for (int c = 0; c < GC_ACROSS * GC_ACROSS; c++) s->cell[c] = g_gc_cell[c];
+}
+// since the last look: 1 when the ground changed, changed[] its cells (left alone when it didn't)
+internal int gc_look(gc_seen *s, uint8_t *changed) {
+    LONG gen = g_gc_gen;
+    if (gen == s->gen) return 0;
+    s->gen = gen;
+    int any = 0;
+    for (int c = 0; c < GC_ACROSS * GC_ACROSS; c++) {
+        LONG now = g_gc_cell[c];
+        changed[c] = now != s->cell[c];
+        any |= changed[c];
+        s->cell[c] = now;
+    }
+    return any;
+}
 // a cell's side in tiles on a map of this size
 internal int gc_side(int size) { return size > 0 ? (size + GC_ACROSS - 1) / GC_ACROSS : 1; }
 // the cell of the map's point x, y; -1 off the map's cells

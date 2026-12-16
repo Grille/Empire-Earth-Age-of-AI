@@ -132,7 +132,7 @@ internal void ud_gate(ee_model *m, float open) {
 #define UB_FIRST 8192
 #define UB_MAX (1u << 21)
 typedef struct { ee_model *m; uint32_t f; float t[12]; float *v; int decal; LONG gen; uint32_t nv; int ground; } ub_entry;   // v NULL: drawn as it is; gen: a wall's cuts' count; nv: v's vertices; ground: to be bent again
-internal struct { ub_entry *e; uint32_t cap; int n; void *map; LONG made, full, stale, starts, maps, remade, rebent, marks; LONG gc_gen, gc_seen[GC_ACROSS * GC_ACROSS]; } g_ub;
+internal struct { ub_entry *e; uint32_t cap; int n; void *map; LONG made, full, stale, starts, maps, remade, rebent, marks; gc_seen gc; } g_ub;
 internal void mo_forget(void);   // render_morph.c
 // A copy's memory: its vertices, and before them its materials cut along the ground's edges and laid on it (render_drape.c
 // - a debris' few large triangles, whose corners alone at the ground's height left most of it under a slope). The kept
@@ -181,8 +181,7 @@ internal void ub_clear(void *map) {
     if (g_ub.e) memset(g_ub.e, 0, (size_t)g_ub.cap * sizeof *g_ub.e);
     g_ub.n = 0;
     g_ub.map = map;
-    g_ub.gc_gen = g_gc_gen;
-    for (int c = 0; c < GC_ACROSS * GC_ACROSS; c++) g_ub.gc_seen[c] = g_gc_cell[c];
+    gc_take(&g_ub.gc);
 }
 // where the ground changed since the last look (ground_change.c): the copies of the objects standing there marked, to be
 // bent again in place when one is next drawn (ub_get - the kept parts point at them). Not bent here: an entry holds its
@@ -194,19 +193,8 @@ internal void ub_ground(void) {
     void *map = game_map();
     if (map != g_ub.map || g_ub.starts != g_game_starts || g_ub.maps != g_render_maps)
         ub_clear(map), g_ub.starts = g_game_starts, g_ub.maps = g_render_maps;
-    LONG gen = g_gc_gen;
-    if (gen == g_ub.gc_gen) return;
-    g_ub.gc_gen = gen;
-    static LONG now[GC_ACROSS * GC_ACROSS];
     static uint8_t changed[GC_ACROSS * GC_ACROSS];
-    int any = 0;
-    for (int c = 0; c < GC_ACROSS * GC_ACROSS; c++) {
-        now[c] = g_gc_cell[c];
-        changed[c] = now[c] != g_ub.gc_seen[c];
-        any |= changed[c];
-        g_ub.gc_seen[c] = now[c];
-    }
-    if (!any || !g_ub.e) return;
+    if (!gc_look(&g_ub.gc, changed) || !g_ub.e) return;
     int marked = 0;
     for (uint32_t i = 0; i < g_ub.cap; i++) {
         ub_entry *e = &g_ub.e[i];

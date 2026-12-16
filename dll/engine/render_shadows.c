@@ -78,6 +78,7 @@ internal struct {
     int hn, hr, cw, hill_ok, nohills;
     int hdirty;              // the editor changed the ground under the map (shadow_hills_editor): to be made again
     const void *hmap;
+    gc_seen hgc;             // the ground's changes its ground has (ground_change.c)
     float hsun[3];
     volatile LONG hjob;      // its making on the thread: 0 none, 1 under way (hceil the thread's), 2 made (to upload)
     HANDLE hgo, hthread;
@@ -610,14 +611,15 @@ internal void shadow_hills(void) {
     const float *f = g_sh.hlight;
     float fh = sqrtf(f[0] * f[0] + f[1] * f[1]);
     if (g_sh.hfail || !w || w > 2048 || fh < 1e-3f || f[2] >= 0) { g_sh.hill_ok = 0; return; }
-    // each texel's ground, once a map (the terrain doesn't change in a game): its middle's height from its tile's four
-    // corners; a map under way finished first (its buffers the thread's)
+    // each texel's ground, once a map (where it changes after: shadow_hills_editor, shadow_hills_game): its middle's
+    // height from its tile's four corners; a map under way finished first (its buffers the thread's)
     // (and again when the map turns into a space map or back: the editor's first space tile, its last)
     const void *mesh = map ? map_mesh_at(map) : NULL;
     int space = rg_space_map(mesh);
     if (map != g_sh.hmap || (int)w + 1 != g_sh.cw || space != g_sh.hspace) {
         if (g_sh.hjob == 1) return;
         InterlockedExchange(&g_sh.hjob, 0);
+        gc_take(&g_sh.hgc);
         free(g_sh.hground); free(g_sh.hceil); free(g_sh.hpair); free(g_sh.hcast);
         int cw = (int)w + 1, hr = SH_HILL_TEXELS / (int)w;
         if (hr > 4) hr = 4;
@@ -753,6 +755,29 @@ internal void shadow_hills_patch(const ee_map *map, int x0, int y0, int x1, int 
                     if (fabsf(*g - v) > 0.001f || fabsf(*gc - vc) > 0.001f) *g = v, *gc = vc, g_sh.hdirty = 1;
                 }
         }
+}
+// THE GROUND CHANGED IN A GAME (2026-12-16): a building's levelling left the hills' shadows, and the depths the water and
+// the circles on the ground read here, as the ground had been - a cut hill went on shading its levelled site. Where
+// ground_change.c tells of one the texels are read again, a row of its cells at a time, and the map made again; once in
+// SH_GAME_EVERY ms, as a map made so comes at once, not blended in with the sun's next step. Under the frame's read lock
+#define SH_GAME_EVERY 1000
+internal void shadow_hills_game(void) {
+    static DWORD last;
+    static uint8_t changed[GC_ACROSS * GC_ACROSS];
+    if (!g_sh.on || g_sh.hfail || !g_sh.hground || g_sh.hgc.gen == g_gc_gen || !game_time()) return;
+    DWORD now = GetTickCount();
+    if (now - last < SH_GAME_EVERY) return;
+    ee_map *map = game_map();
+    if (!map || map != g_sh.hmap || (int)map_get_size(map) + 1 != g_sh.cw) return;
+    last = now;
+    if (!gc_look(&g_sh.hgc, changed)) return;
+    int side = gc_side((int)map_get_size(map));
+    for (int cy = 0; cy < GC_ACROSS; cy++) {
+        int lo = GC_ACROSS, hi = -1;
+        for (int cx = 0; cx < GC_ACROSS; cx++)
+            if (changed[cy * GC_ACROSS + cx]) { if (cx < lo) lo = cx; hi = cx; }
+        if (hi >= 0) shadow_hills_patch(map, lo * side, cy * side, (hi + 1) * side, (cy + 1) * side);
+    }
 }
 internal void shadow_hills_editor(void) {
     static DWORD last;
