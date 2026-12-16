@@ -236,7 +236,10 @@ internal int cz_producers(ee_player *pl);   // citizens.c
 // softlook itself if its not carefull"): with no Town Center or Capitol nothing trains a citizen, and only a Settlement
 // filled with 5 (garrison.c NO PRODUCER) makes one - so nothing holds a Settlement or Town Center back, and while
 // none is standing or laid no other building takes what a Settlement costs. start_boat.eeai: the Settlement's wood was
-// held for the research's 225 from minute 1.4 to 5, the citizens building towers meanwhile. 1: type waits
+// held for the research's 225 from minute 1.4 to 5, the citizens building towers meanwhile. Nor any other building at
+// all once a founding settled on the town's place (found_spot): what it costs is the citizens' time (planetfall with 3
+// citizens, 2026-12-16: a tower at the shore took all three for 85 s, the next ones two of them across the enemy's town,
+// the town itself not laid until they were dead). 1: type waits
 // pl's Town Centers and Capitols, standing or laid (the unit manager's lists hold the foundations too); + Settlements
 // with settle
 internal int towns_laid(ee_player *pl, int settle) {
@@ -257,6 +260,7 @@ internal int first_town_type(ee_player *pl) {
     return player_get_citizen_buildings(pl) == 0 && ut_has(UT(B_CAPITOL)) && can_build(pl, UT(B_CAPITOL)) ? UT(B_CAPITOL) : UT(B_TOWN_CENTER);
 }
 internal int found_hold(unsigned idx);   // founding.c
+internal int found_spot(unsigned idx, ivec2 *p);   // ... the place it settled on
 internal int found_town_due(ee_player *pl, unsigned idx, uint32_t now, ivec2 *p);   // founding.c A TOWN OF ITS OWN
 internal int prio_first_town(ee_player *pl, int type, int *first) {
     *first = 0;
@@ -265,6 +269,8 @@ internal int prio_first_town(ee_player *pl, int type, int *first) {
     if (found_hold((unsigned)player_get_index(pl) & 15)) return 1;   // THE FOUNDING (founding.c): no town before it settles on a place
     if (type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) return 0;
     if (towns_laid(pl, 1) > 0) return 0;   // one stands or is laid
+    ivec2 at;
+    if (found_spot((unsigned)player_get_index(pl) & 15, &at)) return 1;
     for (int r = 2; r < 7; r++) {
         int c = unit_cost(pl, type, r), need = unit_cost(pl, UT(B_SETTLEMENT), r);
         if (c > 0 && need > 0 && player_get_stock(pl, r) - c < need) return 1;

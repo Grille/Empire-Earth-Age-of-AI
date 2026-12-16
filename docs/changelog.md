@@ -304,6 +304,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   the Capitol's, and a Settlement needs 5 citizens to become a Town Center - a start with fewer could hardly be
   played. In a game already running, save and load it: the Capitol's button is there then. Computer players now lay
   a Capitol first too, where they laid a Town Center.
+- A computer player starting with few citizens and no town builds that town before anything else. With every citizen
+  busy at a tower its town was never begun, though its log said "laid", and in a Planetfall start with 3 citizens they
+  walked on from tower to tower until they were dead. Now no tower comes before the first town, up to five citizens
+  build it together, and where another player turns out to have built there first it goes to the next place instead.
+  Four more things left such a start without a town for good: builders that arrived together and blocked each other at
+  the foundation, a place with room for the town only at the edge of where it may go, citizens put off on a bare rock
+  beside their ship, and - on the mod's own maps - a ship that started in a strip of water or space cut off from the rest.
 - An AI sent its soldiers into the land of players it was at peace or allied with but didn't trust yet, as if to
   attack there: they walked in, found no enemy, came back and went again - instead of standing at their stations.
   Its pushes and the part of its force that stands ready to attack now count only the buildings of enemies; the

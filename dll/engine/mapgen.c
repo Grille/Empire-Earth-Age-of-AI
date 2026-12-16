@@ -5106,8 +5106,35 @@ internal int mg_ship_tile(const struct mg *g, int x, int y, int space, int deep)
     int k = mg_kind(g, x, y);
     return k == MG_K_DEEP || (!deep && k == MG_K_SHALLOWS);
 }
+// NO POCKET: the waters (4 ways connected, as a ship passes) under a MG_SHIP_POCKET-th of the largest taken off the distances
+// d - no start's ship there (a planets map, 2026-12-16: a player's ship in the space a planet cuts off at the map's
+// edge, the one rock on it of one tile, no planet to be reached; a player with no other water of its own gets the
+// nearest of any)
+#define MG_SHIP_POCKET 8
+internal void mg_no_pockets(int n, uint8_t *d) {
+    int *body = calloc((size_t)(n * n), sizeof *body), *queue = malloc((size_t)(n * n) * sizeof *queue), *size = calloc((size_t)(n * n + 1), sizeof *size), nb = 0, most = 0;
+    for (int s = 0; body && queue && size && s < n * n; s++) {
+        if (!d[s] || body[s]) continue;
+        int head = 0, tail = 0;
+        body[s] = ++nb;
+        queue[tail++] = s;
+        while (head < tail) {
+            int i = queue[head++], x = i % n, y = i / n;
+            const int nx[4] = { x - 1, x + 1, x, x }, ny[4] = { y, y, y - 1, y + 1 };
+            for (int k = 0; k < 4; k++) {
+                if (nx[k] < 0 || ny[k] < 0 || nx[k] >= n || ny[k] >= n || !d[ny[k] * n + nx[k]] || body[ny[k] * n + nx[k]]) continue;
+                body[ny[k] * n + nx[k]] = nb;
+                queue[tail++] = ny[k] * n + nx[k];
+            }
+        }
+        size[nb] = tail;
+        if (tail > most) most = tail;
+    }
+    for (int i = 0; nb && i < n * n; i++) if (body[i] && size[body[i]] * MG_SHIP_POCKET < most) d[i] = 0;
+    free(body); free(queue); free(size);
+}
 // the distance off the land over the water (space: over space, off a planet's or moon's land and water), 8 ways
-// (mg_start_ships)
+// (mg_start_ships); 0 in a pocket too
 internal uint8_t *mg_land_dist(const struct mg *g, int space) {   // [tile] tiles off the nearest land over the water (255: 255 or more), NULL no memory
     int n = g->n, *queue = malloc((size_t)(n * n) * sizeof *queue), head = 0, tail = 0;
     uint8_t *d = malloc((size_t)(n * n));
@@ -5126,6 +5153,7 @@ internal uint8_t *mg_land_dist(const struct mg *g, int space) {   // [tile] tile
         }
     }
     free(queue);
+    mg_no_pockets(n, d);
     return d;
 }
 // THE SHIPS' PLACES, all players' at once (the player 2026-12-05: "off the coast should try to get as far away fom the

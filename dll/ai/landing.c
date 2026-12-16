@@ -2608,9 +2608,15 @@ give:
 }
 
 // the game's idle-transport code (0x483E10: cargo aboard, no order, at a shore - 0x42C49A at 0x483E24 says where to
-// land) unloads a transport of a landing waiting for its last passengers or for the warships: for those "nowhere"
+// land) unloads a transport of a landing waiting for its last passengers or for the warships: for those "nowhere". The
+// same for the citizens an AI with no town has aboard: founding.c seeks their place, and expand.c LANDFALL puts them off
+// when nothing sails them (a planetfall start beside a rock of one tile, 2026-12-16: put off on it in the first second,
+// before the founding's first look - three citizens idle there for the whole game)
+internal int ex_cargo_citizens(ee_unit *sh);   // expand.c
 internal int __thiscall hook_idle_unload_shore(ee_continent_mgr *mgr, ee_unit *tr) {
     if (tr && expand_ship(tr)) return 0;   // an outpost's ferry (expand.c) unloads where it decides
+    ee_player *pl = tr ? unit_get_owner(tr) : NULL;
+    if (pl && !is_vanilla(pl) && !GAME_AI((unsigned)player_get_index(pl) & 15) && ex_cargo_citizens(tr) > 0 && !towns_laid(pl, 1)) return 0;
     for (int p = 0; p < 16 && tr && !is_vanilla(unit_get_owner(tr)); p++)   // a vanilla player's transport: never a landing's
         for (int k = 0; k < g_ld[p].nships && g_ld[p].phase; k++)
             if (g_ld[p].ships[k] == tr && g_ld[p].ships_id[k] == unit_get_serial(tr)) return 0;

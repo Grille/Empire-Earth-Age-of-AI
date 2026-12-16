@@ -39,6 +39,7 @@ internal inline int ivec2_eq(ivec2 a, ivec2 b) { return a.x == b.x && a.y == b.y
 internal inline int ivec2_dot(ivec2 a, ivec2 b) { return a.x * b.x + a.y * b.y; }
 internal inline int ivec2_len2(ivec2 a) { return a.x * a.x + a.y * a.y; }
 internal inline int ivec2_dist2(ivec2 a, ivec2 b) { int dx = a.x - b.x, dy = a.y - b.y; return dx * dx + dy * dy; }
+internal inline int ivec2_rings(ivec2 a, ivec2 b) { int dx = abs(a.x - b.x), dy = abs(a.y - b.y); return dx > dy ? dx : dy; }   // the square ring round a that b lies on (a search by rings: its corners are further off than its radius)
 internal inline float ivec2_dist(ivec2 a, ivec2 b) { return sqrtf((float)ivec2_dist2(a, b)); }
 internal inline vec2 ivec2_centre(ivec2 t) { return v2((float)t.x + 0.5f, (float)t.y + 0.5f); }   // a tile's middle
 // the squared distance of p to the segment a - b (scripts/build/dup_check.py: three files had their own)

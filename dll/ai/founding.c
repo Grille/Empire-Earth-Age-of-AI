@@ -74,7 +74,7 @@
 //     for its 5) but A TOWN OF ITS OWN's (found_take: a big start's parties found towns of their own, each Town Center
 //     trains citizens). The other parties come (GATHER): those on another land board again, each transport puts its citizens
 //     off at the shore of the place's land nearest its spot, FOUND_GATHER_T at most. The place taken before its town is
-//     laid (two AIs found the same island): the nearest other place on that land at any level, none - the party that
+//     laid, or its foundation built on (two AIs found the same island): the nearest other place on that land at any level, none - the party that
 //     settled it aboard again, and the search goes on. The sea start ends with a town laid and the parties ashore.
 //   THE PACE - a look every FOUND_EVERY, and one early (FOUND_QUICK after the last at least) when something stands waiting for
 //     it (found_due): a transport at its goal or empty by the shore, a citizen at its edge, a party's next phase. A party
@@ -1321,6 +1321,29 @@ internal void found_party(ee_player *pl, unsigned idx, struct found_st *s, int k
 // aboard again and the search on. NO ROOM the same: build.c found no spot for the Town Center FOUND_NOROOM looks running
 // with its price in the bank (a planet's place of 9 trees and 9 food, cramped by cliffs: 162 looks without a spot in 6
 // minutes, its 20 citizens idle, 2026-12-06 planetfall)
+// NOT STARTED YET: laid, its builders on their way, the place taken the same - the foundation taken up, else the town goes
+// up beside the other's, whom it saw only on the way there (planetfall seed 2, 2026-12-16: P4's town 2 tiles off). Only
+// what wins a place over a foundation (build.c bd_covers): another's building it sees that is built on, no foundation -
+// two AIs laying at one place would both leave it
+internal ee_unit *found_unstarted(ee_player *pl) {   // its one town's foundation nobody has built on yet (NULL: none, or a town started)
+    ee_unit *f = NULL;
+    FOR_PLAYER_UNITS(u, pl) {
+        int t = unit_type_id(u);
+        if ((t != UT(B_TOWN_CENTER) && t != UT(B_CAPITOL) && t != UT(B_SETTLEMENT)) || !unit_alive(u)) continue;
+        if (f || unit_is_built(u) || unit_get_hp(u) > 1) return NULL;
+        f = u;
+    }
+    return f;
+}
+internal int found_spot_lost(const struct found_st *s, ee_player *pl) {
+    int cx = s->spot.x / XP_CELL, cy = s->spot.y / XP_CELL;
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
+        ee_unit *u = it.u;
+        if (unit_owner_index(u) <= 0 || unit_get_owner(u) == pl || !class_is_building(unit_type_get_class_id(it.td)) || unit_get_hp(u) <= 1 || !seen_by(u, pl)) continue;
+        if (abs(unit_get_x(u) / XP_CELL - cx) <= 1 && abs(unit_get_y(u) / XP_CELL - cy) <= 1) return 1;
+    }
+    return 0;
+}
 internal void found_no_room(unsigned idx) {
     struct found_st *s = &g_found[idx & 15];
     if (s->phase == FOUND_SETTLED) s->noroom++;
@@ -1435,11 +1458,17 @@ internal void found_tick(ee_player *pl, unsigned idx, uint32_t now) {
     s->t = now ? now : 1;
     s->due = 0;
     int town = towns_laid(pl, 1) > 0;
-    if (town) {   // a town stands or is laid: over once the others are ashore by it
+    ee_unit *unstarted = town && s->phase == FOUND_SETTLED && now - s->since < FOUND_GATHER_T ? found_unstarted(pl) : NULL;
+    if (town && !unstarted) {   // a town stands or goes up: over once the others are ashore by it
         if (s->phase != FOUND_SETTLED) { found_end(pl, idx, s, now, "a town laid meanwhile"); return; }
         if (!found_active(s, -1) || now - s->since >= FOUND_GATHER_T) { found_end(pl, idx, s, now, "its town laid"); return; }
     }
     if (!found_scan(s, pl, idx)) return;
+    if (unstarted && (found_spot_taken(s, s->spot) & 1) && found_spot_lost(s, pl)) {   // NOT STARTED YET: taken up, its price back
+        found_say(idx, now, "its town's foundation at %d,%d taken up, not started yet", unit_get_x(unstarted), unit_get_y(unstarted));
+        foundation_take_up(unstarted);
+        town = 0;
+    }
     if (s->phase == FOUND_SETTLED && !town) found_settled(pl, idx, s, now);
     uint8_t was[FOUND_SHIPS], phase = s->phase;
     for (int k = 0; k < s->np; k++) was[k] = s->pa[k].phase;
@@ -1487,7 +1516,7 @@ internal int found_town_due(ee_player *pl, unsigned idx, uint32_t now, ivec2 *p)
         int has = 0, r = BD_SEA_R + 4;
         FOR_PLAYER_UNITS(u, pl) {
             int t = unit_type_id(u);
-            if ((t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL)) && ivec2_dist2(unit_get_tile(u), q) <= r * r) { has = 1; break; }
+            if ((t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL)) && ivec2_rings(unit_get_tile(u), q) <= r) { has = 1; break; }
         }
         if (!has) { *p = q; return 1; }
     }
@@ -1496,7 +1525,7 @@ internal int found_town_due(ee_player *pl, unsigned idx, uint32_t now, ivec2 *p)
 // build.c: at lies by a town of its own (a Town Center may go up there while the sea start holds its town elsewhere)
 internal int found_town_at(unsigned idx, ivec2 at) {
     idx &= 15;
-    for (int k = 0; k < g_found_ntown[idx]; k++) if (ivec2_dist2(at, g_found_town[idx][k].spot) <= (BD_SEA_R + 2) * (BD_SEA_R + 2)) return 1;
+    for (int k = 0; k < g_found_ntown[idx]; k++) if (ivec2_rings(at, g_found_town[idx][k].spot) <= BD_SEA_R + 2) return 1;
     return 0;
 }
 // A LOADED GAME (persist.c, after a save's blocks were read): the search for the first town goes on where it was. Not

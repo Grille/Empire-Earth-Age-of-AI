@@ -42,6 +42,21 @@ internal inline ee_unit *lay_foundation(ee_player *pl, int type, int x, int y) {
     if (b && g_foundation_laid) g_foundation_laid(b, type);
     return b;
 }
+// a foundation taken up again: gone without a trace, its price back - the whole of it while nobody has built on it, else
+// the share not built. The removal alone (vf24 (0, 0, 0)) gives nothing back, though the mod took it to (2026-12-16: the
+// wood before and after one the same): the laying pays the price (0x62EF8A, with paid_for set on it), and the game's
+// own round for blocked foundations (0x465C9F) adds it to the stock itself. 0x20: the producer the laying pays by
+internal inline void foundation_take_up(ee_unit *b) {
+    ee_player *pl = unit_get_owner(b);
+    ee_unit_type *td = unit_get_type_data(b);
+    ee_unit *ph = unit_get_physics(b);
+    ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
+    ee_tech *tech = tt && td ? tech_tree_lookup(tt, unit_type_get_tech(td)) : NULL;
+    int hp = unit_get_hp(b), full = unit_hp_max(b);
+    if (tech && ph && unit_get_paid_for(ph) && !unit_is_built(b))
+        player_refund_tech(pl, tech, 0x20, hp <= 1 || full <= 0 ? 1.0f : hp < full ? 1.0f - (float)hp / (float)full : 0.0f);
+    unit_destroy(b, 0, 0, 0);
+}
 // a building of type laid out at x, y (0, 0: a spot of its own) by pl's build manager when its AI may lay one
 // (ai_may_lay) - every placement of the build manager's the mod asks for or lets through (econ.c hook_place) goes
 // through here; 0: refused. An Airport at a spot only where its whole strip fits (lay_foundation); at a spot of the

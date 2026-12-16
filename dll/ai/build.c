@@ -60,6 +60,7 @@ internal int tele_saving(unsigned idx, uint32_t now);   // teleporter.c SAVED FO
 internal int found_spot(unsigned idx, ivec2 *p);   // founding.c
 internal int found_town_due(ee_player *pl, unsigned idx, uint32_t now, ivec2 *p);   // founding.c A TOWN OF ITS OWN
 internal int found_town_at(unsigned idx, ivec2 at);
+internal unsigned found_land_at(int x, int y, int r);   // founding.c: the land at x, y or within r of it
 internal void found_no_room(unsigned idx);   // founding.c NO ROOM
 #define BD_DSITES 2048
 #define BD_AP_SAVE 300000
@@ -137,6 +138,11 @@ internal int bd_citizen_on(ee_player *pl, unsigned land) {   // a citizen of its
         ee_unit_type *td = unit_get_type_data(u);
         if (td && unit_alive(u) && unit_on_map(u) && is_citizen_type(unit_type_get_id(td)) && area_id(unit_get_tile(u), 2) == land) return 1;
     }
+    return 0;
+}
+internal int bd_builder_free(ee_player *pl, unsigned land) {   // a citizen on that land the game's placement may take (hook_pick_builder's)
+    FOR_PLAYER_UNITS(u, pl)
+        if (is_citizen_type(unit_type_id(u)) && (citizen_free(u, 0) || citizen_free(u, 1)) && cl_may(u, CLP_ROUTINE, CLW_BUILD) && area_id(unit_get_tile(u), 2) == land) return 1;
     return 0;
 }
 internal struct bd_st {
@@ -247,6 +253,65 @@ internal int bd_who(unsigned idx, ee_unit **a, int na, ee_unit **b, int nb, ivec
         }
     }
     return best;
+}
+// IN ITS OWN GROUND: a foundation is begun once no other unit stands on its tiles - its builders wait there for that
+// (their script's state BD_STATE_SITE_WAIT), the game asking idle ones to step aside. Builders arriving together push
+// each other over the edge, and one of them waiting on those tiles is never asked: all wait for good (planetfall seed 6,
+// 2026-12-16: three citizens at their first town from minute 2.5 to the end, one 0.1 tiles in). The game's round that
+// takes such a foundation away (0x465C9F) is its computer player's, off for these AIs: the one inside goes to the
+// nearest free tile BD_STEP_OFF off it, the others begin, and BUILDERS or the crew sends it back
+#define BD_STATE_SITE_WAIT 4012
+#define BD_STEP_OFF 2
+internal void bd_step_off(unsigned idx, ee_unit **builder, ee_unit **built, int n, uint32_t now) {
+    for (int k = 0; k < n; k++) {
+        ivec2 lo, hi, p = unit_get_tile(builder[k]), to = iv2(-1, -1);
+        if (!built[k] || unit_get_hp(built[k]) > 1 || unit_ai_state_id(builder[k]) != BD_STATE_SITE_WAIT || pc_held(builder[k]) || !unit_footprint(built[k], &lo, &hi) ||
+            p.x < lo.x || p.x > hi.x || p.y < lo.y || p.y > hi.y) continue;
+        int bd = 0x7FFFFFFF;
+        for (int y = lo.y - BD_STEP_OFF; y <= hi.y + BD_STEP_OFF; y++)
+            for (int x = lo.x - BD_STEP_OFF; x <= hi.x + BD_STEP_OFF; x++) {
+                if (x != lo.x - BD_STEP_OFF && x != hi.x + BD_STEP_OFF && y != lo.y - BD_STEP_OFF && y != hi.y + BD_STEP_OFF) continue;   // the ring
+                int d = ivec2_dist2(iv2(x, y), p);
+                if (d < bd && area_id(iv2(x, y), 2) == area_id(p, 2) && ld_tile_free(iv2(x, y))) { bd = d; to = iv2(x, y); }
+            }
+        if (to.x < 0 || !unit_goal(builder[k], goal_move((float)to.x + 0.5f, (float)to.y + 0.5f), 0, 0x1F40)) continue;
+        if (g_log) log_locked("# build: P%u at %.1f min: a builder in the ground of its foundation (type %d at %d,%d) steps off to %d,%d\n", idx, now / 60000.0,
+                              unit_type_id(built[k]), unit_get_x(built[k]), unit_get_y(built[k]), to.x, to.y);
+    }
+}
+// THE FIRST TOWN'S CREW: with no citizen producer standing, up to BD_FIRST_CREW of the nearest citizens on the first
+// town's foundation (the one furthest along) - not one a building as BUILDERS sends, and those at another building of
+// its too: nothing else it builds is worth anything before it can train a citizen (the player 2026-12-16: a start with
+// under 5 citizens "nearly impossible"). Not where raiders or an enemy tower are by it: HOLDING THE GROUND's
+#define BD_FIRST_CREW 5
+internal void bd_first_crew(ee_player *pl, unsigned idx, ee_unit **openb, int no, ee_unit **freec, int *nf, ee_unit **idlec, int *nidle) {
+    ee_unit *town = NULL;
+    for (int i = 0; i < no; i++) {
+        int t = unit_type_id(openb[i]);
+        if ((t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL)) && (!town || unit_get_hp(openb[i]) > unit_get_hp(town))) town = openb[i];
+    }
+    if (!town) return;
+    ivec2 p = unit_get_tile(town);
+    unsigned land = area_id(p, 2);
+    if (raiders_known(pl, p, 8) || wk_danger(idx, p)) return;
+    for (int has = 0, sent = 0; has + sent < BD_FIRST_CREW; sent++) {
+        ee_unit *best = NULL;
+        int bd = 0x7FFFFFFF;
+        has = -sent;   // those on it, without the ones just sent
+        FOR_PLAYER_UNITS(u, pl) {
+            if (!is_citizen_type(unit_type_id(u)) || !unit_alive(u) || !unit_on_map(u) || pc_held(u)) continue;
+            ee_goal *g = unit_get_goal(u);
+            int at_work = g && !strcmp(rtti_name(g), "EEUGBuildRepair@@");
+            if (at_work && goal_get_building(g) == town) { has++; continue; }
+            if (!at_work && !citizen_free(u, 0) && !citizen_free(u, 1)) continue;
+            ivec2 q = unit_get_tile(u);
+            int d = ivec2_dist2(q, p);
+            if (d < bd && area_id(q, 2) == land && !path_raided(pl, q.x, q.y, p.x, p.y) && cl_may(u, CLP_HOLD, CLW_HOLD)) { bd = d; best = u; }
+        }
+        if (!best || has + sent >= BD_FIRST_CREW || !cl_take(best, CLP_HOLD, CLW_HOLD, CL_CIT_T) || !bd_send(pl, best, town)) return;
+        for (int k = 0; k < *nf; k++) if (freec[k] == best) { freec[k] = freec[--*nf]; break; }
+        for (int k = 0; k < *nidle; k++) if (idlec[k] == best) { idlec[k] = idlec[--*nidle]; break; }
+    }
 }
 internal ee_unit *__thiscall hook_pick_builder(ee_unit_mgr *um, float *pos, int type) {
     ee_player *pl = um ? unit_mgr_get_player(um) : NULL;
@@ -494,7 +559,7 @@ internal void bd_noroom_add(unsigned idx, ivec2 p, uint32_t now) {
     for (int k = 1; k < BD_NOROOM; k++) if (g_bd_noroom[idx & 15].t[k] < g_bd_noroom[idx & 15].t[o]) o = k;
     g_bd_noroom[idx & 15].p[o] = p; g_bd_noroom[idx & 15].t[o] = now ? now : 1;
 }
-internal int bd_spot(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int r1, ivec2 *out) {
+internal int bd_spot_on(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int r1, unsigned land, ivec2 *out) {   // land: on that one only (0: any)
     ee_map *map = game_map();
     int size = map ? (int)map_get_size(map) : 0, sz = type_data(type) ? unit_type_get_size(type_data(type)) : 1;
     int compact = map && !is_field_type(type) && bd_small_land(p), found = 0, best = -1;   // SCARCE GROUND
@@ -503,7 +568,7 @@ internal int bd_spot(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int
         for (int ax = -r; ax <= r; ax++)
             for (int ay = -r; ay <= r; ay++) {
                 ivec2 q = iv2(p.x + ax, p.y + ay);
-                if ((abs(ax) != r && abs(ay) != r) || !can_place_open(pl, type, q) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
+                if ((abs(ax) != r && abs(ay) != r) || (land && area_id(q, 2) != land) || !can_place_open(pl, type, q) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
                 if (tv_ally_site(idx, q)) continue;   // territories.c AN ALLY'S MINES: not by an ally's town (an AI's farms 3 tiles from the ally's Capitol, a Settlement 7 off)
                 if (is_tower_type(type) && tower_crowds(pl, q.x, q.y)) continue;   // defence.c ONE RING AN AREA: towers apart
                 if (!is_field_type(type) && bd_overlaps(pl, type, q)) continue;   // A FOUNDATION UNDER A BUILDING: none laid there
@@ -517,6 +582,7 @@ internal int bd_spot(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int
             }
     return found > 0;
 }
+internal int bd_spot(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int r1, ivec2 *out) { return bd_spot_on(pl, idx, type, p, r0, r1, 0, out); }
 // THE FIELD LINE's type to lay: the newest the game offers this player now - in Art of Conquest's Space Age the Robotic
 // Farm, which farms itself (the player 2026-11-24: Farms were laid where the game no longer let him order one -
 // lay_foundation skips the build menu's test); 0: none
@@ -1015,6 +1081,8 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             }
         }
     bd_quarantine(pl, idx, now, freec, &nf, idlec, &nidle, built, nbuilt, openb, no);   // A HOSPITAL FOR THE SICK: before the others' builders
+    bd_step_off(idx, builder, built, nbuilt, now);   // IN ITS OWN GROUND
+    if (no && !cz_producers(pl)) bd_first_crew(pl, idx, openb, no, freec, &nf, idlec, &nidle);   // THE FIRST TOWN'S CREW
     bd_repairs(pl, idx, s, now, freec, &nf, idlec, &nidle, built, nbuilt);   // REPAIRS
     g_bd_wait[idx].n = 0; g_bd_wait[idx].t = now ? now : 1;
     for (int i = 0; i < no && sends < (pile >= BD_PILE ? 2 * BD_SENDS : BD_SENDS) && (nf || nidle); i++) {   // BUILDERS
@@ -1094,9 +1162,9 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             int near_def = 0, near_prod = 0, type = 0;
             for (int j = 0; j < ndef && !near_def; j++) near_def = area_id(def[j], 2) == land && ivec2_dist2(def[j], m) <= BD_HOLD_TOWER * BD_HOLD_TOWER;
             for (int j = 0; j < nprod && !near_prod; j++) near_prod = area_id(prodp[j], 2) == land && ivec2_dist2(prodp[j], m) <= BD_HOLD_PROD * BD_HOLD_PROD;
-            int ttype = tower_newest(pl);
-            if (!near_def && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, none)) { type = ttype; what = "a tower"; }
-            else if (near_def && !near_prod)
+            int ttype = tower_newest(pl), first = 0, town_first = prio_first_town(pl, ttype, &first);   // THE FIRST TOWN: no tower before it (priority.c)
+            if (!town_first && !near_def && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, none)) { type = ttype; what = "a tower"; }
+            else if (!town_first && near_def && !near_prod)
                 for (int k = 0; k < PR_NK && !type; k++) {
                     int c = g_ut[PR_KINDS[k]];
                     if (ut_has(c) && can_build(pl, c) && bd_pays(pl, c, none)) { type = c; what = "a production building"; }
@@ -1384,12 +1452,12 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         ivec2 ssp;
         int sea = found_spot(idx, &ssp), ft = first_town_type(pl);
         if (!type && !placed && (sbest < 0x7FFFFFFF || sea) && !wait[1] && ut_has(ft) && !towns_laid(pl, 0) && can_build(pl, ft) && bd_pays(pl, ft, com)) {
-            if (bd_spot(pl, idx, ft, sea ? ssp : sp, 2, sea ? BD_SEA_R : 6, &at)) { type = ft; what = sea ? "the first town at the place the founding settled on" : "the first town by a mine (no citizen producer)"; } else { b->no_spot++; if (sea) found_no_room(idx); }
+            if (bd_spot_on(pl, idx, ft, sea ? ssp : sp, 2, sea ? BD_SEA_R : 6, sea ? found_land_at(ssp.x, ssp.y, 1) : 0, &at)) { type = ft; what = sea ? "the first town at the place the founding settled on" : "the first town by a mine (no citizen producer)"; } else { b->no_spot++; if (sea) found_no_room(idx); }
         }
         // A TOWN OF ITS OWN (founding.c): a party of the founding settled on a place of its own - its Town Center there
         ivec2 own;
         if (!type && !placed && !wait[1] && ut_has(UT(B_TOWN_CENTER)) && can_build(pl, UT(B_TOWN_CENTER)) && found_town_due(pl, idx, now, &own) && bd_pays(pl, UT(B_TOWN_CENTER), com)) {
-            if (bd_spot(pl, idx, UT(B_TOWN_CENTER), own, 2, BD_SEA_R, &at)) { type = UT(B_TOWN_CENTER); what = "a Town Center at a town of its own the founding found"; } else b->no_spot++;
+            if (bd_spot_on(pl, idx, UT(B_TOWN_CENTER), own, 2, BD_SEA_R, found_land_at(own.x, own.y, 1), &at)) { type = UT(B_TOWN_CENTER); what = "a Town Center at a town of its own the founding found"; } else b->no_spot++;
         }
         if (sea) sbest = 0x7FFFFFFF;   // nor a Settlement by a mine elsewhere (one seen from the sea, on another land)
         if (!type && !placed && sbest < 0x7FFFFFFF && !open_settle && !wait[1] && ut_has(UT(B_SETTLEMENT)) && can_build(pl, UT(B_SETTLEMENT)) && bd_pays(pl, UT(B_SETTLEMENT), com)) {
@@ -1778,8 +1846,10 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         }
     }
     ivec2 sea_at;
-    if ((type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) && found_spot(idx, &sea_at) && ivec2_dist2(at, sea_at) > (BD_SEA_R + 2) * (BD_SEA_R + 2) && !found_town_at(idx, at))
-        type = 0;   // THE FOUNDING settled on a place: its town there, none elsewhere (founding.c)
+    if ((type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) && found_spot(idx, &sea_at) && ivec2_rings(at, sea_at) > BD_SEA_R + 2 && !found_town_at(idx, at))
+        type = 0;   // THE FOUNDING settled on a place: its town there, none elsewhere (founding.c). Measured as bd_spot
+                    // searches, by square rings: by a circle a spot in the square's corner was found and dropped every look,
+                    // never counted as NO ROOM (planetfall seed 2, 2026-12-16: 2 AIs idle for good, the spot 10, 7 tiles off)
     if (type) {
         census_build_ask(bm, type);   // the test log's count: the mod's, not the game's entry
         if (pick == BD_PICK_AIRPORT) g_bd_airport[idx] = 0;
@@ -1791,11 +1861,19 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // a builder's start pays it, and BUILDERS above has the ferry bring citizens to it
         // - THE FIRST TOWN's hold asked there too (hook_place asks it): with every citizen aboard every land is across the
         // water, and the sea start's citizens saw a Town Center laid at their old home's mine as it set out (start_sea.eeai)
+        // NOBODY FREE: the same on a land whose citizens are all at other work - the game's placement refuses, and
+        // hook_place reports every third refusal in a row as laid (planetfall, 2026-12-16: P2's first town "laid" 14
+        // times in 5 minutes at one spot and never there, its 3 citizens building towers). Laid as its own, but not past
+        // the priority list
         unsigned aland = area_id(at, 2);
+        int nobody = aland && !bd_citizen_on(pl, aland), busy = aland && !nobody && !is_field_type(type) && !bd_builder_free(pl, aland);
         int first_any = 0;
         g_claim_ordering = claim_r >= 0;   // priority.c S_CLAIM: a claim passes the ring's saving
         g_mines_ordering = mshort && mine_lay;   // priority.c S_MINES: MINES SHORT
-        if (aland && !bd_citizen_on(pl, aland)) { ok = !prio_first_town(pl, type, &first_any) && lay_foundation(pl, type, at.x, at.y) != NULL; if (ok) b->across++; }
+        if (nobody || busy) {
+            ok = !(busy ? prio_refuses(pl, type) : prio_first_town(pl, type, &first_any)) && lay_foundation(pl, type, at.x, at.y) != NULL;
+            if (ok && nobody) b->across++;
+        }
         else ok = hook_place(bm, type, at.x, at.y);
         g_claim_ordering = g_mines_ordering = 0;
         if (!ok) b->refused++;
@@ -1807,6 +1885,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             b->mines_short_laid += mshort && mine_lay;
             if (claim_r >= 0) { b->claim_open[b->nclaim_open++ & 7].r = claim_r; b->claim_open[(b->nclaim_open - 1) & 7].t = now ? now : 1; b->claim_t = now ? now : 1; b->claims++; }
             if (type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) bd_base_first(pl, bm, idx, at, now);   // THE BASE AT ITS FIRST TOWN
+            if ((type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) && !cz_producers(pl)) bd_look_now(idx);   // THE FIRST TOWN'S CREW at once
             int k = type == UT(B_GRANARY) || type == UT(B_GRANARY_IMPROVED) ? 0 : type == UT(B_SETTLEMENT) ? 1 : type == rb[0] || type == rb[1] || type == rb[2] ? 3 : pr_kind(type) >= 0 ? 4 : type == UT(B_AIRPORT) ? 5 : 2;
             if (type == UT(B_HOUSE)) b->houses++;
             else if (k == 0) b->granaries++; else if (k == 1) b->settlements++; else if (k == 3) b->research++; else if (k == 4) { b->production++; g_pr[idx].type = 0; if (type == g_pr_more[idx]) g_pr_more[idx] = 0; } else if (k == 2) b->towers++;

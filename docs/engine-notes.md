@@ -600,7 +600,7 @@ docs/testing.md "Multiplayer test games") does by hand, 2026-10-27:
   honest_vision); the mod's call-offs now skip that offer (g_in_calloff): groups 5 -> 0 and 15 -> 0, no crash.
 - **Idle loaded transports are unloaded** by the game's unit code (0x483E10: cargo, no order or a finished one,
   0x42C49A at 0x483E24 finds land next to it -> EEUGUnloadTransport at its own tile). A landing's transports are
-  excluded (hook at 0x483E24) and wait on open water. Another unload source: 0x445AAD (attack subgroup code).
+  excluded (hook at 0x483E24) and wait on open water, so are those with the citizens of an AI without a town. Another unload source: 0x445AAD (attack subgroup code).
 - **Building types** (local/games/ee/data/db/converteroutput.log, "Object(value):N ... Name:b  ..."): Barracks 34, Town Center 35, Dock 36,
   House 37, Temple 39, Capitol 41, Settlement 43, Archery Range 54, University 60, Hospital 62, Siege Factory 63,
   Stable 64, Navy Yard 65, Airport 66, Tank Factory 68, Cyber Factory 69, Fortress 672; towers 47, 461-466.
