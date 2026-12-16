@@ -747,6 +747,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/terrain_dialog.c"
 #include "engine/terrain_filter.c"
 #include "engine/map_file.c"
+#include "engine/setup_rows.c"     // the skirmish setup: 15 players, and the last one's players again
 #include "engine/mapgen.c"         // the mod's own map types in the game's list, their maps made here whole
 #include "engine/map_sizes.c"      // map sizes past Gigantic in the game's lists
 #include "engine/mapgen_dialog.c"  // the mod's map type's options asked for in the editor, its preview
@@ -984,6 +985,7 @@ internal void install(HMODULE self) {
         config_ai_dir();
         os_sprintf(g_log_path, "%sageofai_log.csv", dir);
         os_sprintf(g_notice_path, "%sageofai_notices.txt", dir);
+        os_sprintf(g_sr_path, "%sskirmish.ini", dir);
         if (!g_set.enabled) {
             FILE *f = os_fopen(g_log_path, "a");
             if (f) { fputs("# eeaimod: switched off in ageofai.ini (enabled=0) - nothing installed\n", f); fclose(f); }

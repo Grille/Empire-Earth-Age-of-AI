@@ -722,6 +722,7 @@ internal uint8_t __cdecl hook_lobby_check(void) {
     if (ok && net_hosting() && mg_humans(s) > 1 && !mps_host_start(mg_humans(s))) return 0;
     const char *map = ok && net_hosting() && *game_type_var() == 0 && mg_humans(s) > 1 ? string_text(setup_map_name_at(s)) : NULL;   // (the UString's characters)
     if (map && mapgen_is_ours(map)) mg_host_send();
+    if (ok) sr_save(s);   // (a single-player game starts: its players kept for the next setup - setup_rows.c)
     return ok;
 }
 // noise: a number 0 .. 1 per lattice point of a seed, smoothed between them; three octaves of it
@@ -5900,10 +5901,22 @@ internal int mapgen_preview(int n, int np, uint32_t seed, uint32_t *px, int size
     return 1;
 }
 
+// the game's own map being made: how many play on it, its tries so far (map_sizes.c gives many players more room)
+// - and whether the last try made it: the game gives up after 11, says "made" all the same and plays the bare map, on
+// which everybody has lost at once (Tournament Islands Tiny with 15 players, 7 of 24 seeds, 2026-12-16). Then it is
+// asked again, with the next seed
+internal struct { int players, tries, failed; } g_mg_game;
+#define MG_GAME_AGAIN 5
 internal int __cdecl hook_random_map_create(ee_setup *setup, void *players, int human, void *name, uint32_t seed, ee_map *map, float *start) {
     if (mapgen_is_ours(name ? string_text(name) : NULL)) return mapgen_make(setup, players, human, seed, map, start);
-    int r = random_map_create(setup, players, human, name, seed, map, start);
-    if (g_log) log_locked("# mapgen: the game's own map made (%d): its flags %u\n", r, map_get_flags(map));
+    g_mg_game.players = setup_player_count(setup);
+    g_mg_game.tries = 0;
+    int r = 0;
+    for (uint32_t k = 0; k < MG_GAME_AGAIN && (!k || g_mg_game.failed); k++) {
+        g_mg_game.failed = 0;
+        r = random_map_create(setup, players, human, name, seed + k, map, start);
+    }
+    if (g_log) log_locked("# mapgen: the game's own map %s (%d) for %d players in %d tries: its flags %u\n", g_mg_game.failed ? "NOT made" : "made", r, g_mg_game.players, g_mg_game.tries, map_get_flags(map));
     return r;
 }
 

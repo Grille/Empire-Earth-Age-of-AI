@@ -92,6 +92,26 @@ internal inline uint8_t *setup_site_editor_scales_end_at(void) { return (uint8_t
 // the imm32 of cmp [ebp + 8], 0x7409 / jbe ending the setup screen's loop of the size list's names (0x5CE77D:
 // map_scale_text up to the last size's)
 internal inline uint8_t *setup_site_setup_scales_end_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_setup_scales_end; }
+// the setup screen's rows: it has controls for 16 players, the code that brings a row up to date (0x5CC14A, 0x5CCCA7)
+// hides those of the rows from this one on. Each the imm8 of a cmp eax, 8 (sbb, neg: the control shown when the
+// row is below it), one per control of a row (engine/setup_rows.c)
+internal inline uint8_t *setup_site_row_ready_box_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_ready_box; }
+internal inline uint8_t *setup_site_row_ready_text_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_ready_text; }
+internal inline uint8_t *setup_site_row_color_button_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_color_button; }
+internal inline uint8_t *setup_site_row_color_field_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_color_field; }
+internal inline uint8_t *setup_site_row_team_list_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_team_list; }
+internal inline uint8_t *setup_site_row_team_text_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_team_text; }
+internal inline uint8_t *setup_site_row_citizens_list_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_citizens_list; }
+internal inline uint8_t *setup_site_row_citizens_text_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_citizens_text; }
+internal inline uint8_t *setup_site_row_ping_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_ping; }
+internal inline uint8_t *setup_site_row_type_list_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_type_list; }
+internal inline uint8_t *setup_site_row_type_text_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_row_type_text; }
+// which player types each row's list holds now (16 of them; 0 none yet, 1 open / computer / closed, 2 with the
+// player's name before them, 3 that name and the observer ...): a row's update (0x5CCEE2) makes the list anew, and
+// picks the slot's type in it, only when its kind changes - a type changed without the list keeps the old line
+internal inline uint32_t setup_get_row_lists(void) { return *(uint32_t *)(uint8_t *)(uintptr_t)data_setup_row_lists; }
+internal inline void setup_set_row_lists(uint32_t v) { *(uint32_t *)(uint8_t *)(uintptr_t)data_setup_row_lists = v; }
+internal inline uint32_t *setup_row_lists_at(void) { return (uint32_t *)(uint8_t *)(uintptr_t)data_setup_row_lists; }
 
 // static class setup_functions
 // EEUIELEStart::vf1, the game setup screen's Start button - stdcall(UIForm* form, p2; ecx unused): checks the
@@ -109,6 +129,11 @@ typedef uint8_t (__cdecl *lobby_check_fn)(void);
 internal lobby_check_fn fn_lobby_check;
 internal inline uint8_t lobby_check(void) { return fn_lobby_check(); }
 internal inline int patch_lobby_check(lobby_check_fn h) { return patch_call(call_lobby_check, (uintptr_t)fn_lobby_check, (void *)h); }
+// the whole game setup screen from setup.lobby: every row (0x5CC14A), then the settings (0x5CD0F3), then
+// setup_screen_refresh - what a loaded scenario's setup shows itself with
+typedef void (__cdecl *setup_screen_show_fn)(void);
+internal setup_screen_show_fn fn_setup_screen_show;
+internal inline void setup_screen_show(void) { fn_setup_screen_show(); }
 // the game setup screen (form 26) brought up to date with setup.lobby: its lists and seats from it, and on the PC
 // that serves the game (a single-player one too: the server's vf4) its lists' and buttons' events attached
 // (0x5CB0A4 - the map type list's EEUIELEGameMapType among them; until then the screen has none). Its calls: the
@@ -194,9 +219,23 @@ internal int spec_setup_select(int build) {
         data_setup_site_editor_scales = 0x00592BAB;
         data_setup_site_editor_scales_end = 0x00592BEA;
         data_setup_site_setup_scales_end = 0x005CE87B;
+        value_setup_rows = 8;
+        data_setup_site_row_ready_box = 0x005CC21B;
+        data_setup_site_row_ready_text = 0x005CC284;
+        data_setup_site_row_color_button = 0x005CC312;
+        data_setup_site_row_color_field = 0x005CC347;
+        data_setup_site_row_team_list = 0x005CC4FE;
+        data_setup_site_row_team_text = 0x005CC533;
+        data_setup_site_row_citizens_list = 0x005CC652;
+        data_setup_site_row_citizens_text = 0x005CC687;
+        data_setup_site_row_ping = 0x005CC70C;
+        data_setup_site_row_type_list = 0x005CCD45;
+        data_setup_site_row_type_text = 0x005CCDA0;
+        data_setup_row_lists = 0x009411C8;
         fn_lobby_start = (lobby_start_fn)0x005C9B91;
         fn_lobby_check = (lobby_check_fn)0x005C9D54;
         call_lobby_check = 0x005C9BC1;
+        fn_setup_screen_show = (setup_screen_show_fn)0x005CE239;
         fn_setup_screen_refresh = (setup_screen_refresh_fn)0x005CACB8;
         calls_setup_screen_refresh[0] = 0x005CE2AA;
         calls_setup_screen_refresh[1] = 0x00661727;
@@ -240,9 +279,23 @@ internal int spec_setup_select(int build) {
         data_setup_site_editor_scales = 0x005A2E05;
         data_setup_site_editor_scales_end = 0x005A2E44;
         data_setup_site_setup_scales_end = 0x005DF58A;
+        value_setup_rows = 8;
+        data_setup_site_row_ready_box = 0x005DCF2A;
+        data_setup_site_row_ready_text = 0x005DCF93;
+        data_setup_site_row_color_button = 0x005DD021;
+        data_setup_site_row_color_field = 0x005DD056;
+        data_setup_site_row_team_list = 0x005DD20D;
+        data_setup_site_row_team_text = 0x005DD242;
+        data_setup_site_row_citizens_list = 0x005DD361;
+        data_setup_site_row_citizens_text = 0x005DD396;
+        data_setup_site_row_ping = 0x005DD41B;
+        data_setup_site_row_type_list = 0x005DDA54;
+        data_setup_site_row_type_text = 0x005DDAAF;
+        data_setup_row_lists = 0x00962F90;
         fn_lobby_start = (lobby_start_fn)0x005DA6B3;
         fn_lobby_check = (lobby_check_fn)0x005DA876;
         call_lobby_check = 0x005DA6E3;
+        fn_setup_screen_show = (setup_screen_show_fn)0x005DEF48;
         fn_setup_screen_refresh = (setup_screen_refresh_fn)0x005DB6EC;
         calls_setup_screen_refresh[0] = 0x005DEFB9;
         calls_setup_screen_refresh[1] = 0x00678D71;
@@ -276,9 +329,22 @@ internal int spec_setup_check(void) {
     bad += spec_code(data_setup_site_editor_scales, "setup.site_editor_scales");
     bad += spec_code(data_setup_site_editor_scales_end, "setup.site_editor_scales_end");
     bad += spec_code(data_setup_site_setup_scales_end, "setup.site_setup_scales_end");
+    bad += spec_code(data_setup_site_row_ready_box, "setup.site_row_ready_box");
+    bad += spec_code(data_setup_site_row_ready_text, "setup.site_row_ready_text");
+    bad += spec_code(data_setup_site_row_color_button, "setup.site_row_color_button");
+    bad += spec_code(data_setup_site_row_color_field, "setup.site_row_color_field");
+    bad += spec_code(data_setup_site_row_team_list, "setup.site_row_team_list");
+    bad += spec_code(data_setup_site_row_team_text, "setup.site_row_team_text");
+    bad += spec_code(data_setup_site_row_citizens_list, "setup.site_row_citizens_list");
+    bad += spec_code(data_setup_site_row_citizens_text, "setup.site_row_citizens_text");
+    bad += spec_code(data_setup_site_row_ping, "setup.site_row_ping");
+    bad += spec_code(data_setup_site_row_type_list, "setup.site_row_type_list");
+    bad += spec_code(data_setup_site_row_type_text, "setup.site_row_type_text");
+    bad += spec_data(data_setup_row_lists, "setup.row_lists");
     bad += spec_code((uintptr_t)fn_lobby_start, "setup_functions.lobby_start");
     bad += spec_code((uintptr_t)fn_lobby_check, "setup_functions.lobby_check");
     bad += spec_call(call_lobby_check, (uintptr_t)fn_lobby_check, "setup_functions.lobby_check [call_site lobby_check]");
+    bad += spec_code((uintptr_t)fn_setup_screen_show, "setup_functions.setup_screen_show");
     bad += spec_code((uintptr_t)fn_setup_screen_refresh, "setup_functions.setup_screen_refresh");
     bad += spec_call(calls_setup_screen_refresh[0], (uintptr_t)fn_setup_screen_refresh, "setup_functions.setup_screen_refresh [call_site setup_screen_refresh 0]");
     bad += spec_call(calls_setup_screen_refresh[1], (uintptr_t)fn_setup_screen_refresh, "setup_functions.setup_screen_refresh [call_site setup_screen_refresh 1]");

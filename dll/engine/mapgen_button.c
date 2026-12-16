@@ -90,8 +90,7 @@ internal uint32_t __thiscall mb_click(void *ev, ee_ui_form *form, uint32_t arg) 
     (void)ev; (void)form; (void)arg;
     if (g_mb.label) { mps_take(); return 0; }   // (a joined PC's: the host's settings into its ini - mp_settings.c)
     ee_setup *s = setup_lobby_at();
-    int np = 0;
-    for (int k = 0; k < 16; k++) { int t = setup_slot_get_type(setup_slot_at(s, k)); np += t == 0 || t == 1 || t == 2; }
+    int np = setup_player_count(s);
     uint32_t seed = os_ticks() % 1000000u;   // an example: the game draws its own at the start
     md_open_setup(map_scale_tiles(setup_get_map_scale(s)), np > 0 ? np : 1, seed, setup_reveal_map(s));
     return 0;
@@ -138,6 +137,7 @@ internal void mb_make(ee_ui_form *form, ee_ui_control *list) {
 // first time: the list has its event only from there on, on the PC that serves the game) and set
 internal void __cdecl hook_mb_refresh(void) {
     setup_screen_refresh();
+    sr_refreshed();   // (a single-player setup just opened: the last one's players - setup_rows.c)
     mps_lobby_tick();   // (a multiplayer lobby: this PC's fingerprint - mp_settings.c)
     ee_ui_form *form = ui_form(FORM_SETUP);
     ee_ui_control *list = form ? setup_screen_map_list(form) : NULL;
@@ -152,6 +152,7 @@ internal uint32_t __thiscall hook_mb_sp(eeuiele_activate_single_player *ev, ee_u
     g_mb.joined = 0;
     mapgen_host_forget();
     mps_lobby_begin(0);
+    sr_open(1);   // (its 15 rows - setup_rows.c)
     uint32_t r = eeuiele_activate_single_player_execute(ev, form, arg);
     mb_update(form);
     return r;
@@ -160,6 +161,7 @@ internal uint32_t __thiscall hook_mb_host(eeuiele_activate_multi_player_server *
     g_mb.joined = 0;
     mapgen_host_forget();
     mps_lobby_begin(1);
+    sr_open(0);
     uint32_t r = eeuiele_activate_multi_player_server_execute(ev, form, arg);
     mb_update(form);
     mps_lobby_tick();
@@ -169,6 +171,7 @@ internal uint32_t __thiscall hook_mb_client(eeuiele_activate_multi_player_client
     g_mb.joined = 1;
     mapgen_host_forget();
     mps_lobby_begin(1);
+    sr_open(0);
     uint32_t r = eeuiele_activate_multi_player_client_execute(ev, form, arg);
     mb_update(form);
     mps_lobby_tick();

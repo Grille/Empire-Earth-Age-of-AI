@@ -47,6 +47,23 @@ internal int map_scale_tiles(int scale) {
 // of random_map_create reads the script anew)
 #define MS_GIGANTIC 440   // Gigantic's side as the plug-in sees it (random_map_get_side)
 internal int ms_scale(int v, double f) { return v > 0 ? (int)(v * f + 0.5) : v; }
+// MORE THAN 8 PLAYERS (2026-12-16, the skirmish setup's 15: setup_rows.c): the scripts' numbers are made for 2 to 8. On
+// the island types' Tiny and Small maps (Medium with 15) the water between the islands left no room for a ninth start:
+// all 11 tries of random_map_create failed (generate's 9, a start not on land), the game took the bare map and
+// everybody had lost at once. So from the third try on what takes up room - the water between the lands and along the
+// edge, the starts' distances from the edge and the middle - goes down by a seventh a try, to none from the ninth on
+// (80 of 81 maps of 84 to 150 tiles with 9, 12 and 15 players; hook_random_map_create has the rest made again).
+// With up to 8 a map's seed gives the map it always gave.
+#define MS_SCRIPT_PLAYERS 8
+internal void ms_more_room(ee_random_map *rm, int tries) {
+    double f = tries < 9 ? (9 - tries) / 7.0 : 0;
+    random_map_set_river_width(rm, ms_scale(random_map_get_river_width(rm), f));
+    random_map_set_water_border(rm, ms_scale(random_map_get_water_border(rm), f));
+    random_map_set_start_to_edge(rm, ms_scale(random_map_get_start_to_edge(rm), f));
+    random_map_set_outer_push(rm, ms_scale(random_map_get_outer_push(rm), f));
+    random_map_set_inner_push(rm, ms_scale(random_map_get_inner_push(rm), f));
+}
+
 internal int __thiscall hook_random_map_generate(ee_random_map *rm) {
     int side = random_map_get_side(rm);
     if (side > MS_GIGANTIC) {
@@ -68,20 +85,23 @@ internal int __thiscall hook_random_map_generate(ee_random_map *rm) {
                            op, random_map_get_outer_push(rm), in, on, random_map_get_inner_neutrals(rm), random_map_get_outer_neutrals(rm),
                            gold, random_map_get_neutral_resources(rm, 1), random_map_get_river_width(rm));
     }
-    return random_map_generate(rm);
+    if (++g_mg_game.tries > 2 && g_mg_game.players > MS_SCRIPT_PLAYERS) ms_more_room(rm, g_mg_game.tries);
+    int r = random_map_generate(rm);
+    g_mg_game.failed = r != 0;
+    return r;
 }
 
 internal void map_sizes_install(void) {
+    int g = patch_random_map_generate(hook_random_map_generate);   // (also for many players: ms_more_room)
     if (!g_set.map_sizes) {
-        if (g_log) fprintf(g_log, "# map sizes: map_sizes=0 - the game's six\n");
+        if (g_log) fprintf(g_log, "# map sizes: map_sizes=0 - the game's six; room for many players %s\n", g ? "in" : "NOT in");
         return;
     }
     if (setup_map_scales() != MS_FIRST) {
         if (g_log) fprintf(g_log, "# map sizes: the game has %u sizes, not %d - left alone\n", setup_map_scales(), MS_FIRST);
         return;
     }
-    int of = 0, d = patch_map_dims(hook_map_dims, &of), p = patch_map_scales(MS_FIRST + MS_N), t = 0,
-        g = patch_random_map_generate(hook_random_map_generate);
+    int of = 0, d = patch_map_dims(hook_map_dims, &of), p = patch_map_scales(MS_FIRST + MS_N), t = 0;
     for (int i = 0; i < MS_N; i++) t += game_string_add(setup_map_scale_text() + MS_FIRST + i, k_ms[i].word);
     if (g_log) fprintf(g_log, "# map sizes: %d more (to %d) - map_dims's calls %d/%d, %d/%d patches, %d/%d names, the scripts' scaling %s%s\n", MS_N,
                        k_ms[MS_N - 1].side, d, of, p, MAP_SCALES_PATCHES, t, MS_N, g ? "in" : "NOT in",

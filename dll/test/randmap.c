@@ -15,7 +15,7 @@
 //   real map size), game_mode (standard|tournament|scenarios, default standard - what a skirmish is played in; the
 //   player 2026-11-30, finding the hero tests in Tournament mode: "that you didnt know is a red flag for the test
 //   setup". Until then the key map_size wrote the mode, its name a leftover of a misread field: a test without it
-//   played Scenarios, map_size=1 Tournament - the test server refuses map_size now), ai_count (1..7), start_epoch, end_epoch (default 13), seed, teams=ffa|pairs,
+//   played Scenarios, map_size=1 Tournament - the test server refuses map_size now), ai_count (1..14), start_epoch, end_epoch (default 13), seed, teams=ffa|pairs,
 //   citizens, unit_limit (shared by all players, the idle human too; default pop_per_player (300) x the players - the
 //   player 2026-10-27: 200-400 a player is what to expect, some go to 1000, under 100 is rare; until then 500, a cap of
 //   105 an AI with 4 of them), reveal_map (0/1, default 1: the setup's reveal map), difficulty (easy|medium|hard or 0..2: the setup's +0x3F8 and 0x918C14, every AI's +0xBA4 - the
@@ -73,7 +73,7 @@ internal void randmap_load(const char *ini) {
     g_rm.reveal = ini_int("autotest", "reveal_map", 1, ini) != 0;
     g_rm.ais = ini_int("autotest", "ai_count", 3, ini);
     if (g_rm.ais < 1) g_rm.ais = 1;
-    if (g_rm.ais > 7) g_rm.ais = 7;
+    if (g_rm.ais > 14) g_rm.ais = 14;   // (15 players: setup_rows.c)
     g_rm.start_epoch = ini_int("autotest", "start_epoch", 0, ini);
     g_rm.end_epoch = ini_int("autotest", "end_epoch", 13, ini);   // the last epoch (0 Prehistoric .. 13 Nano): a game held in an age
     g_rm.seed = ini_int("autotest", "seed", 0, ini);

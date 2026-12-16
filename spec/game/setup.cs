@@ -117,6 +117,51 @@ static unsafe class setup
     /// map_scale_text up to the last size's)
     [address((ee)0x005CE87B, (aoc)0x005DF58A)]
     static code site_setup_scales_end;
+
+    /// the setup screen's rows: it has controls for 16 players, the code that brings a row up to date (0x5CC14A, 0x5CCCA7)
+    /// hides those of the rows from this one on. Each the imm8 of a cmp eax, 8 (sbb, neg: the control shown when the
+    /// row is below it), one per control of a row (engine/setup_rows.c)
+    [value(8)]
+    static uint32 rows;
+
+    [address((ee)0x005CC21B, (aoc)0x005DCF2A)]
+    static code site_row_ready_box;
+
+    [address((ee)0x005CC284, (aoc)0x005DCF93)]
+    static code site_row_ready_text;
+
+    [address((ee)0x005CC312, (aoc)0x005DD021)]
+    static code site_row_color_button;
+
+    [address((ee)0x005CC347, (aoc)0x005DD056)]
+    static code site_row_color_field;
+
+    [address((ee)0x005CC4FE, (aoc)0x005DD20D)]
+    static code site_row_team_list;
+
+    [address((ee)0x005CC533, (aoc)0x005DD242)]
+    static code site_row_team_text;
+
+    [address((ee)0x005CC652, (aoc)0x005DD361)]
+    static code site_row_citizens_list;
+
+    [address((ee)0x005CC687, (aoc)0x005DD396)]
+    static code site_row_citizens_text;
+
+    [address((ee)0x005CC70C, (aoc)0x005DD41B)]
+    static code site_row_ping;
+
+    [address((ee)0x005CCD45, (aoc)0x005DDA54)]
+    static code site_row_type_list;
+
+    [address((ee)0x005CCDA0, (aoc)0x005DDAAF)]
+    static code site_row_type_text;
+
+    /// which player types each row's list holds now (16 of them; 0 none yet, 1 open / computer / closed, 2 with the
+    /// player's name before them, 3 that name and the observer ...): a row's update (0x5CCEE2) makes the list anew, and
+    /// picks the slot's type in it, only when its kind changes - a type changed without the list keeps the old line
+    [address((ee)0x009411C8, (aoc)0x00962F90)]
+    static uint32 row_lists;
 }
 
 [c_prefix("")]
@@ -136,6 +181,11 @@ static unsafe class setup_functions
     [address((ee)0x005C9D54, (aoc)0x005DA876), cdecl]
     [call_site("lobby_check", (ee)0x005C9BC1, (aoc)0x005DA6E3)]
     static extern uint8 lobby_check();
+
+    /// the whole game setup screen from setup.lobby: every row (0x5CC14A), then the settings (0x5CD0F3), then
+    /// setup_screen_refresh - what a loaded scenario's setup shows itself with
+    [address((ee)0x005CE239, (aoc)0x005DEF48), cdecl]
+    static extern void setup_screen_show();
 
     /// the game setup screen (form 26) brought up to date with setup.lobby: its lists and seats from it, and on the PC
     /// that serves the game (a single-player one too: the server's vf4) its lists' and buttons' events attached

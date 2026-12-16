@@ -31,3 +31,26 @@ internal int patch_map_scales(unsigned n) {
            patch_code32(data_path_site_sectors_gigantic, value_path_gigantic_width, 0x7FFFFFFFu);        // jg: never
 }
 #define MAP_SCALES_PATCHES 6
+
+// THE SETUP SCREEN'S ROWS (spec/game/setup.cs rows): the controls of a row it shows below row n instead of row was - all
+// SETUP_ROW_SITES of them, how many went in. The screen's code reads them on the UI's thread, which is to call this
+internal int patch_setup_rows(unsigned was, unsigned n) {
+    const uintptr_t at[] = { data_setup_site_row_ready_box, data_setup_site_row_ready_text, data_setup_site_row_color_button, data_setup_site_row_color_field,
+                             data_setup_site_row_team_list, data_setup_site_row_team_text, data_setup_site_row_citizens_list, data_setup_site_row_citizens_text,
+                             data_setup_site_row_ping, data_setup_site_row_type_list, data_setup_site_row_type_text };
+    int k = 0;
+    for (unsigned i = 0; i < sizeof at / sizeof *at; i++) k += patch_byte(at[i], (uint8_t)was, (uint8_t)n);
+    return k;
+}
+#define SETUP_ROW_SITES 11
+// the players of a setup: its slots with a computer (0) or a human (1 this PC's or a seated player's, 2 a network one's)
+internal int setup_player_count(const ee_setup *setup) {
+    int n = 0;
+    for (int i = 0; i < 16; i++) n += (unsigned)setup_slot_get_type(setup_slot_at(setup, i)) <= 2;
+    return n;
+}
+internal inline unsigned setup_rows(void) { return value_setup_rows; }
+// the setup is a multiplayer game's (option byte 8: the host / join action sets it, the single-player screen clears it)
+internal inline int setup_multiplayer(const ee_setup *setup) { return FIELD(setup, of_setup_flags + 8, uint8_t) != 0; }
+// row i's list of player types made anew, its slot's type picked, when the screen next shows the row (spec row_lists)
+internal inline void setup_row_list_stale(int i) { ((uint32_t *)data_setup_row_lists)[i] = 0; }

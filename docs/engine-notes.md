@@ -1315,6 +1315,24 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   black box with yellow text. The list has its event only after setup_screen_refresh (0x5CACB8, on the serving PC):
   the button is made there, after the game's own; during the activation's event the form's arrays are still being
   filled. In Art of Conquest the same (its addresses by port_addrs.py).
+- **The setup screen's players** (2026-12-16, dll/engine/setup_rows.c; the player: "the skirmish setup screen doesn't
+  remember players, citizen count or selected color, also, can you extend it from 8 to 16 possible players?"). The
+  screen's form (26, from dbuicontrols.dat) has the controls of 16 rows, 30 pixels apart (type list 30 + i, its text
+  46 + i, team 62 + i, colour button 78 + i, citizens 126 + i); the code that brings a row up to date hides each
+  control from row 8 on by a `cmp eax, 8` of its own (11 places: spec setup.site_row_*). A single-player setup has
+  them patched to 15, a multiplayer lobby back to 8: its chat lies over the rows from the 12th on. Not 16: the game's
+  player numbers start at 1 (0 is nature), so the 16th player is number 16 - the mod's per-player tables hold 0 .. 15
+  (some 900 of them, `& 15` the index) and a save stores them so. The game itself plays 16. Remembered: at Start the
+  game writes the map and the options into its settings (0x52BC48), never the slots; a new setup's seating (the
+  server's connection handler 0x4C26FF) gives each slot its default colour, citizens and team and closes all from the
+  third on. So Start writes the slots of a single-player random map into `ageofai\skirmish.ini` and the next setup's
+  first refresh after the seating puts them back. A row's type text is picked only when its list is made anew
+  (spec setup.row_lists: cleared for each row put back, else it went on saying Closed). The game's map scripts have
+  numbers for 2 to 8 players: on the island types' Tiny and Small maps (Medium with 15) a ninth start found no land,
+  all 11 tries failed, and the game played the bare map - everybody had lost at once. Now from the third try on the
+  water between the islands and the starts' distances from the edge and the middle shrink (map_sizes.c ms_more_room;
+  more than 8 players only, so a seed's map for up to 8 stays), and a map all 11 tries failed on is asked for again
+  with the next seed (mapgen.c hook_random_map_create).
 - **The preview's map is the game's**: a map's corners are the diamond with u and v within half the side and one
   more (read from a game's map: row 0 of 150 tiles has 74 .. 76); with half alone the editor's previews matched by
   luck of their deep water, a game's map parted from its preview now and then.
