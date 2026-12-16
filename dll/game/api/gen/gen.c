@@ -305,6 +305,7 @@ typedef struct ee_minimap_action ee_minimap_action;
 typedef struct ee_lasso ee_lasso;
 typedef struct ee_key_scroll ee_key_scroll;
 typedef struct ee_ui_background ee_ui_background;
+typedef struct ui_dual_button ui_dual_button;
 typedef struct ee_ui_dialog ee_ui_dialog;
 typedef struct ee_ui_dialog_ok ee_ui_dialog_ok;
 typedef struct eeui_manager eeui_manager;
@@ -856,6 +857,7 @@ internal int spec_imports(void) {
     bad += spec_export((void **)&fn_ui_control_get_screen_index, "Low-Level Engine.dll", "?GetScreenIndex@UIControl@@QBEKXZ", "UIControl.get_screen_index");
     bad += spec_export((void **)&fn_ui_control_control_draw_polygons, "Low-Level Engine.dll", "?DrawPolygons@UIControl@@UAEJXZ", "UIControl.control_draw_polygons");
     bad += spec_export((void **)&fn_ui_button_set_focused_text_color, "Low-Level Engine.dll", "?SetFocusedTextColor@UIButton@@QAEXABVGEColor@@@Z", "UIButton.set_focused_text_color");
+    bad += spec_export((void **)&fn_ui_dual_button_init, "Low-Level Engine.dll", "??0UIDualButton@@QAE@KPAVGEBitmap@@00ABVGERectangle@@PAVUIForm@@KK@Z", "UIDualButton.init");
     bad += spec_export((void **)&fn_uim_create_bitmap_for_scaled_control, "Low-Level Engine.dll", "?CreateBitmapForScaledControl@UIManager@@QAEPAVGEBitmap@@PAV2@ABVGERectangle@@@Z", "UIManager.create_bitmap_for_scaled_control");
     bad += spec_import(&data_ui_iat_edit_get_text, "Low-Level Engine.dll", "?GetText@UIEditBox@@QBEPBDK@Z", "ui.iat_edit_get_text");
     bad += spec_import(&data_ui_iat_edit_ctor, "Low-Level Engine.dll", "??0UIEditBox@@QAE@KPAVGEFont@@K_NABVGERectangle@@PAVUIForm@@KK11@Z", "ui.iat_edit_ctor");
