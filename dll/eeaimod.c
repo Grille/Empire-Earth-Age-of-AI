@@ -138,6 +138,8 @@ internal void research_tick(ee_player *pl, uint32_t now);   // research.c: resea
 internal void exits_tick(ee_player *pl, uint32_t now);      // exits.c: a production building's way out kept clear
 internal void research_new_game(void);
 internal void research_install(void);   // research.c: the unit improvements
+internal void wonders_tick(ee_player *pl, uint32_t now);   // wonders.c: the enemies' Wonders, one to bring down
+internal void wonders_new_game(void);
 internal void stations_tick(ee_player *pl, uint32_t now);   // stations.c: the force by territory
 internal void teleporter_tick(ee_player *pl, uint32_t now, int builds);   // teleporter.c: Art of Conquest's Teleporter built and used
 internal void stations_new_game(void);
@@ -326,6 +328,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl)) returns_tick(pl, now);   // returns.c: what each kind of force kills and loses for what is fielded
     if (pl && !is_vanilla(pl)) plans_tick(pl, now);     // plans.c: the strategy plan
     if (pl && !is_vanilla(pl)) skirmish_tick(pl, now);
+    if (pl && !is_vanilla(pl)) wonders_tick(pl, now);   // before the territories and the stations, which read it
     if (pl && !is_vanilla(pl)) tv_tick(pl, (unsigned)player_get_index(pl) & 15, now);
     if (pl && !is_vanilla(pl) && !game) shelf_off_tick(pl, now);   // bunker.c: the citizens' shelf (the game's computer player off)
     if (pl && !is_vanilla(pl) && !game) citizens_safety(rm, 0);   // attack.c: back from raiders, out of an overrun base (the game's citizen assignment called it)
@@ -530,6 +533,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     armies_new_game(mode == 2);
     garrison_new_game();
     territories_new_game();
+    wonders_new_game();
     watch_new_game();
     work_new_game();
     explore_new_game();
@@ -653,6 +657,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/research.c"      // research by rank: the Town Center's, University's and Hospital's, the fielded lines', the epoch, the rest
 #include "ai/exits.c"         // the exits: a production building's way out kept clear of the AI's idle units
 #include "ai/scen_targets.c"   // a scenario's attack and defend targets (the trigger Modify AI Military Target)
+#include "ai/wonders.c"       // the answer to enemy Wonders: one of them brought down before they win the game
 #include "ai/explore.c"       // exploring what it hasn't explored: the food search, the base scout, the scouts' goals
 #include "ai/founding.c"      // the founding: no town, citizens aboard or on foot - the sea and the lands explored for a place before the town
 #include "ai/stations.c"      // the force by territory: stations by the shares, giving, pushes, scouts

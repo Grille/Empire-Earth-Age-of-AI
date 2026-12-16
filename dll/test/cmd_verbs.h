@@ -14,5 +14,5 @@ internal const char *const k_cmd_verbs[] = {
     "spawnline", "speed", "stats", "status", "stepload", "targets", "tech", "techs", "teleporter", "terrain",
     "territories", "textlog", "texts", "textstate", "threat", "tinfo", "topbar", "train", "transports", "treaty",
     "trig", "turbo", "uifire", "uinfo", "units", "vis", "vistrack", "wall", "wallfit", "wallghost", "wallplace",
-    "watch", "watchtech", "watchtype", "water", "wave", "wmclose", "wreck",
+    "watch", "watchtech", "watchtype", "water", "wave", "wmclose", "wonders", "wreck",
 };

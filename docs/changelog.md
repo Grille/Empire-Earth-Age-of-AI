@@ -8,6 +8,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### The AI
 
+- **Computer players answer Wonders.** When a rival side is one Wonder short of the "Wonders for victory", they warn it
+  and aim their attacks at one of its Wonders. Once its countdown runs they go for that Wonder with their whole army,
+  bombers included, from 15 minutes left with whoever can walk; a computer player at peace with that side declares war
+  on it, and those who would lose together offer each other peace. They guard their own side's Wonders the same way.
+  Stronger armies still lose to a well defended Wonder: in tests an AI stopped the countdown in 3 of 8 games, before in
+  none. They don't build Wonders themselves yet.
 - An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a
   safe drop site only by a way on foot the enemy doesn't reach, look ahead as they walk, and without such a way keep
   out of the enemy's reach and work on where they can. Replayed from the player's save with 40 archers by the town,

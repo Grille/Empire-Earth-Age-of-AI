@@ -1,0 +1,21 @@
+// wonders_diplo.eeai: what the AIs do towards each other while one is about to win by its Wonders (ai/wonders.c DIPLOMACY).
+// Base ini random_map=Continental,ai_count=4,seed=101,start_epoch=3,ai_diplomacy=1, quit_minutes=26: at minute 12 all have
+// met; at 13 P4 has two Wonders, at 16 the third (3 win) - P3 and P4 at peace then, all others at war. The log:
+// "# chat"/"says" wonder_threat of the three others, "# wonder: P3 ... war on P4, at peace until now", "# diplomacy:
+// quiet:" the others' offers of peace to each other from 16 on - none to P4 -, alliances against P4.
+using aoai.game
+
+wait_until(12min)
+for a in 2..5 { for b in 2..5 { if a < b { diplo("meet", a, b) } } }
+wait_until(13min)
+let home = player(4).units([unit.b_capitol, unit.b_town_center])[1].pos
+let x = round(home.x)
+let y = round(home.y)
+spawn(4, unit.w_coliseum, x - 12, y, 1)
+spawn(4, unit.w_library_of_alexandria, x + 12, y, 1)
+wait_until(15.9min)   // whatever they have agreed on meanwhile undone
+for a in 2..5 { for b in 2..5 { if a < b { if a == 3 && b == 4 { neutral(a, b, "neutral") } else { neutral(a, b, "enemy") } } } }
+wait_until(16min)
+spawn(4, unit.w_temple_of_zeus, x, y + 12, 1)
+wait_until(17min)
+wonders()

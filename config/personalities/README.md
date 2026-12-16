@@ -296,8 +296,8 @@ lines = {
 | `enemy_defeated` | {them} has been defeated | everyone | 80% | 30 s |  |
 | `ally_defeated` | your ally {them} has been defeated | its allies | 80% | 30 s |  |
 | `defeated` | you have been defeated | everyone | always |  |  |
-| `wonder_threat` | a wonder is threatened - only while the game's computer player runs (aoai_enabled = 0) | everyone | always | 60 s |  |
-| `wonder_help` | you send help for an ally's wonder - only while the game's computer player runs (aoai_enabled = 0) | its allies | always | 60 s |  |
+| `wonder_threat` | their wonders are about to win them the game, or will with one more | everyone | always | 60 s |  |
+| `wonder_help` | you will help to hold your ally's wonders, which are about to win you both the game | its allies | always | 60 s |  |
 | `wonder_nohelp` | you have no help to give for an ally's wonder - only while the game's computer player runs (aoai_enabled = 0) | its allies | always | 60 s |  |
 | `help_land` | you send land troops to help an ally - only while the game's computer player runs (aoai_enabled = 0) | its allies | always | 30 s |  |
 | `help_air` | you send aircraft to help an ally - only while the game's computer player runs (aoai_enabled = 0) | its allies | always | 30 s |  |

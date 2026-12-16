@@ -536,8 +536,12 @@ __attribute__((naked, used)) void kill_stat_thunk(void) {
             "jmp _hook_kill_stat");
 }
 // the strongest player the AI is at war with (or 0)
+internal int wn_lead(int ai);   // ai/wonders.c: the enemy about to win by its Wonders
+internal int wn_win(int ai, int j);
+internal int wn_diplo(ee_player *pl, int ai, uint32_t now);
 internal int strongest_enemy(ee_player *pl, int ai) {
-    int best = 0;
+    int best = wn_lead(ai);
+    if (best) return best;
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
         if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !have_met(ai, j)) continue;   // (one it has met: ai/contact.c)
@@ -605,6 +609,7 @@ internal float regard_ally(ee_player *pl, int ai, int j) {
 // cooling-off after j's declaration is the rule's
 internal float peace_score(ee_player *pl, int ai, int j, uint32_t now) {
     if (g_war_since[ai][j] && now - g_war_since[ai][j] < (uint32_t)trait(pl, T_PRIDE) * 3000u) return -1000;
+    if (wn_win(ai, j)) return -1000;   // about to win by their Wonders (ai/wonders.c)
     int lead = strongest_enemy(pl, ai);
     return (float)persona_decide(pl, D_PEACE_SCORE, player_at(j), lead ? player_at(lead) : NULL) + regard_ally(pl, ai, j);
 }
@@ -1586,6 +1591,7 @@ internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
     if (is_vassal(ai)) { vassal_rebellion(pl, ai, now, 1); return; }
     int due = threat_due(ai);   // its threat refused, no bluff: the war, before anything else (ai/treaty.c AN AI THREATENS)
     if (due) { peace_break(pl, ai, due, now, 1); return; }
+    if (wn_diplo(pl, ai, now)) return;   // another side about to win by its Wonders (ai/wonders.c)
     int lead = strongest_enemy(pl, ai);
     // alliance against the leader (decide seek_ally: me = pl, enemy = the leader; ally_score: them = the candidate)
     ee_player *pe = lead ? player_at(lead) : NULL;

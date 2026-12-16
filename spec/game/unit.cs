@@ -602,6 +602,12 @@ unsafe struct EEComplexUnit
     [offset((ee)none, (aoc)0x310), found(c)]
     int32 effect;
 
+    /// a Wonder: the game time it was finished, the victory countdown's start (EEPlayer's taking it into its Wonders; set
+    /// anew by an alliance made or broken). Other classes keep their own there (a farm's crop, the cloaking calamity) -
+    /// the countdown 0x52C3F9 (AoC 0x5372F9) reads it
+    [offset((ee)0x31C, (aoc)0x320), found(c)]
+    uint32 wonder_t;
+
     /// game time: the ship contact test EEPMNaval::vf16 0x54F84C sets now + 5000 when both ships stand and pushes them
     /// apart; till then contacts with it take the push branch (the AoC decompilation: mPushImmuneUntil)
     [offset((ee)0x320, (aoc)0x324), found(c), guess]

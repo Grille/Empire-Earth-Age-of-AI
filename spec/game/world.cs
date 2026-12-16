@@ -123,6 +123,11 @@ unsafe struct ee_game_data
     [offset(0x2EC), found(c)]
     int32 unit_limit_max;
 
+    /// record 34: the Wonders' countdown in seconds (1800 in both builds' data): the victory tracker's time left
+    /// (0x52C3F9, AoC 0x5372F9) counts it from the finishing of the team's winning Wonder
+    [offset(0x3C8), found(c)]
+    int32 wonder_s;
+
     /// the lowest and highest game speed, and the step of the + and - keys (EEUIEMGChangeGameSpeed::execute, their only
     /// reader; 0.5, 2.5 and 0.5 from the game's data)
     [offset(0x4B4), found(c)]
@@ -293,6 +298,11 @@ unsafe struct EEWorld
     /// it) bound by it
     [offset(0xCC), found(c)]
     uint32 players_n;
+
+    /// the Wonders for victory of the game's setup, 0 none: 0x52C3A0 (AoC 0x5372A6) asks whether a team's finished
+    /// Wonders are that many (with the standard victory on: victory_check)
+    [offset(0xB88), found(c)]
+    int32 wonders_to_win;
 
     /// the players' count the game started with (the world's setup 0x52E7C8 sets it from the game state's +0x4F0, both
     /// builds): a save's players block (0x53EE8A, AoC the same offset) records it, and the load (0x53E2A3) takes the

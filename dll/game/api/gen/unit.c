@@ -589,6 +589,12 @@ internal inline int *unit_next_frame_at(const ee_unit *o) { return (int *)((uint
 internal inline int unit_get_effect(const ee_unit *o) { return *(int *)((uint8_t *)o + of_unit_effect); }
 internal inline void unit_set_effect(ee_unit *o, int v) { *(int *)((uint8_t *)o + of_unit_effect) = v; }
 internal inline int *unit_effect_at(const ee_unit *o) { return (int *)((uint8_t *)o + of_unit_effect); }
+// a Wonder: the game time it was finished, the victory countdown's start (EEPlayer's taking it into its Wonders; set
+// anew by an alliance made or broken). Other classes keep their own there (a farm's crop, the cloaking calamity) -
+// the countdown 0x52C3F9 (AoC 0x5372F9) reads it
+internal inline uint32_t unit_get_wonder_t(const ee_unit *o) { return *(uint32_t *)((uint8_t *)o + of_unit_wonder_t); }
+internal inline void unit_set_wonder_t(ee_unit *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_unit_wonder_t) = v; }
+internal inline uint32_t *unit_wonder_t_at(const ee_unit *o) { return (uint32_t *)((uint8_t *)o + of_unit_wonder_t); }
 // A GUESS (the spec's [guess]): its name and type, from what the code does with it -
 // game time: the ship contact test EEPMNaval::vf16 0x54F84C sets now + 5000 when both ships stand and pushes them
 // apart; till then contacts with it take the push branch (the AoC decompilation: mPushImmuneUntil)
@@ -1451,6 +1457,7 @@ internal int spec_unit_select(int build) {
         of_unit_times_updated = 0x304;
         of_unit_next_frame = 0x308;
         of_unit_effect = NA;
+        of_unit_wonder_t = 0x31C;
         of_unit_nudge_until = 0x320;
         of_unit_collision_state = 0x330;
         of_unit_deletable = 0x334;
@@ -1778,6 +1785,7 @@ internal int spec_unit_select(int build) {
         of_unit_times_updated = 0x308;
         of_unit_next_frame = 0x30C;
         of_unit_effect = 0x310;
+        of_unit_wonder_t = 0x320;
         of_unit_nudge_until = 0x324;
         of_unit_collision_state = 0x33C;
         of_unit_deletable = 0x340;

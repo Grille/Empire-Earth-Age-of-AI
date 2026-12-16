@@ -6,11 +6,12 @@
 // first (at the target), a defend target's territory holds a share of its main force (SN_DEFEND).
 struct scen_target { ivec2 at; ee_unit *u; int area; uint8_t defend; };
 
-// its targets now: the live units' and the areas' (their tile from the area), up to max
+internal int wn_targets(int idx, struct scen_target *out, int max);   // wonders.c: an enemy's Wonder to bring down, its own side's to hold
+// its targets now: the live units' and the areas' (their tile from the area), up to max - and the Wonders', first
 internal int scen_targets(ee_player *pl, struct scen_target *out, int max) {
     ee_combat_mgr *cm = pl ? player_get_combat_mgr(pl) : NULL;
     if (!cm) return 0;
-    int k = 0;
+    int k = wn_targets(player_get_index(pl), out, max);
     for (int defend = 0; defend < 2; defend++) {
         int n = combat_mgr_target_count(cm, defend);
         for (int i = 0; i < n && k < max; i++) {

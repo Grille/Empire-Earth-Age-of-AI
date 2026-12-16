@@ -104,6 +104,11 @@ internal inline int *game_data_unit_limit_at(const ee_game_data *o) { return (in
 internal inline int game_data_get_unit_limit_max(const ee_game_data *o) { return *(int *)((uint8_t *)o + of_game_data_unit_limit_max); }
 internal inline void game_data_set_unit_limit_max(ee_game_data *o, int v) { *(int *)((uint8_t *)o + of_game_data_unit_limit_max) = v; }
 internal inline int *game_data_unit_limit_max_at(const ee_game_data *o) { return (int *)((uint8_t *)o + of_game_data_unit_limit_max); }
+// record 34: the Wonders' countdown in seconds (1800 in both builds' data): the victory tracker's time left
+// (0x52C3F9, AoC 0x5372F9) counts it from the finishing of the team's winning Wonder
+internal inline int game_data_get_wonder_s(const ee_game_data *o) { return *(int *)((uint8_t *)o + of_game_data_wonder_s); }
+internal inline void game_data_set_wonder_s(ee_game_data *o, int v) { *(int *)((uint8_t *)o + of_game_data_wonder_s) = v; }
+internal inline int *game_data_wonder_s_at(const ee_game_data *o) { return (int *)((uint8_t *)o + of_game_data_wonder_s); }
 // the lowest and highest game speed, and the step of the + and - keys (EEUIEMGChangeGameSpeed::execute, their only
 // reader; 0.5, 2.5 and 0.5 from the game's data)
 internal inline float game_data_get_speed_min(const ee_game_data *o) { return *(float *)((uint8_t *)o + of_game_data_speed_min); }
@@ -271,6 +276,11 @@ internal inline ee_influence **world_influence_at(const ee_world *o) { return (e
 internal inline uint32_t world_get_players_n(const ee_world *o) { return *(uint32_t *)((uint8_t *)o + of_world_players_n); }
 internal inline void world_set_players_n(ee_world *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_world_players_n) = v; }
 internal inline uint32_t *world_players_n_at(const ee_world *o) { return (uint32_t *)((uint8_t *)o + of_world_players_n); }
+// the Wonders for victory of the game's setup, 0 none: 0x52C3A0 (AoC 0x5372A6) asks whether a team's finished
+// Wonders are that many (with the standard victory on: victory_check)
+internal inline int world_get_wonders_to_win(const ee_world *o) { return *(int *)((uint8_t *)o + of_world_wonders_to_win); }
+internal inline void world_set_wonders_to_win(ee_world *o, int v) { *(int *)((uint8_t *)o + of_world_wonders_to_win) = v; }
+internal inline int *world_wonders_to_win_at(const ee_world *o) { return (int *)((uint8_t *)o + of_world_wonders_to_win); }
 // the players' count the game started with (the world's setup 0x52E7C8 sets it from the game state's +0x4F0, both
 // builds): a save's players block (0x53EE8A, AoC the same offset) records it, and the load (0x53E2A3) takes the
 // players past it for players added later - each pushed onto the game state's list with a setup slot of its own
@@ -462,6 +472,7 @@ internal int spec_world_select(int build) {
         of_game_data_line_ms = 0x2CC;
         of_game_data_unit_limit = 0x2E8;
         of_game_data_unit_limit_max = 0x2EC;
+        of_game_data_wonder_s = 0x3C8;
         of_game_data_speed_min = 0x4B4;
         of_game_data_speed_max = 0x4B8;
         of_game_data_speed_step = 0x4D0;
@@ -500,6 +511,7 @@ internal int spec_world_select(int build) {
         of_world_pop_each = 0xD4;
         of_world_influence = 0xB20;
         of_world_players_n = 0xCC;
+        of_world_wonders_to_win = 0xB88;
         of_world_players_start = 0xB8C;
         of_world_setup = 0x110;
         of_world_setup_2 = 0x51C;
@@ -561,6 +573,7 @@ internal int spec_world_select(int build) {
         of_game_data_line_ms = 0x2CC;
         of_game_data_unit_limit = 0x2E8;
         of_game_data_unit_limit_max = 0x2EC;
+        of_game_data_wonder_s = 0x3C8;
         of_game_data_speed_min = 0x4B4;
         of_game_data_speed_max = 0x4B8;
         of_game_data_speed_step = 0x4D0;
@@ -599,6 +612,7 @@ internal int spec_world_select(int build) {
         of_world_pop_each = 0xD4;
         of_world_influence = 0xB20;
         of_world_players_n = 0xCC;
+        of_world_wonders_to_win = 0xB88;
         of_world_players_start = 0xB8C;
         of_world_setup = 0x110;
         of_world_setup_2 = 0x51C;

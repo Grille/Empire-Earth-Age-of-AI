@@ -74,9 +74,9 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
 // Who raises them: diplo.c the diplomacy, the war state and the epochs; ai/news.c the force's pushes (attack,
 // attack_threat, landing) and the territories (territory_taken, territory_lost, territory_held); THE SHOWN NAME below
 // a new title (title). The game's computer
-// player alone raises the wonders' and the calls for help (hook_native_chat) - with it off ([ai_base] aoai_enabled = 1,
-// the default) they are never said: the mod sends an ally no help yet and builds no Wonders.
-// GAME AI ONLY: wonder_threat wonder_help wonder_nohelp help_land help_air help_naval help_none
+// player alone raises the calls for help and wonder_nohelp (hook_native_chat) - with it off ([ai_base] aoai_enabled = 1,
+// the default) they are never said: the mod sends an ally no help yet. wonder_threat, wonder_help: ai/wonders.c.
+// GAME AI ONLY: wonder_nohelp help_land help_air help_naval help_none
 
 // DECISIONS (decide): what an AI wants, worked out by diplo.c with me = the AI, them = the other player, enemy = the
 // AI's strongest enemy (none: a missing player, to be checked) - a number each, from the personality or the first of

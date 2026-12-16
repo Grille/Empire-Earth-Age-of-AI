@@ -189,6 +189,7 @@ field	EEComplexUnit.moving	EEComplexUnit::mIsCollidable
 field	EEComplexUnit.muzzle	EEComplexUnit::mWeaponTagPoint	
 field	EEComplexUnit.next_frame	EEComplexUnit::mNextFrame	
 field	EEComplexUnit.nudge_until	EEComplexUnit::mPushImmuneUntil	
+field	EEComplexUnit.wonder_t	EEComplexUnit::mCloaked	
 field	EEComplexUnit.opacity	EEComplexUnit::mOpacity	
 field	EEComplexUnit.paid_for	EEComplexUnit::mIsPaidFor	
 field	EEComplexUnit.part_values	EEComplexUnit::mTurretAngles	
@@ -597,6 +598,7 @@ field	EEWorld.players_start	EEWorld::mMaxPlayers
 field	EEWorld.setup	EEWorld::mGameOptions	
 field	EEWorld.setup_2	EEWorld::mLobbyOptions	
 field	EEWorld.standard_victory	EEWorld::mVictoryEnabled	
+field	EEWorld.wonders_to_win	EEWorld::mNumberOfWondersToWin	
 field	GEBoundingBox.max	GEBoundingBox::mTopRightBack	
 field	GEBoundingBox.min	GEBoundingBox::mBottomLeftFront	
 field	GEFont.bitmap	GEFont::mFontBitmap	

@@ -146,9 +146,9 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     ally_defeated => [],
     // you have been defeated - heard by everyone
     defeated => [],
-    // a wonder is threatened - heard by everyone (at most every 60 s, only while the game's computer player runs: aoai_enabled = 0)
+    // their wonders are about to win them the game, or will with one more - heard by everyone (at most every 60 s)
     wonder_threat => [],
-    // you send help for an ally's wonder - heard by its allies (at most every 60 s, only while the game's computer player runs: aoai_enabled = 0)
+    // you will help to hold your ally's wonders, which are about to win you both the game - heard by its allies (at most every 60 s)
     wonder_help => [],
     // you have no help to give for an ally's wonder - heard by its allies (at most every 60 s, only while the game's computer player runs: aoai_enabled = 0)
     wonder_nohelp => [],

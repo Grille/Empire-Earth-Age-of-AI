@@ -1,0 +1,34 @@
+// wonders.eeai: an enemy wins by Wonders unless the AI stops it (the player 2026-12-16: "start with the answer to enemy
+// wonders"; ai/wonders.c). Fresh test games have armies of a dozen, so it plays on the player's save zz_drip (minute 150,
+// P2 and P3 at war with 200 to 300 soldiers each, P3 the stronger, P1 out): run_test.py -Save zz_drip.ees,
+// quit_minutes=192. OWNER gets two finished Wonders by its first Capitol at once and the third (3 win) at THIRD: from then
+// on the countdown of 30 minutes runs, OWNER's own army and towers round them. The other AI answers.
+// OWNER 2, the weaker side in the map's middle: can be won. OWNER 3 (wonders_far.eeai):
+// deep in the stronger side's land, round a sea - lost with and without it, the march is what it shows.
+// Measure: "wonders:" the Wonders standing and their hit points every 2 minutes, "# wonder:" the AI's view, "game over":
+// P<OWNER>=1 it won.
+using aoai.game
+
+let OWNER = 2
+let THIRD = 5min
+let LAND = 12
+wait_until(game.time + 5)
+let t0 = game.time
+let home = player(OWNER).units([unit.b_capitol, unit.b_town_center])[1].pos
+let x = round(home.x)
+let y = round(home.y)
+ping("wonders: P{OWNER}'s Capitol at {home}")
+spawn(OWNER, unit.w_coliseum, x - LAND, y, 1)
+spawn(OWNER, unit.w_library_of_alexandria, x + LAND, y, 1)
+wait_until(t0 + THIRD)
+spawn(OWNER, unit.w_temple_of_zeus, x, y + LAND, 1)
+every(2min, t0 + THIRD, t0 + THIRD + 34min, (run) => {
+    let l = player(OWNER).units([unit.w_coliseum, unit.w_library_of_alexandria, unit.w_temple_of_zeus])
+    let hp = 0
+    let n = 0
+    for u in l {
+        hp += u.hp
+        n += 1
+    }
+    ping("wonders: minute {round((game.time - t0 - THIRD) / 60)} of the countdown: {n} stand, {hp} hit points")
+})

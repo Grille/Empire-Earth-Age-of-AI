@@ -63,9 +63,11 @@ internal void wave_focus_new_game(void);
 // the committed by serial, sorted: an address list hung on the heap's layout, which differs between PCs
 internal struct { int id[SG_NCOMMIT]; int n; uint32_t until; } g_stc[16];
 // cover.c, mass.c, attack.c hook_asgu_score: u goes in with the push - nothing holds it back
+internal int sn_all_out(ee_player *pl, ee_unit *u);   // stations.c THE COUNTDOWN
 internal int stage_committed(ee_player *pl, ee_unit *u) {
     unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
     if (counter_fire_unit(pl, u)) return 1;   // counterfire.c: sent at shooters out of reach
+    if (pl && u && sn_all_out(pl, u)) return 1;
     if (!pl || !u || !g_stc[idx].n) return 0;
     uint32_t now = game_time();
     if (now >= g_stc[idx].until || g_stc[idx].until - now > SG_COMMIT) { g_stc[idx].n = 0; return 0; }   // over (or a new game)

@@ -286,6 +286,7 @@ EEE3DParticle.moved_ms	EEE3DParticle::mLastTime
 ee_game_data.line_ms	EEWorldTable::mEntries[25].mLongValue
 ee_game_data.unit_limit	EEWorldTable::mEntries[26].mLongValue
 ee_game_data.unit_limit_max	EEWorldTable::mEntries[26].mLongValue2
+ee_game_data.wonder_s	EEWorldTable::mEntries[34].mLongValue
 ee_game_data.speed_min	EEWorldTable::mEntries[43].mFloatValue
 ee_game_data.speed_max	EEWorldTable::mEntries[43].mFloatValue2
 ee_game_data.speed_step	EEWorldTable::mEntries[44].mFloatValue

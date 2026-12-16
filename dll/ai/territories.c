@@ -243,6 +243,7 @@ internal int tv_warship(ee_unit_type *td) {
 }
 internal int tv_own_soldier(ee_unit_type *td) { return is_soldier(td) && !is_ship_or_air(td) && !is_transport(unit_type_get_id(td)); }
 internal struct { unsigned aside, stay, turned; } g_tv_ways[16];   // looks at a citizen: sent only out of the enemy's reach, left for want of a calm way; stopped or routed anew on their way
+internal void wn_weigh(unsigned idx, struct tv_st *s, const int *aw);   // wonders.c
 internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
     struct tv_st *s = &g_tv[idx];
     if (now < s->tick) { free(s->t); memset(s, 0, sizeof *s); }   // a new game
@@ -317,6 +318,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
     }
     int lt = lc_target((int)idx);   // the mine it claims of an enemy (landclaim.c THE WAR FOR IT): the buildings there count LC_ATTACK times
     if (lt >= 0 && lt < s->n) s->t[lt].etw *= LC_ATTACK;
+    wn_weigh(idx, s, aw);   // an enemy's Wonder counts more than another building, and is known to all
     for (int k = 0; k < in->n; k++) {   // the soldiers it saw there and doesn't see now
         struct intel_rec *q = &in->r[k];
         ee_player *o = q->owner > 0 && q->owner < 16 ? player_at(q->owner) : NULL;

@@ -121,7 +121,8 @@ class ai_base
     class Attacks
     {
         /// the game's answer to a Wonder: its groups sent at an enemy's Wonder, or to defend its own or an ally's (only with
-        /// Wonders for victory). Off: it only baited the AI's armies to their death; the mod has no answer of its own yet
+        /// Wonders for victory). Off: it only baited the AI's armies to their death. The mod's own answer plays either way:
+        /// its whole force at a Wonder of those about to win by them
         bool wonder_reactions = false;
     }
 

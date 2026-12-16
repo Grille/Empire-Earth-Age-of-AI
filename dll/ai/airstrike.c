@@ -680,7 +680,7 @@ internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
                 if (nbld < AH_BLD) { bld[nbld].at = unit_get_tile(u); bld[nbld++].o = (int8_t)oi; }
                 if (c == CLS_NAVAL || is_wall(t) || d->ntg >= AH_TARGETS) continue;
                 struct dct_tgt *g = &d->tg[d->ntg++];
-                g->u = u; g->at = unit_get_tile(u); g->v = dct_worth(pl, t) + 100.0f; g->type = (short)t; g->owner = (uint8_t)oi; g->cf = 0;
+                g->u = u; g->at = unit_get_tile(u); g->v = (dct_worth(pl, t) + 100.0f) * wn_air((int)idx, u); g->type = (short)t; g->owner = (uint8_t)oi; g->cf = 0;
             } else if (is_citizen_type(t) && ncit < AH_CIT) cit[ncit++] = u;
         }
     }
@@ -1164,7 +1164,7 @@ internal int dct_prep(ee_player *pl, unsigned idx, struct dct_cand *c, int shoot
         dct_leg(d, from, at, g_dct_tin[j], g_dct_fin[j]); dct_stay(d, at, AD_OVER_S / 2, g_dct_tin[j], g_dct_fin[j]);
         dct_stay(d, at, AD_OVER_S / 2, g_dct_tout[j], g_dct_fout[j]); dct_leg(d, at, from, g_dct_tout[j], g_dct_fout[j]);
         bombs[j] = dct_bombs(d, pl, idx, u); hps[j] = (float)unit_get_hp(u);
-        worth[j] = dct_worth(pl, unit_type_id(u)) + (j < *na ? (float)d->cost : 0.0f);
+        worth[j] = dct_worth(pl, unit_type_id(u)) * wn_air((int)idx, u) + (j < *na ? (float)d->cost : 0.0f);
         gk[j] = -1;
         for (int k = 0; j < *na && k < d->n; k++)   // its unit is this one by address and serial
             if (d->t[k].u == u && d->tid[k] == unit_get_serial(u)) { gk[j] = k; break; }

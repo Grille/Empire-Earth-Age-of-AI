@@ -2039,7 +2039,7 @@ internal char __thiscall hook_unit_to_group(ee_attack_cmd *cmd, ee_unit *unit) {
 
 // WONDERS ([ai_base] wonder_reactions, default off - the player 2026-11-10: "it just baits the ai to its death"): a
 // Wonder that appears is told to every other player (EECPCombatManager::wonder), and the game's AI throws its groups
-// at an enemy's or sends them to its own; for the mod's players that answer is left out.
+// at an enemy's or sends them to its own; for the mod's players that answer is left out (theirs: wonders.c).
 internal int g_wonder_reactions = 0;
 internal void __thiscall hook_wonder(ee_combat_mgr *cm, ee_unit *u) {
     ee_player *pl = combat_mgr_get_player(cm);

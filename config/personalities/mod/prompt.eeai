@@ -342,8 +342,8 @@ prompt = {
     // in braces: {them}
     sit_ally_defeated => "your ally {them} has been defeated",
     sit_defeated => "you have been defeated",
-    sit_wonder_threat => "a wonder is threatened",
-    sit_wonder_help => "you send help for an ally's wonder",
+    sit_wonder_threat => "their wonders are about to win them the game, or will with one more",
+    sit_wonder_help => "you will help to hold your ally's wonders, which are about to win you both the game",
     sit_wonder_nohelp => "you have no help to give for an ally's wonder",
     sit_help_land => "you send land troops to help an ally",
     sit_help_air => "you send aircraft to help an ally",

@@ -13,7 +13,8 @@
 //    demand it by.
 //  - A QUIET WAR ADDS TO THE PEACE IT WOULD MAKE: its personality's attitude.quiet_<role> for how it sees them
 //    (peace_quiet, in the scores' points: those it has no quarrel with - 0 for the ones it would end a peace with
-//    again), in its answer to a treaty's peace (treaty.c treaty_score; peace alone - an alliance takes more than
+//    again; a third side about to win by its Wonders adds wonders.c's WN_PEACE, and makes any war of the two that lose by
+//    it a quiet one), in its answer to a treaty's peace (treaty.c treaty_score; peace alone - an alliance takes more than
 //    not having fought) and in its terms (diplo.c peace_terms).
 //  - AN AI OFFERS PEACE (quiet_pass: each minute, diplo.c diplo_initiative, when it did nothing else): to the player
 //    of its quiet wars it has a quiet_<role> above 0 for and would make peace with by its own score (peace_score
@@ -67,6 +68,7 @@ internal uint32_t fought_within(int a, int b, uint32_t minutes) {
 internal int war_fought(int a, int b) {
     return fought_within(a, b, QUIET_MIN) >= QUIET_KILLS || g_pressure[a & 15][b & 15] >= 1 || g_pressure[b & 15][a & 15] >= 1;
 }
+internal float wn_peace(int ai, int j);   // ai/wonders.c: both lose by a third side's Wonders
 // why the war of a and b is not a quiet one (NULL: it is)
 internal const char *war_quiet_why(int a, int b, uint32_t now) {
     static char why[120];
@@ -74,6 +76,7 @@ internal const char *war_quiet_why(int a, int b, uint32_t now) {
     if (!pa || !pb || a == b || is_out(pa) || is_out(pb)) return "no player in the game";
     if (relation_of(a, b) != REL_ENEMY || relation_of(b, a) != REL_ENEMY) return "not at war";
     if (!have_met(a, b)) return "the two have not met";
+    if (wn_peace(a, b) > 0 || wn_peace(b, a) > 0) return NULL;
     if (!g_hist.war[a][b] || now - g_hist.war[a][b] < QUIET_MIN * 60000u) return "at war under 10 minutes";
     if (contact_rule() && now - g_contact.at[a][b] < QUIET_MIN * 60000u) return "met under 10 minutes ago";
     uint32_t n = fought_within(a, b, QUIET_MIN);
@@ -88,7 +91,8 @@ internal const char *war_quiet_why(int a, int b, uint32_t now) {
 // role for j yet)
 internal float peace_quiet(ee_player *pl, int ai, int j, uint32_t now) {
     double q;
-    return !war_quiet_why(ai, j, now) && regard_attitude(pl, ai, j, "quiet", &q) ? (float)(q * 100) : 0;
+    if (war_quiet_why(ai, j, now)) return 0;
+    return (regard_attitude(pl, ai, j, "quiet", &q) ? (float)(q * 100) : 0) + wn_peace(ai, j);
 }
 // the wait after AI ai's last offer to j: 10 minutes, 20 and 40 after offers not taken in a row
 internal uint32_t quiet_gap(int ai, int j) { return 600000u << (g_offer_ignored[ai][j] < 2 ? g_offer_ignored[ai][j] : 2); }
@@ -113,7 +117,9 @@ internal const char *peace_offer_why(ee_player *pl, int ai, int j, uint32_t now,
         snprintf(why, sizeof why, "its last offer to them under %u minutes ago", quiet_gap(ai, j) / 60000u);
         return why;
     }
-    if (!regard_attitude(pl, ai, j, "quiet", &q) || q <= 0) {
+    if (!regard_attitude(pl, ai, j, "quiet", &q)) q = 0;
+    q += wn_peace(ai, j) / 100;
+    if (q <= 0) {
         snprintf(why, sizeof why, "not one it sees as %s (quiet 0)", regard_role_key(ai, j));
         return why;
     }
