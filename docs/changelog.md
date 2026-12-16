@@ -25,6 +25,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   pointed at its target, and it went the whole way round from there. A transport still under way is no longer
   told to put its passengers off where it is. On the player's save 2 trips of three AIs ran out of time in 55
   minutes instead of 17, and one AI that had landed nobody now does.
+- Fishing boats with no fish left no longer lie by the docks: up to 24 of an AI's go exploring - the water round its
+  docks, then other coasts, then the open sea - and patrol when all of it is known. Where they find fish they go back
+  to fishing. On the player's save an AI with 45 idle boats had them all at work again within ten minutes.
 - The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
   12 tiles of the shortest way only, so a few archers across that way were walked into.
 - **Economy:** a Dock's queue holds at most two transports or fishing boats of a kind. A building that can't place
