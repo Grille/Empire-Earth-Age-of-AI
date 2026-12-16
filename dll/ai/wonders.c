@@ -16,7 +16,8 @@
 // - WN_COUNT, the countdown on: its whole force goes at that Wonder (stations.c THE COUNTDOWN): straight into its
 //   territory over whatever lies between, the pushes elsewhere on that land called off, and the strength it asks for
 //   before it goes and while it fights falls with the time left (wn_bar): WN_CALM s left as any push, none at all from
-//   WN_LAST s on - a force kept for later is worth nothing then.
+//   WN_LAST s on - a force kept for later is worth nothing then. Its cavalry rides past the fight at the Wonder itself
+//   (stations.c THE RIDE).
 // THE TARGET: the side's easiest Wonder - the fewest defenders it knows of, the shortest way, over land rather than
 // water, the least hit points left -, looked at every WN_PICK ms and kept until another is clearly easier, with the
 // countdown on until it is down (a push on its way was called off for another Wonder 12 tiles further, 8 minutes left).

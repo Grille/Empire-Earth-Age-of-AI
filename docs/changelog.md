@@ -19,8 +19,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   and aim their attacks at one of its Wonders. Once its countdown runs they go for that Wonder with their whole army,
   bombers included, from 15 minutes left with whoever can walk; a computer player at peace with that side declares war
   on it, and those who would lose together offer each other peace. They guard their own side's Wonders the same way.
-  Stronger armies still lose to a well defended Wonder: in tests an AI stopped the countdown in 3 of 8 games, before in
-  none.
+  With the way open their cavalry leaves the fight and rides past everything at the Wonder itself. In tests the stronger
+  side stopped the countdown in 9 of 16 games (without the ride in none of 6); a weaker one still can't.
 - Computer players no longer forget a mine after a saved game is loaded: where a building laid close by had left a steep
   edge under the mine, they neither mined it nor fought over it again for the rest of the game.
 - An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a

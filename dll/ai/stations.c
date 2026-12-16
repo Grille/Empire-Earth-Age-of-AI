@@ -113,7 +113,7 @@ internal int sn_stale(unsigned idx) { return creep_mode(idx) && !g_sn_alone[idx 
 #define SN_FORM_MAX 512          // ... soldiers at rest a look
 #define SN_FC 256                // ... territories a player remembers a patch for
 enum { SNP_MAIN, SNP_SIEGE, SNP_AA, SNP_N };
-struct sn_unit { ee_unit *u; int id; short ter; uint8_t pool, scout, post; int8_t stance0; uint32_t order_t, since, wait_t, moved_t, stash_t, still_t; ivec2 to, still, look; };   // look: a patrol's patch (PATROLS; scout 3), since: taken then   // still: where it stood since still_t (A STUCK ORDER)   // stash_t: sent into a fortress then (THE RESERVE)   // wait_t: it waits for a group to march with since then (AS A GROUP)   // since: a scout's territory is its goal since then
+struct sn_unit { ee_unit *u; int id; short ter; uint8_t pool, scout, post; int8_t stance0; uint32_t order_t, since, wait_t, moved_t, stash_t, still_t, run_t; ivec2 to, still, look; };   // run_t: THE RIDE, at the Wonder since then   // look: a patrol's patch (PATROLS; scout 3), since: taken then   // still: where it stood since still_t (A STUCK ORDER)   // stash_t: sent into a fortress then (THE RESERVE)   // wait_t: it waits for a group to march with since then (AS A GROUP)   // since: a scout's territory is its goal since then
 #define SN_CITS 6                // THE BRIDGEHEAD: the citizens a push across takes along at most
 #define SN_BH 8                  // ... the buildings it lays by the beach (A BASE OVER THERE)
 #define SN_BH_JOIN 12            // ... a soldier new this near a production building of it joins the push
@@ -127,7 +127,7 @@ struct sn_push { short from, into; int on; uint32_t end_t; ivec2 at, mmid; int m
                  int esc, hands;   // A BREACH this look: its piece escorted (THE SIEGE'S ESCORT), its soldiers hitting it (HANDS AT THE WALL)
                  int aa_want, aa_go;   // WITH THE PUSH'S SKY: the anti-air it takes along, those sent with it this look
                  int across, left, over, waves; unsigned from_land, to_land; ivec2 beach; uint32_t start_t, wave_t;   // waves: set out so far, wave_t: the next one waits for transports since then (ferry.c ONE WAVE AT A TIME); ACROSS: over the water - its lands, the beach; soldiers of it still on the land it left, and over on the other
-                 uint32_t way_t; int breach, round_, straight; ivec2 wall; uint32_t near_t, force_t, wait, hold_t; int near_d; ivec2 near_at, near_mm;   // near_mm: THE COUNTDOWN's STUCK: where its body was then; hold_t: THE CLEARED GROUND is held since then   // STUCK: near_d the nearest its middle came to near_at (squared), at near_t; force_t: a breach THE WAY did not find, since then; wait: before the next push from there (0: SN_PUSH_WAIT)   // THE WAY: looked at way_t; breach: a wall to bring down at `wall`; the walk round and through, in cells
+                 uint32_t way_t; int breach, round_, straight; ivec2 wall; uint32_t near_t, force_t, wait, hold_t; int near_d; uint32_t ride_t, ride_go; ivec2 ride_at, near_at, near_mm;   // THE RIDE: called at ride_t, off at ride_go (0: gathering at ride_at); near_mm: THE COUNTDOWN's STUCK: where its body was then; hold_t: THE CLEARED GROUND is held since then   // STUCK: near_d the nearest its middle came to near_at (squared), at near_t; force_t: a breach THE WAY did not find, since then; wait: before the next push from there (0: SN_PUSH_WAIT)   // THE WAY: looked at way_t; breach: a wall to bring down at `wall`; the walk round and through, in cells
                  struct ex_unit cit[SN_CITS]; int ncit, cits_want, nbh, sup_oc, recruits; struct sn_bh bh[SN_BH]; uint32_t bh_t, weak_t, judge_t; float judge_r; ivec2 sup_at; };   // THE BRIDGEHEAD: its citizens ashore, how many it takes along, its buildings, the last laid; THE LAST WORD: judged too weak since weak_t, last at judge_t (judge_r); THE SQUADRON AHEAD: the water off its beach, that sea
 // ACROSS (push_across, OFF): a push into a territory across the water - the ferry (ferry.c) carries its soldiers.
 // MEASURED 2026-11-18 (head-to-head, mirrored, 12 seeds, both sides expand_across without the outposts): soldiers -21.6
@@ -802,12 +802,38 @@ internal int sn_rams(ee_player *pl, unsigned idx, struct sn_st *z, int nn, int r
 // gather for SN_WONDER_CALL at most (a territory 80 tiles away from most of them: 4 minutes let the shares take them back).
 // Its way can lead far round: STUCK is a push whose main body has not moved SN_WONDER_MOVE tiles, however far it is, and
 // it isn't called off for it (a body of 200 held by the enemy's army was, and that territory waited 10 minutes): every
-// order is given again. Regrouping SN_WONDER_GAP apart. ALL OUT: with wbar below 1 its soldiers are committed (stage.c
+// order is given again. Regrouping SN_WONDER_GAP apart. ALL OUT: while it runs its soldiers are committed (stage.c
 // stage_committed: the wounded fight on, nothing holds them back).
 #define SN_WONDER_AT 14
 #define SN_WONDER_CALL 480000
 #define SN_WONDER_MOVE 8
 #define SN_WONDER_GAP 150000
+// THE RIDE (the player 2026-12-16, "yes, work on the answer to enemy wonders"): the push at the Wonder fights its way
+// there and wears out on the towns before it - it never touched one. With the way open to its body (an enemy's wall in it:
+// a breach first) its fast soldiers (cavalry) leave it together while the others keep the enemy busy: they gather at
+// its body, ride past everything (a walk, over every other order: claims.c, else counter-fire took them off it 25-60
+// tiles short), and hit the Wonder alone - 30 heavy cavalry bring one of 3500 hit points down in 45 s. Another ride
+// with the fresh ones every SN_RIDE_EVERY.
+// MEASURED 2026-12-16 (zz_drip, the 30 minutes given: tests/scenarios/wonders.eeai, countdowns broken): without it 0 of 6;
+// with it 9 of 16 (5 of 6, then 4 of 10), between minute 10 and 20 of the countdown. The whole force walking past everything 0 of 6 (worse losses), rides of 30 that
+// set out as they were, no claim 0 of 6. The weaker side against the stronger one's Wonders (wonders_far.eeai): 0 of 6
+// all ways - the towers there kill the riders 20 tiles before it; foot soldiers along (90) and breaking the walls the
+// ride met helped neither (3 of 6 near, 0 of 6 far).
+#define SN_RIDE_SPEED 0.7f     // its soldiers at least this fast
+#define SN_RIDE_N 60           // ... this many of them
+#define SN_RIDE_LATE 30        // ... in the last SN_RIDE_HURRY s, or within SN_RIDE_NEAR of the Wonder; in the last SN_RIDE_LAST SN_RIDE_FEW
+#define SN_RIDE_FEW 5
+#define SN_RIDE_HURRY 300
+#define SN_RIDE_LAST 120
+#define SN_RIDE_NEAR 40
+#define SN_RIDE_FROM 90        // no farther than this from the Wonder
+#define SN_RIDE_BODY 30        // the riders within this of the push's body
+#define SN_RIDE_HP 50          // ... with this percent of their hit points
+#define SN_RIDE_FIGHT 14       // enemies this near the body: it is in its fight
+#define SN_RIDE_GATHER 10      // 7 of 10 riders this near the start, or SN_RIDE_MUSTER: off
+#define SN_RIDE_MUSTER 40000
+#define SN_RIDE_EVERY 90000
+#define SN_RIDE_END 360000     // a rider is the push's again after this
 // the way from territory to over the land's territories to each (their middles' distances added up; 1e9: none)
 internal void sn_ways(int to, int n, float *d) {
     static uint8_t done[PR_T];
@@ -1784,6 +1810,39 @@ internal ee_unit *sn_breach_pick(ee_player *pl, ee_unit *piece) {
     ee_unit *g = sn_gate_near(pl, unit_get_tile(piece), SN_GATE_PREFER);
     return g ? g : piece;
 }
+internal int raiders_near(ee_player *pl, ivec2 p, int r);   // attack.c
+// THE RIDE: a soldier of push p that may go along
+internal int sn_rides(struct sn_unit *m, struct sn_push *p) {
+    return m->ter == p->from && m->pool == SNP_MAIN && !m->scout && !m->run_t && unit_speed(m->u) >= SN_RIDE_SPEED &&
+           unit_get_hp(m->u) * 100 >= unit_hp_max(m->u) * SN_RIDE_HP && ivec2_dist2(unit_get_tile(m->u), p->mmid) <= SN_RIDE_BODY * SN_RIDE_BODY;
+}
+// push p's ride on the Wonder at wat, left s before its side wins: the one gathering sent off, a new one
+internal void sn_ride(ee_player *pl, unsigned idx, struct sn_st *z, struct sn_push *p, int nn, ivec2 lead, ivec2 wat, int left, uint32_t now) {
+    if (p->ride_t && !p->ride_go) {
+        int on = 0, at = 0;
+        for (int i = 0; i < nn; i++) if (z->m[i].run_t && z->m[i].ter == p->from) { on++; at += ivec2_dist2(unit_get_tile(z->m[i].u), p->ride_at) <= SN_RIDE_GATHER * SN_RIDE_GATHER; }
+        if (at * 10 >= on * 7 || now - p->ride_t >= SN_RIDE_MUSTER) {
+            p->ride_go = now ? now : 1;
+            for (int i = 0; i < nn; i++) if (z->m[i].run_t && z->m[i].ter == p->from) z->m[i].order_t = 0;
+        }
+    }
+    int d2 = ivec2_dist2(p->mmid, wat), near_ = d2 < SN_RIDE_NEAR * SN_RIDE_NEAR, c = 0;
+    int need = left < SN_RIDE_LAST ? SN_RIDE_FEW : left < SN_RIDE_HURRY || near_ ? SN_RIDE_LATE : SN_RIDE_N;
+    if (p->breach || p->across || d2 > SN_RIDE_FROM * SN_RIDE_FROM || (p->ride_t && now - p->ride_t < SN_RIDE_EVERY)) return;
+    for (int i = 0; i < nn; i++) c += sn_rides(&z->m[i], p);
+    if (c < need || (!near_ && left >= SN_RIDE_LAST && !raiders_near(pl, p->mmid, SN_RIDE_FIGHT))) return;
+    ee_unit *piece = NULL;
+    ivec2 pat = iv2(0, 0);
+    if (sn_way_piece(pl, lead, wat, &piece, &pat) == 1 && unit_get_owner(piece) != pl && seen_by(piece, pl) && (piece = sn_breach_pick(pl, piece)) != NULL) {   // not open: the push at that piece first
+        p->breach = 1; p->wall = unit_get_tile(piece); p->force_t = p->way_t = now ? now : 1; z->breaches++;
+        for (int i = 0; i < nn; i++) if (z->m[i].ter == p->from && !z->m[i].run_t) z->m[i].order_t = 0;
+        if (g_log) log_locked("# stations: P%u at %.1f min: the ride for the Wonder waits - a wall in its way at %d,%d: a breach\n", idx, now / 60000.0, p->wall.x, p->wall.y);
+        return;
+    }
+    p->ride_t = now ? now : 1; p->ride_go = 0; p->ride_at = p->mmid;
+    for (int i = 0; i < nn; i++) if (sn_rides(&z->m[i], p)) { z->m[i].run_t = p->ride_t; z->m[i].order_t = 0; }
+    if (g_log) log_locked("# stations: P%u at %.1f min: THE RIDE - %d of the push's %d soldiers at %d,%d ride for the Wonder at %d,%d (%d tiles, %d s left)\n", idx, now / 60000.0, c, p->mn, p->mmid.x, p->mmid.y, wat.x, wat.y, (int)sqrtf((float)d2), left);
+}
 // THE SIEGE'S ESCORT at p: SN_SIEGE_ESCORT of pl's soldiers within SN_SIEGE_NEAR (until 2026-12-06 the push's middle
 // there - a push of 290 spread over 40 tiles had it far behind its front, and its siege stood beside the gate unused)
 internal int sn_escorted(ee_player *pl, ivec2 p) {
@@ -2168,7 +2227,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     ee_unit *wu = wn_target((int)idx, &wat, &wleft);   // the Wonder to bring down (one short of winning too)
     if (wu && wleft >= 0 && ter_near(wat.x, wat.y) < (unsigned)n && !g_ter.t[ter_near(wat.x, wat.y)].water) { wter = (int)ter_near(wat.x, wat.y); wland = area_id(wat, 2); }
     float wbar = wn_bar(wter >= 0 ? wleft : -1);
-    z->wout = wter >= 0 && wbar < 1 ? wter + 1 : 0;
+    z->wout = wter >= 0 ? wter + 1 : 0;
     if (z->wcount != wter + 1) { z->wcount = wter + 1; z->call_t = z->wg_t = 0; }   // a call for another target is none for this (its 140 soldiers went alone, 150 more at home)
     for (int i = 0; i < nst; i++) nat += !stg[i].defend;
     // its units: the soldiers with their stations, a place to stand in each territory, the territories it has stood in
@@ -2638,6 +2697,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             p->wall = wall;
         }
         p->esc = p->hands = 0;
+        if (!end && p->into == wter) sn_ride(pl, idx, z, p, nn, lead, wat, wleft, now);
         if (!end && p->breach) {   // THE SIEGE'S ESCORT, HANDS AT THE WALL: for the orders below
             ee_unit *piece = sn_wall_at(pl, p->wall);
             p->esc = piece && sn_escorted(pl, unit_get_tile(piece));
@@ -2862,7 +2922,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         if (there * 4 < cn * (wter >= 0 ? 2 : 3)) { SN_NOPUSH("into %d: still gathering, %d of %d there", into, there, cn); continue; }   // (after a lost push's call)
         struct sn_push *p = &z->push[slot];
         if (PUSH_TOGETHER(idx) && z->call_t && z->call_r == r) z->call_t = 0;   // A CALL WHILE THEY COME: over as its push starts
-        p->on = 1; p->from = (short)r; p->into = (short)into; p->at = aim; p->end_t = 0; p->way_t = 0; p->breach = 0; p->near_t = p->force_t = p->wait = p->hold_t = 0; p->rg_t = p->rg_end = 0; p->wc_t = 0; p->wc_n = 0;
+        p->on = 1; p->from = (short)r; p->into = (short)into; p->at = aim; p->end_t = 0; p->way_t = 0; p->breach = 0; p->near_t = p->force_t = p->wait = p->hold_t = 0; p->rg_t = p->rg_end = 0; p->wc_t = 0; p->wc_n = 0; p->ride_t = p->ride_go = 0;
         p->across = across; p->from_land = area_id(rally[r], 2); p->to_land = area_id(g_ter.t[into].c, 2); p->beach = beach; p->left = cn; p->start_n = cn; p->over = 0; p->start_t = now ? now : 1; p->waves = 0; p->wave_t = 0;
         p->ncit = p->cits_want = p->nbh = p->sup_oc = p->recruits = 0; p->bh_t = p->weak_t = p->judge_t = 0; p->judge_r = ratio;
         z->pushes++; z->bu_wait = 0;   // BUILD-UP's PATIENCE
@@ -3354,6 +3414,18 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                 m->order_t = now ? now : 1; m->to = unit_get_tile(gate); m->wait_t = 0; z->orders++; z->gates++;
                 continue;
             }
+        }
+        if (m->run_t && !(pu && wu && pu->into == wter && now - m->run_t < SN_RIDE_END)) { m->run_t = 0; cl_end(m->u, CLW_STATION); }
+        if (m->run_t) {   // THE RIDE
+            ee_goal *cg = unit_get_goal(m->u);
+            m->wait_t = 0;
+            cl_take(m->u, CLP_SURVIVE, CLW_STATION, 15000);
+            if (ivec2_dist2(p, wat) <= SN_WONDER_AT * SN_WONDER_AT) {
+                if (!(cg && goal_is_attack(cg) && goal_get_target(cg) == wu) && sn_attack_piece(pl, m->u, wu)) { m->order_t = now ? now : 1; m->to = wat; z->orders++; }
+            } else if (!pu->ride_go && m->run_t == pu->ride_t) {   // mustering
+                if (!m->order_t && ivec2_dist2(p, pu->ride_at) > 5 * 5) sn_quar_order(z, m, i, pu->ride_at, now);
+            } else if (!m->order_t || ar_idle(m->u) || (cg && goal_is_attack(cg))) sn_quar_order(z, m, i, wat, now);
+            continue;
         }
         if (pu && wu && !pu->breach && !pu->rg_t && !pu->wc_t && pu->into == (int)ter_near(wat.x, wat.y) && ivec2_dist2(p, wat) <= SN_WONDER_AT * SN_WONDER_AT && area_id(p, 2) == area_id(wat, 2)) {   // AT THE WONDER
             ee_goal *cg = unit_get_goal(m->u);
