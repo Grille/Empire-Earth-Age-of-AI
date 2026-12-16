@@ -84,6 +84,16 @@ internal inline uint8_t *tech_unit_media_loaded_at(const ee_tech *o) { return (u
 internal inline uint8_t *tech_get_kids_begin(const ee_tech *o) { return *(uint8_t **)((uint8_t *)o + of_tech_kids_begin); }
 internal inline void tech_set_kids_begin(ee_tech *o, uint8_t *v) { *(uint8_t **)((uint8_t *)o + of_tech_kids_begin) = v; }
 internal inline uint8_t **tech_kids_begin_at(const ee_tech *o) { return (uint8_t **)((uint8_t *)o + of_tech_kids_begin); }
+// EETechTreeNode::vf3, thiscall(node, resource 2 food .. 6 iron, maker, factor): what it costs its tree's player now,
+// before the Cheat's percentage (EEPlayer.adjust_cost) - the data's costs (a maker in the data's own list of prices
+// by maker: that list's), x the player's price factor of the type (a civilization's bonus), a Wonder's (category 4)
+// x 1 + record 80 for every epoch since its own; AoC x the space mines' bonus of a space yard's. Every payment
+// (EEPlayer::vf45) and can it pay (0x556FAA) asks it: a building site with maker 0x20, a queue with its building's
+// type +0x4B8
+typedef int (__thiscall *tech_price_fn)(ee_tech *, int, int, float);
+internal inline int tech_price(ee_tech *tech, int resource, int maker, float factor) { return ((tech_price_fn)(*(void ***)tech)[slot_tech_price])(tech, resource, maker, factor); }
+internal tech_price_fn fn_ee_tech_tree_node_price;
+internal inline int ee_tech_tree_node_price(ee_tech *tech, int resource, int maker, float factor) { return fn_ee_tech_tree_node_price(tech, resource, maker, factor); }
 // AoC's takes an argument: called in the 2017 update only
 typedef int (__thiscall *tech_grant_fn)(ee_tech *);
 internal tech_grant_fn fn_tech_grant;
@@ -294,6 +304,8 @@ internal int spec_tech_select(int build) {
         of_tech_disabled = 0x1E;
         of_tech_unit_media_loaded = 0x1F;
         of_tech_kids_begin = 0x24;
+        slot_tech_price = 3;
+        fn_ee_tech_tree_node_price = (tech_price_fn)0x005BE8B4;
         fn_tech_grant = (tech_grant_fn)0x005BF335;
         fn_tech_apply = (tech_apply_fn)0x005BF4C8;
         of_button_slot = 0x20;
@@ -362,6 +374,8 @@ internal int spec_tech_select(int build) {
         of_tech_disabled = 0x22;
         of_tech_unit_media_loaded = 0x23;
         of_tech_kids_begin = 0x24;
+        slot_tech_price = 3;
+        fn_ee_tech_tree_node_price = (tech_price_fn)0x005CEF26;
         fn_tech_grant = (tech_grant_fn)0x005CFA53;
         fn_tech_apply = (tech_apply_fn)0x005CFBFE;
         of_button_slot = 0x20;
@@ -420,6 +434,7 @@ internal const char *const k_spec_tech_missing[ADDR_BUILDS] = { "tech.space_dock
 // the load-time check: what the spec says of the running build's exe (spec_check): the failures
 internal int spec_tech_check(void) {
     int bad = 0;
+    bad += spec_code((uintptr_t)fn_ee_tech_tree_node_price, "EETechTreeNode.price");
     bad += spec_code((uintptr_t)fn_tech_grant, "EETechTreeNode.grant");
     bad += spec_code((uintptr_t)fn_tech_apply, "EETechTreeNode.apply");
     bad += spec_code((uintptr_t)fn_tech_tree_epoch_next, "EETechTree.epoch_next");

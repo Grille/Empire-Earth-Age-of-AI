@@ -1170,6 +1170,7 @@ function	EETechTree.setup	EETechTree::ApplySavedState	src/Empire Earth/Tech Tree
 function	EETechTree.ui_refresh	EETechTree::UpdateInterface	src/Empire Earth/Tech Tree/EETechTree.cpp
 function	EETechTreeNode.apply	EETechTreeNode::SetObsolete	src/Empire Earth/Tech Tree/EETechTreeNode.cpp
 function	EETechTreeNode.grant	EETechTreeNode::ResearchNode	src/Empire Earth/Tech Tree/EETechTreeNode.cpp
+function	EETechTreeNode.price	EETechTreeNode::GetCost	src/Empire Earth/Tech Tree/EETechTreeNode.cpp
 function	EEToHitTable.attack_bonus	EEToHitTable::GetAttackFactor	src/Empire Earth/Database/EETerrainTypeTable.cpp
 function	EEUCMissile.launch	EEUCMissile::LaunchProjectile	src/Empire Earth/Units/EEUCMissile.cpp
 function	EEUCProjectile.down	EEUCProjectile::CheckGroundImpact	src/Empire Earth/Units/EEUCProjectile.cpp

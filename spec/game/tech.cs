@@ -85,6 +85,15 @@ unsafe struct EETechTreeNode
     [offset(0x24), found(v)]
     uint8* kids_begin;
 
+    /// EETechTreeNode::vf3, thiscall(node, resource 2 food .. 6 iron, maker, factor): what it costs its tree's player now,
+    /// before the Cheat's percentage (EEPlayer.adjust_cost) - the data's costs (a maker in the data's own list of prices
+    /// by maker: that list's), x the player's price factor of the type (a civilization's bonus), a Wonder's (category 4)
+    /// x 1 + record 80 for every epoch since its own; AoC x the space mines' bonus of a space yard's. Every payment
+    /// (EEPlayer::vf45) and can it pay (0x556FAA) asks it: a building site with maker 0x20, a queue with its building's
+    /// type +0x4B8
+    [slot(3), address((ee)0x005BE8B4, (aoc)0x005CEF26)]
+    extern int32 price(int32 resource, int32 maker, float32 factor);
+
     /// AoC's takes an argument: called in the 2017 update only
     [address((ee)0x005BF335, (aoc)0x005CFA53)]
     extern int32 grant();

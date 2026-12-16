@@ -2158,6 +2158,7 @@ internal uint32_t of_tech_queueable;
 internal uint32_t of_tech_disabled;
 internal uint32_t of_tech_unit_media_loaded;
 internal uint32_t of_tech_kids_begin;
+internal uint32_t slot_tech_price;
 internal uint32_t of_button_slot;
 internal uint32_t of_tech_data_makers_begin;
 internal uint32_t of_tech_data_makers_end;

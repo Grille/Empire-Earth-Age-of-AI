@@ -2207,15 +2207,17 @@ internal void mil_note(ee_player *pl, unsigned idx, const int *req, const int *v
 // Price of a unit for this player: the unit's tech (object data 0x9418A0[type] +0x4E0 = tech id, looked up with
 // 0x4019A1 on the player's tech tree +0x9D4; tech +8 = data, costs +0x24.. food..iron, like the epoch techs)
 // x the AdjustCost percentage (vtable slot 27 0x430FBD: only while the Cheat toggle is on; easy +0xD48 int,
-// medium +0xBB4 float, hard +0xD4C int).
+// medium +0xBB4 float, hard +0xD4C int). The tech's price is the game's own method (0x5BE8B4), not the data's number: a
+// civilization's price factor of the type and a Wonder's 20% more an epoch are in it (2026-12-16: the first Wonders the AI
+// built, reckoned at 500 of each resource, took 1400 - the stock at -869 stone, no unit trained until it was back).
+#define UNIT_COST_MAKER 0x20   // a building site's maker, as the game pays it (0x62F06B); a queue pays with its building's class instead, which matters only to a unit with prices by maker in the data
 internal int unit_cost(ee_player *pl, int type, int r) {
     ee_unit_type *obj = type_data(type);
     ee_tech_tree *tt = player_get_tech_tree(pl);
     if (!obj || !tt || r < 2 || r > 6) return 0;
     ee_tech *tech = tech_tree_lookup(tt, unit_type_get_tech(obj));
-    ee_tech_data *data = tech ? tech_get_data(tech) : NULL;
-    if (!data) return 0;
-    float c = (float)tech_data_get_cost(data, r);
+    if (!tech || !tech_get_data(tech)) return 0;
+    float c = (float)tech_price(tech, r, UNIT_COST_MAKER, 1.0f);
     if (player_get_cheat(pl)) {
         int d = player_get_difficulty(pl);
         float pct = d == 0 ? (float)player_get_cost_easy(pl) : d == 2 ? (float)player_get_cost_hard(pl) : player_get_cost_medium(pl);
