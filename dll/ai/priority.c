@@ -97,6 +97,11 @@ internal int g_bd_temple_want[16], g_bd_hosp_want[16];
 // and durable"): its one hero's price while it has an army and no hero - held from the soldiers and the buildings but the
 // economy's own; the hero's own order (S_ORDER) passes
 internal int g_hr_want[16][7];
+// THE ROW "wonder" (wonder_build.c; the player 2026-12-16: "start on the ai building its own wonders"): the price of the
+// Wonders it builds now until it is paid - held from the soldiers, the warships, the towers, the walls and the claims:
+// with the towers passing, the 270 stone a minute that came in went into them and a Wonder waited for 37 minutes. The
+// economy's buildings, the research's and one that opens a mine pass
+internal int g_wb_hold[16][7], g_wb_want[16][7];   // ... what is held from the spenders now, the whole price (the gatherers', the trades')
 #define PRIO_WANTS 12
 #define PRIO_WAIT 360000           // an entry without progress for this long (no room, no builders): the next one's turn
 internal struct { int type, n; } g_prio_want[16][PRIO_WANTS];
@@ -155,6 +160,8 @@ internal void prio_temples(ee_player *pl, unsigned s, int r[7]) {
 }
 internal void prio_hero(ee_player *pl, unsigned s, int r[7]) { (void)s; for (int k = 2; k < 7; k++) r[k] += g_hr_want[PRIO_IDX][k]; }
 internal int prio_hero_any(unsigned idx) { for (int k = 2; k < 7; k++) if (g_hr_want[idx][k]) return 1; return 0; }
+internal void prio_wonder(ee_player *pl, unsigned s, int r[7]) { for (int k = 2; k < 7; k++) r[k] += (s ? g_wb_hold : g_wb_want)[PRIO_IDX][k]; }
+internal int prio_wonder_any(unsigned idx) { for (int k = 2; k < 7; k++) if (g_wb_hold[idx][k]) return 1; return 0; }
 internal void prio_landing(ee_player *pl, unsigned s, int r[7]) { (void)s; landing_reserve(pl, r); }
 internal void prio_outpost(ee_player *pl, unsigned s, int r[7]) {
     if (!(s & S_BUILD)) expand_reserve(pl, r);
@@ -189,6 +196,7 @@ internal const struct prio_row {
     { "wants",     prio_wants,    S_TR_ECON | S_BUILD_ECON | S_WANTED | S_RIVAL, 0,              0 },
     { "temples",   prio_temples,  S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL, 0,              0 },
     { "hero",      prio_hero,     S_ORDER | S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL, 0,    0 },
+    { "wonder",    prio_wonder,   S_ORDER | S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL | S_MINES, 0, 0 },
     { "landing",   prio_landing,  S_TR_ECON | S_BUILD | S_RIVAL,                 0,              0 },
     { "outpost",   prio_outpost,  S_TR_ECON | S_PLAN | S_RIVAL,                  0,              0 },
     { "fortress",  prio_fortress, S_TR_ECON | S_BUILD | S_RIVAL,                 0,              0 },
@@ -298,7 +306,7 @@ internal int prio_refuses(ee_player *pl, int type) {
     }
     int ferry[7] = { 0 };
     expand_transport_hold(pl, ferry);   // a ferry's transport waited for (the game's computer player off)
-    if (!g_farm_hold[idx] && !g_prio_cur[idx] && !g_bd_temple_want[idx] && !g_bd_hosp_want[idx] && !prio_hero_any(idx) && !g_aa_urgent[idx] && !g_shelter_urgent[idx] && !prio_research_any(idx) && !prio_towers_any(idx) && !prio_ring_any(idx) && !ferry[3] && !ferry[5] && !ferry[6]) return 0;
+    if (!g_farm_hold[idx] && !g_prio_cur[idx] && !g_bd_temple_want[idx] && !g_bd_hosp_want[idx] && !prio_hero_any(idx) && !prio_wonder_any(idx) && !g_aa_urgent[idx] && !g_shelter_urgent[idx] && !prio_research_any(idx) && !prio_towers_any(idx) && !prio_ring_any(idx) && !ferry[3] && !ferry[5] && !ferry[6]) return 0;
     if (type == g_prio_cur[idx] - 1) s |= S_WANTED;
     if (g_def_ordering) s |= S_DEF;
     if (g_claim_ordering) s |= S_CLAIM;

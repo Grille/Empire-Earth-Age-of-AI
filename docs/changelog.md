@@ -8,12 +8,19 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### The AI
 
+- **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
+  its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
+  once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,
+  and have until the countdown ends to bring one down. They save for them: soldiers, towers and walls wait for what
+  the price still lacks. In long games on the player's save, undecided after 260 minutes before, the AI that built
+  Wonders won all 8 at minute 220 to 250. A personality's `priorities` has the new row `wonder`. Who doesn't want
+  such a victory plays with "Wonders for victory" off.
 - **Computer players answer Wonders.** When a rival side is one Wonder short of the "Wonders for victory", they warn it
   and aim their attacks at one of its Wonders. Once its countdown runs they go for that Wonder with their whole army,
   bombers included, from 15 minutes left with whoever can walk; a computer player at peace with that side declares war
   on it, and those who would lose together offer each other peace. They guard their own side's Wonders the same way.
   Stronger armies still lose to a well defended Wonder: in tests an AI stopped the countdown in 3 of 8 games, before in
-  none. They don't build Wonders themselves yet.
+  none.
 - An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a
   safe drop site only by a way on foot the enemy doesn't reach, look ahead as they walk, and without such a way keep
   out of the enemy's reach and work on where they can. Replayed from the player's save with 40 archers by the town,

@@ -16,6 +16,8 @@
     X(B_BARRACKS, "b_barracks") X(B_ARCHERY_RANGE, "b_archery_range") X(B_STABLE, "b_stable") \
     X(B_SIEGE_FACTORY, "b_siege_factory") X(B_DOCK, "b_dock") X(B_SPACE_DOCK, "b_space_dock") X(B_SPACE_TURRET, "b_space_turret") X(B_NAVY_YARD, "b_navy_yard") X(B_AIRPORT, "b_airport") X(B_AIRPORT_RUNWAY, "b_airport_runway") \
     X(B_TANK_FACTORY, "b_tank_factory") X(B_CYBER_FACTORY, "b_cyber_factory") X(B_FORTRESS, "b_fortress") X(B_TELEPORTER, "b_teleporter") \
+    X(W_TEMPLE_OF_ZEUS, "w_temple_of_zeus") X(W_COLISEUM, "w_coliseum") X(W_ISHTAR_GATES, "w_ishtar_gates") \
+    X(W_LIBRARY, "w_library_of_alexandria") X(W_LIGHTHOUSE, "w_lighthouse_at_alexandria") X(W_TOWER_OF_BABYLON, "w_tower_of_babylon") \
     X(B_HOSPITAL, "b_hospital") X(B_TEMPLE, "b_temple") X(B_UNIVERSITY, "b_university") \
     X(B_GUARD_TOWER_PALEO, "b_guard_tower_paleo") X(B_GUARD_TOWER_COPPER, "b_guard_tower_copper") \
     X(B_GUARD_TOWER_BRONZE, "b_guard_tower_bronze") X(B_GUARD_TOWER_MIDDLE, "b_guard_tower_middle") \

@@ -140,6 +140,8 @@ internal void research_new_game(void);
 internal void research_install(void);   // research.c: the unit improvements
 internal void wonders_tick(ee_player *pl, uint32_t now);   // wonders.c: the enemies' Wonders, one to bring down
 internal void wonders_new_game(void);
+internal void wonder_build_tick(ee_player *pl, uint32_t now);   // wonder_build.c: its own Wonders
+internal void wonder_build_new_game(void);
 internal void stations_tick(ee_player *pl, uint32_t now);   // stations.c: the force by territory
 internal void teleporter_tick(ee_player *pl, uint32_t now, int builds);   // teleporter.c: Art of Conquest's Teleporter built and used
 internal void stations_new_game(void);
@@ -341,6 +343,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl) && !game && builds) founding_tick(pl, now);   // founding.c: after the explored map's count it reads, before the building it holds
     if (pl && !is_vanilla(pl) && !game && builds) build_tick(pl, rm, now);   // build.c: nor builds anything
     if (pl && !is_vanilla(pl) && !game && builds) creep_tick(pl, now);   // creep.c: towers laid at an enemy's buildings
+    if (pl && !is_vanilla(pl) && !game && builds) wonder_build_tick(pl, now);   // wonder_build.c: its own Wonders
     if (pl && !is_vanilla(pl) && !game) exits_tick(pl, now);   // exits.c: before research picks a building - a stuck one it skips
     if (pl && !is_vanilla(pl) && !game) research_tick(pl, now);   // research.c: nor researches, nor reaches an epoch
     if (pl && !is_vanilla(pl) && !game) wall_posts_tick(pl, (unsigned)player_get_index(pl) & 15, now);   // wallposts.c: behind its walls, before the stations send them out
@@ -534,6 +537,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     garrison_new_game();
     territories_new_game();
     wonders_new_game();
+    wonder_build_new_game();
     watch_new_game();
     work_new_game();
     explore_new_game();
@@ -676,6 +680,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/wingmen.c"       // the wingmen: a bombers' wing's escort - pure fighters over its position, at the enemy's aircraft
 #include "ai/carriers.c"      // the carriers: behind the fleets, their planes at enemy aircraft and ships (navy.c NR_CARR)
 #include "ai/returns.c"       // the returns: what each kind of force kills and loses for what it fields (the strategy plans' step 1)
+#include "ai/wonder_build.c"  // its own Wonders: for what they give, and to win by them
 #include "ai/plans.c"         // the strategy plans: the levers by the plan, picked by the leanings and changed on the returns
 #include "ai/holy.c"          // priests and prophets while the game's computer player is off
 #include "ai/heroes.c"        // strategists and warriors, the same

@@ -1163,7 +1163,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             for (int j = 0; j < ndef && !near_def; j++) near_def = area_id(def[j], 2) == land && ivec2_dist2(def[j], m) <= BD_HOLD_TOWER * BD_HOLD_TOWER;
             for (int j = 0; j < nprod && !near_prod; j++) near_prod = area_id(prodp[j], 2) == land && ivec2_dist2(prodp[j], m) <= BD_HOLD_PROD * BD_HOLD_PROD;
             int ttype = tower_newest(pl), first = 0, town_first = prio_first_town(pl, ttype, &first);   // THE FIRST TOWN: no tower before it (priority.c)
-            if (!town_first && !near_def && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, none)) { type = ttype; what = "a tower"; }
+            if (!town_first && !near_def && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, g_wb_hold[idx])) { type = ttype; what = "a tower"; }   // not from a Wonder's stone (wonder_build.c: 12 such towers took half of 25 minutes' stone)
             else if (!town_first && near_def && !near_prod)
                 for (int k = 0; k < PR_NK && !type; k++) {
                     int c = g_ut[PR_KINDS[k]];
