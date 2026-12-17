@@ -579,6 +579,8 @@ internal void mg_forest_rain(struct mg *g, int how, float size_f) {
         if (g->opt.size_hi[b] > MG_FOREST_MAX) g->opt.size_hi[b] = MG_FOREST_MAX;
     }
 }
+// more than one human in the setup, or this PC joined: multiplayer (the host of a single-player game is a server too)
+internal int mg_multiplayer(const ee_setup *setup) { return mg_humans(setup) > 1 || net_joined(); }
 // want: a preview's choices ([random_map]'s order), NULL g_set's or the host's
 internal void mg_options(struct mg *g, const ee_setup *setup, const int *want) {
     static const float amount[6] = { 0, 0.25f, 0.5f, 1, 2, 3 }, land[5] = { 0.6f, 0.8f, 1, 1.12f, 1.3f };   // (amount: none, very few .. lots)
@@ -601,8 +603,7 @@ internal void mg_options(struct mg *g, const ee_setup *setup, const int *want) {
     // between - a twentieth, a quarter, once, four times, twenty times normal's area (mg_temp, mg_wet0)
     static const float biome[5] = { 4.4f, 2.1f, 1, 0.48f, 0.228f };
     struct settings s = g_set;
-    // more than one human in the setup, or this PC joined: multiplayer (the host of a single-player game is a server too)
-    g->opt.mp = mg_humans(setup) > 1 || net_joined();
+    g->opt.mp = mg_multiplayer(setup);
     g->opt.from = !g->opt.mp ? MG_FROM_OWN : g_mg_host.got ? MG_FROM_HOST : MG_FROM_DEFAULTS;
     for (int i = MG_OPT_FIRST; i <= MG_OPT_LAST; i++) {
         int *v = (int *)((uint8_t *)&s + k_settings[i].off);
@@ -5585,11 +5586,29 @@ internal void mg_seats(const struct mg *g, const ee_setup *setup, int *seat, int
         }
 }
 
+// THE MAP'S SEED: the preview's instead of the game's - the next single-player random map's, or the host's. Before the
+// generator is made: the layout (its turn, the continents' places) is drawn with the options, from the seed mg_new gets
+// (set after it, the continents lay otherwise than in the preview - until 2026-12-17).
+internal uint32_t mg_seed_kept(const ee_setup *setup, uint32_t seed) {
+    int mp = mg_multiplayer(setup), host = mp && g_mg_host.got && g_mg_host.keep, kept = host;
+    uint32_t keep = host ? g_mg_host.seed : 0;
+    if (g_mg_keep.on && setup && setup_get_mode(setup) == 0) {   // (the setup screen's: a random-map game)
+        g_mg_keep.on = 0;
+        if (!setup_reveal_map(setup)) {   // (unticked after the options: its fog would hide a map seen - mapgen_setup_ask)
+            if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, left out - the map is not revealed\n", g_mg_keep.seed);
+        } else if (!mp) { kept = 1; keep = g_mg_keep.seed; }
+        else if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, left out - a multiplayer game plays the host's\n", g_mg_keep.seed);
+    }
+    if (!kept) return seed;
+    if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, instead of the game's %u%s\n", keep, seed, host ? " (the host's)" : "");
+    return keep;
+}
 // THE GAME'S MAP MADE. players: the game's vector of the players that play, the world first; human: this PC's index in
 // it (0: none); start: where its view begins
 internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32_t seed, ee_map *map, float *start) {
     ee_player **pb = FIELD(players, VECTOR_FIRST, ee_player **), **pe = FIELD(players, VECTOR_LAST, ee_player **);
     int count = pb ? (int)(pe - pb) : 0, n = (int)map_get_size(map), units = 0;
+    seed = mg_seed_kept(setup, seed);
     struct mg *g = count > 1 ? mg_new(map, n, count - 1, seed, setup, NULL) : NULL;
     if (!g) {
         notice("mapgen", "the map type \"%s\" could not be made (%d players, %d tiles a side) - an empty map instead", MG_NAME, count - 1, n);
@@ -5597,20 +5616,6 @@ internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32
         return 0;
     }
     g->world = pb[0];
-    uint32_t keep = 0;   // the preview's seed instead of the game's: the next single-player random map's, or the host's
-    int kept = 0;
-    if (g_mg_keep.on && setup && setup_get_mode(setup) == 0) {   // (the setup screen's: a random-map game)
-        g_mg_keep.on = 0;
-        if (!setup_reveal_map(setup)) {   // (unticked after the options: its fog would hide a map seen - mapgen_setup_ask)
-            if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, left out - the map is not revealed\n", g_mg_keep.seed);
-        } else if (!g->opt.mp) { kept = 1; keep = g_mg_keep.seed; }
-        else if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, left out - a multiplayer game plays the host's\n", g_mg_keep.seed);
-    }
-    if (g->opt.from == MG_FROM_HOST && g_mg_host.keep) { kept = 1; keep = g_mg_host.seed; }
-    if (kept) {
-        if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, instead of the game's %u%s\n", keep, seed, g->opt.from == MG_FROM_HOST ? " (the host's)" : "");
-        seed = g->seed = keep; g->rng = seed * 2654435761u | 1;
-    }
     g_mg_host.got = 0;   // this game's (the next game's options come with its own Start)
     os_atomic_xchg(&g_mg_board_ready, 0);   // (a map before that never ran)
     g_mg_boards = 0; g_mg_works = 0; g_mg_fields = 0; g_mg_townless = 0;
