@@ -1108,6 +1108,14 @@ unsafe struct UIManager
     [offset(0xD8), found(c)]
     GEBitmap* drag_bar;
 
+    /// the check boxes' pictures, cells of the same texture with their own bevel (UICheckBox::SetChecked gives its button
+    /// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs
+    [offset(0xDC), found(c)]
+    GEBitmap* check_box_off;
+
+    [offset(0xE4), found(c)]
+    GEBitmap* check_box_on;
+
     /// a new picture of bitmap's part of its texture, its scale bitmap's times rect's size / 20 (the UI's pictures are
     /// 20 x 20 cells): a control's picture at the control's size (rect a GERectangle: bottom, left, right, top)
     [export("Low-Level Engine.dll", "?CreateBitmapForScaledControl@UIManager@@QAEPAVGEBitmap@@PAV2@ABVGERectangle@@@Z")]

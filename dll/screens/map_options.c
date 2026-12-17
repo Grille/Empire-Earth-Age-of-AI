@@ -75,9 +75,9 @@ internal struct {
     volatile LONG done;   // set by the worker at its end
     int dirty;            // a choice changed meanwhile: made anew once it is done
     int side;             // the picture's side in the window's pixels
-    ee_ui_control *reseed, *seed, *tick, *tick_label, *ok, *cancel;
+    ee_ui_control *reseed, *seed, *tick, *tick_pic[2], *tick_label, *ok, *cancel;   // (tick_pic: not ticked, ticked)
     void *reseed_click, *tick_click, *ok_click, *cancel_click;
-    char seed_was[16], tick_text[SCR_TEXT];
+    char seed_was[16];
     uint32_t box_mode;    // a box's display mode shown
     // what is asked for
     int v[MOP_ROWS];      // the choices as they stand
@@ -254,12 +254,14 @@ internal void mop_flow(void) {
     g_mop.total = y;
 }
 // the options' rows placed where the column is scrolled to, their texts and colours
+// a row's field in the middle of its height
+internal float mop_field_top(float t) { return scr_whole(t + (scr_px(SCR_BTN_H) - scr_px(SCR_FIELD_H)) / 2); }
 internal void mop_rows(void) {
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
     float x0 = p->x0, x1 = p->x1, fx = scr_whole(x0 + (x1 - x0) * MOP_LABEL), bh = scr_px(SCR_BTN_H);
     p->total = scr_px(g_mop.total);
     scr_pane_clamp(p);
-    float off = scr_pane_off(p), arrow = scr_px(SCR_BAR_W), pad = scr_px(6);
+    float off = scr_pane_off(p), h = scr_pic_px(SCR_PIC_DROP), pad = scr_px(6);   // (h: a field's height, its arrow's side)
     ee_font *body = scr_body_font();
     for (int k = 0; k < mop_groups(); k++) {
         float t = p->top + scr_px(g_mop.head[k].y) - off;
@@ -289,20 +291,21 @@ internal void mop_rows(void) {
         scr_label_rgb(g_mop.row[i].label, grey, grey, grey);
         float red[3] = { grey, grey, grey };
         if (g_mop.row[i].bad) memcpy(red, k_mop_bad, sizeof red);
-        if (number) {   // its box, the arrow in a field of its own beside it
-            scr_put_edit(g_mop.row[i].box, fx, t, x1 - arrow - pad, t + bh);
-            scr_put_button(g_mop.row[i].field, x1 - arrow - pad, t, x1, t + bh, NULL);
-        } else {
-            scr_put_button(g_mop.row[i].field, fx, t, x1, t + bh, NULL);
+        // the field (a label's or a box's border: sunken) up to its arrow, an idle one without an arrow; over them, not
+        // seen, the button that opens the list - a number's over its arrow alone
+        float ft = mop_field_top(t), ax = scr_whole(x1) - h, fr = idle ? scr_whole(x1) : ax;
+        scr_put(g_mop.row[i].field, number ? ax : fx, ft, x1, ft + h, NULL);
+        if (number) scr_put_edit(g_mop.row[i].box, fx, ft, fr, ft + h);
+        else {
             char full[SCR_TEXT];
             mop_value_text(i, g_mop.v[i], full, sizeof full);
-            scr_fit(g_mop.measure, s, full, x1 - arrow - 2 * pad - fx - pad);
+            scr_fit(g_mop.measure, s, full, fr - fx - 2 * pad);
             scr_set(g_mop.row[i].text, g_mop.row[i].value_text, s);
-            scr_put(g_mop.row[i].text, fx + pad, t, x1 - arrow - pad, t + bh, body);
+            ui_control_set_border(g_mop.row[i].text, scr_bevel());   // (before its place: its text goes inside the border)
+            scr_put(g_mop.row[i].text, fx, ft, fr, ft + h, body);
             scr_label_rgb(g_mop.row[i].text, red[0], red[1], red[2]);
         }
-        float ax = x1 - arrow - pad / 2, ay = t + (bh - arrow) / 2;
-        scr_put(g_mop.row[i].down, ax, ay, ax + arrow, ay + arrow, NULL);
+        scr_put(g_mop.row[i].down, ax, ft, ax + h, ft + h, NULL);
     }
     scr_pane_bar(p);
 }
@@ -327,7 +330,8 @@ internal void mop_list_place(void) {   // its lines where it is scrolled to
         scr_set(g_mop.item[s].label, g_mop.item[s].text, fit);
         scr_put(g_mop.item[s].button, p->x0, t, p->x1, t + ih, NULL);
         scr_put(g_mop.item[s].label, p->x0 + scr_px(4), t, p->x1 - scr_px(4), t + ih, scr_body_font());
-        ui_control_set_border(g_mop.item[s].button, v == g_mop.v[row] && !g_mop.row[row].bad ? scr_bevel() : 0);
+        float chosen[3] = { 0.3f, 0.34f, 0.36f }, other[3] = { 0, 0, 0 };
+        ui_control_set_bg_color(g_mop.item[s].button, v == g_mop.v[row] && !g_mop.row[row].bad ? chosen : other);
         scr_label_rgb(g_mop.item[s].label, 1, 1, 1);
     }
     for (int s = 0; s < MOP_ITEMS; s++)
@@ -351,8 +355,8 @@ internal void mop_list_open(int row) {
     while (n < 1000 && mop_item(row, n, &v, text, sizeof text)) { if (v == g_mop.v[row]) at = n; n++; }
     if (!n) return;
     struct mop_place c = mop_layout();
-    float pad = scr_px(SCR_PAD), ih = scr_px(MOP_ITEM_H), bh = scr_px(SCR_BTN_H);
-    float x0 = scr_whole(o->x0 + (o->x1 - o->x0) * MOP_LABEL), x1 = o->x1, t = o->top + scr_px(g_mop.row[row].y) - scr_pane_off(o), b = t + bh;
+    float pad = scr_px(SCR_PAD), ih = scr_px(MOP_ITEM_H), h = scr_pic_px(SCR_PIC_DROP);
+    float x0 = scr_whole(o->x0 + (o->x1 - o->x0) * MOP_LABEL), x1 = o->x1, t = mop_field_top(o->top + scr_px(g_mop.row[row].y) - scr_pane_off(o)), b = t + h;
     float over = t - c.ft, under = c.b - scr_px(8) - b;
     float want = (float)(n < MOP_LIST_MAX ? n : MOP_LIST_MAX) * ih + 2 * pad;
     int up = want > under && over > under;
@@ -435,6 +439,9 @@ internal void mop_taken(int wait) {
 }
 
 // everything placed for the window's size
+internal void mop_tick_show(void) {
+    for (int k = 0; k < 2; k++) scr_pic_show(g_mop.tick_pic[k], g_mop.setup && k == g_mop.keep);
+}
 internal void mop_place_all(void) {
     ee_window *win = game_window();
     g_mop.w = window_get_width(win), g_mop.h = window_get_height(win);
@@ -464,9 +471,12 @@ internal void mop_place_all(void) {
     scr_put_button(g_mop.cancel, mid + gap / 2, y, p1, y + bh, scr_btn_font());
     if (g_mop.setup) {
         y -= bh + scr_px(MOP_VGAP);
-        scr_put_button(g_mop.tick, c.p0, y, c.p0 + bh, y + bh, scr_btn_font());
-        scr_put(g_mop.tick_label, c.p0 + bh + gap, y, p1, y + bh, scr_body_font());
+        float h = scr_pic_px(SCR_PIC_TICK_OFF), tt = mop_field_top(y);
+        scr_put(g_mop.tick, c.p0, y, p1, y + bh, NULL);   // (a click on its text ticks it too)
+        for (int k = 0; k < 2; k++) scr_put(g_mop.tick_pic[k], c.p0, tt, c.p0 + h, tt + h, NULL);
+        scr_put(g_mop.tick_label, c.p0 + h + gap, y, p1, y + bh, scr_body_font());
     } else { scr_hide(g_mop.tick); scr_hide(g_mop.tick_label); }
+    mop_tick_show();
     if (again && g_mop.answer) mop_render();
 }
 
@@ -522,7 +532,7 @@ internal void mop_typed(void) {
 internal void mop_tick(void) {
     if (g_mop.setup != 1) return;   // (not revealed, the setup's map: a game on it would know what its fog hides)
     g_mop.keep = !g_mop.keep;
-    scr_button_set(g_mop.tick, g_mop.tick_text, g_mop.keep ? "X" : "", scr_btn_font());
+    mop_tick_show();
 }
 
 // the column scrolled so that a row shows; its group opened if it is folded
@@ -687,13 +697,13 @@ internal int mop_make_rows(ee_ui_form *f, int *index) {
     }
     for (int i = 0; i < MOP_ROWS; i++) {
         if (!(g_mop.row[i].label = scr_label(f, index, "", scr_body_font(), MOP_G_MAIN))) return 0;
-        if (!(g_mop.row[i].field = mop_button(f, index, "", MOP_G_MAIN, &g_mop.row[i].field_click))) return 0;
+        if (!(g_mop.row[i].field = mop_flat(f, index, MOP_G_MAIN, &g_mop.row[i].field_click, 0))) return 0;
         if (mop_is_number(i)) {
             if (!(g_mop.row[i].box = scr_edit(f, index, 40, MOP_G_MAIN))) return 0;
             g_mop.box_mode = ui_control_get_mode_now(g_mop.row[i].box);
         } else if (!(g_mop.row[i].text = scr_label(f, index, "", scr_body_font(), MOP_G_MAIN))) return 0;
         // (its arrow: a picture over the field, a click on it the field's, which the mouse finds first)
-        if (!(g_mop.row[i].down = scr_pic_button(f, index, g_scr.pic[SCR_PIC_DOWN], NULL, MOP_G_MAIN))) return 0;
+        if (!(g_mop.row[i].down = scr_pic_button(f, index, g_scr.pic[SCR_PIC_DROP], NULL, MOP_G_MAIN))) return 0;
         cut &= scr_cut_in(g_mop.row[i].label, p) & scr_cut_in(g_mop.row[i].field, p) & scr_cut_in(g_mop.row[i].down, p)
                & scr_cut_in(g_mop.row[i].box, p) & scr_cut_in(g_mop.row[i].text, p);
     }
@@ -725,7 +735,9 @@ internal int mop_make(void) {
     if (!mop_make_rows(f, &index) || !scr_bar_make(f, &index, opts, MOP_G_MAIN)) return 0;
     if (!(g_mop.reseed = mop_button(f, &index, word("map_new_seed"), MOP_G_MAIN, &g_mop.reseed_click))) return 0;
     if (!(g_mop.seed = scr_edit(f, &index, 10, MOP_G_MAIN))) return 0;
-    if (!(g_mop.tick = mop_button(f, &index, "", MOP_G_MAIN, &g_mop.tick_click))) return 0;
+    if (!(g_mop.tick = mop_flat(f, &index, MOP_G_MAIN, &g_mop.tick_click, 0))) return 0;
+    for (int k = 0; k < 2; k++)
+        if (!(g_mop.tick_pic[k] = scr_pic_button(f, &index, g_scr.pic[SCR_PIC_TICK_OFF + k], NULL, MOP_G_MAIN))) return 0;
     if (!(g_mop.tick_label = scr_label(f, &index, word("map_keep_seed"), scr_body_font(), MOP_G_MAIN))) return 0;
     if (!(g_mop.ok = mop_button(f, &index, word("ok"), MOP_G_MAIN, &g_mop.ok_click))) return 0;
     if (!(g_mop.cancel = mop_button(f, &index, word("cancel"), MOP_G_MAIN, &g_mop.cancel_click))) return 0;
@@ -773,7 +785,6 @@ internal int mop_open(int n, int np, uint32_t seed, int setup, mapgen_options_do
     mop_seed_set(seed);
     g_mop.pictured = 0, g_mop.side = 0;   // (its place renders the first)
     scr_pic_show(g_mop.pic, 0);
-    scr_button_set(g_mop.tick, g_mop.tick_text, "", scr_btn_font());
     float grey = setup == 2 ? 0.45f : 1;
     scr_label_rgb(g_mop.tick_label, grey, grey, grey);
     scr_pane_set(&g_mop.pane[MOP_P_OPTS], 0);

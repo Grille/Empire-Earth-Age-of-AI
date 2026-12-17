@@ -191,7 +191,13 @@ internal ee_ui_control *scr_edit(ee_ui_form *f, int *index, unsigned long chars,
 // from their top
 #define SCR_BAR_W 20   // the bar's width (design pixels), inside the column's frame at its right
 #define SCR_PAD 6      // a column's frame to what it holds (design pixels)
-enum { SCR_PIC_UP, SCR_PIC_UP_DOWN, SCR_PIC_DOWN, SCR_PIC_DOWN_DOWN, SCR_PIC_BALL, SCR_PICS };   // (_DOWN: pressed)
+enum { SCR_PIC_UP, SCR_PIC_UP_DOWN, SCR_PIC_DOWN, SCR_PIC_DOWN_DOWN, SCR_PIC_BALL, SCR_PIC_DROP, SCR_PIC_TICK_OFF, SCR_PIC_TICK_ON, SCR_PICS };   // (_DOWN: pressed)
+// A DROPDOWN AND A CHECK BOX as the game has them (the player 2026-12-17: "checkboxes dont need it, and dropboxes should
+// only have an inset border around the text part, fitting to their dropdown button"): the dropdown a text in a sunken
+// field - a label's or an edit box's border is drawn sunken, a button's raised - and the arrow's picture right beside
+// it, as high as the field; the check box its picture alone. The pictures have their own bevel
+#define SCR_FIELD_H 24.0f
+internal float scr_pic_px(int i) { return i >= SCR_PIC_DROP ? scr_whole(scr_px(SCR_FIELD_H)) : scr_px(SCR_BAR_W); }
 #define SCR_GLIDE_MS 40.0f   // a scroll's glide: the way left shrinks to a third in about 45 ms
 struct scr_pane {
     float x0, x1, top, bottom;   // the column's area in the window's pixels (the bar beside x1)
@@ -343,9 +349,10 @@ internal void scr_pane_bar(struct scr_pane *p) {
 }
 // the bars' pictures at the scale's size: the manager's (20 x 20 at its scale) scaled as UISlider scales its ball
 internal void scr_pics_scale(void) {
-    float s = scr_px(SCR_BAR_W) * 0.05f;
-    for (int i = 0; i < SCR_PICS; i++)
-        if (g_scr.pic[i]) bitmap_set_xy_scale(g_scr.pic[i], g_scr.pic_base[i] * s, g_scr.pic_base[i] * s);
+    for (int i = 0; i < SCR_PICS; i++) {
+        float s = g_scr.pic_base[i] * scr_pic_px(i) * 0.05f;
+        if (g_scr.pic[i]) bitmap_set_xy_scale(g_scr.pic[i], s, s);
+    }
 }
 // a button that is a picture (pressed: shown while it is held; NULL: none), hidden until scr_pic_show
 internal ee_ui_control *scr_pic_button(ee_ui_form *f, int *index, ee_bitmap *pic, ee_bitmap *pressed, unsigned group) {
@@ -363,7 +370,8 @@ internal int scr_pics_make(ee_ui_form *f) {
     if (!m) return 0;
     if (g_scr.pics) return 1;
     ee_bitmap *base[SCR_PICS] = { uim_get_sb_up_normal(m), uim_get_sb_up_pressed(m), uim_get_sb_down_normal(m),
-                                  uim_get_sb_down_pressed(m), uim_get_drag_bar(m) };
+                                  uim_get_sb_down_pressed(m), uim_get_drag_bar(m),
+                                  uim_get_sb_down_normal(m), uim_get_check_box_off(m), uim_get_check_box_on(m) };
     for (int i = 0; i < SCR_PICS; i++) {
         float rc[4];
         scr_rect(rc, 0, 0, SCR_BAR_W, SCR_BAR_W);   // (its own size: scaled to the window's by scr_pics_scale)

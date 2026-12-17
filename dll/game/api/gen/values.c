@@ -2412,6 +2412,8 @@ internal uint32_t of_uim_sb_down_pressed;
 internal uint32_t of_uim_sb_up_normal;
 internal uint32_t of_uim_sb_up_pressed;
 internal uint32_t of_uim_drag_bar;
+internal uint32_t of_uim_check_box_off;
+internal uint32_t of_uim_check_box_on;
 internal uint32_t of_uim_draw_frames;
 internal uint32_t of_uim_texture_desc_value;
 internal uint32_t slot_uim_change_ime_candidate_window;
