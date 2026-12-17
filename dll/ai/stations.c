@@ -3731,6 +3731,21 @@ internal void sn_death(ee_unit *dead) {
         return;
     }
 }
+// holy.c THE WONDER: the push at the Wonder for its prophets - 0 none, 1 on, its body at *body, 2 they go now: its ride off
+// within SN_PRO_RIDE or the body within SN_PRO_NEAR of the Wonder
+#define SN_PRO_RIDE 120000
+#define SN_PRO_NEAR 30
+internal int sn_wonder_push(unsigned idx, uint32_t now, ivec2 *body) {
+    struct sn_st *z = &g_sn[idx & 15];
+    for (int k = 0; k < SN_PUSHES; k++) {
+        struct sn_push *p = &z->push[k];
+        if (!p->on || !z->wout || p->into != z->wout - 1) continue;
+        *body = p->mmid;
+        int near_ = ivec2_dist2(p->mmid, g_ter.t[p->into].c) <= SN_PRO_NEAR * SN_PRO_NEAR;
+        return (p->ride_go && now - p->ride_go < SN_PRO_RIDE) || near_ ? 2 : 1;
+    }
+    return 0;
+}
 // stage.c stage_committed: u goes all out at a Wonder (THE COUNTDOWN)
 internal int sn_all_out(ee_player *pl, ee_unit *u) {
     struct sn_st *z = &g_sn[(unsigned)player_get_index(pl) & 15];

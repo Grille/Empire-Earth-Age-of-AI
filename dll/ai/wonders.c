@@ -226,6 +226,13 @@ internal ee_unit *wn_target(int idx, ivec2 *at, int *left) {
     }
     return NULL;
 }
+// Wonder k of the list, one of the enemy side's about to win by them (one short, the countdown on): where it stands
+internal int wn_enemy_at(int idx, int k, ivec2 *at) {
+    const struct wn_ai *a = &g_wna[idx & 15];
+    if (k < 0 || k >= g_wn_n || a->phase < WN_NEAR || !(a->side >> g_wns[k].owner & 1) || relation_of(idx, g_wns[k].owner) != REL_ENEMY || !unit_alive(g_wns[k].u)) return 0;
+    *at = g_wns[k].at;
+    return 1;
+}
 // what an AI still asks of the strength a push needs (its usual measures times this) with so many seconds left
 internal float wn_bar(int left) {
     float f = (float)(left - WN_LAST) / (float)(WN_CALM - WN_LAST);

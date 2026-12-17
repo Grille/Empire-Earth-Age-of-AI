@@ -125,7 +125,7 @@ internal float fy_tolerance(unsigned idx, const struct fy_st *f, int kind, int i
         float tol = (float)g_sn[idx & 15].push[push].ships * FY_WAVE_LOST;
         return bar <= 0 ? 1.0e9f : (tol > CX_GO_HIGH ? tol : CX_GO_HIGH) / bar;
     }
-    if (imp) return CX_GO_HIGH;
+    if (imp) return kind == 5 ? 1.0e9f : CX_GO_HIGH;   // PROPHETS TO A WONDER: over anything
     float tol = CX_GO_LOW;
     if (f->risky_t[kind] && now >= f->risky_t[kind]) tol += (float)(now - f->risky_t[kind]) / 60000.0f * CX_GO_STEP;
     return tol < CX_GO_WAIT ? tol : CX_GO_WAIT;
@@ -847,6 +847,34 @@ internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
         f->parked++;
     }
 }
+// PROPHETS TO A WONDER (holy.c THE WONDER), its countdown on: each has a transport of a wave bound for that land, before
+// the soldiers take them all, and sails over anything while a wave is on the water - what stands on the way fires at
+// that -, or with FY_HOLY_LAST s left. Held for a safe sea as any prophet, they never crossed on the player's island save
+#define FY_HOLY_LAST 420
+#define FY_HOLY_WAVE 60
+#define FY_HOLY_WAIT 240000   // ... and aboard they wait this long at most for the wave to be off (without: up to 3 minutes ahead of it, they cast at a Wonder in 3 of 8 games, with it in 12 of 20)
+internal int fy_holy_wonder(unsigned idx, int k) {   // the seconds left to the Wonder the k-th prophet asks to cross for, -1 none
+    ivec2 w;
+    int left = -1;
+    if (!wn_target((int)(idx & 15), &w, &left) || left < 0) return -1;
+    for (int j = 0; j < WN_MAX; j++) if (wn_enemy_at((int)(idx & 15), j, &w) && ivec2_dist2(w, g_fy_hx[idx & 15][k].at) <= 8 * 8) return left;
+    return -1;
+}
+internal int fy_holy_rush(unsigned idx, int k) {
+    int left = fy_holy_wonder(idx, k), wave = 0;
+    for (int j = 0; j < SN_PUSHES && left >= 0; j++) wave += fy_push_transit(idx, j);
+    return left >= 0 && (wave >= FY_HOLY_WAVE || left < FY_HOLY_LAST);
+}
+internal int fy_holy_start(ee_player *pl, unsigned idx, struct fy_st *f, int k, int imp, uint32_t now) {   // fy_start's answer, 0 not asked or nothing to do
+    ee_unit *u = g_fy_hx[idx][k].u;
+    if (!g_fy_hx[idx][k].t || now - g_fy_hx[idx][k].t > 10000 || !unit_same(u, g_fy_hx[idx][k].id) || !unit_alive(u)) return 0;
+    if (fy_carries_id(idx, g_fy_hx[idx][k].id) || !unit_on_map(u) || bk_land_of(unit_get_tile(u)) != g_fy_hx[idx][k].from) return 0;   // taken, or no longer where it asked from
+    struct fy_trip *t = NULL;
+    for (int i = 0; i < FY_TRIPS && !t; i++) if (!f->t[i].phase) t = &f->t[i];
+    int r = t ? fy_start(pl, idx, f, t, 5, imp, g_fy_hx[idx][k].from, g_fy_hx[idx][k].to, 16, g_fy_hx[idx][k].at, k, now) : 0;
+    if (r > 0) g_fy_hx[idx][k].t = 0;
+    return r;
+}
 internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now) {
     struct sn_lands *SP = g_snl[idx];   // EVERY POOL BY THE FERRY (stations.c): each pool's lands
     typeof(&g_wkl[0]) W = &g_wkl[idx];
@@ -914,6 +942,7 @@ internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now
         }
         int ships = 0, set = 0;
         p->ships = ((need < room ? need : room) + cap - 1) / (cap > 0 ? cap : 10);
+        for (int j = 0; j < FY_HX; j++) if (g_fy_hx[idx][j].to == p->to_land && fy_holy_wonder(idx, j) >= 0) fy_holy_start(pl, idx, f, j, 1, now);   // PROPHETS TO A WONDER: a transport each before the soldiers take them all
         for (int left = left0; left > 0; ) {
             struct fy_trip *t = NULL;
             for (int i = 0; i < FY_TRIPS && !t; i++) if (!f->t[i].phase) t = &f->t[i];
@@ -987,16 +1016,8 @@ internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now
         if (fy_start(pl, idx, f, t, 4, 0, g_sn_sx[idx][k].from, g_sn_sx[idx][k].to, 1, g_sn_sx[idx][k].at, k, now) == -1) FY_MISSED();
     }
     for (int k = 0; k < FY_HX && !held; k++) {   // PROPHETS ACROSS (holy.c): one transport a prophet and its escort
-        ee_unit *u = g_fy_hx[idx][k].u;
-        if (!g_fy_hx[idx][k].t || now - g_fy_hx[idx][k].t > 10000) continue;
-        if (!unit_same(u, g_fy_hx[idx][k].id) || !unit_alive(u)) continue;
-        if (fy_carries_id(idx, g_fy_hx[idx][k].id) || !unit_on_map(u) || bk_land_of(unit_get_tile(u)) != g_fy_hx[idx][k].from) continue;   // taken, or no longer where it asked from
-        struct fy_trip *t = NULL;
-        for (int i = 0; i < FY_TRIPS && !t; i++) if (!f->t[i].phase) t = &f->t[i];
-        if (!t) break;
-        int r = fy_start(pl, idx, f, t, 5, 0, g_fy_hx[idx][k].from, g_fy_hx[idx][k].to, 16, g_fy_hx[idx][k].at, k, now);
+        int r = fy_holy_start(pl, idx, f, k, fy_holy_rush(idx, k), now);
         if (r == -1) FY_MISSED();
-        if (r > 0) g_fy_hx[idx][k].t = 0;
     }
     #undef FY_MISSED
     if (unserved) {
@@ -1170,6 +1191,8 @@ internal void fy_trip_act(ee_player *pl, unsigned idx, struct fy_st *f, struct f
                 if (!lw) ready = 0;
             }
         }
+        if (ready && t->kind == 5 && t->imp && now - t->load_t < FY_HOLY_WAIT)   // PROPHETS TO A WONDER: behind the wave, not before it
+            for (int i = 0; i < FY_TRIPS && ready; i++) ready = !(f->t[i].kind == 3 && f->t[i].to == t->to && (f->t[i].phase == 1 || f->t[i].phase == 2));
         if (ready) {
             int m = 0;   // those left behind are the others' again
             for (int k = 0; k < t->npass; k++) if (!unit_on_map(t->pass[k].u)) t->pass[m++] = t->pass[k];

@@ -1,0 +1,15 @@
+// wonders_no_temple.eeai: played beside wonders_walled.eeai (setup=tests/scenarios/wonders_walled.eeai;tests/scenarios/wonders_no_temple.eeai):
+// P2's Temples within 30 tiles of its Wonders go, for the whole countdown - a Temple protects what stands by it from a
+// prophet's calamities, and on the player's save zz_drip P2's 20 Temples cover all three Wonders.
+// Measure: "# holy: P3 ... casts an earthquake at ... for the Wonder at"; as wonders.eeai whether the countdown stops.
+using aoai.game
+
+let OWNER = 2
+let t0 = game.time
+every(5s, t0 + 5min, t0 + 36min, (run) => {
+    for u in player(OWNER).units(unit.b_temple) {
+        if distance(vec(141, 133), u.pos) < 30 {
+            u.remove()
+        }
+    }
+})

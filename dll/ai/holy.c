@@ -21,6 +21,12 @@
 //               HL_ESC_WAIT at most, alone when the force has none to give; they fight only for it), cast at, and it
 //               walks home again with them - AWAY AT ONCE: its power spent, it turns home that look; hurt, or the
 //               target guarded since, it turns home at once.
+//   THE WONDER - an enemy side one Wonder short or its countdown on (wonders.c): an earthquake or two bring a Wonder down,
+//               none works under a Temple's protection. A prophet with the power walks behind the push there (stations.c
+//               sn_wonder_push), goes when its cavalry rides or its body is near, HL_WONDER_LAST s left in any case, over
+//               the water with the push's wave (ferry.c PROPHETS TO A WONDER). More are trained (HL_WONDER_N) once a place
+//               to cast from is known. 2026-12-17, outnumbered, the Wonders walled in: 12 of 32 countdowns stopped without
+//               a Temple by them, before 0 of 10.
 //   PRIESTS   - a conversion (the game's attack order: a priest's attack converts) of an enemy citizen or soldier
 //               within HL_PRIEST_LOOK that stands alone (no other enemy soldier within HL_ALONE of it) and under no
 //               tower, citizens first, the nearest; none near enemy soldiers that outnumber them. Idle: with the force
@@ -55,6 +61,9 @@
 #define HL_TOWER_LOOK 16      // THE TOWERS: an enemy tower within this
 #define HL_QUAKE_OFF 3        // ... gets the earthquake this many tiles before it
 #define HL_CLUSTER 4
+#define HL_TEMPLE_R 12        // an enemy Temple this near a Wonder protects it (its reach: 8 to 16)
+#define HL_WONDER_N 6         // THE WONDER: prophets while an enemy side is about to win by them
+#define HL_WONDER_LAST 200    // ... with this many s left they go with no push there too
 #define HL_BUILDINGS 2
 #define HL_SOLDIERS 6
 #define HL_CITIZENS 5
@@ -238,6 +247,24 @@ internal int hl_powers(ee_player *pl, int kind, ivec2 at, uint32_t now, int out[
     else if (kind == HLK_SHIPS) out[0] = HLP_HURRICANE;
     return own;
 }
+// THE WONDER: where a prophet at p casts its earthquake for Wonder w: HL_QUAKE_OFF tiles before it on its side, else on it or
+// round it - the first place its check lets through (2). 1: not known yet, the place unexplored. 0: under an enemy Temple's
+// protection
+internal int hl_wonder_at(ee_player *pl, ee_unit *u, ivec2 p, ivec2 w, ivec2 *at) {
+    float dx = (float)(p.x - w.x), dy = (float)(p.y - w.y), dl = sqrtf(dx * dx + dy * dy);
+    ivec2 q[10] = { dl < 1.0f ? w : iv2(w.x + (int)lroundf(dx / dl * HL_QUAKE_OFF), w.y + (int)lroundf(dy / dl * HL_QUAKE_OFF)), w };
+    for (int k = 0; k < 8; k++) q[2 + k] = iv2(w.x + k_rm_dx[k] * HL_QUAKE_OFF, w.y + k_rm_dy[k] * HL_QUAKE_OFF);
+    int shut = 0;
+    for (int k = 0; k < 10; k++) {
+        int c = hl_check(pl, u, q[k], HLP_QUAKE);
+        if (c == 0) { *at = q[k]; return 2; }
+        shut |= c == 2;
+    }
+    *at = q[0];   // unexplored yet: nearer, unless a Temple it has seen stands by
+    for (struct grid_it it = grid_it_box(w.x, w.y, HL_TEMPLE_R, 1); !shut && grid_it_next(&it); )
+        shut = unit_type_get_id(it.td) == UT(B_TEMPLE) && hl_foe(pl, unit_get_owner(it.u)) && unit_alive(it.u) && unit_is_built(it.u) && seen_by(it.u, pl);
+    return !shut;
+}
 internal const char *const k_hl_name[HLP_N] = { "an earthquake", "a fire", "a volcano", "the plague", "a hurricane", "malaria" };
 internal void holy_tick(ee_player *pl, uint32_t now) {
     unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
@@ -293,6 +320,9 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
         if (wp > cap / HL_CAP_PROPHET) wp = cap / HL_CAP_PROPHET;
         if (wc > HL_PRIESTS) wc = HL_PRIESTS;
         if (wc < 1) wc = 1;
+        int won = 0;
+        for (int k = 0; k < WN_MAX && !won; k++) { ivec2 w, a; won = npro && wn_enemy_at((int)idx, k, &w) && hl_wonder_at(pl, pro[0], unit_get_tile(pro[0]), w, &a) == 2; }   // more of them only where it is known to be open: with a guess enough, 3 or 4 a game were trained for Wonders a Temple covered
+        if (won && npro < HL_WONDER_N) { wp = HL_WONDER_N; h->nlost[0] = 0; memset(h->lost[0], 0, sizeof h->lost[0]); }   // THE WONDER
         int want_c = npri < wc && hl_lost(h, 1, now) < HL_LOSS_MAX;
         int type = npro < wp && hl_lost(h, 0, now) < HL_LOSS_MAX ? UT(PROPHET) : want_c ? UT(PRIEST) : 0;
         if (type == UT(PROPHET) && hl_cost(pl, HLP_QUAKE) < 0) type = want_c ? UT(PRIEST) : 0;   // no powers for it
@@ -346,6 +376,37 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
             h->aways++;
             if (g_log) log_locked("# holy: P%u at %.1f min: a prophet at %d,%d has cast (power %d) - away home to %d,%d\n", idx, now / 60000.0, p.x, p.y, pw, home.x, home.y);
             continue;
+        }
+        if (!casting && cost[HLP_QUAKE] > 0 && pw >= cost[HLP_QUAKE]) {   // THE WONDER
+            ivec2 at = p, wa = p;
+            int bd = -1;
+            for (int k = 0; k < WN_MAX; k++) {
+                ivec2 w, a;
+                if (!wn_enemy_at((int)idx, k, &w)) continue;
+                int d = ivec2_dist2(w, p) + (land && bk_land_of(w) != land ? 1 << 20 : 0);
+                if ((bd >= 0 && d >= bd) || !hl_wonder_at(pl, u, p, w, &a)) continue;
+                bd = d; at = a; wa = w;
+            }
+            ivec2 body = p;
+            int go = land && bk_land_of(wa) != land ? 2 : sn_wonder_push(idx, now, &body);
+            ivec2 tw;
+            int left = -1;
+            if (go < 2 && wn_target((int)idx, &tw, &left) && left >= 0 && left < HL_WONDER_LAST) go = 2;
+            if (bd >= 0 && go < 2 && strike.x < 0 && ivec2_dist2(wa, p) > HL_REACH * HL_REACH) {
+                hl_go(idx, u, go ? hl_behind(body, home) : home, now);
+                continue;
+            }
+            if (bd >= 0) {
+                if (strike.x < 0 && g_log) log_locked("# holy: P%u at %.1f min: a prophet at %d,%d goes for the Wonder at %d,%d (power %d, %d tiles)\n", idx, now / 60000.0, p.x, p.y, wa.x, wa.y, pw, (int)sqrtf((float)ivec2_dist2(wa, p)));
+                strike = at;
+                if (ivec2_dist2(wa, p) <= HL_REACH * HL_REACH && hl_cast(pl, u, at, HLP_QUAKE)) {
+                    hl_order_note(h, u, now);
+                    h->casts[HLP_QUAKE]++;
+                    if (g_log) log_locked("# holy: P%u at %.1f min: a prophet at %d,%d casts an earthquake at %d,%d for the Wonder at %d,%d (power %d, hp %d)\n", idx, now / 60000.0, p.x, p.y, at.x, at.y, wa.x, wa.y, pw, unit_get_hp(u));
+                } else hl_go(idx, u, at, now);
+                if (nk < HL_UNITS) { keep[nk].id = id; keep[nk].strike = strike; keep[nk++].strike_t = now ? now : 1; }
+                continue;
+            }
         }
         // A PARTING GIFT (the player 2026-11-16: "prophet revange: they often get cought by armies outside of temple range,
         // the prophet cant escape, but it could give the pest as a parting gift"): HL_CAUGHT enemy soldiers within

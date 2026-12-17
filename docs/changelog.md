@@ -26,6 +26,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   They bring rams: a few to a Wonder that stands open, a dozen where they have seen it walled in, and the rams go for the
   wall in their way and then the Wonder. In tests against Wonders behind a closed wall with towers, a strong enough army
   stopped the countdown in 12 of 14 games, most after 10 minutes; an outnumbered one still fails there.
+  Its Prophets go along: a few earthquakes bring a Wonder down, if no Temple of its owner stands by it. Outnumbered at
+  Wonders behind a wall, without a Temple near, computer players stopped the countdown in 12 of 32 games, before in none
+  of 10. So keep a Temple beside your Wonders: theirs mostly have one. Prophets cross the water with the army, too.
 - Computer players no longer take an enemy's closed gate for an open way: they look for another way or break through.
 - Computer players no longer forget a mine after a saved game is loaded: where a building laid close by had left a steep
   edge under the mine, they neither mined it nor fought over it again for the rest of the game.
