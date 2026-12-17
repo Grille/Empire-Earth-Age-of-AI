@@ -708,8 +708,11 @@ internal int sn_ram_at(ee_player *pl, ee_unit *u) {
     return class_is_building(f);
 }
 // the rams of territory r at the building nearest their middle: how many sent; done[] marks those it orders and those
-// at a building already (RAMS WITH THE SOLDIERS: the stations leave them there). pushing: r's push is on.
-internal int sn_rams(ee_player *pl, unsigned idx, struct sn_st *z, int nn, int r, int pushing, uint8_t *done, uint32_t now) {
+// at a building already (RAMS WITH THE SOLDIERS: the stations leave them there). pushing: r's push is on. wu: the Wonder
+// that push goes for (NULL none) - with its soldiers at it the rams' before any tower, those at another building too
+internal int sn_way_piece(ee_player *pl, ivec2 from, ivec2 to, ee_unit **first_, ivec2 *at);   // ITS OWN WALL IN THE WAY
+internal int sn_attack_piece(ee_player *pl, ee_unit *u, ee_unit *target);   // below
+internal int sn_rams(ee_player *pl, unsigned idx, struct sn_st *z, int nn, int r, int pushing, ee_unit *wu, uint8_t *done, uint32_t now) {
     static int *ri, ri_cap;
     static ivec2 *sp; static int sp_cap;   // RAMS WITH THE SOLDIERS: the soldiers' tiles
     static ee_unit **on; static int on_cap;
@@ -744,9 +747,11 @@ internal int sn_rams(ee_player *pl, unsigned idx, struct sn_st *z, int nn, int r
         float rg, at;
         int dfc = defence_stats(it.u, &rg, &at), d = ivec2_dist2(q, c) - (dfc ? 1 << 22 : 0), esc = 0;   // a defence first
         for (int k = 0; k < non; k++) if (on[k] == it.u) { d -= 1 << 20; break; }   // ... then the one rams are on
+        if (it.u == wu) d -= 1 << 24;   // the Wonder
         if (d >= bd) continue;
         if (with) for (int k = 0; k < ns && esc < SN_SIEGE_ESCORT; k++) esc += ivec2_dist2(sp[k], q) <= SN_RAM_ESC * SN_RAM_ESC;
         if (esc < SN_SIEGE_ESCORT) {   // alone: as RAMS AT THE TOWERS
+            if (it.u == wu) continue;
             if (pushing || nl < SN_RAM_MIN) continue;
             if (with ? sn_ram_foes(pl, q, SN_RAM_SAFE) : raiders_known(pl, q, SN_RAM_SAFE)) continue;
         }
@@ -754,18 +759,34 @@ internal int sn_rams(ee_player *pl, unsigned idx, struct sn_st *z, int nn, int r
     }
     if (!best) return 0;
     unsigned land = area_id(unit_get_tile(best), 2);
+    // BEHIND A WALL (2026-12-17, the Wonder walled in): twelve rams sent every 6 s for a minute at a tower inside the ring,
+    // none of them ever there - they go at an enemy's wall in their way first
+    ee_unit *piece = NULL;
+    ivec2 pat = iv2(0, 0), lead = c;
+    for (int k = 0, ld = 0x7FFFFFFF; k < nr; k++) {
+        ivec2 q = unit_get_tile(z->m[ri[k]].u);
+        if (area_id(q, 2) == land && ivec2_dist2(q, unit_get_tile(best)) < ld) { ld = ivec2_dist2(q, unit_get_tile(best)); lead = q; }
+    }
+    if (sn_way_piece(pl, lead, unit_get_tile(best), &piece, &pat) != 1 || unit_get_owner(piece) == pl || !seen_by(piece, pl)) piece = NULL;
     int sent = 0;
     for (int k = 0; k < nr; k++) {
         struct sn_unit *m = &z->m[ri[k]];
         if (area_id(unit_get_tile(m->u), 2) != land) continue;
         done[ri[k]] = 1;
-        if (sn_ram_at(pl, m->u)) continue;   // at a building already
+        ee_goal *cg = unit_get_goal(m->u);
+        if (piece) {
+            ee_unit *tg = cg && goal_is_attack(cg) ? goal_get_target(cg) : NULL;
+            int at = tg && unit_alive(tg) && unit_get_type_data(tg) && is_wall(unit_type_id(tg)) && ivec2_dist2(unit_get_tile(tg), pat) <= 6 * 6;   // at a piece by it: till it is down
+            if (!at && sn_attack_piece(pl, m->u, piece)) { m->order_t = now ? now : 1; m->to = pat; m->wait_t = 0; z->orders++; sent++; }
+            continue;
+        }
+        if (best == wu ? cg && goal_is_attack(cg) && goal_get_target(cg) == wu : sn_ram_at(pl, m->u)) continue;   // at a building already
         ee_goal *g = goal_attack(m->u, best);
         if (g && unit_goal(m->u, g, 0, 0x1F40)) { m->order_t = now ? now : 1; m->to = unit_get_tile(best); m->wait_t = 0; z->orders++; sent++; }
     }
-    if (sent && g_log) log_locked("# stations: P%u at %.1f min: %d rams of territory %d at the enemy's %s (type %d) at %d,%d%s%s\n", idx, now / 60000.0, sent, r,
-                                  bd < -(1 << 21) ? "defence" : "building", unit_type_id(best), unit_get_x(best), unit_get_y(best),
-                                  besc ? ", with its soldiers" : "", pushing ? " (pushing)" : "");
+    if (sent && g_log) log_locked("# stations: P%u at %.1f min: %d rams of territory %d at the enemy's %s (type %d) at %d,%d%s%s%s\n", idx, now / 60000.0, sent, r,
+                                  best == wu ? "Wonder" : bd < -(1 << 21) ? "defence" : "building", unit_type_id(best), unit_get_x(best), unit_get_y(best),
+                                  besc ? ", with its soldiers" : "", pushing ? " (pushing)" : "", piece ? " - the wall in their way first" : "");
     return sent;
 }
 #define SN_RES_ODDS 3           // ... unless its soldiers stationed there are this many times as many
@@ -891,6 +912,8 @@ internal int sn_way(ee_player *pl, unsigned idx, ivec2 from, ivec2 to, ivec2 *wa
 // take one (as defence.c NOTHING SHUT IN frees a pocket), else the piece taken down, and its tile kept open for good
 // (territories.c's gaps: the border walls and spentwalls.c's mending leave it, kept over a load). An enemy's: the
 // breach as before. One piece a look.
+// AN ENEMY'S GATE (2026-12-17, the Wonders walled in): the reach map has every gate's tiles walkable, whoever it opens to,
+// and the search took that for an open way - a ring with a gate in it had no piece to breach from any side.
 #define SN_OPEN_COST 60
 #define SN_OPEN_PAD 48
 // the search: -1 no way found (the reach map not ready, the box too small), 0 a way with no piece on it, 1 one - the
@@ -918,9 +941,9 @@ internal int sn_way_piece(ee_player *pl, ivec2 from, ivec2 to, ee_unit **first_,
         if (o != pl && !is_enemy(pl, o)) continue;   // an ally's: as the ground counts it
         if (o == pl && unit_type_get_class_id(it.td) == CLS_GATE) continue;   // its own gate opens to its soldiers
         ivec2 q = unit_get_tile(it.u);
-        if (q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1 && g_reach.walk[q.y * size + q.x] != 1) piece[(q.y - y0) * w + q.x - x0] = it.u;
+        if (q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1 && (g_reach.walk[q.y * size + q.x] != 1 || unit_type_get_class_id(it.td) == CLS_GATE)) piece[(q.y - y0) * w + q.x - x0] = it.u;
     }
-#define SN_OK(x, y) ((x) >= x0 && (x) <= x1 && (y) >= y0 && (y) <= y1 && (g_reach.walk[(y) * size + (x)] == 1 || (g_reach.walk[(y) * size + (x)] == 2 && !piece[((y) - y0) * w + (x) - x0])))
+#define SN_OK(x, y) ((x) >= x0 && (x) <= x1 && (y) >= y0 && (y) <= y1 && g_reach.walk[(y) * size + (x)] && !piece[((y) - y0) * w + (x) - x0])
     for (int i = 0; i < nt; i++) dist[i] = 0x7FFFFFFF;
     int nh = 0, s0 = (from.y - y0) * w + from.x - x0, goal = -1;
     dist[s0] = 0; prev[s0] = -1; hkey[nh] = 0; heap[nh++] = s0;
@@ -1061,7 +1084,8 @@ internal int sn_order(struct sn_st *z, struct sn_unit *m, int k, ivec2 d, int fi
 #define SN_COAST_EVERY 20000u
 #define SN_COAST_KEEP 1.5f   // STEADY: a battery's coast this much more worth while it still is one
 struct sn_battery { short ter, sea; uint8_t hot; ivec2 post; };
-internal struct { int n, n0; struct sn_battery b[SN_COAST_MAX], b0[SN_COAST_MAX]; uint32_t train_t, log_t, fnd_t, fnd_b_t; unsigned trained, posted, makers; ee_unit *fnd; int fnd_id; } g_snc[16];   // b0: the last look's; fnd: the Siege Factory it laid
+struct sn_maker { uint32_t train_t, fnd_t, fnd_b_t; unsigned trained, makers; ee_unit *fnd; int fnd_id; };   // siege ordered beside the army's: the last order, fnd: the Siege Factory it laid
+internal struct { int n, n0; struct sn_battery b[SN_COAST_MAX], b0[SN_COAST_MAX]; uint32_t log_t; unsigned posted; struct sn_maker mk; } g_snc[16];   // b0: the last look's
 internal int sn_coast_at(unsigned idx, int r, ivec2 *post) {   // territory r is a battery: its post
     for (int k = 0; k < g_snc[idx & 15].n; k++) if (g_snc[idx & 15].b[k].ter == r) { *post = g_snc[idx & 15].b[k].post; return 1; }
     return 0;
@@ -1119,17 +1143,52 @@ internal void sn_coast_plan(unsigned idx, const struct tv_st *s, int n, const in
         C->log_t = now ? now : 1;
         char b[200] = "";
         for (int k = 0; k < C->n; k++) { size_t l = strlen(b); snprintf(b + l, sizeof b - l, " | territory %d, post %d,%d (sea %d%s)", C->b[k].ter, C->b[k].post.x, C->b[k].post.y, C->b[k].sea, C->b[k].hot ? ", threatened" : ""); }
-        log_locked("# stations: P%u at %.1f min: coast batteries %d%s; so far siege ordered for them %u, posted %u, makers laid %u\n", idx, now / 60000.0, C->n, b, C->trained, C->posted, C->makers);
+        log_locked("# stations: P%u at %.1f min: coast batteries %d%s; so far siege ordered for them %u, posted %u, makers laid %u\n", idx, now / 60000.0, C->n, b, C->mk.trained, C->posted, C->mk.makers);
     }
+}
+// n siege of type best (0: no building makes it now) ordered by at; any: the one it could train with a building that
+// makes it - that building laid then. what: for the log, "have of want"
+internal void sn_siege_order(ee_player *pl, unsigned idx, struct sn_maker *K, int best, int any, int have, int want, ivec2 at, const char *what, uint32_t now) {
+    void *cm = player_get_civ_mgr(pl), *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
+    ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
+    // nothing makes it (the sea opponent's games: no Siege Factory in any, no siege all game): the building laid by
+    // itself, builders kept on it, as the strong anti-air's maker (defence.c)
+    ee_unit *f = unit_same(K->fnd, K->fnd_id) && unit_get_owner(K->fnd) == pl ? K->fnd : NULL;
+    if (f && (unit_is_built(f) || now - K->fnd_t > 300000)) f = NULL;
+    if (f && now - K->fnd_b_t >= 15000) { K->fnd_b_t = now ? now : 1; bk_builders(pl, f, 3); }
+    K->fnd = f;
+    if (!best && any && !f && bm && um) {
+        int prod = aa_producer(pl, any), have_b = 0, busy = 0;
+        if (prod) am_bld(um, prod, &have_b, &busy);
+        int pay = prod && !have_b && prio_buildable(pl, prod) && !prio_refuses(pl, prod);
+        for (int r = 2; pay && r < 7; r++) pay &= unit_cost(pl, prod, r) <= player_get_stock(pl, r);
+        ivec2 spot[1];
+        if (pay && aa_block_at(pl, prod, build_mgr_get_base(bm), 1, spot, 16)) {
+            ee_unit *nf = lay_foundation(pl, prod, spot[0].x, spot[0].y);
+            if (nf) {
+                K->fnd = nf; K->fnd_id = unit_get_serial(nf); K->fnd_t = K->fnd_b_t = now ? now : 1; K->makers++;
+                bk_builders(pl, nf, 3);
+                if (g_log) log_locked("# stations: P%u at %.1f min: %s - a type %d laid out at %d,%d to make type %d\n", idx, now / 60000.0, what, prod, spot[0].x, spot[0].y, any);
+            }
+        }
+    }
+    if (!best || !um) return;
+    int req[4] = { best, want - have < 5 ? want - have : 5, 0, 0 };
+    unsigned got = 0;
+    g_priority_mil = 1;
+    train_near(um, req, at, &got);   // TRAINED WHERE WANTED (econ.c)
+    g_priority_mil = 0;
+    K->trained += got;
+    if (g_log && got) log_locked("# stations: P%u at %.1f min: %s - %u of type %d ordered (%d of %d there and queued)\n", idx, now / 60000.0, what, got, best, have, want);
 }
 internal void sn_coast_train(ee_player *pl, unsigned idx, int have, uint32_t now) {
     typeof(&g_snc[0]) C = &g_snc[idx];
     int want = 0;
     for (int k = 0; k < C->n; k++) want += C->b[k].hot ? SN_COAST_N : 0;
-    if (!want || (C->train_t && now >= C->train_t && now - C->train_t < SN_COAST_EVERY)) return;
+    if (!want || (C->mk.train_t && now >= C->mk.train_t && now - C->mk.train_t < SN_COAST_EVERY)) return;
     have += ar_queued(pl, UTR_SIEGE);
     if (have >= want) return;
-    C->train_t = now ? now : 1;
+    C->mk.train_t = now ? now : 1;
     int best = 0, any = 0;   // any: the one it could train with a building that makes it
     float bs = 0, ba = 0;
     for (int t = 0; t < G_TYPES_N; t++) {
@@ -1141,39 +1200,93 @@ internal void sn_coast_train(ee_player *pl, unsigned idx, int have, uint32_t now
         if (v > ba) { ba = v; any = t; }
         if (ap_trains_now(pl, t) && v > bs) { bs = v; best = t; }
     }
-    void *cm = player_get_civ_mgr(pl), *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
-    ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
-    // nothing makes it (the sea opponent's games: no Siege Factory in any, no siege all game): the building laid by
-    // itself, builders kept on it, as the strong anti-air's maker (defence.c)
-    ee_unit *f = unit_same(C->fnd, C->fnd_id) && unit_get_owner(C->fnd) == pl ? C->fnd : NULL;
-    if (f && (unit_is_built(f) || now - C->fnd_t > 300000)) f = NULL;
-    if (f && now - C->fnd_b_t >= 15000) { C->fnd_b_t = now ? now : 1; bk_builders(pl, f, 3); }
-    C->fnd = f;
-    if (!best && any && !f && bm && um) {
-        int prod = aa_producer(pl, any), have_b = 0, busy = 0;
-        if (prod) am_bld(um, prod, &have_b, &busy);
-        int pay = prod && !have_b && prio_buildable(pl, prod) && !prio_refuses(pl, prod);
-        for (int r = 2; pay && r < 7; r++) pay &= unit_cost(pl, prod, r) <= player_get_stock(pl, r);
-        ivec2 spot[1];
-        if (pay && aa_block_at(pl, prod, build_mgr_get_base(bm), 1, spot, 16)) {
-            ee_unit *nf = lay_foundation(pl, prod, spot[0].x, spot[0].y);
-            if (nf) {
-                C->fnd = nf; C->fnd_id = unit_get_serial(nf); C->fnd_t = C->fnd_b_t = now ? now : 1; C->makers++;
-                bk_builders(pl, nf, 3);
-                if (g_log) log_locked("# stations: P%u at %.1f min: battery siege - a type %d laid out at %d,%d to make type %d\n", idx, now / 60000.0, prod, spot[0].x, spot[0].y, any);
-            }
+    ivec2 at = iv2(-1, -1);   // by the first threatened battery's post
+    for (int k = 0; k < C->n && at.x < 0; k++) if (C->b[k].hot) at = C->b[k].post;
+    sn_siege_order(pl, idx, &C->mk, best, any, have, want, at, "battery siege", now);
+}
+// THE RING ROUND A WONDER: the ground within SN_RING_BOX of it with an open way to it - no wall, no enemy's gate it has seen
+// between; out: that ground goes on past the box, wall: a wall bounds it. Walled in: not out and a wall
+#define SN_RING_BOX 60
+internal struct { ivec2 o; int out, wall; uint8_t in[(2 * SN_RING_BOX + 1) * (2 * SN_RING_BOX + 1)]; } g_wring;
+internal void sn_ring_fill(ee_player *pl, ivec2 wat) {
+    enum { W = 2 * SN_RING_BOX + 1 };
+    static int q[W * W];
+    int size = g_reach.size, n = 0, ox = wat.x - SN_RING_BOX, oy = wat.y - SN_RING_BOX;
+    memset(&g_wring, 0, sizeof g_wring);   // in: 1 open, 2 a wall or gate
+    g_wring.o = iv2(ox, oy);
+    if (!rm_ready() || size <= 0) { g_wring.out = 1; return; }
+    for (struct grid_it it = grid_it_box(wat.x, wat.y, SN_RING_BOX, 1); grid_it_next(&it); ) {
+        ee_player *o = unit_get_owner(it.u);
+        int gate = unit_type_get_class_id(it.td) == CLS_GATE;
+        if (!unit_alive(it.u) || !(gate || is_wall(unit_type_get_id(it.td))) || !o || player_get_index(o) <= 0 || (gate && !is_enemy(pl, o)) || !seen_by(it.u, pl)) continue;
+        ivec2 t = unit_get_tile(it.u);
+        int x = t.x - ox, y = t.y - oy;
+        if (x >= 0 && y >= 0 && x < W && y < W) g_wring.in[y * W + x] = 2;
+    }
+#define RING_FREE(c, r) ((c) >= 0 && (r) >= 0 && (c) < W && (r) < W && g_wring.in[(r) * W + (c)] != 2 && (c) + ox >= 0 && (r) + oy >= 0 && (c) + ox < size && (r) + oy < size && g_reach.walk[((r) + oy) * size + (c) + ox])
+    for (int y = SN_RING_BOX - 3; y <= SN_RING_BOX + 3; y++)
+        for (int x = SN_RING_BOX - 3; x <= SN_RING_BOX + 3; x++)
+            if ((x - SN_RING_BOX) * (x - SN_RING_BOX) + (y - SN_RING_BOX) * (y - SN_RING_BOX) <= 13 && RING_FREE(x, y)) { g_wring.in[y * W + x] = 1; q[n++] = y * W + x; }
+    for (int i = 0; i < n; i++) {
+        int cx = q[i] % W, cy = q[i] / W;
+        g_wring.out |= cx == 0 || cy == 0 || cx == W - 1 || cy == W - 1;
+        for (int d = 0; d < 8; d++) {
+            int x = cx + k_rm_dx[d], y = cy + k_rm_dy[d];
+            if (x >= 0 && y >= 0 && x < W && y < W && g_wring.in[y * W + x] == 2) g_wring.wall = 1;
+            if (!RING_FREE(x, y) || g_wring.in[y * W + x] || ((d & 1) && (!RING_FREE(x, cy) || !RING_FREE(cx, y)))) continue;
+            g_wring.in[y * W + x] = 1; q[n++] = y * W + x;
         }
     }
-    if (!best || !um) return;
-    int req[4] = { best, want - have < 5 ? want - have : 5, 0, 0 };
-    unsigned got = 0;
-    ivec2 at = iv2(-1, -1);   // TRAINED WHERE WANTED (econ.c): by the first threatened battery's post
-    for (int k = 0; k < C->n && at.x < 0; k++) if (C->b[k].hot) at = C->b[k].post;
-    g_priority_mil = 1;
-    train_near(um, req, at, &got);
-    g_priority_mil = 0;
-    C->trained += got;
-    if (g_log && got) log_locked("# stations: P%u at %.1f min: battery siege - %u of type %d ordered (%d of %d at the batteries' coasts and queued)\n", idx, now / 60000.0, got, best, have, want);
+#undef RING_FREE
+}
+// an open way from p to the Wonder, however long: from outside that ground where it goes on past its edge
+internal int sn_ring_open(ivec2 p) {
+    int x = p.x - g_wring.o.x, y = p.y - g_wring.o.y, w = 2 * SN_RING_BOX + 1;
+    return x >= 0 && y >= 0 && x < w && y < w ? g_wring.in[y * w + x] == 1 : g_wring.out;
+}
+// THE WONDER'S SIEGE (the player 2026-12-17, of the AI's answer to an enemy about to win by its Wonders: "it should
+// certanly bring siege, that includes rams ... they usualy aare heavaly walled in and protected"): the need's rams are
+// one for every AR_RAM_PER land soldiers and only where it finds them best (SIEGE WITH A PURPOSE) - none in the games on
+// zz_drip, while ten Heavy Rams bring a Wonder down in 12 s, 30 cavalry in 45 s, and a Medieval wall piece has three
+// times its hit points. From one Wonder short of winning on, with one of that side's picked (wonders.c wn_target), it
+// wants SN_WS_RAMS rams where it has seen that Wonder walled in (above), SN_WS_FEW at one that stands open, looked at
+// every SN_WS_EVERY; walled in and no rams to be had any more (after the Middle Ages), SN_WS_GUNS other siege beside the
+// batteries' (not played yet). The type whose shots at that Wonder do most a second, trained as near to it as it trains
+// any; they go with the push (THE COUNTDOWN's call takes them along) and at the Wonder before any tower. Not both: gold
+// is what its soldiers are short of, and a Trebuchet costs two rams.
+// MEASURED 2026-12-17 (zz_drip, countdowns stopped): a closed Medieval wall with gates and eight towers round the
+// Wonders and 200 more soldiers for the attacker (wonders_walled.eeai) 12 of 14, most after 10 minutes - before 17 of 24,
+// most after 12 to 14; without the 200 its army is outnumbered at the wall and 1 of 6 was stopped before, 1 of 8 now, 10 of 112 with the
+// rams and all that was tried here. Wonders that stand open (wonders.eeai) 13 of 20, before 10 of 20 the same hour
+// and 43 of 70 in all. Twelve rams at open ones too: 9 of 20. Tried and left out: the wall found from its soldiers
+// nearest the Wonder instead of the push's middle, all of them at one piece of it, those inside sent on by themselves -
+// 44 of 64 walled in, 44 of 92 open.
+#define SN_WS_RAMS 12
+#define SN_WS_FEW 4
+#define SN_WS_GUNS 12
+#define SN_WS_EVERY 15000u
+internal struct { uint32_t t; struct sn_maker rams, guns; } g_snw[16];
+internal void sn_wonder_train(ee_player *pl, unsigned idx, struct sn_st *z, ee_unit *wu, ivec2 wat, uint32_t now) {
+    typeof(&g_snw[0]) W = &g_snw[idx];
+    if (W->t && now >= W->t && now - W->t < SN_WS_EVERY) return;
+    W->t = now ? now : 1;
+    int ring = !g_wring.out && g_wring.wall;   // walled in
+    int best[2] = { 0, 0 }, any[2] = { 0, 0 }, have[2] = { ar_queued(pl, UTR_SIEGE), ar_queued(pl, UTR_RAM) }, want[2] = { ring ? SN_WS_GUNS : 0, ring ? SN_WS_RAMS : SN_WS_FEW };   // 0 the guns, 1 the rams
+    float bs[2] = { 0, 0 }, ba[2] = { 0, 0 };
+    for (int i = 0; i < z->n; i++) if (z->m[i].pool == SNP_SIEGE) have[sn_is_ram(z->m[i].u) != 0]++;
+    for (int k = 0; ring && k < g_snc[idx].n; k++) want[0] += SN_COAST_N;
+    for (int t = 0; t < G_TYPES_N; t++) {
+        ee_unit_type *td = type_data(t);
+        if (!td || unit_type_get_id(td) != t || unit_type_get_class_id(td) != CLS_LAND || !ut_role(t, UTR_SIEGE | UTR_RAM) || !can_build(pl, t)) continue;
+        int ram = ut_role(t, UTR_RAM) != 0;
+        ee_unit_stats *st = st_rec(pl, t);
+        float v = (float)st_shot_t(td, st, (int)idx, unit_get_type_data(wu), unit_get_stats(wu), st_pidx(wu)) / (st_reload_t(td, st) + ST_SHOT_OVERHEAD);
+        if (v > ba[ram]) { ba[ram] = v; any[ram] = t; }
+        if (v > bs[ram] && ap_trains_now(pl, t)) { bs[ram] = v; best[ram] = t; }
+    }
+    want[any[1] ? 0 : 1] = 0;
+    if (have[1] < want[1]) sn_siege_order(pl, idx, &W->rams, best[1], any[1], have[1], want[1], wat, "the Wonder's rams", now);
+    if (have[0] < want[0] && any[0]) sn_siege_order(pl, idx, &W->guns, best[0], any[0], have[0], want[0], wat, "the Wonder's siege", now);
 }
 // AS A GROUP (the player 2026-11-15: "also armies should properly form/muster in territories and move in a group in
 // formation attack move"): the soldiers that are to go from one territory to the same place get one order - the game's
@@ -1848,7 +1961,7 @@ internal void sn_ride(ee_player *pl, unsigned idx, struct sn_st *z, struct sn_pu
     if (c < need || (!near_ && left >= SN_RIDE_LAST && !raiders_near(pl, p->mmid, SN_RIDE_FIGHT))) return;
     ee_unit *piece = NULL;
     ivec2 pat = iv2(0, 0);
-    if (sn_way_piece(pl, lead, wat, &piece, &pat) == 1 && unit_get_owner(piece) != pl && seen_by(piece, pl) && (piece = sn_breach_pick(pl, piece)) != NULL) {   // not open: the push at that piece first
+    if (!sn_ring_open(lead) && sn_way_piece(pl, lead, wat, &piece, &pat) == 1 && unit_get_owner(piece) != pl && seen_by(piece, pl) && (piece = sn_breach_pick(pl, piece)) != NULL) {   // not open: the push at that piece first
         p->breach = 1; p->wall = unit_get_tile(piece); p->force_t = p->way_t = now ? now : 1; z->breaches++;
         for (int i = 0; i < nn; i++) if (z->m[i].ter == p->from && !z->m[i].run_t) z->m[i].order_t = 0;
         if (g_log) log_locked("# stations: P%u at %.1f min: the ride for the Wonder waits - a wall in its way at %d,%d: a breach\n", idx, now / 60000.0, p->wall.x, p->wall.y);
@@ -2465,6 +2578,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         for (int i = 0; i < z->n; i++) have += z->m[i].pool == SNP_SIEGE && !sn_is_ram(z->m[i].u);
         sn_coast_train(pl, idx, have, now);
     }
+    if (wu) { sn_ring_fill(pl, wat); sn_wonder_train(pl, idx, z, wu, wat, now); }   // THE WONDER'S SIEGE
     // ANTI-AIR (the player 2026-11-14: "3. anti air, pure devensive role, might also get a small share in the
     // backlands"): its anti-air units among the territories it holds by what stands there to protect - its buildings
     // there (SN_AA_BLD at most; a backland's count half) and SN_AA_SEEN more where enemy aircraft were last seen near its
@@ -3331,9 +3445,10 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     for (int i = 0; RAM_TOWERS(idx) && i < nn; i++) if (z->m[i].pool == SNP_SIEGE && z->m[i].ter >= 0 && z->m[i].ter < n && sn_is_ram(z->m[i].u)) nram[z->m[i].ter]++;
     for (int r = 0; RAM_TOWERS(idx) && r < n && player_ai_toggle(pl, SM_AIT_ATTACK); r++) {
         if (nram[r] < 1 || g_ter.t[r].water) continue;
-        int pushing = 0;
-        for (int k = 0; k < SN_PUSHES; k++) pushing |= z->push[k].on && z->push[k].from == r;
-        sn_rams(pl, idx, z, nn, r, pushing, rammed, now);
+        struct sn_push *pu = NULL;
+        for (int k = 0; k < SN_PUSHES; k++) if (z->push[k].on && z->push[k].from == r) pu = &z->push[k];
+        if (pu && pu->breach) continue;   // A BREACH: its rams at the wall's piece with the other siege (below)
+        sn_rams(pl, idx, z, nn, r, pu != NULL, pu && pu->into == wter ? wu : NULL, rammed, now);
     }
     for (int k = 0; k < SN_PUSHES; k++) z->push[k].aa_go = 0;   // WITH THE PUSH'S SKY: none sent with it yet this look
     static struct { short r; uint8_t hold; int i; } fm[SN_FORM_MAX];   // A STANDING FORMATION: the idle at rest on their patch (hold: THE HOLD IN FORMATION's, r the territory held)
@@ -3653,4 +3768,4 @@ internal void stations_install(const char *autotest_ini) {
     if (autotest_ini) g_v_cl = ini_int("autotest", "v_claims", -1, autotest_ini);   // claims.c ORDERS BY PRIORITY
     if (autotest_ini) g_v_fight_first = ini_int("autotest", "v_fight_first", -1, autotest_ini);   // claims.c A FIGHT FIRST
 }
-internal void stations_new_game(void) { memset(g_sns, 0, sizeof g_sns); memset(g_sn_rt, 0, sizeof g_sn_rt); memset(g_snc, 0, sizeof g_snc); memset(g_sn, 0, sizeof g_sn); memset(g_sn_seen, 0, sizeof g_sn_seen); memset(g_sn_look, 0, sizeof g_sn_look); memset(g_sn_dark_t, 0, sizeof g_sn_dark_t); memset(g_sn_sx, 0, sizeof g_sn_sx); memset(g_sn_rest, 0, sizeof g_sn_rest); }
+internal void stations_new_game(void) { memset(g_sns, 0, sizeof g_sns); memset(g_sn_rt, 0, sizeof g_sn_rt); memset(g_snc, 0, sizeof g_snc); memset(g_snw, 0, sizeof g_snw); memset(g_sn, 0, sizeof g_sn); memset(g_sn_seen, 0, sizeof g_sn_seen); memset(g_sn_look, 0, sizeof g_sn_look); memset(g_sn_dark_t, 0, sizeof g_sn_dark_t); memset(g_sn_sx, 0, sizeof g_sn_sx); memset(g_sn_rest, 0, sizeof g_sn_rest); }

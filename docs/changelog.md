@@ -23,6 +23,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   side stopped the countdown in 9 of 16 games (without the ride in none of 6); a weaker one still can't. Across the
   water the whole army now sails at once, on up to 48 transports (16 before), and risks more the less time is left:
   before, a few transports sailed and the rest waited for a safer sea until the countdown was over.
+  They bring rams: a few to a Wonder that stands open, a dozen where they have seen it walled in, and the rams go for the
+  wall in their way and then the Wonder. In tests against Wonders behind a closed wall with towers, a strong enough army
+  stopped the countdown in 12 of 14 games, most after 10 minutes; an outnumbered one still fails there.
+- Computer players no longer take an enemy's closed gate for an open way: they look for another way or break through.
 - Computer players no longer forget a mine after a saved game is loaded: where a building laid close by had left a steep
   edge under the mine, they neither mined it nor fought over it again for the rest of the game.
 - An AI no longer marches its citizens into the army they are fleeing from: when its town is being lost they go to a
