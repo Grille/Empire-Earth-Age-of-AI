@@ -753,6 +753,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/mapgen_dialog.c"  // the mod's map type's options asked for in the editor, its preview
 #include "engine/mapgen_button.c"  // ... and on the game setup screen: its options button
 #include "voice/llm.c"
+#include "screens/screen.c"      // what the mod's own screens are made of: their controls, scale, scrolling columns
 #include "screens/diplomacy.c"   // the mod's own diplomacy screen
 #include "test/testcmd.c"
 #include "test/testopp.c"
