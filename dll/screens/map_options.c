@@ -705,7 +705,10 @@ internal int mop_make(void) {
     if (g_mop.form) return 1;
     ee_ui_form *f = ui_form_new(0, MOP_CONTROLS, MOP_GROUPS);
     if (!f || !scr_pics_make(f)) return 0;
-    ui_form_place(f, 0, 1, 0, 1);
+    // not quite the whole window: a form the top one covers is closed, its controls freed (UIManager::RemoveClippedForms),
+    // and built anew after it without what the game sets in them once it has opened it - the setup screen had no lists,
+    // ticks and players left (the player 2026-12-17)
+    ui_form_place(f, 0, 0.9995f, 0, 1);
     int index = 0;
     for (unsigned g = MOP_G_MAIN; g < MOP_GROUPS; g++) ui_form_group_hide(f, g, g != MOP_G_MAIN);   // (a form made shows only its group 0)
     struct scr_pane *opts = &g_mop.pane[MOP_P_OPTS], *list = &g_mop.pane[MOP_P_LIST];
