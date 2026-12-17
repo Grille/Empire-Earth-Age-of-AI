@@ -27,6 +27,9 @@
 //               the water with the push's wave (ferry.c PROPHETS TO A WONDER). More are trained (HL_WONDER_N) once a place
 //               to cast from is known. 2026-12-17, outnumbered, the Wonders walled in: 12 of 32 countdowns stopped without
 //               a Temple by them, before 0 of 10.
+//               Tried and left out, the Temples standing: the push and its ride at the Temple that keeps the prophets off
+//               first - 7 of 24 open Wonders' countdowns stopped, without it 14 of 24 (walled in 3 of 20, without it 4 of
+//               56).
 //   PRIESTS   - a conversion (the game's attack order: a priest's attack converts) of an enemy citizen or soldier
 //               within HL_PRIEST_LOOK that stands alone (no other enemy soldier within HL_ALONE of it) and under no
 //               tower, citizens first, the nearest; none near enemy soldiers that outnumber them. Idle: with the force

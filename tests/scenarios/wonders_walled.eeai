@@ -43,7 +43,9 @@ cmd("ringmap {OWNER} 30 {x} {y}")
 let foe = 5 - OWNER
 let camp = vec(x + 68, y)   // where its force gathers on this save
 for t in [unit.cav07_royal_cuirassier_sword, unit.cav06_knight, unit.inf06_pikeman, unit.arch05_cross_bow] {
-    player(foe).spawn(t, camp, MORE)
+    if MORE > 0 {   // spawn takes 1 to 100: with 0 the script stopped here, its measures below never came
+        player(foe).spawn(t, camp, MORE)
+    }
 }
 every(2min, t0 + THIRD, t0 + THIRD + 34min, (run) => {
     let l = player(OWNER).units([unit.w_coliseum, unit.w_library_of_alexandria, unit.w_temple_of_zeus])
@@ -55,4 +57,11 @@ every(2min, t0 + THIRD, t0 + THIRD + 34min, (run) => {
     }
     ping("wonders: minute {round((game.time - t0 - THIRD) / 60)} of the countdown: {n} stand, {hp} hit points")
     ping("walled: {player(OWNER).count([unit.b_wall_middle])} wall pieces, {player(OWNER).count([unit.b_gate_middle])} gates, {player(OWNER).count([unit.b_guard_tower_middle])} towers")
+    let near = 0
+    for u in player(OWNER).units(unit.b_temple) {
+        if distance(vec(x, y), u.pos) < 30 {
+            near += 1
+        }
+    }
+    ping("walled: {near} Temples within 30 tiles")
 })
