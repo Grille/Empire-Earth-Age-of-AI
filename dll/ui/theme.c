@@ -37,10 +37,8 @@ internal struct palette g_pal;
 // pixels the same): a check box's the left one, the dropdown knot's the right one; a radio's the left one, the brighter
 // as with the others. paint: the style's picture (the settings screen's painting, gamesettings, 1024x768); bg: it
 // at the window's size (theme_size), b_bg a brush of it; dim: it darkened (the settings' to under half), b_dim its brush for a label
-// drawn transparent over it (the list and the panel cover the rest: the painting itself as bright as the game's);
-// dim_dc the darkened copy, dim_area a part of the window whose ground it is (theme_dim_area: the map options' rows
-// and scrollbar - a label there has no box of its own to see)
-struct game_look { int on; HWND main; HDC ui_dc, paint_dc, bg_dc, dim_dc; HBITMAP ui, paint, bg, dim; HBRUSH b_bg, b_dim; int pw, ph; RECT dim_area; };
+// drawn transparent over it (the list and the panel cover the rest: the painting itself as bright as the game's)
+struct game_look { int on; HWND main; HDC ui_dc, paint_dc, bg_dc; HBITMAP ui, paint, bg, dim; HBRUSH b_bg, b_dim; int pw, ph; };
 internal struct game_look g_gl;
 #define GL_CELL_CHECKED 0, 0   // + 1 pressed
 #define GL_CELL_EMPTY 0, 2   // + 1 pressed
@@ -227,11 +225,8 @@ internal void theme_size(HWND w) {
     g_gl.b_bg = CreatePatternBrush(bm);
     uint8_t *dim;
     HBITMAP dm = CreateDIBSection(NULL, &bi, DIB_RGB_COLORS, (void **)&dim, NULL, 0);
-    SetRectEmpty(&g_gl.dim_area);   // (a new window: none till it says)
-    if (!g_gl.dim_dc) g_gl.dim_dc = CreateCompatibleDC(NULL);
     if (g_gl.b_dim) DeleteObject(g_gl.b_dim);
     g_gl.b_dim = NULL;
-    if (dm && g_gl.dim_dc) SelectObject(g_gl.dim_dc, dm);   // (the old one out of it before it goes)
     if (g_gl.dim) DeleteObject(g_gl.dim);
     g_gl.dim = dm;
     if (!dm) return;
@@ -240,49 +235,24 @@ internal void theme_size(HWND w) {
     g_gl.b_dim = CreatePatternBrush(dm);
 }
 
-// a part of the window (its client area's, empty: none) whose ground is the painting's darkened copy - the window
-// painted again
-internal void theme_dim_area(HWND w, const RECT *r) {
-    g_gl.dim_area = *r;
-    InvalidateRect(w, NULL, TRUE);
-}
-
-// the window's ground, w x h of it from (x, y) of its client area, into dc at (dx, dy): the painting, its darkened
-// copy in dim_area
-internal void theme_ground_blit(HDC dc, int dx, int dy, int w, int h, int x, int y) {
-    BitBlt(dc, dx, dy, w, h, g_gl.bg_dc, x, y, SRCCOPY);
-    RECT s = { x, y, x + w, y + h }, i;
-    if (g_gl.dim && g_gl.dim_dc && IntersectRect(&i, &s, &g_gl.dim_area))
-        BitBlt(dc, dx + i.left - x, dy + i.top - y, i.right - i.left, i.bottom - i.top, g_gl.dim_dc, i.left, i.top, SRCCOPY);
-}
-
 internal int theme_erase(HWND w, HDC dc) {   // the window's background: 1 drawn
     if (!g_gl.on) return 0;
     RECT r;
     GetClientRect(w, &r);
-    theme_ground_blit(dc, 0, 0, r.right, r.bottom, 0, 0);
+    BitBlt(dc, 0, 0, r.right, r.bottom, g_gl.bg_dc, 0, 0, SRCCOPY);
     return 1;
 }
 
-// A PANE: a child window marked so (a property) whose own children lie on the painting as its parent's do - the
-// map options' scrolling rows (mapgen_dialog.c: a window clipping them, one moving them). theme_ground: the window
-// the painting under a child is the one of - through panes to g_gl.main, else the child's parent
-#define THEME_PANE "ageofai_pane"
-internal HWND theme_ground(HWND c) {
-    HWND p = GetParent(c);
-    while (p && p != g_gl.main && GetPropA(p, THEME_PANE)) p = GetParent(p);
-    return p;
-}
-internal POINT theme_at(HWND c) {   // a child's place in the client area of the window whose painting is under it
+internal POINT theme_at(HWND c) {   // a child's place in the client area of its window, whose painting is under it
     POINT pt = { 0, 0 };
-    MapWindowPoints(c, theme_ground(c), &pt, 1);
+    MapWindowPoints(c, GetParent(c), &pt, 1);
     return pt;
 }
 
 internal void theme_under(HDC dc, HWND c, const RECT *r) {   // what lies under a child: the background's part, else back
-    if (g_gl.on && GetParent(c) && theme_ground(c) == g_gl.main) {
+    if (g_gl.on && GetParent(c) && GetParent(c) == g_gl.main) {
         POINT pt = theme_at(c);
-        theme_ground_blit(dc, r->left, r->top, r->right - r->left, r->bottom - r->top, pt.x + r->left, pt.y + r->top);
+        BitBlt(dc, r->left, r->top, r->right - r->left, r->bottom - r->top, g_gl.bg_dc, pt.x + r->left, pt.y + r->top, SRCCOPY);
     } else FillRect(dc, r, g_pal.b_back);
 }
 
@@ -351,7 +321,7 @@ internal void theme_paint_button(HWND c, HDC dc) {
     LONG type = GetWindowLongA(c, GWL_STYLE) & BS_TYPEMASK;
     if (type == BS_AUTOCHECKBOX || type == BS_AUTORADIOBUTTON) {
         int size = theme_cell_px(dc), y = (r.bottom - size) / 2;
-        if (g_gl.on && g_gl.b_dim && theme_ground(c) == g_gl.main) {   // its text a label's: on the painting's darkened copy, the box or round on the painting itself (the game's)
+        if (g_gl.on && g_gl.b_dim && GetParent(c) == g_gl.main) {   // its text a label's: on the painting's darkened copy, the box or round on the painting itself (the game's)
             RECT l = { size + size / 8, 0, r.right, r.bottom };
             POINT pt = theme_at(c);
             SetBrushOrgEx(dc, -pt.x, -pt.y, NULL);
@@ -1069,7 +1039,7 @@ internal LRESULT theme_ctlcolor(UINT msg, WPARAM wp, LPARAM lp) {
     SetTextColor((HDC)wp, g_pal.text);
     SetBkColor((HDC)wp, field ? g_pal.field : g_pal.back);
     if (field) return (LRESULT)g_pal.b_field;
-    if (g_gl.on && g_gl.b_dim && theme_ground((HWND)lp) == g_gl.main) {
+    if (g_gl.on && g_gl.b_dim && GetParent((HWND)lp) == g_gl.main) {
         POINT pt = theme_at((HWND)lp);
         SetBkMode((HDC)wp, TRANSPARENT);
         SetBrushOrgEx((HDC)wp, -pt.x, -pt.y, NULL);

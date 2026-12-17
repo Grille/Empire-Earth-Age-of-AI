@@ -65,7 +65,7 @@ typedef HANDLE os_thread;
 #define OS_THREAD(name, arg) DWORD WINAPI name(LPVOID arg)
 #define os_thread_new(fn, arg) CreateThread(NULL, 0, fn, arg, 0, NULL)
 #define os_thread_new_stack(fn, arg, bytes) CreateThread(NULL, bytes, fn, arg, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL)
-#define os_thread_wait(t) WaitForSingleObject(t, INFINITE)
+#define os_thread_join(t) (WaitForSingleObject(t, INFINITE), CloseHandle(t))   // waited for and let go
 #define os_thread_close(t) CloseHandle(t)
 #define os_thread_id() GetCurrentThreadId()
 
@@ -153,9 +153,6 @@ typedef HANDLE os_find;
 #define __thiscall   // (Windows' x86 convention: none on x64 and arm64)
 #ifndef WHEEL_DELTA
 #define WHEEL_DELTA 120   // a mouse wheel's notch, in Windows' units
-#endif
-#ifndef IDOK
-#define IDOK 1   // a dialog's answer "go on", Win32's (engine/mapgen_dialog.c's stand-in gives it)
 #endif
 
 typedef int64_t LONG64;
@@ -250,7 +247,7 @@ internal inline os_thread os_thread_new_stack(void *(*fn)(void *), void *arg, si
     return bad ? (os_thread)0 : t;
 }
 #define os_thread_new(fn, arg) os_thread_new_stack(fn, arg, 0)
-#define os_thread_wait(t) pthread_join(t, NULL)
+#define os_thread_join(t) pthread_join(t, NULL)
 #define os_thread_close(t) pthread_detach(t)
 internal inline DWORD os_thread_id(void) {
     static __thread DWORD id;

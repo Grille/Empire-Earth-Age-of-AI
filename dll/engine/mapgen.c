@@ -18,13 +18,19 @@
 // adding a share of their normal.
 // ONE ENTRY, "Age of AI" (the player 2026-11-25: one entry with its options in a dialog, not a line per kind of map):
 // what it makes is [random_map]'s (map_layout - two continents, west and east or north and south - and how much of what: g->opt below), the
-// scenario editor asks for them when it makes one (mapgen_dialog.c). Its numbers in the code until the steps are
+// scenario editor asks for them when it makes one (mapgen_ask.c, screens/map_options.c). Its numbers in the code until the steps are
 // settled (then a description in .eeai).
 #define MG_NAME "Age of AI"
 internal int g_mapgen_added;
-// the seed of the options' preview to play (the setup screen's dialog, "play this map"): the next single-player random
+// the seed of the options' preview to play (the setup screen's, "play this map"): the next single-player random
 // map of the mod's type is made from it instead of the game's, once
 internal struct { int on; uint32_t seed; } g_mg_keep;
+// THE OPTIONS ASKED FOR: the screen over the game (screens/map_options.c, set by map_options_install - engine/ knows no
+// screen) for a map of n tiles a side and np players, its preview from seed: opened, 0 not (no memory). It answers
+// later, the game and its interface go on meanwhile: done(1 OK - the choices in g_set and the file - or 0 cancelled, the
+// seed, "play this map" ticked). setup: the game setup screen's - "play this map" offered, 2: greyed -, 0 the editor's
+typedef void (*mapgen_options_done_fn)(int ok, uint32_t seed, int keep);
+internal int (*g_mapgen_options_open)(int n, int np, uint32_t seed, int setup, mapgen_options_done_fn done);
 // THE HOST'S OPTIONS IN MULTIPLAYER (step 4 of the plan): every PC makes the map itself, so every PC must make it from
 // the same options - the host's. Its Start sends them to every PC as the mod's own message (hook_lobby_check: before
 // the game's start message, through the same server, so they are carried out first - its own PC's too) with the
@@ -325,7 +331,7 @@ enum { MG_L_TWO, MG_L_ONE, MG_L_NEW_WORLD, MG_L_DONUT, MG_L_ARCHIPELAGO, MG_L_LA
 // layout shoudl be grayed out"): the land maps' sea's (islands, fjords), their lakes (the lakes map's by its land size),
 // Landlocked's rivers and land size (the whole map is land), and an option of a feature chosen none (a plateau's size and tiers, the hills' and
 // the mountains' sizes, the forests' rain and size; the fjords without a range: mg_fjords). v: every option's choice,
-// [random_map]'s order (its row's index); row: the one asked about -> 1 it does nothing (the map options' dialog greys it)
+// [random_map]'s order (its row's index); row: the one asked about -> 1 it does nothing (the map options' screen greys it)
 #define MG_V(key) v[SETTING_##key - MG_OPT_FIRST]
 internal int mg_opt_idle(const int *v, int row) {
     int lay = MG_V(map_layout), dry = lay == MG_L_LAND || lay == MG_L_LAKES, k = MG_OPT_FIRST + row;
@@ -573,7 +579,8 @@ internal void mg_forest_rain(struct mg *g, int how, float size_f) {
         if (g->opt.size_hi[b] > MG_FOREST_MAX) g->opt.size_hi[b] = MG_FOREST_MAX;
     }
 }
-internal void mg_options(struct mg *g, const ee_setup *setup) {
+// want: a preview's choices ([random_map]'s order), NULL g_set's or the host's
+internal void mg_options(struct mg *g, const ee_setup *setup, const int *want) {
     static const float amount[6] = { 0, 0.25f, 0.5f, 1, 2, 3 }, land[5] = { 0.6f, 0.8f, 1, 1.12f, 1.3f };   // (amount: none, very few .. lots)
     // THE CLIMATE'S AND THE RAIN'S RANGE (the player 2026-11-28: "full (what we have now), half (when selecting cold it
     // would only reach temperate), none (basically only the selected climate zone)"): the variation over the map - the
@@ -599,7 +606,8 @@ internal void mg_options(struct mg *g, const ee_setup *setup) {
     g->opt.from = !g->opt.mp ? MG_FROM_OWN : g_mg_host.got ? MG_FROM_HOST : MG_FROM_DEFAULTS;
     for (int i = MG_OPT_FIRST; i <= MG_OPT_LAST; i++) {
         int *v = (int *)((uint8_t *)&s + k_settings[i].off);
-        if (g->opt.from == MG_FROM_HOST) *v = g_mg_host.v[i - MG_OPT_FIRST];
+        if (want) *v = want[i - MG_OPT_FIRST];
+        else if (g->opt.from == MG_FROM_HOST) *v = g_mg_host.v[i - MG_OPT_FIRST];
         else if (g->opt.from == MG_FROM_DEFAULTS) setting_default(&k_settings[i], (uint8_t *)v);
         g->opt.v[i - MG_OPT_FIRST] = *v;
     }
@@ -689,7 +697,7 @@ internal int mg_host_send(void) {
     b[0] = 1;
     b[1] = MG_OPTS;
     for (int i = MG_OPT_FIRST; i <= MG_OPT_LAST; i++) b[2 + i - MG_OPT_FIRST] = (uint8_t)*(const int *)((const uint8_t *)&g_set + k_settings[i].off);
-    int keep = g_mg_keep.on && setup_reveal_map(setup_lobby_at());   // (only on a revealed map: md_open_setup)
+    int keep = g_mg_keep.on && setup_reveal_map(setup_lobby_at());   // (only on a revealed map: mapgen_setup_ask)
     b[2 + MG_OPTS] = (uint8_t)keep;
     memcpy(b + 3 + MG_OPTS, &g_mg_keep.seed, 4);
     int sent = mod_msg_send(MOD_MSG_MAP_OPTIONS, b, (int)sizeof b);
@@ -4362,7 +4370,7 @@ internal ee_unit *mapgen_unit(int type, ee_player *pl, float x, float y, ee_map 
 // No fallback of one player's start to another (the player 2026-12-05: "silently falling back to a game that wast
 // selected will come of weired, worse when its only for some players"): a layout without water at all can't have
 // a start at sea - Landlocked -, one without space none from space - any but the planets, and every layout in the
-// 2017 update (mg_start_avail: the options' dialog refuses it, red; the 2017 update's lists planetfall not at all);
+// 2017 update (mg_start_avail: the options' screen refuses it, red; the 2017 update's lists planetfall not at all);
 // asked for all the same (an ini, a host's choice) every player starts with a Capitol, the player told on the screen
 // (notice). The AI lays its first town itself (ai/priority.c THE FIRST TOWN, ai/expand.c LANDFALL).
 enum { MG_START_CAPITOL, MG_START_TOWN, MG_START_NOMADS, MG_START_LANDFALL, MG_START_PLANETFALL };
@@ -5389,13 +5397,13 @@ internal void mg_delete(struct mg *g) {
     free(g->f); free(g->fc); free(g->f0); free(g->fd); free(g->h); free(g->mt); free(g->mb); free(g->range); free(g->pid); free(g->foot); free(g->plat); free(g->hl); free(g->bare); free(g->fjord); free(g->used); free(g->clim);
     free(g->marsh); free(g->kind); free(g->tex); free(g->obj); free(g->rock); free(g->z); free(g);
 }
-internal struct mg *mg_new(ee_map *map, int n, int np, uint32_t seed, const ee_setup *setup) {
+internal struct mg *mg_new(ee_map *map, int n, int np, uint32_t seed, const ee_setup *setup, const int *want) {
     struct mg *g = n > 0 && np > 0 ? calloc(1, sizeof *g) : NULL;
     if (!g) return NULL;
     g->map = map; g->n = n; g->m = n + 1; g->half = (float)n * 0.5f;
     g->seed = seed; g->rng = seed * 2654435761u | 1;
     g->np = np > MG_PLAYERS ? MG_PLAYERS : np;
-    mg_options(g, setup);
+    mg_options(g, setup, want);
     size_t c = (size_t)(g->m * g->m), t = (size_t)(n * n);
     g->f = calloc(c, sizeof *g->f); g->fc = calloc(c, sizeof *g->fc); g->f0 = calloc(c, sizeof *g->f0); g->fd = calloc(c, sizeof *g->fd); g->h = calloc(c, sizeof *g->h); g->mt = calloc(c, sizeof *g->mt); g->mb = calloc(c, sizeof *g->mb); g->range = calloc(c, 1); g->pid = calloc(c, 1);
     g->foot = calloc(c, sizeof *g->foot); g->plat = calloc(c, sizeof *g->plat); g->hl = calloc(c, sizeof *g->hl); g->bare = calloc(c, sizeof *g->bare); g->fjord = calloc(c, sizeof *g->fjord);
@@ -5582,7 +5590,7 @@ internal void mg_seats(const struct mg *g, const ee_setup *setup, int *seat, int
 internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32_t seed, ee_map *map, float *start) {
     ee_player **pb = FIELD(players, VECTOR_FIRST, ee_player **), **pe = FIELD(players, VECTOR_LAST, ee_player **);
     int count = pb ? (int)(pe - pb) : 0, n = (int)map_get_size(map), units = 0;
-    struct mg *g = count > 1 ? mg_new(map, n, count - 1, seed, setup) : NULL;
+    struct mg *g = count > 1 ? mg_new(map, n, count - 1, seed, setup, NULL) : NULL;
     if (!g) {
         notice("mapgen", "the map type \"%s\" could not be made (%d players, %d tiles a side) - an empty map instead", MG_NAME, count - 1, n);
         start[0] = start[1] = (float)n * 0.5f; start[2] = 0;
@@ -5593,7 +5601,7 @@ internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32
     int kept = 0;
     if (g_mg_keep.on && setup && setup_get_mode(setup) == 0) {   // (the setup screen's: a random-map game)
         g_mg_keep.on = 0;
-        if (!setup_reveal_map(setup)) {   // (unticked after the dialog: its fog would hide a map seen - md_open_setup)
+        if (!setup_reveal_map(setup)) {   // (unticked after the options: its fog would hide a map seen - mapgen_setup_ask)
             if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, left out - the map is not revealed\n", g_mg_keep.seed);
         } else if (!g->opt.mp) { kept = 1; keep = g_mg_keep.seed; }
         else if (g_log) log_locked("# mapgen: the seed of the options' preview, %u, left out - a multiplayer game plays the host's\n", g_mg_keep.seed);
@@ -5805,8 +5813,9 @@ internal void mg_ground_load(void) {
 // tile's colour: its texture's as the game colours it (mg_ground_load; else its biome's, a mountain toward rock) - a
 // forest darker -, the sea deeper darker, shallows and inland water lighter, a cliff its cliff texture's a little
 // darker, lit from the north-west by its corners' heights; the mines as dots (gold
-// yellow, iron red, stone grey, forage purple), the starts as white squares. -> what was made (log line), 0 no memory
-internal int mapgen_preview(int n, int np, uint32_t seed, uint32_t *px, int size, char *what, int cap) {
+// yellow, iron red, stone grey, forage purple), the starts as white squares. want: the choices it is made with
+// ([random_map]'s order). -> what was made (log line), 0 no memory
+internal int mapgen_preview(const int *want, int n, int np, uint32_t seed, uint32_t *px, int size, char *what, int cap) {
     static const uint8_t land[MG_BIOMES][3] = { { 236, 240, 244 }, { 214, 222, 218 }, { 196, 208, 200 }, { 190, 178, 120 }, { 120, 165, 80 },
                                                 { 95, 150, 70 }, { 226, 204, 150 }, { 196, 176, 100 }, { 70, 155, 70 },
                                                 // (the alien planet's: their textures' mean colours)
@@ -5818,7 +5827,7 @@ internal int mapgen_preview(int n, int np, uint32_t seed, uint32_t *px, int size
     // takes the Animals entry like the game; the table's Berries entry, unused by it, here - the player 2026-11-30: "on
     // the minimap they are the same color as animals and fish (i dont mind the green tough)"
     static const uint32_t dot[MG_AMBIENT] = { 0xFFBE00, 0xFF91CF, 0xFFFFFF, 0x64E60A, 0xA5C46C, 0, 0xA5C46C };
-    struct mg *g = mg_new(NULL, n, np, seed, NULL);
+    struct mg *g = mg_new(NULL, n, np, seed, NULL, want);
     if (!g) return 0;
     mg_steps(g);
     mg_ground_load();

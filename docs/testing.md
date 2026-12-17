@@ -540,17 +540,20 @@ task: a poll left running after its caller gave up keeps sending commands to wha
 - `form`: the current UI form - its dbuiforms.dat row (UIForm.id: main menu 12, game tools 9, campaign editor 24, the
   scenario editor -1) and its class; answers in the menus too.
 - `edmap [size [type]]`: the scenario editor's Create Map as its button makes it - the size's index in its list
-  (default 1, small), a map type by its name (default "Age of AI": the options' dialog opens first; it blocks the
-  game until it is answered - from outside the game, by its window: find it by its title, the word map_options, and
-  send it WM_COMMAND IDOK or IDCANCEL; its dropdowns are the controls 200 + the option's row - a choice as the
-  player makes it: CB_SETCURSEL and WM_COMMAND with CBN_SELCHANGE, the preview made anew -, New seed 262; the log's
-  `# mapgen: preview ...` and `# mapgen: "Age of AI" made ...` lines then compare preview and map).
+  (default 1, small), a map type by its name (default "Age of AI": the options' screen opens first, answered by
+  `mapoptions ok`; the log's `# mapgen: preview ...` and `# mapgen: "Age of AI" made ...` lines then compare preview
+  and map).
 - `controls [from]`: the current form's controls from that index on - class, rectangle (left top right bottom), display
   mode, id, group, and the game's events a list's selection and a button's click run (an empty slot: its index alone).
   `uifire <index> select <line> | click`: a list's line chosen or a button clicked as the player does (the event
   fired; the menus' clicks by the mouse often don't take headless). The game setup screen: main menu 512,268, the
   single-player menu 748,143 by `vclick` (form 12, 6, then 26); its map type list is 179, Start 10.
-- `mapoptions`: the setup screen's Age of AI options button clicked (shown only with that type chosen).
+- `mapoptions`: the setup screen's Age of AI options button clicked (shown only with that type chosen). Then the
+  options' screen (screens/map_options.c; the editor's too), as clicks and typing use it: `rows` every option with its
+  value, which are red (BAD), grey or hidden, the seed, the preview; `set KEY VALUE` a choice by its name in the ini
+  (`set layout pangea`; the open list taken), `type KEY TEXT` into a number's box, `open KEY` its list, `pick N` the
+  open list's line, `fold GROUP`, `scroll N` (rows; the list while it is open), `seed N`, `reseed`, `tick` ("play this
+  map"), `ok`, `cancel`.
 - `dscreen [close | game | select P | rows | say TEXT | tr ...]`: the mod's diplomacy screen (screens/diplomacy.c)
   shown whatever `diplomacy_screen` says, or closed (when it is the top form), or the game's own (form 27) shown - to
   compare: `shot` then; `select P` as a click on P's row, `rows` the screen's texts (the rows with the dot's relation,
@@ -589,7 +592,7 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   treaty_requests: `# treaty: P1 sets allied towards P2 ... - proposes peace`); then each player's relation towards
   each (`e`: at war, begun by the row), the flips refused off the simulation's thread and the pairs whose sight is
   shared.
-- `mapkeep <seed>`: the next Age of AI map from that seed, as the dialog's "play this map" - a multiplayer test's host
+- `mapkeep <seed>`: the next Age of AI map from that seed, as the options' "play this map" - a multiplayer test's host
   (no setup screen there): `RUN=mp<stamp>_0 eectl.py "mapkeep 4242"` before its Start, it goes with the options.
 
 Findings 2026-10-12 (user report: 25 fps in a long game, window mode): in the user's game the render thread was

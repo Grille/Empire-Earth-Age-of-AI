@@ -624,7 +624,7 @@ map_age_of_ai = {
     ru = "Age of AI",
 }
 
-// ITS OPTIONS' DIALOG in the scenario editor (mapgen_dialog.c): the title, a label per option, the options' values
+// ITS OPTIONS' SCREEN (screens/map_options.c): the title, a label per option, the options' values
 // (map_v_ and the value's name in ageofai.ini), the line under them
 map_options = {
     en = "Age of AI map",

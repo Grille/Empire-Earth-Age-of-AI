@@ -29,7 +29,7 @@ MAY_USE = {
     'script': ['base'],                                    # the language: knows no game (script/host.h asks it)
     'game_script': ['base', 'settings', 'game/api', 'game', 'ai', 'script', 'voice'],   # the game in the language: constants, values, relations
     'voice':  ['base', 'settings', 'game/api', 'game', 'ai', 'script'],   # what the AI says: reads the AI, speaks the language
-    'screens': ['base', 'settings', 'game/api', 'game', 'ai', 'script', 'voice'],   # the mod's own screens in the game's interface (the diplomacy screen)
+    'screens': ['base', 'settings', 'game/api', 'game', 'engine', 'ai', 'script', 'voice'],   # the mod's own screens in the game's interface (the diplomacy screen, the map options)
     'tool':   ['base', 'settings', 'ui', 'script', 'game/api/builds.h'],   # ageofai_config.exe, a program of its own: no game, only which exe it is
     'test':   ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'screens', 'dll'],
     'dll':    ['base', 'settings', 'ui', 'game/api', 'game', 'engine', 'ai', 'script', 'game_script', 'voice', 'screens', 'test'],

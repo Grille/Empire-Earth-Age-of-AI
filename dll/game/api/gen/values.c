@@ -716,6 +716,7 @@ internal uint32_t of_screen_ddraw;
 internal uint32_t of_screen_mode;
 internal uint32_t of_screen_desktop;
 internal uint32_t of_screen_fullscreen;
+internal uint32_t slot_screen_create_surface;
 internal uint32_t of_screen_state_view_left;
 internal uint32_t of_screen_state_view_right;
 internal uint32_t of_screen_state_screen;

@@ -73,7 +73,7 @@ internal void groupmove_new_game(void);    // engine/groupmove.c
 internal void build_retry_new_game(void);  // engine/buildretry.c
 internal void walls_new_game(void);        // engine/walls.c
 internal void editor_undo_new_game(void);  // engine/editor_undo.c
-internal int mapgen_editor_ask(ee_se_random_map *a);  // engine/mapgen_dialog.c: the editor's Create Map asks for the options
+internal int mapgen_editor_ask(ee_se_random_map *a);  // engine/mapgen_ask.c: the editor's Create Map asks for the options
 internal void editor_orders_hide(void);    // engine/editor_orders.c
 internal void units_first_new_game(void);  // engine/unitsfirst.c
 internal void danger_new_game(void);       // game/danger.c
@@ -750,11 +750,12 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/setup_rows.c"     // the skirmish setup: 15 players, and the last one's players again
 #include "engine/mapgen.c"         // the mod's own map types in the game's list, their maps made here whole
 #include "engine/map_sizes.c"      // map sizes past Gigantic in the game's lists
-#include "engine/mapgen_dialog.c"  // the mod's map type's options asked for in the editor, its preview
+#include "engine/mapgen_ask.c"     // the mod's map type's options asked for, in the editor and on the game setup screen
 #include "engine/mapgen_button.c"  // ... and on the game setup screen: its options button
 #include "voice/llm.c"
 #include "screens/screen.c"      // what the mod's own screens are made of: their controls, scale, scrolling columns
 #include "screens/diplomacy.c"   // the mod's own diplomacy screen
+#include "screens/map_options.c" // the Age of AI map's options with their preview
 #include "test/testcmd.c"
 #include "test/testopp.c"
 #include "test/fleetmove.c"
@@ -1175,6 +1176,7 @@ internal void install(HMODULE self) {
         if (g_log) fprintf(g_log, "# messages: the mod's own kind %s\n", mod_msg_install() ? "put in after the game's table is filled (hooked)" : "- the table's fill NOT hooked: only from a game's start on");
         mapgen_install();
         mapgen_button_install();
+        map_options_install();
     }
     if (!g_set.vanilla_compatible) neutral_install(g_log);
     diplomacy_screen_install();

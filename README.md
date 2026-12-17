@@ -68,7 +68,7 @@ It is a single DLL dropped into the game folder; the game's own files stay untou
 - **Movement:** straighter routes, units turning and colliding properly, formations that hold together, transports
   that share out their load.
 - **Walls** that follow the ground, a **scenario editor** that works at high resolutions, **more sound channels**.
-- **Its own random maps:** a map type with an options dialog and a live preview - continents, archipelagos, lakes,
+- **Its own random maps:** a map type with an options screen and a live preview - continents, archipelagos, lakes,
   mountains, rivers, climate zones, how players start - and map sizes past Gigantic.
 
 ![Zoomed out](docs/assets/farview.jpg)

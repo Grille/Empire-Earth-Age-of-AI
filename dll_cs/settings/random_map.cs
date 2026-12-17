@@ -1,10 +1,10 @@
 // [random_map]: the mod's own random map, "Age of AI" in the game's list of map types (engine/mapgen.c). The
-// scenario editor's Create Map asks for these in a dialog when that type is chosen (engine/mapgen_dialog.c), which
+// scenario editor's Create Map asks for these on a screen when that type is chosen (screens/map_options.c), which
 // writes them back here, so does the game setup screen's Options button (engine/mapgen_button.c); a multiplayer game
 // plays the host's (every PC makes the map itself: the host's Start sends them to every PC). Every key here is one of
-// the map's options, a choice or a whole number 0 .. 255 at most (the dialog's dropdown - a number's takes one typed
+// the map's options, a choice or a whole number 0 .. 255 at most (the screen's list - a number's field takes one typed
 // too -, a byte of the host's message): the section's rows are them
-// (mapgen.c MG_OPT_FIRST .. MG_OPT_LAST); a group (a class) is a heading of the dialog's over its keys, its word
+// (mapgen.c MG_OPT_FIRST .. MG_OPT_LAST); a group (a class) is a heading of the screen's over its keys, its word
 // map_group_<its name in snake_case> (language.eeai), and ageofai_config.exe's topic.
 namespace ageofai.settings;
 
@@ -302,13 +302,13 @@ class random_map
         // the citizens a player starts with (the player 2026-12-06: "add a citezens field to starting resources, the
         // default is "per player" using the games count, but it also acapts custom values"): the game's count for each
         // player, or the same number for all (mapgen.c THE START); then "reduce the citezen dropdown to 1,2,3,4,5,10,15,20
-        // and allow manual number up to 100" (the map options' dialog: md_list)
+        // and allow manual number up to 100" (map_options.c k_mop_lists)
         /// Every player's citizens - per_player: the game's own count for each, else 1 - 100 (the map options' list
         /// has 1 - 5, 10, 15 and 20, any other typed in):
         [range(1, 100, error: true), value_name(0, "per_player")]
         int map_start_citizens = 0;
         // the game's own levels as presets again, and custom: the rows below (the player 2026-11-30: "id like it back
-        // with an added custom option, the other fields only apear when custom is selected" - the map options' dialog
+        // with an added custom option, the other fields only apear when custom is selected" - the map options' screen
         // shows them only then; mapgen.c mg_options)
         enum map_start_resources_choice
         {
@@ -330,7 +330,7 @@ class random_map
         map_start_resources_choice map_start_resources = map_start_resources_choice.standard;
         // the counts plain numbers, 0 - 10 (the player 2026-12-05: "some fields like the custom ones in starting
         // resources should maybe become plain number fields?", then "a dropbox that also acapts typing in? (and red
-        // text if the value cant be parsed)": the map options' dialog lists 0 - 10 and takes one typed; 0 - 4 until
+        // text if the value cant be parsed)": the map options' screen lists 0 - 10 and takes one typed; 0 - 4 until
         // then). As many as there is room for in the start's rings (mapgen.c mg_starts_own; what found none is
         // counted in the log's line)
         /// With custom above - a start's forage patches, within 12 tiles (the first epoch's food: an AI with none near stalls):

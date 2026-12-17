@@ -15,8 +15,8 @@
 // set when the screen is brought up to date, set up (its single-player, host and client activations) and when the
 // map type or the game type changes. On a PC that joined a multiplayer game it stays hidden: the host's options are
 // that game's (its Start sends them to every PC: mapgen.c hook_lobby_check), the host has the button. Its click opens
-// the options' dialog (mapgen_dialog.c) for the setup's map size and players - with an example seed: the game draws
-// its own when it starts, unless the dialog's "play this map" is ticked (mapgen.c g_mg_keep; in multiplayer it goes
+// the options' screen (mapgen_ask.c) for the setup's map size and players - with an example seed: the game draws
+// its own when it starts, unless the options' "play this map" is ticked (mapgen.c g_mg_keep; in multiplayer it goes
 // with the host's options).
 #define MB_WIDTH 80.0f   // the button's width, in the form's coordinates (the list: 210)
 #define MB_GAP 4.0f
@@ -92,7 +92,7 @@ internal uint32_t __thiscall mb_click(void *ev, ee_ui_form *form, uint32_t arg) 
     ee_setup *s = setup_lobby_at();
     int np = setup_player_count(s);
     uint32_t seed = os_ticks() % 1000000u;   // an example: the game draws its own at the start
-    md_open_setup(map_scale_tiles(setup_get_map_scale(s)), np > 0 ? np : 1, seed, setup_reveal_map(s));
+    mapgen_setup_ask(map_scale_tiles(setup_get_map_scale(s)), np > 0 ? np : 1, seed, setup_reveal_map(s));
     return 0;
 }
 
@@ -195,9 +195,9 @@ internal void mapgen_button_install(void) {
                        n == 5 && calls == of && of ? "" : " - FAILED: the exe differs");
 }
 
-// mapoptions: the setup screen's options button clicked (its event fired as a click fires it) - a test's way to the
-// dialog without the mouse
-internal void cmd_mapoptions(char *out, const char *args) {
+// the setup screen's options button clicked (its event fired as a click fires it): the pipe's mapoptions without a word
+// (screens/map_options.c)
+internal void cmd_mapbutton(char *out, const char *args) {
     (void)args;
     if (!g_mb.button) { REPLY("error: no options button (the setup screen not brought up yet)\n"); return; }
     if (!ui_control_get_mode_now(g_mb.button)) { REPLY("error: the options button is hidden (another map type, a multiplayer game joined)\n"); return; }
@@ -205,7 +205,7 @@ internal void cmd_mapoptions(char *out, const char *args) {
     REPLY("ok: the options button's click fired\n");
 }
 
-// mapkeep <seed>: the next Age of AI random map from that seed, as the dialog's "play this map" with it as its preview's
+// mapkeep <seed>: the next Age of AI random map from that seed, as the options' "play this map" with it as its preview's
 // (mapgen.c g_mg_keep) - a multiplayer test host's lobby without the screen (it goes with the host's options)
 internal void cmd_mapkeep(char *out, const char *args) {
     unsigned seed;

@@ -719,6 +719,13 @@ unsafe struct DX7Screen
 
     [offset(0x3D), found(c)]
     uint8 fullscreen;
+
+    /// CreateSurface(GESurfaceDescription &, GESurface **) (GEScreen's second virtual, both display DLLs of both builds):
+    /// a surface of the description's kind (its 9 dwords: kind - 5 a texture's -, the pixels' format - 0 ARGB of 32 bits,
+    /// 2 ARGB of 4 each -, 0, width, height, 0, 0, the bits a pixel, three bytes of flags - all 0 a texture DirectDraw
+    /// manages); 0: made, its one reference the caller's. GEFontBitmap::CreateNewFontTexture makes a font's so
+    [slot(1)]
+    extern int32 create_surface(void* desc, DX7Surface** surface);
 }
 
 unsafe struct ee_screen_state
@@ -894,6 +901,11 @@ unsafe struct GEBitmap
     [export("Low-Level Engine.dll", "?GetXScale@GEBitmap@@QBEMXZ")]
     extern float32 get_x_scale();
 
+    /// its corners in its texture, 0 .. 1 of its sides (u, v each): top left, top right, bottom left,
+    /// bottom right (compute_stretched_coords_and_scale 0x100267D5 sets them so)
+    [export("Low-Level Engine.dll", "?SetTextureCoordinates@GEBitmap@@QAEXAAVGETextureCoordinate@@000@Z")]
+    extern void set_texture_coordinates(void* a, void* b, void* c, void* d);
+
     /// its scale set (x, y): UISlider's SetLocation sets its ball's so to the bar's width
     [export("Low-Level Engine.dll", "?SetXYScale@GEBitmap@@QAEXMM@Z")]
     extern void set_xy_scale(float32 x, float32 y);
@@ -907,6 +919,14 @@ unsafe struct GETextureManager
     /// loaded once
     [export("Low-Level Engine.dll", "?LoadTexture@GETextureManager@@QAEPAVGETexture@@ABVUString@@ABUGETextureDescription@@@Z")]
     extern GETexture* load_texture(void* name, void* desc);
+
+    /// a texture of a surface (GEFontBitmap::CreateNewFontTexture's): it takes a reference to it
+    [export("Low-Level Engine.dll", "?MakeTexture@GETextureManager@@QAEPAVGETexture@@PAVGESurface@@@Z")]
+    extern GETexture* make_texture(DX7Surface* surface);
+
+    /// its screen (what makes surfaces: create_surface)
+    [export("Low-Level Engine.dll", "?GetScreen@GETextureManager@@QBEPAVGEScreen@@XZ")]
+    extern DX7Screen* get_screen();
 }
 
 /// a model as the engine loaded it from its .cem (GEModel, Low-Level Engine.dll: a unit's EEUnit.model), the same
@@ -1090,6 +1110,27 @@ unsafe struct GETexture
     /// renderer one of its own surfaces)
     [offset(0x38), found(c)]
     DX7Surface* surface;
+
+    /// its pixels for writing: the first one's address, a row's bytes; 0: locked (until unlock)
+    [export("Low-Level Engine.dll", "?Lock@GETexture@@QAEJAAPAEAAK@Z")]
+    extern int32 @lock(void** pixels, uint32* pitch);
+
+    [export("Low-Level Engine.dll", "?Unlock@GETexture@@QAEJXZ")]
+    extern int32 unlock();
+
+    /// how its stage (0xFFFFFFFF: every one) is filtered, mode 1 between pixels (linear), 0 the nearest: smaller, larger
+    [export("Low-Level Engine.dll", "?SetStageMinFilterMode@GETexture@@QAEXKK@Z")]
+    extern void set_stage_min_filter_mode(uint32 mode, uint32 stage);
+
+    [export("Low-Level Engine.dll", "?SetStageMagFilterMode@GETexture@@QAEXKK@Z")]
+    extern void set_stage_mag_filter_mode(uint32 mode, uint32 stage);
+
+    /// what its alpha and its colour do to what is drawn with it: 2, 2 the interface's pictures (UIManager::LoadTexture)
+    [export("Low-Level Engine.dll", "?SetStageAlphaMode@GETexture@@QAEXKK@Z")]
+    extern void set_stage_alpha_mode(uint32 mode, uint32 stage);
+
+    [export("Low-Level Engine.dll", "?SetStageColorMode@GETexture@@QAEXKK@Z")]
+    extern void set_stage_color_mode(uint32 mode, uint32 stage);
 }
 
 /// the display DLLs' triangles (GEPolygonArray; DX7PolygonArray, the same in both and both builds:

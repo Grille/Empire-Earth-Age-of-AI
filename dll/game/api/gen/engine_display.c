@@ -625,6 +625,12 @@ internal inline uint8_t *screen_desktop_at(const ee_screen *o) { return (uint8_t
 internal inline uint8_t screen_get_fullscreen(const ee_screen *o) { return *(uint8_t *)((uint8_t *)o + of_screen_fullscreen); }
 internal inline void screen_set_fullscreen(ee_screen *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_screen_fullscreen) = v; }
 internal inline uint8_t *screen_fullscreen_at(const ee_screen *o) { return (uint8_t *)((uint8_t *)o + of_screen_fullscreen); }
+// CreateSurface(GESurfaceDescription &, GESurface **) (GEScreen's second virtual, both display DLLs of both builds):
+// a surface of the description's kind (its 9 dwords: kind - 5 a texture's -, the pixels' format - 0 ARGB of 32 bits,
+// 2 ARGB of 4 each -, 0, width, height, 0, 0, the bits a pixel, three bytes of flags - all 0 a texture DirectDraw
+// manages); 0: made, its one reference the caller's. GEFontBitmap::CreateNewFontTexture makes a font's so
+typedef int (__thiscall *screen_create_surface_fn)(ee_screen *, void *, ee_surface **);
+internal inline int screen_create_surface(ee_screen *screen, void *desc, ee_surface **surface) { return ((screen_create_surface_fn)(*(void ***)screen)[slot_screen_create_surface])(screen, desc, surface); }
 
 // class ee_screen_state (ee_screen_state)
 // A GUESS (the spec's [guess]): its name and type, from what the code does with it -
@@ -784,6 +790,11 @@ internal inline void bitmap_compute_stretched_coords_and_scale(ee_bitmap *bitmap
 typedef float (__thiscall *bitmap_get_x_scale_fn)(ee_bitmap *);
 internal bitmap_get_x_scale_fn fn_bitmap_get_x_scale;
 internal inline float bitmap_get_x_scale(ee_bitmap *bitmap) { return fn_bitmap_get_x_scale(bitmap); }
+// its corners in its texture, 0 .. 1 of its sides (u, v each): top left, top right, bottom left,
+// bottom right (compute_stretched_coords_and_scale 0x100267D5 sets them so)
+typedef void (__thiscall *bitmap_set_texture_coordinates_fn)(ee_bitmap *, void *, void *, void *, void *);
+internal bitmap_set_texture_coordinates_fn fn_bitmap_set_texture_coordinates;
+internal inline void bitmap_set_texture_coordinates(ee_bitmap *bitmap, void *a, void *b, void *c, void *d) { fn_bitmap_set_texture_coordinates(bitmap, a, b, c, d); }
 // its scale set (x, y): UISlider's SetLocation sets its ball's so to the bar's width
 typedef void (__thiscall *bitmap_set_xy_scale_fn)(ee_bitmap *, float, float);
 internal bitmap_set_xy_scale_fn fn_bitmap_set_xy_scale;
@@ -796,6 +807,14 @@ internal inline void bitmap_set_xy_scale(ee_bitmap *bitmap, float x, float y) { 
 typedef ee_texture *(__thiscall *texture_mgr_load_texture_fn)(ee_texture_mgr *, void *, void *);
 internal texture_mgr_load_texture_fn fn_texture_mgr_load_texture;
 internal inline ee_texture *texture_mgr_load_texture(ee_texture_mgr *texture_mgr, void *name, void *desc) { return fn_texture_mgr_load_texture(texture_mgr, name, desc); }
+// a texture of a surface (GEFontBitmap::CreateNewFontTexture's): it takes a reference to it
+typedef ee_texture *(__thiscall *texture_mgr_make_texture_fn)(ee_texture_mgr *, ee_surface *);
+internal texture_mgr_make_texture_fn fn_texture_mgr_make_texture;
+internal inline ee_texture *texture_mgr_make_texture(ee_texture_mgr *texture_mgr, ee_surface *surface) { return fn_texture_mgr_make_texture(texture_mgr, surface); }
+// its screen (what makes surfaces: create_surface)
+typedef ee_screen *(__thiscall *texture_mgr_get_screen_fn)(ee_texture_mgr *);
+internal texture_mgr_get_screen_fn fn_texture_mgr_get_screen;
+internal inline ee_screen *texture_mgr_get_screen(ee_texture_mgr *texture_mgr) { return fn_texture_mgr_get_screen(texture_mgr); }
 
 // class GEModel (ee_model)
 // a model as the engine loaded it from its .cem (GEModel, Low-Level Engine.dll: a unit's EEUnit.model), the same
@@ -975,6 +994,27 @@ internal inline ee_texture **texture_card_texture_at(const ee_texture *o) { retu
 internal inline ee_surface *texture_get_surface(const ee_texture *o) { return *(ee_surface **)((uint8_t *)o + of_texture_surface); }
 internal inline void texture_set_surface(ee_texture *o, ee_surface *v) { *(ee_surface **)((uint8_t *)o + of_texture_surface) = v; }
 internal inline ee_surface **texture_surface_at(const ee_texture *o) { return (ee_surface **)((uint8_t *)o + of_texture_surface); }
+// its pixels for writing: the first one's address, a row's bytes; 0: locked (until unlock)
+typedef int (__thiscall *texture_lock_fn)(ee_texture *, void **, uint32_t *);
+internal texture_lock_fn fn_texture_lock;
+internal inline int texture_lock(ee_texture *texture, void **pixels, uint32_t *pitch) { return fn_texture_lock(texture, pixels, pitch); }
+typedef int (__thiscall *texture_unlock_fn)(ee_texture *);
+internal texture_unlock_fn fn_texture_unlock;
+internal inline int texture_unlock(ee_texture *texture) { return fn_texture_unlock(texture); }
+// how its stage (0xFFFFFFFF: every one) is filtered, mode 1 between pixels (linear), 0 the nearest: smaller, larger
+typedef void (__thiscall *texture_set_stage_min_filter_mode_fn)(ee_texture *, uint32_t, uint32_t);
+internal texture_set_stage_min_filter_mode_fn fn_texture_set_stage_min_filter_mode;
+internal inline void texture_set_stage_min_filter_mode(ee_texture *texture, uint32_t mode, uint32_t stage) { fn_texture_set_stage_min_filter_mode(texture, mode, stage); }
+typedef void (__thiscall *texture_set_stage_mag_filter_mode_fn)(ee_texture *, uint32_t, uint32_t);
+internal texture_set_stage_mag_filter_mode_fn fn_texture_set_stage_mag_filter_mode;
+internal inline void texture_set_stage_mag_filter_mode(ee_texture *texture, uint32_t mode, uint32_t stage) { fn_texture_set_stage_mag_filter_mode(texture, mode, stage); }
+// what its alpha and its colour do to what is drawn with it: 2, 2 the interface's pictures (UIManager::LoadTexture)
+typedef void (__thiscall *texture_set_stage_alpha_mode_fn)(ee_texture *, uint32_t, uint32_t);
+internal texture_set_stage_alpha_mode_fn fn_texture_set_stage_alpha_mode;
+internal inline void texture_set_stage_alpha_mode(ee_texture *texture, uint32_t mode, uint32_t stage) { fn_texture_set_stage_alpha_mode(texture, mode, stage); }
+typedef void (__thiscall *texture_set_stage_color_mode_fn)(ee_texture *, uint32_t, uint32_t);
+internal texture_set_stage_color_mode_fn fn_texture_set_stage_color_mode;
+internal inline void texture_set_stage_color_mode(ee_texture *texture, uint32_t mode, uint32_t stage) { fn_texture_set_stage_color_mode(texture, mode, stage); }
 
 // class DX7PolygonArray (ee_polygons)
 // the display DLLs' triangles (GEPolygonArray; DX7PolygonArray, the same in both and both builds:
@@ -1734,6 +1774,7 @@ internal int spec_engine_display_select(int build) {
         of_screen_mode = 0x38;
         of_screen_desktop = 0x3C;
         of_screen_fullscreen = 0x3D;
+        slot_screen_create_surface = 1;
         of_screen_state_view_left = 0x14;
         of_screen_state_view_right = 0x18;
         of_screen_state_screen = 0x2A8;
@@ -2218,6 +2259,7 @@ internal int spec_engine_display_select(int build) {
         of_screen_mode = 0x38;
         of_screen_desktop = 0x3C;
         of_screen_fullscreen = 0x3D;
+        slot_screen_create_surface = 1;
         of_screen_state_view_left = 0x14;
         of_screen_state_view_right = 0x18;
         of_screen_state_screen = 0x2A8;

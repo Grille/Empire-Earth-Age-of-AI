@@ -7,8 +7,8 @@
 // CPK_SQUARE .. CPK_HEX_LABEL (the host's own outside them); the host passes its messages on (cpk_draw_item, cpk_click,
 // cpk_mouse, cpk_command, cpk_bad) and is told of a change (g_cpk.changed). Words on it are the host's (the DLL's in the
 // game's language, ageofai_config.exe's English). In the theme's look (ui/theme.c).
-// Windows only: Linux and macOS have no Win32 dialog (OpenEE64's window is SDL's), and the dialogs that hold the
-// picker (engine/terrain_dialog.c, mapgen_dialog.c) leave theirs out there.
+// Windows only: Linux and macOS have no Win32 dialog (OpenEE64's window is SDL's), and the dialog that holds the
+// picker (engine/terrain_dialog.c) leaves its out there.
 #ifdef _WIN32
 #define CPK_SQUARE 112
 #define CPK_HUE 113

@@ -18,7 +18,7 @@ internal const char *const k_words[] = {
     "multiplayer_blocked",                                                 // mp_block.c
     "mp_start_refused", "mp_pc", "mp_other_build", "mp_other_personalities", "mp_other_settings", "mp_no_fingerprint", "mp_take_button", "mp_taken",   // mp_settings.c
     "map_age_of_ai",                                                       // mapgen.c: the mod's map type in the game's list
-    "map_options", "map_layout", "map_rotation", "map_land", "map_climate", "map_climate_range", "map_climate_zones", "map_rain", "map_rain_range",    // mapgen_dialog.c: its options
+    "map_options", "map_layout", "map_rotation", "map_land", "map_climate", "map_climate_range", "map_climate_zones", "map_rain", "map_rain_range",    // map_options.c: its options
     "map_biome_size", "map_mountains", "map_mountain_size", "map_plateaus", "map_plateau_size", "map_plateau_tiers", "map_hills", "map_hill_size", "map_rivers", "map_lakes", "map_islands", "map_fjords", "map_erosion", "map_forests", "map_forest_rain", "map_forest_size", "map_group_forests", "map_group_climate", "map_group_geography", "map_group_mountains", "map_group_plateaus", "map_group_hill_lands", "map_group_water","map_group_resources", "map_mines", "map_forage",
     "map_group_starting_resources", "map_start_resources", "map_start_forage", "map_start_gold", "map_start_iron", "map_start_stone", "map_start_herds", "map_start_forests",
     "map_new_seed", "map_keep_seed", "map_options_button", "map_start", "map_v_capitol", "map_v_town", "map_v_nomads", "map_v_landfall", "map_v_planetfall", "map_start_citizens", "map_v_per_player",

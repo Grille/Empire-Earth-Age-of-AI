@@ -780,8 +780,17 @@ internal int spec_imports(void) {
     bad += spec_export((void **)&fn_bitmap_set_texture, "Low-Level Engine.dll", "?SetTexture@GEBitmap@@QAEXPAVGETexture@@K@Z", "GEBitmap.set_texture");
     bad += spec_export((void **)&fn_bitmap_compute_stretched_coords_and_scale, "Low-Level Engine.dll", "?ComputeStretchedCoordsAndScale@GEBitmap@@QAEXABVGERectangle@@00K@Z", "GEBitmap.compute_stretched_coords_and_scale");
     bad += spec_export((void **)&fn_bitmap_get_x_scale, "Low-Level Engine.dll", "?GetXScale@GEBitmap@@QBEMXZ", "GEBitmap.get_x_scale");
+    bad += spec_export((void **)&fn_bitmap_set_texture_coordinates, "Low-Level Engine.dll", "?SetTextureCoordinates@GEBitmap@@QAEXAAVGETextureCoordinate@@000@Z", "GEBitmap.set_texture_coordinates");
     bad += spec_export((void **)&fn_bitmap_set_xy_scale, "Low-Level Engine.dll", "?SetXYScale@GEBitmap@@QAEXMM@Z", "GEBitmap.set_xy_scale");
     bad += spec_export((void **)&fn_texture_mgr_load_texture, "Low-Level Engine.dll", "?LoadTexture@GETextureManager@@QAEPAVGETexture@@ABVUString@@ABUGETextureDescription@@@Z", "GETextureManager.load_texture");
+    bad += spec_export((void **)&fn_texture_mgr_make_texture, "Low-Level Engine.dll", "?MakeTexture@GETextureManager@@QAEPAVGETexture@@PAVGESurface@@@Z", "GETextureManager.make_texture");
+    bad += spec_export((void **)&fn_texture_mgr_get_screen, "Low-Level Engine.dll", "?GetScreen@GETextureManager@@QBEPAVGEScreen@@XZ", "GETextureManager.get_screen");
+    bad += spec_export((void **)&fn_texture_lock, "Low-Level Engine.dll", "?Lock@GETexture@@QAEJAAPAEAAK@Z", "GETexture.lock");
+    bad += spec_export((void **)&fn_texture_unlock, "Low-Level Engine.dll", "?Unlock@GETexture@@QAEJXZ", "GETexture.unlock");
+    bad += spec_export((void **)&fn_texture_set_stage_min_filter_mode, "Low-Level Engine.dll", "?SetStageMinFilterMode@GETexture@@QAEXKK@Z", "GETexture.set_stage_min_filter_mode");
+    bad += spec_export((void **)&fn_texture_set_stage_mag_filter_mode, "Low-Level Engine.dll", "?SetStageMagFilterMode@GETexture@@QAEXKK@Z", "GETexture.set_stage_mag_filter_mode");
+    bad += spec_export((void **)&fn_texture_set_stage_alpha_mode, "Low-Level Engine.dll", "?SetStageAlphaMode@GETexture@@QAEXKK@Z", "GETexture.set_stage_alpha_mode");
+    bad += spec_export((void **)&fn_texture_set_stage_color_mode, "Low-Level Engine.dll", "?SetStageColorMode@GETexture@@QAEXKK@Z", "GETexture.set_stage_color_mode");
     bad += spec_import(&data_engine_display_iat_sleep, "kernel32.dll", "Sleep", "engine_display.iat_sleep");
     bad += spec_import(&data_engine_display_iat_terrain_rows, "Low-Level Engine.dll", "?GetNumVisibleTileRows@GETerrainMesh@@QBEKXZ", "engine_display.iat_terrain_rows");
     bad += spec_import(&data_engine_display_iat_terrain_row, "Low-Level Engine.dll", "?GetVisibleTileRow@GETerrainMesh@@QBEXKAAJ00@Z", "engine_display.iat_terrain_row");

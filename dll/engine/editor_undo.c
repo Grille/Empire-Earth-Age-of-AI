@@ -448,7 +448,7 @@ internal void __thiscall hook_eu_se_move(ee_se_move *a) {
 }
 // a new map: nothing of before stands
 internal void __thiscall hook_eu_se_blank_map(ee_se_blank_map *a) { eu_clear(); g_eu_depth++; eesea_create_blank_map_run(a); g_eu_depth--; ground_changed_all(); }
-// (a random map of the mod's type asks for its options first: none made when they are cancelled - mapgen_dialog.c)
+// (a random map of the mod's type asks for its options first: none made until they are answered, OK queues it again - mapgen_ask.c)
 internal void __thiscall hook_eu_se_random_map(ee_se_random_map *a) {
     if (!mapgen_editor_ask(a)) return;
     eu_clear(); g_eu_depth++; eesea_create_random_map_run(a); g_eu_depth--;

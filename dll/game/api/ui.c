@@ -460,6 +460,45 @@ internal inline void **edit_box_vtable_copy(void **vt, int room) {
 }
 // the left mouse button's release's slot in such a copy, and the box's whole text selected (what is typed next replaces it)
 internal inline void **edit_box_vtable_mouse_up(void **vt) { return &vt[1 + slot_ui_control_mouse_l_button_up]; }
+// A PICTURE OF THE MOD'S OWN PIXELS on the interface (screens/map_options.c: the map's preview): a texture of side x side
+// made as the engine makes a font's (GEFontBitmap::CreateNewFontTexture: the screen's surface, a texture of it), 32 bits a
+// pixel, with the interface's pictures' settings (UIManager::LoadTexture), and a GEBitmap that draws it - a button's
+// picture. NULL: not made. Filled (n x n pixels, 0x00RRGGBB, the top row first) into its top left corner, then
+// drawn that corner alone, shown pixels wide and high
+internal inline ee_bitmap *ui_picture_new(ee_ui_form *f, uint32_t side, ee_texture **texture) {
+    ee_uim *m = ui_form_get_manager(f);
+    ee_rasterizer *r = m ? uim_get_rasterizer(m) : NULL;
+    ee_texture_mgr *tm = r ? rasterizer_get_texture_manager(r, uim_get_screen(m)) : NULL;
+    ee_screen *scr = tm ? texture_mgr_get_screen(tm) : NULL;
+    uint32_t desc[9] = { 5, 0, 0, side, side, 0, 0, 32, 0 };   // (a texture, ARGB)
+    ee_surface *s = NULL;
+    if (!scr || screen_create_surface(scr, desc, &s) || !s) return NULL;
+    ee_texture *t = texture_mgr_make_texture(tm, s);
+    ee_bitmap *b = t ? game_new(size_ge_bitmap) : NULL;
+    if (!b) return NULL;
+    texture_set_stage_alpha_mode(t, 2, 0xFFFFFFFFu);
+    texture_set_stage_color_mode(t, 2, 0xFFFFFFFFu);
+    texture_set_stage_min_filter_mode(t, 1, 0xFFFFFFFFu);
+    texture_set_stage_mag_filter_mode(t, 1, 0xFFFFFFFFu);
+    bitmap_init(b);
+    bitmap_set_texture(b, t, uim_get_screen(m));
+    *texture = t;
+    return b;
+}
+internal inline int ui_picture_fill(ee_bitmap *b, ee_texture *t, uint32_t side, const uint32_t *px, uint32_t n, float shown) {
+    void *at = NULL;
+    uint32_t pitch = 0;
+    if (!b || !t || n > side || texture_lock(t, &at, &pitch) || !at) return 0;
+    for (uint32_t y = 0; y < n; y++) {
+        uint32_t *o = (uint32_t *)((uint8_t *)at + y * pitch);
+        for (uint32_t x = 0; x < n; x++) o[x] = px[y * n + x] | 0xFF000000u;
+    }
+    texture_unlock(t);
+    float e = (float)n / (float)side, c[4][2] = { { 0, 0 }, { e, 0 }, { 0, e }, { e, e } };
+    bitmap_set_texture_coordinates(b, c[0], c[1], c[2], c[3]);
+    bitmap_set_xy_scale(b, shown / (float)side, shown / (float)side);
+    return 1;
+}
 // A CONTROL'S DRAWING CUT TO A RECTANGLE (the mod's screens: a column scrolled by pixels, its rows cut at its edges):
 // set around a control's draw_polygons and draw_text - left, top, right, bottom in the interface's pixels. The own
 // renderer cuts what is drawn meanwhile (engine/render_3d.c: a scissor; it sets able), the text hook a text's rectangle

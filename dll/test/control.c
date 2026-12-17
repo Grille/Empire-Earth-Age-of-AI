@@ -132,11 +132,11 @@ internal void aim_tick(void);
 internal void cmd_ddinfo(char *out, const char *args);
 internal void cmd_topbar(char *out, const char *args);
 internal void cmd_form(char *out, const char *args);
-internal void cmd_edmap(char *out, const char *args);   // engine/mapgen_dialog.c
+internal void cmd_edmap(char *out, const char *args);   // engine/mapgen_ask.c
 internal void cmd_mptake(char *out, const char *args);   // engine/mp_settings.c
 internal void cmd_controls(char *out, const char *args);   // below
 internal void cmd_uifire(char *out, const char *args);     // below
-internal void cmd_mapoptions(char *out, const char *args); // engine/mapgen_button.c
+internal void cmd_mapoptions(char *out, const char *args); // screens/map_options.c
 internal void cmd_mapkeep(char *out, const char *args);    // engine/mapgen_button.c
 internal void cmd_dscreen(char *out, const char *args);    // screens/diplomacy.c
 internal void cmd_treaty(char *out, const char *args);     // ai/treaty.c

@@ -3,9 +3,9 @@
 // game's look (ui/theme.c, ageofai_config.exe's controls in the editor's style: the parchment of its pages under it,
 // yellow text on its darker boxes, the game's radio buttons, dropdowns and buttons; plain dark without the game's
 // pictures), and at the scale the game's picture is shown at: at a lower resolution, enlarged to the window, it is as
-// much larger as the game's own controls. The terrain colour dialog (terrain_dialog.c) and the map options
-// (mapgen_dialog.c).
-// Windows only: Linux and macOS have no Win32 dialog (OpenEE64's window is SDL's), and both dialogs leave theirs out.
+// much larger as the game's own controls. The terrain colour dialog (terrain_dialog.c); the map options' is a screen of
+// the game's since 2026-12-17 (screens/map_options.c).
+// Windows only: Linux and macOS have no Win32 dialog (OpenEE64's window is SDL's), and the dialog leaves its out.
 #ifdef _WIN32
 
 // the dialogs' font: the game's menus' - its UI database's fonts (dbuifonts.dat) are Tahoma in most rows (a few Arial,

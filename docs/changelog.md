@@ -260,6 +260,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Skirmish setup:** up to 15 players instead of 8, and the players of the last skirmish are there again - who plays,
   your colour, the teams, the citizens (kept in `ageofai\skirmish.ini` when a game starts; delete it for the game's
   own). A multiplayer lobby keeps its 8. With more than 8 on a small island map the islands lie closer together.
+- **The Age of AI map's options** are a screen of the game instead of a Windows dialog, in the game setup and the
+  scenario editor, with a larger preview. A click on a value opens the list of them, a number can be typed, a heading
+  folds its group; Escape closes the list, then the screen.
 - A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a
   chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
   in place of the game's screen from the Diplomacy button, in that screen's look (dark and see-through: the game

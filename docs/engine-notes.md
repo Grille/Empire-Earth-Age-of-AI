@@ -885,7 +885,7 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   126 - 153 of its mines went unlaid - an AI of a 116-tile map without forage near stood at 11 people. Since then a
   wider ring 2 from them, then anywhere free in it: no forage short, 2 - 4 mines (the log's "short of their own
   still"). How much of its own is an option since 2026-11-28 (map_start_resources, in a group "Resources" with the
-  mines; the options' dialog's "every start keeps its own" line gone with it): first none / one / two, the same day
+  mines; the options' "every start keeps its own" line gone with it): first none / one / two, the same day
   the game's own levels (the player: "one and two is to simple i guess, and dosnt replicate what the game does") -
   Nothing, 1 Food, 2 Food 1 Gold & Iron, 2 Food 2 Gold & Iron 1 Stone (the default: the above with one stone mine
   less), 2 Food 3 Gold & Iron 2 Stone (the game's island start); food the forage patches, the grove, two more
@@ -1278,13 +1278,17 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   the ball dragged follows the mouse, the wheel as far as it turned, the knots a row's height; a row the band's
   edge cuts shown cut (a window region of the part within it, md_cut) - PrintWindow draws a child whole whatever
   its region, so a capture shows it uncut: GetWindowRgnBox says what the screen shows. The dialog at most 85 % of
-  the game's window high (the player: "in the games menu its taking the whole screen height alredy"). The scenario
-  editor's Create Map with the type chosen opens a dialog with them
-  first (dll/engine/mapgen_dialog.c, from the hook of EESEACreateRandomMap.run - its map_type +0x10 the type's index):
-  OK makes the map and writes the choices into ageofai.ini (a test: its own ini's [autotest]), Cancel makes none. A
+  the game's window high (the player: "in the games menu its taking the whole screen height alredy"). Since
+  2026-12-17 the options are a screen of the game's own interface instead of that dialog (dll/screens/map_options.c, of
+  the diplomacy screen's parts), the groups and the folding kept. The menus draw only what changed, over the last
+  picture (a game draws the world under its interface each frame): the screen marks all it has as changed every
+  frame, its ground opaque. The scenario editor's Create Map with the type chosen opens it
+  first (dll/engine/mapgen_ask.c, from the hook of EESEACreateRandomMap.run - its map_type +0x10 the type's index):
+  no map then, OK queues the same action again, which makes it, and writes the choices into ageofai.ini (a test: its
+  own ini's [autotest]), Cancel makes none. A
   multiplayer game plays the host's (below). The log: `# mapgen: "Age of
-  AI" options: ...` before each map, `# mapgen: the options' dialog ...` after the dialog.
-- **Its preview** (the player 2026-11-25): the dialog shows the map beside the options, made anew at each change
+  AI" options: ...` before each map, `# mapgen: the options' screen ...` after the screen.
+- **Its preview** (the player 2026-11-25): the screen shows the map beside the options, made anew at each change
   (dll/engine/mapgen.c mapgen_preview: 15 ms on 150 tiles a side, 95 ms on 440). The generator's steps run with no
   game's map (g->map NULL): heights, textures, objects into its own arrays, no units, no ground scatter - and the
   game's tile kinds by its own rules, since the walks, the fords and the free tiles depend on them: water deep below
@@ -1292,7 +1296,7 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   as the game runs it, once per run of one cliff type in a row: a tile whose highest corner is a step up and whose
   corners differ by 1.5 steps (less 0.0001) is a cliff and gives its 2 x 2 block (x - 1 .. x, y - 1 .. y) the type's
   textures; then a tile of the run with 3 of its block off the map or of that type's textures so far is one too. In
-  the editor the dialog has the map's size from the Create Map action (its map_scale +0xC), the seed it will use
+  the editor the screen has the map's size from the Create Map action (its map_scale +0xC), the seed it will use
   (the ui's seed, drawn by the panel before; New seed draws another, which the map then takes) and the scenario's
   players (editor.world_player_count, 0x918E8C: the Players screen's count + 1 - before Create Map runs the game's 17
   slots all look alike). Checked on four maps of 150 - 440 tiles: every lake, river, mine and forest as the preview
@@ -1303,7 +1307,7 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   white.
 - **On the game setup screen** (2026-11-26, dll/engine/mapgen_button.c): with "Age of AI" chosen in the map type
   list an "Options" button shows beside it - the list narrower, its text box too (the list's SetLocation keeps the
-  box's width) - and opens the dialog for the setup's map size and players; its seed an example, "play this map" keeps
+  box's width) - and opens the options for the setup's map size and players; its seed an example, "play this map" keeps
   it for the next game's map (mapgen.c g_mg_keep; the game's own seed for everything else). Hidden on a PC that
   joined a multiplayer game: the host's options are the game's. The screen is built from the UI database, which taught how a control of
   one's own gets onto it: a form keeps its controls in an array by index (UIForm.controls, as long as the database
