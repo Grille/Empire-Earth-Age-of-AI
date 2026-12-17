@@ -1305,6 +1305,9 @@ internal void cmd_uifire(char *out, const char *args) {
     if (sscanf(args, "%u %15s %u", &i, what, &line) < 2 || (strcmp(what, "select") && strcmp(what, "click"))) { REPLY("usage: uifire <index> select <line> | click\n"); return; }
     if (!form || i >= ui_form_control_count(form) || !ui_form_control_at(form, i)) { REPLY("error: no control %u\n", i); return; }
     ee_ui_control *c = ui_form_control_at(form, i);
+    // (another screen over the one meant has another control there: a line of it selected crashed the game; the
+    // lists' classes: UIComboBox, the editor's EESETSEComboBox, EESECBMaxPlayer ...)
+    if (!strcmp(what, "select") && !strstr(rtti_name(c), "ComboBox") && !strstr(rtti_name(c), "CB")) { REPLY("error: control %u is no list (%s)\n", i, rtti_name(c)); return; }
     if (!strcmp(what, "select")) { combo_box_select((ui_combo_box *)c, line); ui_control_fire_select(c); }
     else ui_control_fire_click(c);
     REPLY("ok: %s %u (%s) fired\n", what, i, rtti_name(c));
