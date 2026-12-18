@@ -27,7 +27,7 @@
 #define MOP_OPT_W 560     // the options' column at most, and at least
 #define MOP_OPT_MIN 380
 #define MOP_LABEL 0.4f    // a row's label: its part of the column
-#define MOP_STEP (SCR_BTN_H + 2)   // a row to the next
+#define MOP_STEP 32   // a row to the next: a multiple of the phase's 4 and 8 (screen.c THE PHASE)
 #define MOP_GROUP_GAP 8   // ... under a group's last row
 #define MOP_ITEM_H 26     // a line of the list
 #define MOP_PIC 1024      // the preview's texture, a side

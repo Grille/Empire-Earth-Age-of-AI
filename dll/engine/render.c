@@ -216,10 +216,10 @@ internal void rd_scale_set(int lw, int lh, int rw, int rh) {
     g_uis.lw = lw, g_uis.lh = lh, g_uis.rw = rw, g_uis.rh = rh;
     g_uis.sx = lw > 0 ? (float)rw / (float)lw : 1, g_uis.sy = lh > 0 ? (float)rh / (float)lh : 1;
 }
-// the picture's pixels per one of the interface's, across and down: 1 but where it is drawn larger (the editor's
-// editor_uiscale, the menus' view rd_menu_view) - a line of the interface's whole pixels is drawn a pixel thicker or
-// thinner by where it falls (the mod's screens put theirs on the picture's pixels: screens/screen.c scr_rect)
-internal float rd_ui_px_x(void) { return g_uis.sx > 0 ? g_uis.sx : 1; }
+// the picture's pixels per one of the interface's, down: 1 but where it is drawn larger (the editor's
+// editor_uiscale, the menus at the screen's size, the menus' view rd_menu_view) - a line of the interface's whole
+// pixels is drawn a pixel thicker or thinner by where it falls (the mod's screens keep theirs in step: screen.c THE
+// PHASE)
 internal float rd_ui_px_y(void) { return g_uis.sy > 0 ? g_uis.sy : 1; }
 internal int rd_is_surface(const void *p) { return p && *(void *const *)p == (void *)g_rd_vt[RDI_SURF]; }
 

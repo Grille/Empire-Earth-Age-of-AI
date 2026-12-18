@@ -44,15 +44,28 @@ internal float k_scr_focus[3] = { 1, 0.85f, 0.45f };   // a button's text under 
 // a GERectangle (bottom, left, right, top) in the window's pixels, on whole pixels (the player 2026-12-13: "the lower
 // corners of the boxes ... standing over a pixel sometimes"): the scale puts the layout between pixels (1.875 at 1440
 // rows), and a bevel's edges, each rounded its own way, met a pixel apart at a corner
-// - and on the picture's whole pixels where the interface is drawn larger (the editor's editor_uiscale, the menus at the
-// window's size: render.c rd_ui_px_x): a border 2 of the interface's pixels thick was 2 or 3 of the picture's by where
-// its control fell, the rows' borders unequal and flickering as they scrolled (the player 2026-12-18). On the picture's
-// pixels every control's edge falls the same way, its border as thick as the others'
+// - the interface's whole pixels also where it is drawn larger (the editor's editor_uiscale, the menus at the window's
+// size): the renderer puts a face on the picture's pixel its first interface pixel starts in (render_3d.c rd3_ui_flat),
+// a fraction between moved a field's border and its arrow apart (the player 2026-12-18: "box and its button still move
+// independently"). A GERectangle's right and bottom are its last pixel's (the game draws to right + 1:
+// UIForm::DrawBackground, CalculateRectangle's - 1): the control from left up to right, top up to bottom - one an
+// interface pixel larger stood that much past the picture beside it
 internal float scr_whole(float v) { return floorf(v + 0.5f); }
-internal float scr_whole_x(float v) { float s = rd_ui_px_x(); return floorf(v * s + 0.5f) / s; }
-internal float scr_whole_y(float v) { float s = rd_ui_px_y(); return floorf(v * s + 0.5f) / s; }
 internal void scr_rect(float *rc, float left, float top, float right, float bottom) {
-    rc[0] = scr_whole_y(scr_whole(bottom)), rc[1] = scr_whole_x(scr_whole(left)), rc[2] = scr_whole_x(scr_whole(right)), rc[3] = scr_whole_y(scr_whole(top));
+    rc[0] = scr_whole(bottom) - 1, rc[1] = scr_whole(left), rc[2] = scr_whole(right) - 1, rc[3] = scr_whole(top);
+}
+// THE PHASE: drawn larger, an interface pixel is a fraction of the picture's (1.25 in the editor at 1440 rows, 1.875 in
+// the menus), and a border 2 of its pixels is 2 or 3 of the picture's by where its control falls - the rows' borders
+// unequal, flickering as they scrolled (the player 2026-12-18). Every q of the interface's pixels the two fall together
+// (q times the scale whole: 4 at 1.25, 8 at 1.875): rows a multiple of q apart, scrolled by multiples of q, are drawn
+// alike. 1 at the interface's own size, or a scale that needs more than 8
+internal float scr_phase(void) {
+    float s = rd_ui_px_y();
+    for (int q = 1; q <= 8; q++) {
+        float v = s * (float)q;
+        if (fabsf(v - floorf(v + 0.5f)) < 0.002f) return (float)q;
+    }
+    return 1;
 }
 internal const float k_scr_none[4] = { 1, 0, 1, 0 };   // a control not in use: shrunk to the corner's pixel
 internal void scr_hide(ee_ui_control *c) { if (c) ui_control_set_rectangle(c, (float *)k_scr_none); }
@@ -208,8 +221,9 @@ enum { SCR_PIC_UP, SCR_PIC_UP_DOWN, SCR_PIC_DOWN, SCR_PIC_DOWN_DOWN, SCR_PIC_BAL
 // A DROPDOWN AND A CHECK BOX as the game has them (the player 2026-12-17: "checkboxes dont need it, and dropboxes should
 // only have an inset border around the text part, fitting to their dropdown button"): the dropdown a text in a sunken
 // field - a label's or an edit box's border is drawn sunken, a button's raised - and the arrow's picture right beside
-// it, as high as the field; the check box its picture alone. The pictures have their own bevel
-#define SCR_FIELD_H 24.0f
+// it, as high as the field; the check box its picture alone. The pictures have their own bevel. 20 high as the game's
+// (its arrow's own size; the player 2026-12-18: 24 was "heigher (and their button larger) than in the games ui")
+#define SCR_FIELD_H 20.0f
 internal float scr_pic_px(int i) { return i >= SCR_PIC_DROP ? scr_whole(scr_px(SCR_FIELD_H)) : scr_px(SCR_BAR_W); }
 #define SCR_GLIDE_MS 40.0f   // a scroll's glide: the way left shrinks to a third in about 45 ms
 struct scr_pane {
@@ -251,8 +265,9 @@ internal struct {
 
 // the pixels a column's top is scrolled down by from what it holds' top
 internal float scr_pane_off(const struct scr_pane *p) {
-    float room = p->total - p->shown;
-    return room <= 0 ? 0 : p->back ? room - p->pos : p->pos;
+    float room = p->total - p->shown, q = scr_phase();
+    float off = room <= 0 ? 0 : p->back ? room - p->pos : p->pos;
+    return q > 1 ? floorf(off / q + 0.5f) * q : off;   // (THE PHASE)
 }
 internal void scr_pane_clamp(struct scr_pane *p) {
     float room = p->total - p->shown;
