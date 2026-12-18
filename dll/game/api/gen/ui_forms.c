@@ -209,8 +209,36 @@ internal inline int eeuib_color_mouse_r_button_up(eeuib_color *eeuib_color) { re
 // manager's +0x120, 0 ...}, the layout (the form's), form, 0, float* rgb (ui.dialog_tint), 1, 1.0, 1.0, 1.0, 3). UIBackground's
 // constructor adds it to the form
 // UIBackground's, the base's
-// rgb's three floats are kept at +0x88 .. +0x90; p9 .. p11 at +0x7C .. +0x84, p12 at +0x94, p10 / p11 at +0x80 /
-// +0x84 (what they do is not read)
+// its layout (a UILayoutUtility, 0x20 bytes, the form's layout's kinds - spec UIForm.layout), the constructor's
+// copy: open and relayout_background make its rectangle of it against the window
+internal inline uint8_t *dialog_back_layout_at(const ee_dialog_back *o) { return (uint8_t *)o + of_ui_background_layout; }
+// its rectangle (a GERectangle: bottom, left, right, top - window pixels), made of the layout at open and
+// relayout_background (UILayoutUtility::CalculateRectangle); the form draws it where a dirty rectangle meets it
+internal inline float dialog_back_get_bottom(const ee_dialog_back *o) { return *(float *)((uint8_t *)o + of_ui_background_bottom); }
+internal inline void dialog_back_set_bottom(ee_dialog_back *o, float v) { *(float *)((uint8_t *)o + of_ui_background_bottom) = v; }
+internal inline float *dialog_back_bottom_at(const ee_dialog_back *o) { return (float *)((uint8_t *)o + of_ui_background_bottom); }
+internal inline float dialog_back_get_left(const ee_dialog_back *o) { return *(float *)((uint8_t *)o + of_ui_background_left); }
+internal inline void dialog_back_set_left(ee_dialog_back *o, float v) { *(float *)((uint8_t *)o + of_ui_background_left) = v; }
+internal inline float *dialog_back_left_at(const ee_dialog_back *o) { return (float *)((uint8_t *)o + of_ui_background_left); }
+internal inline float dialog_back_get_right(const ee_dialog_back *o) { return *(float *)((uint8_t *)o + of_ui_background_right); }
+internal inline void dialog_back_set_right(ee_dialog_back *o, float v) { *(float *)((uint8_t *)o + of_ui_background_right) = v; }
+internal inline float *dialog_back_right_at(const ee_dialog_back *o) { return (float *)((uint8_t *)o + of_ui_background_right); }
+internal inline float dialog_back_get_top(const ee_dialog_back *o) { return *(float *)((uint8_t *)o + of_ui_background_top); }
+internal inline void dialog_back_set_top(ee_dialog_back *o, float v) { *(float *)((uint8_t *)o + of_ui_background_top) = v; }
+internal inline float *dialog_back_top_at(const ee_dialog_back *o) { return (float *)((uint8_t *)o + of_ui_background_top); }
+// what its draw (0x63EAA8) scales its frame's pieces by, the window's width / height over its form's designed
+// size - open (0x63EFEC) sets them: the pieces are its texture's (textures\EEGenericBack: the corner ornament 28 x
+// 38, the edge 7 wide), at 1 their pixels
+internal inline float dialog_back_get_scale_x(const ee_dialog_back *o) { return *(float *)((uint8_t *)o + of_dialog_back_scale_x); }
+internal inline void dialog_back_set_scale_x(ee_dialog_back *o, float v) { *(float *)((uint8_t *)o + of_dialog_back_scale_x) = v; }
+internal inline float *dialog_back_scale_x_at(const ee_dialog_back *o) { return (float *)((uint8_t *)o + of_dialog_back_scale_x); }
+internal inline float dialog_back_get_scale_y(const ee_dialog_back *o) { return *(float *)((uint8_t *)o + of_dialog_back_scale_y); }
+internal inline void dialog_back_set_scale_y(ee_dialog_back *o, float v) { *(float *)((uint8_t *)o + of_dialog_back_scale_y) = v; }
+internal inline float *dialog_back_scale_y_at(const ee_dialog_back *o) { return (float *)((uint8_t *)o + of_dialog_back_scale_y); }
+// rgb's three floats are kept at +0x88 .. +0x90; p9 .. p11 at +0x7C .. +0x84, p12 at +0x94. Its draw fills the
+// rectangle in rgb at p9's opacity, then p12's parts out of its texture: 1 the edges, 2 the corner ornaments (else
+// small corners), 4 the frame set 18 in at the sides with the texture's ring (0x63E90F); p10 / p11 the scale until
+// open sets it
 typedef void *(__thiscall *dialog_back_init_fn)(ee_dialog_back *, uint32_t, void *, void *, void *, ee_ui_form *, uint32_t, float *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
 internal dialog_back_init_fn fn_dialog_back_init;
 internal inline void *dialog_back_init(ee_dialog_back *dialog_back, uint32_t p1, void *texture, void *texture_desc, void *form_layout, ee_ui_form *form, uint32_t p6, float *rgb, uint32_t p8, uint32_t p9, uint32_t p10, uint32_t p11, uint32_t p12) { return fn_dialog_back_init(dialog_back, p1, texture, texture_desc, form_layout, form, p6, rgb, p8, p9, p10, p11, p12); }
@@ -221,6 +249,23 @@ internal inline void dialog_back_open(ee_dialog_back *dialog_back) { fn_dialog_b
 // class EEUIBMapBackground (eeuib_map_background)
 // made in 0x5C11B7, 0x5D342A, 0x5D73F9
 // UIBackground's, the base's
+// its layout (a UILayoutUtility, 0x20 bytes, the form's layout's kinds - spec UIForm.layout), the constructor's
+// copy: open and relayout_background make its rectangle of it against the window
+internal inline uint8_t *eeuib_map_background_layout_at(const eeuib_map_background *o) { return (uint8_t *)o + of_ui_background_layout; }
+// its rectangle (a GERectangle: bottom, left, right, top - window pixels), made of the layout at open and
+// relayout_background (UILayoutUtility::CalculateRectangle); the form draws it where a dirty rectangle meets it
+internal inline float eeuib_map_background_get_bottom(const eeuib_map_background *o) { return *(float *)((uint8_t *)o + of_ui_background_bottom); }
+internal inline void eeuib_map_background_set_bottom(eeuib_map_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_bottom) = v; }
+internal inline float *eeuib_map_background_bottom_at(const eeuib_map_background *o) { return (float *)((uint8_t *)o + of_ui_background_bottom); }
+internal inline float eeuib_map_background_get_left(const eeuib_map_background *o) { return *(float *)((uint8_t *)o + of_ui_background_left); }
+internal inline void eeuib_map_background_set_left(eeuib_map_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_left) = v; }
+internal inline float *eeuib_map_background_left_at(const eeuib_map_background *o) { return (float *)((uint8_t *)o + of_ui_background_left); }
+internal inline float eeuib_map_background_get_right(const eeuib_map_background *o) { return *(float *)((uint8_t *)o + of_ui_background_right); }
+internal inline void eeuib_map_background_set_right(eeuib_map_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_right) = v; }
+internal inline float *eeuib_map_background_right_at(const eeuib_map_background *o) { return (float *)((uint8_t *)o + of_ui_background_right); }
+internal inline float eeuib_map_background_get_top(const eeuib_map_background *o) { return *(float *)((uint8_t *)o + of_ui_background_top); }
+internal inline void eeuib_map_background_set_top(eeuib_map_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_top) = v; }
+internal inline float *eeuib_map_background_top_at(const eeuib_map_background *o) { return (float *)((uint8_t *)o + of_ui_background_top); }
 
 // class EEUIBSavedGroup (eeuib_saved_group)
 // control type 1015 (dbuicontrols.dat +0x110): EEUIManager.create_control makes it
@@ -3946,6 +3991,8 @@ internal int spec_ui_forms_select(int build) {
         fn_eeuib_color_mouse_r_button_up = (eeuib_color_mouse_r_button_up_fn)0x0063E206;
         vt_eeuib_generic_background = 0x00833BE0;
         size_eeuib_generic_background = 0x98;
+        of_dialog_back_scale_x = 0x80;
+        of_dialog_back_scale_y = 0x84;
         fn_dialog_back_init = (dialog_back_init_fn)0x0063E37C;
         fn_dialog_back_open = (dialog_back_open_fn)0x0063EFEC;
         vt_eeuib_map_background = 0x00830914;
@@ -4343,6 +4390,8 @@ internal int spec_ui_forms_select(int build) {
         fn_eeuib_color_mouse_r_button_up = (eeuib_color_mouse_r_button_up_fn)0x006548B2;
         vt_eeuib_generic_background = 0x00849C84;
         size_eeuib_generic_background = 0x98;
+        of_dialog_back_scale_x = 0x80;
+        of_dialog_back_scale_y = 0x84;
         fn_dialog_back_init = (dialog_back_init_fn)0x00654A05;
         fn_dialog_back_open = (dialog_back_open_fn)0x00655675;
         vt_eeuib_map_background = 0x00846208;

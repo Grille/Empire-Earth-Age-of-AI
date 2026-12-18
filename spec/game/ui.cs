@@ -1030,6 +1030,25 @@ unsafe struct EEUIFEBOK
 [c_type("ee_ui_background")]
 unsafe struct UIBackground
 {
+    /// its layout (a UILayoutUtility, 0x20 bytes, the form's layout's kinds - spec UIForm.layout), the constructor's
+    /// copy: open and relayout_background make its rectangle of it against the window
+    [offset(0x4), found(c)]
+    block layout;
+
+    /// its rectangle (a GERectangle: bottom, left, right, top - window pixels), made of the layout at open and
+    /// relayout_background (UILayoutUtility::CalculateRectangle); the form draws it where a dirty rectangle meets it
+    [offset(0x24), found(c)]
+    float32 bottom;
+
+    [offset(0x28), found(c)]
+    float32 left;
+
+    [offset(0x2C), found(c)]
+    float32 right;
+
+    [offset(0x30), found(c)]
+    float32 top;
+
     [slot(1)]
     extern void close();
 

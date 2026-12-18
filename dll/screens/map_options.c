@@ -20,7 +20,7 @@
 #define MOP_TOP 0.04f     // the panel's place: fractions of the window's height
 #define MOP_BOTTOM 0.96f
 #define MOP_WIDE 0.98f    // ... its width at most, of the window's
-#define MOP_MARGIN 24
+#define MOP_MARGIN 32   // the frame's corner ornaments 28 x 38 in it
 #define MOP_GAP 16        // the options to the preview
 #define MOP_HEAD_H 48     // the title: the frame's and the preview's top under it
 #define MOP_VGAP 10       // rows of buttons apart
@@ -46,7 +46,8 @@ struct mop_job {
 };
 internal struct {
     ee_ui_form *form;
-    ee_ui_control *backdrop, *title, *measure;
+    ee_dialog_back *panel;   // the backdrop: black under the game's frame (the setup screen's options have it)
+    ee_ui_control *title, *measure;
     struct {
         ee_ui_control *label, *field, *text, *box, *down;   // a choice's field with its text, a number's box to type in, the arrow
         void *field_click;
@@ -450,8 +451,7 @@ internal void mop_place_all(void) {
     mop_list_close();
     struct mop_place c = mop_layout();
     float bh = scr_px(SCR_BTN_H), pad = scr_px(SCR_PAD), m = scr_px(MOP_MARGIN);
-    scr_put(g_mop.backdrop, c.l, c.t, c.r, c.b, NULL);
-    ui_control_set_border(g_mop.backdrop, scr_bevel());
+    ui_panel_place(g_mop.panel, c.l, c.t, c.r, c.b);
     scr_put(g_mop.title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), ui_font_title(scr_font_px(34)));
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
     scr_frame_put(p, c.o0, c.ft, c.o1, c.fb);
@@ -650,8 +650,9 @@ internal void mop_hover(void) {
 }
 // the whole screen drawn anew: the menus draw only what changed, over the last picture - a row scrolled away stayed
 // under the next, and a backdrop that can be seen through would show it (in a game the world is drawn under the
-// interface each frame)
+// interface each frame). The backdrop is a background, drawn before the controls: the frame's corners lie under them
 internal void mop_redraw(void) {
+    ui_panel_redraw(g_mop.panel, g_mop.form, scr_scale());
     for (unsigned i = 0, n = ui_form_control_count(g_mop.form); i < n; i++) {
         ee_ui_control *c = ui_form_control_at(g_mop.form, i);
         if (c) ui_control_set_dirty(c, 1);
@@ -722,8 +723,8 @@ internal int mop_make(void) {
     int index = 0;
     for (unsigned g = MOP_G_MAIN; g < MOP_GROUPS; g++) ui_form_group_hide(f, g, g != MOP_G_MAIN);   // (a form made shows only its group 0)
     struct scr_pane *opts = &g_mop.pane[MOP_P_OPTS], *list = &g_mop.pane[MOP_P_LIST];
-    if (!(g_mop.backdrop = scr_label(f, &index, "", scr_body_font(), MOP_G_FRAMES))) return 0;
-    ui_control_set_bg_opacity(g_mop.backdrop, 1);   // (mop_redraw)
+    static const float black[3] = { 0, 0, 0 };
+    if (!(g_mop.panel = ui_panel_new(f, "textures\\EEGenericBack", black, 1, 3))) return 0;   // (opaque: mop_redraw)
     if (!scr_pane_frame(f, &index, opts, MOP_G_FRAMES)) return 0;
     if (!(g_mop.pic_frame = scr_label(f, &index, "", scr_body_font(), MOP_G_FRAMES))) return 0;
     ui_control_set_bg_opacity(g_mop.pic_frame, 1);

@@ -370,24 +370,48 @@ internal inline void ui_form_place(ee_ui_form *f, float left, float right, float
     l->v[0] = left, l->v[1] = right, l->v[2] = top, l->v[3] = bottom;
     for (int i = 0; i < 4; i++) l->kind[i] = 4;
 }
-// the size it is designed for: the window's own (its controls are in the window's pixels). The gold panel's open
-// (EEUIBGenericBackground 0x63EFEC) scales its texture by the window over it - 0, a form made in code's, draws it black
+// the size it is designed for: the window's own (its controls are in the window's pixels). A panel's open
+// (EEUIBGenericBackground 0x63EFEC, ui_panel_new) scales its frame by the window over it - 0, a form made in code's,
+// draws it black
 internal inline void ui_form_set_design_size(ee_ui_form *f, int w, int h) {
     ui_form_set_designed_width(f, (uint32_t)w);
     ui_form_set_designed_height(f, (uint32_t)h);
 }
-// the game's gold panel behind it, as the message boxes have it (textures\EEGenericBack_Gold in their tint over the
-// form's whole layout; the background's constructor adds it to the form). 0: no memory
-internal inline int ui_form_gold_panel(ee_ui_form *f) {
+// A PANEL OF THE GAME'S behind a form's controls (EEUIBGenericBackground, as the message boxes and the setup screen's
+// options have it): rgb at opacity over its rectangle, then parts of its texture's frame (1 the edges, 2 the corner
+// ornaments: 3 theirs) - textures\EEGenericBack the setup screen's, textures\EEGenericBack_Gold the message boxes'
+// (in ui_dialog_tint). The background's constructor adds it to the form; its place the form's whole layout until
+// ui_panel_place. NULL: no memory
+internal inline ee_dialog_back *ui_panel_new(ee_ui_form *f, const char *texture, const float *rgb, float opacity, uint32_t parts) {
     ee_dialog_back *b = game_new(size_eeuib_generic_background);
-    if (!b) return 0;
+    if (!b) return NULL;
     struct { uint32_t kind, zero, value, zero2; uint8_t flag[4]; } desc = { 1, 0, uim_get_texture_desc_value(ui_form_get_manager(f)), 0, { 0, 0, 1, 1 } };
     __attribute__((aligned(8))) uint8_t name[GAME_STRING_ROOM] = { 0 };
+    float rgb3[3] = { rgb[0], rgb[1], rgb[2] };
+    uint32_t op, one;
+    float f1 = 1;
+    memcpy(&op, &opacity, 4), memcpy(&one, &f1, 4);
     ustring_init(name);
-    ustring_set(name, "textures\\EEGenericBack_Gold");
-    dialog_back_init(b, 0, name, &desc, ui_form_layout_at(f), f, 0, (float *)ui_dialog_tint_at(), 1, 0x3F800000u, 0x3F800000u, 0x3F800000u, 3);
+    ustring_set(name, texture);
+    dialog_back_init(b, 0, name, &desc, ui_form_layout_at(f), f, 0, rgb3, 1, op, one, one, parts);
     ustring_free(name);
-    return 1;
+    return b;
+}
+// its place in window pixels (its layout's four offsets from the window's left and top edge, kind 0): its rectangle
+// made of it now and at every open and new resolution, as the form's
+internal inline void ui_panel_place(ee_dialog_back *b, float left, float top, float right, float bottom) {
+    struct { float v[4]; uint32_t kind[4]; } *l = (void *)dialog_back_layout_at(b);
+    l->v[0] = left, l->v[1] = right, l->v[2] = top, l->v[3] = bottom;
+    for (int i = 0; i < 4; i++) l->kind[i] = 0;
+    ui_background_relayout_background((ee_ui_background *)b);
+}
+// drawn anew in the next frame - with what lies over it: a menu draws only where something changed (its form's dirty
+// rectangles: the backgrounds there, then its controls), over the last picture. The scale its frame is drawn at (open
+// sets the window over the form's designed size: 1 for a form designed at the window's)
+internal inline void ui_panel_redraw(ee_dialog_back *b, ee_ui_form *f, float scale) {
+    dialog_back_set_scale_x(b, scale), dialog_back_set_scale_y(b, scale);
+    float r[4] = { dialog_back_get_bottom(b), dialog_back_get_left(b), dialog_back_get_right(b), dialog_back_get_top(b) };
+    ((void (__thiscall *)(void *, const float *, ee_ui_form *))*(void **)data_ui_imports_iat_manager_add_dirty_rectangle)(ui_form_get_manager(f), r, f);
 }
 // a control into a form made in code: into its slot (its index) and the form's group 0 (drawn and under the mouse
 // in the group's order: the later over the earlier)

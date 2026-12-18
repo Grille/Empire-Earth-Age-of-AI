@@ -1181,6 +1181,23 @@ internal inline void ui_dialog_ok_button_up(ee_ui_dialog_ok *ui_dialog_ok) { fn_
 // class UIBackground (ee_ui_background)
 // a form's background, Low-Level Engine.dll's UIBackground (dbuiback.dat's rows; EEUIManager's create_background
 // makes the exe's of type 0x65)
+// its layout (a UILayoutUtility, 0x20 bytes, the form's layout's kinds - spec UIForm.layout), the constructor's
+// copy: open and relayout_background make its rectangle of it against the window
+internal inline uint8_t *ui_background_layout_at(const ee_ui_background *o) { return (uint8_t *)o + of_ui_background_layout; }
+// its rectangle (a GERectangle: bottom, left, right, top - window pixels), made of the layout at open and
+// relayout_background (UILayoutUtility::CalculateRectangle); the form draws it where a dirty rectangle meets it
+internal inline float ui_background_get_bottom(const ee_ui_background *o) { return *(float *)((uint8_t *)o + of_ui_background_bottom); }
+internal inline void ui_background_set_bottom(ee_ui_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_bottom) = v; }
+internal inline float *ui_background_bottom_at(const ee_ui_background *o) { return (float *)((uint8_t *)o + of_ui_background_bottom); }
+internal inline float ui_background_get_left(const ee_ui_background *o) { return *(float *)((uint8_t *)o + of_ui_background_left); }
+internal inline void ui_background_set_left(ee_ui_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_left) = v; }
+internal inline float *ui_background_left_at(const ee_ui_background *o) { return (float *)((uint8_t *)o + of_ui_background_left); }
+internal inline float ui_background_get_right(const ee_ui_background *o) { return *(float *)((uint8_t *)o + of_ui_background_right); }
+internal inline void ui_background_set_right(ee_ui_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_right) = v; }
+internal inline float *ui_background_right_at(const ee_ui_background *o) { return (float *)((uint8_t *)o + of_ui_background_right); }
+internal inline float ui_background_get_top(const ee_ui_background *o) { return *(float *)((uint8_t *)o + of_ui_background_top); }
+internal inline void ui_background_set_top(ee_ui_background *o, float v) { *(float *)((uint8_t *)o + of_ui_background_top) = v; }
+internal inline float *ui_background_top_at(const ee_ui_background *o) { return (float *)((uint8_t *)o + of_ui_background_top); }
 typedef void (__thiscall *ui_background_close_fn)(ee_ui_background *);
 internal inline void ui_background_close(ee_ui_background *ui_background) { ((ui_background_close_fn)(*(void ***)ui_background)[slot_ui_background_close])(ui_background); }
 typedef void (__thiscall *ui_background_open_fn)(ee_ui_background *);
@@ -1794,6 +1811,11 @@ internal int spec_ui_select(int build) {
         fn_ui_dialog_close = (ui_dialog_close_fn)0x0064B708;
         vt_eeuifebok = 0x00834594;
         fn_ui_dialog_ok_button_up = (ui_dialog_ok_button_up_fn)0x0064A95A;
+        of_ui_background_layout = 0x4;
+        of_ui_background_bottom = 0x24;
+        of_ui_background_left = 0x28;
+        of_ui_background_right = 0x2C;
+        of_ui_background_top = 0x30;
         slot_ui_background_close = 1;
         slot_ui_background_open = 2;
         slot_ui_background_relayout_background = 3;
@@ -2137,6 +2159,11 @@ internal int spec_ui_select(int build) {
         fn_ui_dialog_close = (ui_dialog_close_fn)0x00661C4C;
         vt_eeuifebok = 0x0084A640;
         fn_ui_dialog_ok_button_up = (ui_dialog_ok_button_up_fn)0x00660E9E;
+        of_ui_background_layout = 0x4;
+        of_ui_background_bottom = 0x24;
+        of_ui_background_left = 0x28;
+        of_ui_background_right = 0x2C;
+        of_ui_background_top = 0x30;
         slot_ui_background_close = 1;
         slot_ui_background_open = 2;
         slot_ui_background_relayout_background = 3;
