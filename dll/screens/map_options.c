@@ -76,7 +76,7 @@ internal struct {
     volatile LONG done;   // set by the worker at its end
     int dirty;            // a choice changed meanwhile: made anew once it is done
     int side;             // the picture's side in the window's pixels
-    ee_ui_control *reseed, *seed, *tick, *tick_pic[2], *tick_label, *ok, *cancel;   // (tick_pic: not ticked, ticked)
+    ee_ui_control *reseed, *seed, *tick, *tick_pic[3], *tick_label, *ok, *cancel;   // (tick_pic: not ticked, ticked, can't be)
     void *reseed_click, *tick_click, *ok_click, *cancel_click;
     char seed_was[16];
     uint32_t box_mode;    // a box's display mode shown
@@ -440,8 +440,10 @@ internal void mop_taken(int wait) {
 }
 
 // everything placed for the window's size
+// the box's picture: the game's red X, pressed in, where it can't be ticked (mop_tick; the player 2026-12-18)
 internal void mop_tick_show(void) {
-    for (int k = 0; k < 2; k++) scr_pic_show(g_mop.tick_pic[k], g_mop.setup && k == g_mop.keep);
+    int shown = g_mop.setup == 2 ? 2 : g_mop.keep;
+    for (int k = 0; k < 3; k++) scr_pic_show(g_mop.tick_pic[k], g_mop.setup && k == shown);
 }
 internal void mop_place_all(void) {
     ee_window *win = game_window();
@@ -474,7 +476,7 @@ internal void mop_place_all(void) {
         y -= bh + scr_px(MOP_VGAP);
         float h = scr_pic_px(SCR_PIC_TICK_OFF), tt = mop_field_top(y);
         scr_put(g_mop.tick, c.p0, y, p1, y + bh, NULL);   // (a click on its text ticks it too)
-        for (int k = 0; k < 2; k++) scr_put(g_mop.tick_pic[k], c.p0, tt, c.p0 + h, tt + h, NULL);
+        for (int k = 0; k < 3; k++) scr_put(g_mop.tick_pic[k], c.p0, tt, c.p0 + h, tt + h, NULL);
         scr_put(g_mop.tick_label, c.p0 + h + gap, y, p1, y + bh, scr_body_font());
     } else { scr_hide(g_mop.tick); scr_hide(g_mop.tick_label); }
     mop_tick_show();
@@ -739,7 +741,7 @@ internal int mop_make(void) {
     if (!(g_mop.reseed = mop_button(f, &index, word("map_new_seed"), MOP_G_MAIN, &g_mop.reseed_click))) return 0;
     if (!(g_mop.seed = scr_edit(f, &index, 10, MOP_G_MAIN))) return 0;
     if (!(g_mop.tick = mop_flat(f, &index, MOP_G_MAIN, &g_mop.tick_click, 0))) return 0;
-    for (int k = 0; k < 2; k++)
+    for (int k = 0; k < 3; k++)
         if (!(g_mop.tick_pic[k] = scr_pic_button(f, &index, g_scr.pic[SCR_PIC_TICK_OFF + k], NULL, MOP_G_MAIN))) return 0;
     if (!(g_mop.tick_label = scr_label(f, &index, word("map_keep_seed"), scr_body_font(), MOP_G_MAIN))) return 0;
     if (!(g_mop.ok = mop_button(f, &index, word("ok"), MOP_G_MAIN, &g_mop.ok_click))) return 0;

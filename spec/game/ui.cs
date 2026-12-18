@@ -1143,12 +1143,16 @@ unsafe struct UIManager
     GEBitmap* drag_bar;
 
     /// the check boxes' pictures, cells of the same texture with their own bevel (UICheckBox::SetChecked gives its button
-    /// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs
+    /// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs. The third pair, a red X
+    /// (+0xEC, pressed +0xF0), is UITriStateCheckBox's state 2 (SetCheckState, 0x1007DADA)
     [offset(0xDC), found(c)]
     GEBitmap* check_box_off;
 
     [offset(0xE4), found(c)]
     GEBitmap* check_box_on;
+
+    [offset(0xF0), found(c)]
+    GEBitmap* check_box_not_pressed;
 
     /// a new picture of bitmap's part of its texture, its scale bitmap's times rect's size / 20 (the UI's pictures are
     /// 20 x 20 cells): a control's picture at the control's size (rect a GERectangle: bottom, left, right, top)

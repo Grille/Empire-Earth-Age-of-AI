@@ -266,7 +266,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   came 0.6 s or more after its labels, when the game's own server got round to it.
 - **The Age of AI map's options** are a screen of the game instead of a Windows dialog, in the game setup and the
   scenario editor, with a larger preview. A click on a value opens the list of them, a number can be typed, a heading
-  folds its group; Escape closes the list, then the screen.
+  folds its group; Escape closes the list, then the screen. "Play this map" has the game's red X where it can't be
+  ticked (the setup's map not revealed).
 - "Play this map" in the Age of AI map's options plays the map of the preview: the continents could lie otherwise in
   the game than in the preview (in multiplayer the host's choice too).
 - A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a

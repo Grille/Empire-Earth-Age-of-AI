@@ -1278,13 +1278,17 @@ internal inline ee_bitmap *uim_get_drag_bar(const ee_uim *o) { return *(ee_bitma
 internal inline void uim_set_drag_bar(ee_uim *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_drag_bar) = v; }
 internal inline ee_bitmap **uim_drag_bar_at(const ee_uim *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_drag_bar); }
 // the check boxes' pictures, cells of the same texture with their own bevel (UICheckBox::SetChecked gives its button
-// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs
+// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs. The third pair, a red X
+// (+0xEC, pressed +0xF0), is UITriStateCheckBox's state 2 (SetCheckState, 0x1007DADA)
 internal inline ee_bitmap *uim_get_check_box_off(const ee_uim *o) { return *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_off); }
 internal inline void uim_set_check_box_off(ee_uim *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_off) = v; }
 internal inline ee_bitmap **uim_check_box_off_at(const ee_uim *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_check_box_off); }
 internal inline ee_bitmap *uim_get_check_box_on(const ee_uim *o) { return *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_on); }
 internal inline void uim_set_check_box_on(ee_uim *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_on) = v; }
 internal inline ee_bitmap **uim_check_box_on_at(const ee_uim *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_check_box_on); }
+internal inline ee_bitmap *uim_get_check_box_not_pressed(const ee_uim *o) { return *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_not_pressed); }
+internal inline void uim_set_check_box_not_pressed(ee_uim *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_not_pressed) = v; }
+internal inline ee_bitmap **uim_check_box_not_pressed_at(const ee_uim *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_check_box_not_pressed); }
 // a new picture of bitmap's part of its texture, its scale bitmap's times rect's size / 20 (the UI's pictures are
 // 20 x 20 cells): a control's picture at the control's size (rect a GERectangle: bottom, left, right, top)
 typedef ee_bitmap *(__thiscall *uim_create_bitmap_for_scaled_control_fn)(ee_uim *, ee_bitmap *, void *);
@@ -1381,13 +1385,17 @@ internal inline ee_bitmap *eeui_manager_get_drag_bar(const eeui_manager *o) { re
 internal inline void eeui_manager_set_drag_bar(eeui_manager *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_drag_bar) = v; }
 internal inline ee_bitmap **eeui_manager_drag_bar_at(const eeui_manager *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_drag_bar); }
 // the check boxes' pictures, cells of the same texture with their own bevel (UICheckBox::SetChecked gives its button
-// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs
+// the pair of its state; the pressed ones at +0xE0, +0xE8). The same in both builds' DLLs. The third pair, a red X
+// (+0xEC, pressed +0xF0), is UITriStateCheckBox's state 2 (SetCheckState, 0x1007DADA)
 internal inline ee_bitmap *eeui_manager_get_check_box_off(const eeui_manager *o) { return *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_off); }
 internal inline void eeui_manager_set_check_box_off(eeui_manager *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_off) = v; }
 internal inline ee_bitmap **eeui_manager_check_box_off_at(const eeui_manager *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_check_box_off); }
 internal inline ee_bitmap *eeui_manager_get_check_box_on(const eeui_manager *o) { return *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_on); }
 internal inline void eeui_manager_set_check_box_on(eeui_manager *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_on) = v; }
 internal inline ee_bitmap **eeui_manager_check_box_on_at(const eeui_manager *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_check_box_on); }
+internal inline ee_bitmap *eeui_manager_get_check_box_not_pressed(const eeui_manager *o) { return *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_not_pressed); }
+internal inline void eeui_manager_set_check_box_not_pressed(eeui_manager *o, ee_bitmap *v) { *(ee_bitmap **)((uint8_t *)o + of_uim_check_box_not_pressed) = v; }
+internal inline ee_bitmap **eeui_manager_check_box_not_pressed_at(const eeui_manager *o) { return (ee_bitmap **)((uint8_t *)o + of_uim_check_box_not_pressed); }
 // the frames a change is drawn in (a control's draw_frames: one per buffer the screen flips through)
 internal inline uint32_t eeui_manager_get_draw_frames(const eeui_manager *o) { return *(uint32_t *)((uint8_t *)o + of_uim_draw_frames); }
 internal inline void eeui_manager_set_draw_frames(eeui_manager *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_uim_draw_frames) = v; }
@@ -1861,6 +1869,7 @@ internal int spec_ui_select(int build) {
         of_uim_drag_bar = 0xD8;
         of_uim_check_box_off = 0xDC;
         of_uim_check_box_on = 0xE4;
+        of_uim_check_box_not_pressed = 0xF0;
         of_uim_draw_frames = 0x118;
         of_uim_texture_desc_value = 0x120;
         slot_uim_change_ime_candidate_window = 1;
@@ -2212,6 +2221,7 @@ internal int spec_ui_select(int build) {
         of_uim_drag_bar = 0xD8;
         of_uim_check_box_off = 0xDC;
         of_uim_check_box_on = 0xE4;
+        of_uim_check_box_not_pressed = 0xF0;
         of_uim_draw_frames = 0x118;
         of_uim_texture_desc_value = 0x120;
         slot_uim_change_ime_candidate_window = 1;

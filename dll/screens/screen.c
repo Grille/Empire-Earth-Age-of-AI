@@ -222,7 +222,7 @@ internal ee_ui_control *scr_edit(ee_ui_form *f, int *index, unsigned long chars,
 // from their top
 #define SCR_BAR_W 20   // the bar's width (design pixels), inside the column's frame at its right
 #define SCR_PAD 6      // a column's frame to what it holds (design pixels)
-enum { SCR_PIC_UP, SCR_PIC_UP_DOWN, SCR_PIC_DOWN, SCR_PIC_DOWN_DOWN, SCR_PIC_BALL, SCR_PIC_DROP, SCR_PIC_TICK_OFF, SCR_PIC_TICK_ON, SCR_PICS };   // (_DOWN: pressed)
+enum { SCR_PIC_UP, SCR_PIC_UP_DOWN, SCR_PIC_DOWN, SCR_PIC_DOWN_DOWN, SCR_PIC_BALL, SCR_PIC_DROP, SCR_PIC_TICK_OFF, SCR_PIC_TICK_ON, SCR_PIC_TICK_NO, SCR_PICS };   // (_DOWN: pressed; TICK_NO: can't be ticked, the red X pressed in)
 // A DROPDOWN AND A CHECK BOX as the game has them (the player 2026-12-17: "checkboxes dont need it, and dropboxes should
 // only have an inset border around the text part, fitting to their dropdown button"): the dropdown a text in a sunken
 // field - a label's or an edit box's border is drawn sunken, a button's raised - and the arrow's picture right beside
@@ -404,7 +404,8 @@ internal int scr_pics_make(ee_ui_form *f) {
     if (g_scr.pics) return 1;
     ee_bitmap *base[SCR_PICS] = { uim_get_sb_up_normal(m), uim_get_sb_up_pressed(m), uim_get_sb_down_normal(m),
                                   uim_get_sb_down_pressed(m), uim_get_drag_bar(m),
-                                  uim_get_sb_down_normal(m), uim_get_check_box_off(m), uim_get_check_box_on(m) };
+                                  uim_get_sb_down_normal(m), uim_get_check_box_off(m), uim_get_check_box_on(m),
+                                  uim_get_check_box_not_pressed(m) };
     for (int i = 0; i < SCR_PICS; i++) {
         float rc[4];
         scr_rect(rc, 0, 0, SCR_BAR_W, SCR_BAR_W);   // (its own size: scaled to the window's by scr_pics_scale)
