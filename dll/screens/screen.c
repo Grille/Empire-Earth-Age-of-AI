@@ -44,8 +44,16 @@ internal float k_scr_focus[3] = { 1, 0.85f, 0.45f };   // a button's text under 
 // a GERectangle (bottom, left, right, top) in the window's pixels, on whole pixels (the player 2026-12-13: "the lower
 // corners of the boxes ... standing over a pixel sometimes"): the scale puts the layout between pixels (1.875 at 1440
 // rows), and a bevel's edges, each rounded its own way, met a pixel apart at a corner
+// - and on the picture's whole pixels where the interface is drawn larger (the editor's editor_uiscale, the menus at the
+// window's size: render.c rd_ui_px_x): a border 2 of the interface's pixels thick was 2 or 3 of the picture's by where
+// its control fell, the rows' borders unequal and flickering as they scrolled (the player 2026-12-18). On the picture's
+// pixels every control's edge falls the same way, its border as thick as the others'
 internal float scr_whole(float v) { return floorf(v + 0.5f); }
-internal void scr_rect(float *rc, float left, float top, float right, float bottom) { rc[0] = scr_whole(bottom), rc[1] = scr_whole(left), rc[2] = scr_whole(right), rc[3] = scr_whole(top); }
+internal float scr_whole_x(float v) { float s = rd_ui_px_x(); return floorf(v * s + 0.5f) / s; }
+internal float scr_whole_y(float v) { float s = rd_ui_px_y(); return floorf(v * s + 0.5f) / s; }
+internal void scr_rect(float *rc, float left, float top, float right, float bottom) {
+    rc[0] = scr_whole_y(scr_whole(bottom)), rc[1] = scr_whole_x(scr_whole(left)), rc[2] = scr_whole_x(scr_whole(right)), rc[3] = scr_whole_y(scr_whole(top));
+}
 internal const float k_scr_none[4] = { 1, 0, 1, 0 };   // a control not in use: shrunk to the corner's pixel
 internal void scr_hide(ee_ui_control *c) { if (c) ui_control_set_rectangle(c, (float *)k_scr_none); }
 
