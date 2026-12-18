@@ -40,7 +40,7 @@ def load(path):
     txt = open_log(path).read()
     m = re.search(r'^# vanilla: players ([\d ]+) play', txt, re.M)
     van = {int(x) for x in m.group(1).split()} if m else set()
-    vp = re.search(r'^# autotest: variant_players=(\d+)', txt, re.M)
+    vp = re.search(r'^# autotest: variant_players=([\d+]+)', txt, re.M)
     eco, mil, cit, spend, wf = (defaultdict(dict) for _ in range(5))
     for x in ECO.finditer(txt):
         g = [int(v) for v in x.groups()]

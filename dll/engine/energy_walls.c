@@ -76,7 +76,7 @@ internal void energy_walls_step(void) {
         if (g_ew_n) { g = g_ew_grids[g_ew_grid == g_ew_grids[0]]; memset(g, 0, (size_t)size * size); }
     }
     int n = 0;
-    for (unsigned i = 0; i < game_player_count() && i < 16; i++) {
+    for (unsigned i = 0; i < game_player_count() && i < PLAYER_SLOTS; i++) {
         ee_player *pl = game_players()[i];
         FOR_PLAYER_UNITS(u, pl) {
             if (energy_wall_wanted(u)) { energy_wall_make(u); n++; }

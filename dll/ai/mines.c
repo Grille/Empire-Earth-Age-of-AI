@@ -25,7 +25,7 @@ internal int g_mine_fill = 0, g_v_mine_fill = -1;
 internal struct mf_st {
     uint32_t t, drop_t;
     int slots[7], home_slots[7], g[7], add[7], drops_queued, far_x, far_y, far_r;
-} g_mf[16];
+} g_mf[PLAYER_SLOTS];
 
 internal void mines_new_game(void) { memset(g_mf, 0, sizeof g_mf); }
 
@@ -78,7 +78,7 @@ internal int mf_active(ee_player *pl, uint32_t now) {
 internal void mine_fill(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
     struct mf_st *m = &g_mf[idx];
     if (now < m->t) memset(m, 0, sizeof *m);   // a new game
@@ -189,15 +189,15 @@ internal void mine_drops(ee_player *pl, unsigned idx, uint32_t now) {
 // found and the Settlement not paid: its cost held back from training for 2 minutes (wood_reserve) - P7's wood was
 // spent as it came (65 in stock at minute 700). On a copy of that game P7 laid one at 701.4: the woodcutters' walk
 // 53 -> 6-9 tiles, 0.3-2 -> 4-9 wood per worker-minute.
-internal uint32_t g_wd_want[16];   // a forest waits for its Settlement: since
+internal uint32_t g_wd_want[PLAYER_SLOTS];   // a forest waits for its Settlement: since
 internal void wood_reserve(ee_player *pl, int reserve[7]) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
     if (!g_wd_want[idx] || now < g_wd_want[idx] || now - g_wd_want[idx] > 120000) return;
     for (int r = 2; r < 7; r++) reserve[r] += unit_cost(pl, UT(B_SETTLEMENT), r);
 }
 internal void wood_drops(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if ((last[idx] && now >= last[idx] && now - last[idx] < 60000)) return;
     last[idx] = now ? now : 1;
     ee_civ_mgr *cm = player_get_civ_mgr(pl);
@@ -230,7 +230,7 @@ internal void wood_drops(ee_player *pl, unsigned idx, uint32_t now) {
     ee_build_mgr *any = cm2 ? civ_mgr_get_build_mgr(cm2) : NULL;
     int e = current_epoch(pl);
     if (!any || e < 0 || e >= epoch_lists()) return;
-    static uint32_t told[16];   // why not: every 5 minutes
+    static uint32_t told[PLAYER_SLOTS];   // why not: every 5 minutes
     const char *why = NULL;
     ee_build_mgr *bm = NULL;
     ee_unit *stuck = NULL;
@@ -268,7 +268,7 @@ internal void wood_drops(ee_player *pl, unsigned idx, uint32_t now) {
             }
 }
 internal void mines_log(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (!g_log || !g_autotest || (!g_mine_fill && g_v_mine_fill < 0)) return;
     if (now / 300000 == last[idx] / 300000 && last[idx]) return;
     last[idx] = now ? now : 1;

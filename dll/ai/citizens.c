@@ -22,9 +22,9 @@ internal struct cz_st {
     struct cz_min m;           // this minute's producer-seconds
     unsigned calls, blocked, b_food, b_reserve, b_epoch, trained;   // citizen requests through the budget (this minute)
     int wanted, have, room, cap;
-} g_cz[16];
+} g_cz[PLAYER_SLOTS];
 internal int g_cz_tech[2] = { -1, -1 }, g_cz_ptypes[8], g_cz_np = -1;
-internal struct { uint32_t t; int goal, game, feed, home, slots, extra; } g_czp[16];   // citizen_plan's last pass (cz_targets)
+internal struct { uint32_t t; int goal, game, feed, home, slots, extra; } g_czp[PLAYER_SLOTS];   // citizen_plan's last pass (cz_targets)
 
 internal void cz_new_game(void) { memset(g_cz, 0, sizeof g_cz); memset(g_czp, 0, sizeof g_czp); g_cz_np = -1; }
 
@@ -54,7 +54,7 @@ internal int cz_is_cit_tech(int t) { return t >= 0 && (t == g_cz_tech[0] || t ==
 
 // a citizen request through the budget (econ.c hook_train_units): refused, and why
 internal void cz_budget_note(ee_player *pl, unsigned idx, const int *req, const int *stock, const int *visibles, int blocked, int afford) {
-    struct cz_st *z = &g_cz[idx & 15];
+    struct cz_st *z = &g_cz[pslot(idx)];
     z->calls++;
     if (!blocked) { z->trained += (unsigned)(afford > 0 ? afford : 0); return; }
     z->blocked++;
@@ -108,7 +108,7 @@ internal void cz_sample(ee_player *pl, unsigned idx) {
 internal void wf_log(ee_player *pl, unsigned idx, unsigned min);   // below: workforce_plan's # wf line
 internal void cz_tick(ee_player *pl, uint32_t now) {
     if (!g_autotest || !g_log || !pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct cz_st *z = &g_cz[idx];
     if (now < z->t) memset(z, 0, sizeof *z);
     if (z->t && now - z->t < 1000) return;
@@ -187,7 +187,7 @@ internal int wf_cap_wanted(unsigned idx, int n);         // below: workforce_pla
 // citizens food and wood need, the builders (work.c THE CITIZENS WANTED) -, half the cap at most as before; the mines x
 // 6 x 1.5 only while the needs are not known yet (their first 3 minutes) or work.c doesn't run.
 internal int wk_citizen_target(unsigned idx, int *mines, int *fw);   // work.c
-internal struct { uint32_t t; int mines, cap, logged; } g_czm[16];
+internal struct { uint32_t t; int mines, cap, logged; } g_czm[PLAYER_SLOTS];
 internal int cz_mine_cap(ee_player *pl, unsigned idx, int n) {
     if (current_epoch(pl) < FARM_EPOCH) return n;
     uint32_t now = game_time();
@@ -261,7 +261,7 @@ internal int cz_take(uint32_t *target, const int *floor_, int lo, int hi) {
 internal void cz_targets(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int plan = CIT_PLAN(idx);
     uint32_t now = game_time();
     if (now < g_czp[idx].t) memset(&g_czp[idx], 0, sizeof g_czp[idx]);
@@ -335,7 +335,7 @@ internal int __thiscall hook_cit_wanted(ee_unit_mgr *um) {
 // and those queued at the producers, at most 2 queued a producer and the room, ordered through hook_train_units (its
 // budget, the train gate) - the game's request (attention flag, one batch of at most 10 at a time) never asks
 #define CZO_IDLE 5   // idle citizens the orders allow (and a tenth of the workforce)
-internal struct { uint32_t t; unsigned orders, ordered, by_work; } g_czo[16];   // by_work: trained by the free work places (TRAINED WHERE WANTED)
+internal struct { uint32_t t; unsigned orders, ordered, by_work; } g_czo[PLAYER_SLOTS];   // by_work: trained by the free work places (TRAINED WHERE WANTED)
 internal int work_idle(unsigned idx);   // work.c: its idle citizens, -1 while it does not run
 internal int work_free_places(unsigned idx, int *ter);   // work.c: the territory with the most free work places
 internal void cz_own(ee_player *pl, unsigned idx, uint32_t now) {
@@ -398,7 +398,7 @@ internal void cz_own(ee_player *pl, unsigned idx, uint32_t now) {
         got += g;
     }
     g_czo[idx].orders++; g_czo[idx].ordered += got;
-    static uint32_t log_t[16];
+    static uint32_t log_t[PLAYER_SLOTS];
     if (g_log && (!log_t[idx] || now < log_t[idx] || now - log_t[idx] >= 60000)) {
         log_t[idx] = now ? now : 1;
         log_locked("# citizens: P%u at %.1f min: ordered %u, %u of them by the most free work places (now territory %d, %d places)\n",
@@ -417,7 +417,7 @@ internal float cz_feed_food(ee_player *pl) {
     ee_civ_mgr *cm = player_get_civ_mgr(pl);
     ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
     if (!um) return cz_nonstop_food(pl);
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int missing = cz_wanted(pl, idx, um, unit_mgr_citizens_wanted(um)) - unit_mgr_citizens(um);
     if (missing <= 0) return 0.0f;
     int np = cz_producers(pl), need = (missing + 9) / 10;
@@ -477,12 +477,12 @@ internal struct wf_st {
     int asked, given;                 // the last citizens wanted: asked (the game's / citizen_plan's), given
     int rs0;                          // # wf: the techs' gold + iron at the first line (the start epoch's)
     unsigned held, moved, thrift;     // this minute: wanted calls held back, wood targets moved, THRIFT's soldiers
-} g_wf[16];
+} g_wf[PLAYER_SLOTS];
 internal void wf_new_game(void) { memset(g_wf, 0, sizeof g_wf); }
 
 // every 10 s (the mod's AIs): the wood spent over the last 5 minutes and the woodcutters it needs
 internal void wf_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct wf_st *w = &g_wf[idx];
     if (now < w->t) memset(w, 0, sizeof *w);
     if (!WF_PLAN(idx) && !g_autotest) return;
@@ -503,7 +503,7 @@ internal void wf_tick(ee_player *pl, uint32_t now) {
 internal void wf_targets(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct wf_st *w = &g_wf[idx];
     int plan = WF_PLAN(idx);
     w->cap = 0;
@@ -539,7 +539,7 @@ internal void wf_targets(ee_resource_mgr *rm) {
 }
 // the citizens wanted at the request (hook_cit_wanted): CAP's goal at most
 internal int wf_cap_wanted(unsigned idx, int n) {
-    struct wf_st *w = &g_wf[idx & 15];
+    struct wf_st *w = &g_wf[pslot(idx)];
     uint32_t now = game_time();
     w->asked = n;
     if ((WF_PLAN(idx) & 1) && w->cap && now >= w->tc && now - w->tc <= 60000 && n > w->cap) { w->held++; n = w->cap; }
@@ -559,12 +559,12 @@ internal int wf_thrift(ee_player *pl, unsigned idx, int type, const int *vis) {
     for (int r = 5; r < 7; r++) if (vis[r] < unit_cost(pl, type, r)) return 1;
     return 0;
 }
-internal void wf_thrift_note(unsigned idx, int type, int n) { (void)type; g_wf[idx & 15].thrift += (unsigned)(n > 0 ? n : 0); }
+internal void wf_thrift_note(unsigned idx, int type, int n) { (void)type; g_wf[pslot(idx)].thrift += (unsigned)(n > 0 ? n : 0); }
 // "# wf:" once a minute (autotest, both sides): the wood spent a minute and the woodcutters it needs, wood workers,
 // target, stock; CAP's goal and parts, the citizens wanted asked / given, calls held, wood targets moved; the idle; the
 // gold + iron paid for the techs researched so far (their prices, all techs with the researched flag)
 internal void wf_log(ee_player *pl, unsigned idx, unsigned min) {
-    struct wf_st *w = &g_wf[idx & 15];
+    struct wf_st *w = &g_wf[pslot(idx)];
     ee_civ_mgr *cm = player_get_civ_mgr(pl);
     ee_tech_tree *tt = player_get_tech_tree(pl);
     ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;

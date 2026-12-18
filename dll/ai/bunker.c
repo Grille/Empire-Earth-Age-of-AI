@@ -125,7 +125,7 @@ internal void cmd_bunker(char *out, const char *args) {
     int p = 0;
     char verb[16] = "";
     b.r = 10;
-    if (sscanf(args, "%d %d %d %d %15s", &p, &b.p.x, &b.p.y, &b.r, verb) < 3 || p <= 0 || p >= 16 || !game_player(p)) {
+    if (sscanf(args, "%d %d %d %d %15s", &p, &b.p.x, &b.p.y, &b.r, verb) < 3 || p <= 0 || p >= PLAYER_SLOTS || !game_player(p)) {
         REPLY("error: bunker P x y [r [load|unload|out1]]\n");
         return;
     }
@@ -167,26 +167,26 @@ internal void cmd_bunker(char *out, const char *args) {
 // 20 seeds - workers 57.4 vs 66.2, buildings lost 2.4 vs 1.4, games down to 4-28 workers 4 vs 2 (10-seed batches
 // gave 72.6, 61.7 and 52.2 against 53.1: noise); shelling and raid_ww1 (the fortress up only after minute 20 there:
 // a WW1 start leaves little wood) about even.
-internal int g_bk_res = 0xFFFF;   // [ai_base] bunker_reserve (below)
+internal int g_bk_res = -1;   // [ai_base] bunker_reserve (below): every player
 internal int bk_room(ee_player *pl);
-internal struct shelf_st { int want, plenty; unsigned in, out; uint32_t t; } g_shelf[16];   // the shelf (below): a fortress more wanted, citizens in/out
+internal struct shelf_st { int want, plenty; unsigned in, out; uint32_t t; } g_shelf[PLAYER_SLOTS];   // the shelf (below): a fortress more wanted, citizens in/out
 // BK_MAX fortresses a player (8 until 2026-11-15, the player: "raise it to 64 or something, its not just citecenz, the
 // ai should never stop training units if it can help it, if its at its pop limit it should train straight into the
 // stash" - stations.c THE RESERVE). store: 1 the shelf's citizens, 2 the reserve's soldiers.
 #define BK_MAX 64
-internal int g_bk_more[16];   // stations.c THE RESERVE: more fortresses wanted (FORTRESSES AHEAD)
+internal int g_bk_more[PLAYER_SLOTS];   // stations.c THE RESERVE: more fortresses wanted (FORTRESSES AHEAD)
 // stations.c THE RESERVE BY TERRITORY: the territory the next of them goes into (-1: by the base, as before) and the
 // place to lay it by there (its town building, else its middle); a territory where none found a place is left out
 // BK_TER_NO_T (bk_ter_refused) - else every look tried the same crowded one again
 #define BK_TER_NO_T 300000
-internal int g_bk_ter[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-internal ivec2 g_bk_ter_at[16];
-internal struct { int ter; uint32_t t; } g_bk_ter_no[16][8];
+internal int g_bk_ter[PLAYER_SLOTS] = { [0 ... PLAYER_SLOTS - 1] = -1 };
+internal ivec2 g_bk_ter_at[PLAYER_SLOTS];
+internal struct { int ter; uint32_t t; } g_bk_ter_no[PLAYER_SLOTS][8];
 internal int bk_ter_refused(unsigned pi, int r, uint32_t now) {
-    for (int k = 0; k < 8; k++) if (g_bk_ter_no[pi & 15][k].t && g_bk_ter_no[pi & 15][k].ter == r && now >= g_bk_ter_no[pi & 15][k].t && now - g_bk_ter_no[pi & 15][k].t < BK_TER_NO_T) return 1;
+    for (int k = 0; k < 8; k++) if (g_bk_ter_no[pslot(pi)][k].t && g_bk_ter_no[pslot(pi)][k].ter == r && now >= g_bk_ter_no[pslot(pi)][k].t && now - g_bk_ter_no[pslot(pi)][k].t < BK_TER_NO_T) return 1;
     return 0;
 }
-internal int g_res_claim[16];  // stations.c THE RESERVE: the room the training claims (FULL STEAM) - the shelf keeps it too
+internal int g_res_claim[PLAYER_SLOTS];  // stations.c THE RESERVE: the room the training claims (FULL STEAM) - the shelf keeps it too
 // f, all: the fortresses as of the last bk_refresh (every 4 s), fid, aid their serials - read between two refreshes
 // only through bk_fo_ok / bk_all_ok (one destroyed since is freed, a new unit may have its address); q the citizens
 // queued for each, qid theirs; shelter: when citizens were sent in (the quiet release); walk: units on their way in;
@@ -196,10 +196,10 @@ internal struct {
     int nq[BK_MAX]; ee_unit *q[BK_MAX][40]; int qid[BK_MAX][40];
     uint32_t build_t, quiet_t[BK_MAX]; unsigned in, out; int need_wood;
     uint32_t shelter[BK_MAX]; int walk[BK_MAX]; uint8_t store[BK_MAX];
-} g_bk[16];
+} g_bk[PLAYER_SLOTS];
 // fortress k of player pi still the one bk_refresh found (by its serial: its memory not read)
-internal int bk_fo_ok(unsigned pi, int k) { return unit_same(g_bk[pi & 15].f[k], g_bk[pi & 15].fid[k]); }
-internal int bk_all_ok(unsigned pi, int k) { return unit_same(g_bk[pi & 15].all[k], g_bk[pi & 15].aid[k]); }
+internal int bk_fo_ok(unsigned pi, int k) { return unit_same(g_bk[pslot(pi)].f[k], g_bk[pslot(pi)].fid[k]); }
+internal int bk_all_ok(unsigned pi, int k) { return unit_same(g_bk[pslot(pi)].all[k], g_bk[pslot(pi)].aid[k]); }
 internal int bk_hurt_recent(unsigned pi, int x, int y, int r, uint32_t ms) {
     uint32_t now = game_time();
     int n = 0;
@@ -225,7 +225,7 @@ internal void bk_own_unit(ee_unit *u, void *ctx) {   // finished ones (f) and fo
     if (h && o->nw < 256) o->w[o->nw++] = h;
     if (bk_capacity(u) <= 0) return;
     // an outpost's is its own to build, and no fortress of the base's count
-    if (o->nall < BK_MAX && !expand_building((unsigned)player_get_index(o->pl) & 15, u)) {
+    if (o->nall < BK_MAX && !expand_building(pslot(player_get_index(o->pl)), u)) {
         o->aid[o->nall] = unit_get_serial(u);
         o->all[o->nall++] = u;
     }
@@ -278,7 +278,7 @@ internal unsigned bk_land_of(ivec2 p) {   // the land a building stands on (its 
 // citizen u is under fire: queued for the nearest fortress with room within reach tiles - 2 if so, 1 on its way into
 // one already. force: whether under fire or not, a fortress on its own land (territories.c: its territory is being lost)
 internal int bk_shelter_in(ee_player *pl, ee_unit *u, int force, int reach) {
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     if (!g_bk[pi].nf) return 0;
     int ux = unit_get_x(u), uy = unit_get_y(u), best = -1, bd = reach * reach + 1;
     unsigned land = force ? area_id(iv2(ux, uy), 2) : 0;
@@ -387,7 +387,7 @@ internal void bk_build(ee_player *pl, unsigned pi, uint32_t now) {
     ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL; ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;
     if (!bm || !rm) return;
     int air = 0, cit = 0;
-    for (int q = 1; q < 16 && !air; q++) {
+    for (int q = 1; q < PLAYER_SLOTS && !air; q++) {
         void *o = game_player(q);
         air = o && o != pl && is_enemy(pl, o) && current_epoch(o) >= 9 && e >= 9;
     }
@@ -478,7 +478,7 @@ internal void bk_build(ee_player *pl, unsigned pi, uint32_t now) {
 }
 // the wood a fortress waits for, held back from unit training (as the fields' wood and a landing's transports)
 internal void bunker_reserve(ee_player *pl, int *reserve) {
-    if (pl) reserve[3] += g_bk[(unsigned)player_get_index(pl) & 15].need_wood;
+    if (pl) reserve[3] += g_bk[pslot(player_get_index(pl))].need_wood;
 }
 
 // LET OUT FEW: n units out of the fortresses of one kind (store 1 the shelf's, 2 the reserve's) - the nearest to *at
@@ -547,8 +547,8 @@ internal int bk_let_out_ranked(ee_player *pl, unsigned pi, int store, int n, con
 // (2026-10-28, minute 642) P6 ordered 10 soldiers in every 10 s for over 10 minutes, both fortresses stayed at 28 of
 // 40 ("1015 in, 338 out") - nearly all of its soldiers were in attack subgroups (423 of 426 on a copy of that save), so
 // most likely their subgroups took them back on the way. Members of the attack subgroups are left out (not measured).
-internal unsigned g_bk_res_in[16], g_bk_res_out[16];
-internal uint32_t g_bk_res_load_t[16];
+internal unsigned g_bk_res_in[PLAYER_SLOTS], g_bk_res_out[PLAYER_SLOTS];
+internal uint32_t g_bk_res_load_t[PLAYER_SLOTS];
 internal int ou_members(ee_player *pl, ee_unit **out, int max);   // army.c
 internal ee_unit *g_bk_mem[4096];
 internal int g_bk_mem_id[4096], g_bk_nmem;   // the members' serials, sorted: looked up by serial, never by address
@@ -575,7 +575,7 @@ internal void bk_free_unit(ee_unit *u, void *ctx) {
     if (combat_mgr_unit_free(f->cm, unit_get_physics(u))) f->u[f->n++] = u;
 }
 internal void bk_reserve_tick(ee_player *pl, unsigned pi, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (!(g_bk_res >> pi & 1) || !g_bk[pi].nf) return;
     if (last[pi] && now >= last[pi] && now - last[pi] < 10000) return;
     last[pi] = now ? now : 1;
@@ -668,7 +668,7 @@ internal int shelf_held(unsigned pi) {   // citizens on the shelf (its fortresse
 }
 // hook_cit_wanted (citizens.c): while the shelf works or holds citizens, no more than there are - on the map or in it
 internal int shelf_wanted(ee_player *pl, int n, int have) {
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     uint32_t now = game_time();
     int on = g_shelf[pi].t && now >= g_shelf[pi].t && now - g_shelf[pi].t < 30000;
     return (on || shelf_held(pi) > 0) && n > have ? have : n;
@@ -690,7 +690,7 @@ internal int bk_holds_soldiers(ee_unit *f) {   // the first unit inside is no ci
     return td && !is_citizen_type(unit_type_get_id(td));
 }
 internal int shelf_citizens_out(ee_player *pl) {
-    if (!GAME_AI((unsigned)player_get_index(pl) & 15)) {
+    if (!GAME_AI(pslot(player_get_index(pl)))) {
         int n = 0;
         FOR_PLAYER_UNITS(u, pl) {
             ee_unit_type *td = unit_get_type_data(u);
@@ -718,7 +718,7 @@ internal int shelf_first(ee_player *pl, unsigned pi) {
     return !GAME_AI(pi) && wk_pool(pi, sp) > 0;
 }
 internal void shelf_tick(ee_player *pl, unsigned pi, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (current_epoch(pl) < 2) { g_shelf[pi].want = 0; return; }
     if (last[pi] && now >= last[pi] && now - last[pi] < 10000) return;
     last[pi] = now ? now : 1;
@@ -904,8 +904,8 @@ internal void shelf_tick(ee_player *pl, unsigned pi, uint32_t now) {
 // workers -13 (14)); Small Islands large from epoch 12 soldiers +5.3 (4.4), losses -21.7 (15.8), razed +3.6 (2.8),
 // epoch +0.10 (0.07). No shelter from a raid of that size, a cost on land from the first air age: off.
 internal void shelf_off_tick(ee_player *pl, uint32_t now) {
-    static uint32_t last[16];
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    static uint32_t last[PLAYER_SLOTS];
+    unsigned pi = pslot(player_get_index(pl));
     if ((last[pi] && now >= last[pi] && now - last[pi] < 4000)) return;
     last[pi] = now ? now : 1;
     bk_refresh(pl, pi);
@@ -921,5 +921,5 @@ internal void bunker_new_game(void) {
     memset(g_bk_out, 0, sizeof g_bk_out);
     memset(g_bk_res_load_t, 0, sizeof g_bk_res_load_t);
     memset(g_bk_ter_no, 0, sizeof g_bk_ter_no);
-    for (int k = 0; k < 16; k++) g_bk_ter[k] = -1;
+    for (int k = 0; k < PLAYER_SLOTS; k++) g_bk_ter[k] = -1;
 }

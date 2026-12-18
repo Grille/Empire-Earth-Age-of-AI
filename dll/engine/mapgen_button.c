@@ -152,7 +152,7 @@ internal uint32_t __thiscall hook_mb_sp(eeuiele_activate_single_player *ev, ee_u
     g_mb.joined = 0;
     mapgen_host_forget();
     mps_lobby_begin(0);
-    sr_open(1);   // (its 15 rows - setup_rows.c)
+    sr_open(1);   // (its 16 rows - setup_rows.c)
     uint32_t r = eeuiele_activate_single_player_execute(ev, form, arg);
     mb_update(form);
     return r;

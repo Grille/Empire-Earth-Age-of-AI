@@ -30,7 +30,7 @@ internal struct st_st {
     ee_unit *known[8]; int ki;            // the storms counted lately
     uint32_t t, log_t;
     unsigned seen, orders, caught, lost;
-} g_stp[16];
+} g_stp[PLAYER_SLOTS];
 // the storms on the map (all players'), once every ST_LOOK for all AIs
 internal void st_find(uint32_t now) {
     if (g_st.t && now >= g_st.t && now - g_st.t < ST_LOOK) return;
@@ -76,7 +76,7 @@ internal void st_log(unsigned idx, struct st_st *z, uint32_t now) {
                idx, now / 60000.0, z->seen, z->orders, z->caught, z->lost);
 }
 internal void storm_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct st_st *z = &g_stp[idx];
     if (now < z->t) memset(z, 0, sizeof *z);   // a new game
     if (GAME_AI(idx) || (z->t && now - z->t < ST_LOOK)) return;   // the counts with the dodge off too (a test's A side)

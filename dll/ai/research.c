@@ -76,8 +76,8 @@ internal struct rsr_st {
     int left[5], next[5];    // by rank, the last look: techs still to buy; the first of them (-1 none)
     unsigned bought[5], refused, freed, improved;
     int due, miss;           // the epoch: due now; its requirements still missing
-} g_rsr[16];
-internal uint8_t g_rs_lost[16][RS_IDS / 8 + 1];   // marked queued, in no building at the last look
+} g_rsr[PLAYER_SLOTS];
+internal uint8_t g_rs_lost[PLAYER_SLOTS][RS_IDS / 8 + 1];   // marked queued, in no building at the last look
 struct rs_bld { ee_unit *u; int type, load, tech, stuck; };   // stuck: it can't place its unit (exits.c)
 internal int exits_stuck(ee_unit *b);   // exits.c THE EXITS
 struct rs_cand { int id, rank, score, cost[7], counts; ee_tech *t; short ut, attr; };   // ut: an improvement's type + 1 (0: a tech)
@@ -204,7 +204,7 @@ internal void research_tick(ee_player *pl, uint32_t now) {
     static struct rs_cand cand[RS_CAND];
     static short cnt[G_TYPES_N];   // every slot of the types table (AoC's from 768 on too)
     static uint8_t held[RS_IDS / 8 + 1];
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct rsr_st *z = &g_rsr[idx];
     if (now < z->t) { memset(z, 0, sizeof *z); memset(g_rs_lost[idx], 0, sizeof g_rs_lost[idx]); memset(g_rs_hold[idx], 0, sizeof g_rs_hold[idx]); }
     if (z->t && now - z->t < RS_EVERY) return;

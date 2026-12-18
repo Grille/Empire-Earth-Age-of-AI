@@ -68,7 +68,7 @@ internal struct tele_st {
     ivec2 dest;
     struct ex_unit pass[TELE_PASS];
     unsigned laid, trips, moved, over, left, stuck, by[4], thin, lost;   // by: trips by kind; thin: looks with a goal and too small a load, lost: a defence the load would not turn
-} g_tele[16];
+} g_tele[PLAYER_SLOTS];
 internal void teleporter_new_game(void) { memset(g_tele, 0, sizeof g_tele); }
 internal void teleporter_install(const char *autotest_ini) {
     g_tele_on = g_set_ai[1].teleporter;
@@ -77,7 +77,7 @@ internal void teleporter_install(const char *autotest_ini) {
 internal int tele_is(ee_unit *u) { return ut_has(TELE_TYPE) && unit_type_id(u) == TELE_TYPE; }   // bunker.c: no shelter, no reserve
 // a passenger of its Teleporter, walking to it or inside (expand.c expand_has: nobody else's meanwhile)
 internal int tele_has(unsigned idx, ee_unit *u) {
-    const struct tele_st *t = &g_tele[idx & 15];
+    const struct tele_st *t = &g_tele[pslot(idx)];
     for (int k = 0; k < t->npass; k++) if (ex_is(&t->pass[k], u)) return 1;
     return 0;
 }
@@ -106,8 +106,8 @@ internal int tele_jump(ivec2 q, unsigned own, ivec2 at) {
 struct tele_goal { int kind, ter, foe, guard, short_; ivec2 at; };
 internal const char *const k_tele_kind[4] = { "units found inside", "the defence of a territory", "a push", "a land short of soldiers" };
 internal int tele_goal(unsigned idx, ee_unit *tp, uint32_t now, struct tele_goal *g) {
-    const struct tv_st *s = &g_tv[idx & 15];
-    const struct sn_st *z = &g_sn[idx & 15];
+    const struct tv_st *s = &g_tv[pslot(idx)];
+    const struct sn_st *z = &g_sn[pslot(idx)];
     ivec2 q = unit_get_tile(tp);
     unsigned own = bk_land_of(q);
     int n = s->n < PR_T ? s->n : PR_T, best = -1, score = 0;
@@ -127,7 +127,7 @@ internal int tele_goal(unsigned idx, ee_unit *tp, uint32_t now, struct tele_goal
         if (g->kind != 2 || p->mnear > g->guard) { g->kind = 2; g->ter = p->from; g->at = p->mmid; g->guard = p->mnear; }
     }
     if (g->kind) return 1;
-    const struct sn_lands *L = &g_snl[idx & 15][SNP_MAIN];   // 3 A LAND SHORT: the stations' last looks
+    const struct sn_lands *L = &g_snl[pslot(idx)][SNP_MAIN];   // 3 A LAND SHORT: the stations' last looks
     if (!own || !L->t || now < L->t || now - L->t > 3 * SN_EVERY) return 0;
     for (int k = 0; k < L->n; k++) {
         const struct sn_land *l = &L->l[k];
@@ -140,8 +140,8 @@ internal int tele_goal(unsigned idx, ee_unit *tp, uint32_t now, struct tele_goal
 // none of a territory with enemies or a push, each territory left half its share (rounded up); THE PUSH (g->kind 2):
 // its own territory's that are a jump behind its middle, all of them; how many
 internal int tele_pick(ee_player *pl, unsigned idx, unsigned land, ivec2 q, const struct tele_goal *g, ee_unit **out, int max) {
-    struct sn_st *z = &g_sn[idx & 15];
-    const struct tv_st *s = &g_tv[idx & 15];
+    struct sn_st *z = &g_sn[pslot(idx)];
+    const struct tv_st *s = &g_tv[pslot(idx)];
     static short cnt[PR_T];
     static int *dist, dist_cap;
     int n = s->n < PR_T ? s->n : PR_T, got = 0;
@@ -162,7 +162,7 @@ internal int tele_pick(ee_player *pl, unsigned idx, unsigned land, ivec2 q, cons
     }
     while (got < max) {
         int b = -1;
-        for (int i = 0; i < z->n; i++) if (dist[i] >= 0 && cnt[z->m[i].ter] > (g_sn_ptc[idx & 15][SNP_MAIN][z->m[i].ter] + 1) / 2 && (b < 0 || dist[i] < dist[b])) b = i;
+        for (int i = 0; i < z->n; i++) if (dist[i] >= 0 && cnt[z->m[i].ter] > (g_sn_ptc[pslot(idx)][SNP_MAIN][z->m[i].ter] + 1) / 2 && (b < 0 || dist[i] < dist[b])) b = i;
         if (b < 0) break;
         out[got++] = z->m[b].u; dist[b] = -1;
         if (cnt[z->m[b].ter] != 0x7FFF) cnt[z->m[b].ter]--;
@@ -215,8 +215,8 @@ internal int tele_unload(ee_unit *tp, ivec2 at) {
 // BUILT: a use for one - a territory it holds a jump's worth from its base, or soldiers wanted on another land than
 // the base's
 internal int tele_use(unsigned idx, ivec2 base) {
-    const struct tv_st *s = &g_tv[idx & 15];
-    const struct sn_lands *L = &g_snl[idx & 15][SNP_MAIN];
+    const struct tv_st *s = &g_tv[pslot(idx)];
+    const struct sn_lands *L = &g_snl[pslot(idx)][SNP_MAIN];
     unsigned own = bk_land_of(base);
     int n = s->n < PR_T ? s->n : PR_T;
     for (int k = 0; k < L->n; k++) if (L->l[k].land != own && L->l[k].want > 0) return 1;
@@ -228,7 +228,7 @@ internal int tele_use(unsigned idx, ivec2 base) {
 // it has a use for one and can't pay it, its price is held from the other spenders (priority.c's row "research", as
 // the Airport's) for TELE_SAVE, then TELE_SAVE without (an income that never gets there must not hold the rest for good)
 internal int tele_saving(unsigned idx, uint32_t now) {
-    const struct tele_st *t = &g_tele[idx & 15];
+    const struct tele_st *t = &g_tele[pslot(idx)];
     return TELE_ON(idx) && t->save_t && now >= t->save_t && now - t->save_t < TELE_SAVE;
 }
 internal void tele_build(ee_player *pl, unsigned idx, struct tele_st *t, uint32_t now) {
@@ -256,7 +256,7 @@ internal void tele_build(ee_player *pl, unsigned idx, struct tele_st *t, uint32_
     if (g_log && (!t->why_t || now < t->why_t || now - t->why_t >= 300000)) { t->why_t = now ? now : 1; log_locked("# teleporter: P%u at %.1f min: none laid - %s\n", idx, now / 60000.0, why); }
 }
 internal void teleporter_tick(ee_player *pl, uint32_t now, int builds) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct tele_st *t = &g_tele[idx];
     if (!pl || GAME_AI(idx) || !ut_has(TELE_TYPE)) return;
     if (now < t->t) memset(t, 0, sizeof *t);
@@ -354,13 +354,13 @@ internal void tele_scan_unit(ee_unit *u, void *ctx) {
 internal void cmd_teleporter(char *out, const char *args) {
     int p = 0, a = 0, b = 0;
     char verb[16] = "";
-    if (sscanf(args, "%d %15s %d %d", &p, verb, &a, &b) < 1 || p <= 0 || p >= 16 || !game_player(p)) { REPLY("error: teleporter P [load R | unload X Y]\n"); return; }
+    if (sscanf(args, "%d %15s %d %d", &p, verb, &a, &b) < 1 || p <= 0 || p >= PLAYER_SLOTS || !game_player(p)) { REPLY("error: teleporter P [load R | unload X Y]\n"); return; }
     ee_player *pl = game_player(p);
     ee_unit *tp = NULL, *site = NULL;
     FOR_PLAYER_UNITS(u, pl) { if (tele_is(u) && unit_alive(u) && unit_on_map(u)) { if (unit_is_built(u)) tp = u; else site = u; } }
     if (!ut_has(TELE_TYPE)) { REPLY("ok: this game's data has no Teleporter\n"); return; }
     if (!tp) { REPLY("ok: P%d has no finished Teleporter%s\n", p, site ? " (one going up)" : ""); return; }
-    const struct tele_st *t = &g_tele[p & 15];
+    const struct tele_st *t = &g_tele[pslot(p)];
     int n = unit_inside_n(tp);
     REPLY("ok: P%d's Teleporter at %d,%d: power %d, %d inside (room %d left), the AI's trip: phase %d, %d passengers to %d,%d; %u trips, %u units;", p, unit_get_x(tp), unit_get_y(tp),
           unit_get_power(tp), n, tele_room(t, tp), t->phase, t->npass, t->dest.x, t->dest.y, t->trips, t->moved);

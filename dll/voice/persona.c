@@ -129,12 +129,12 @@ struct persona {
 internal struct persona g_personas[MAX_PERSONAS];
 internal int g_npersonas;
 internal uint32_t g_persona_hash;   // the files they were read from (persona_files_hash): a save's says whether they changed
-internal int g_persona_of[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-internal int g_persona_assigned[16];
+internal int g_persona_of[PLAYER_SLOTS] = { [0 ... PLAYER_SLOTS - 1] = -1 };
+internal int g_persona_assigned[PLAYER_SLOTS];
 // THE SHOWN NAME (persona_show), by player: its personality's name as chosen (with its number, without its title),
 // its title and civilization as shown, when they were last worked out
-internal char g_pname[16][48], g_ptitle[16][41], g_pciv[16][48];
-internal uint32_t g_pshow_t[16];
+internal char g_pname[PLAYER_SLOTS][48], g_ptitle[PLAYER_SLOTS][41], g_pciv[PLAYER_SLOTS][48];
+internal uint32_t g_pshow_t[PLAYER_SLOTS];
 // Only a skirmish (a random map) gives its computer players personalities by itself - a scenario's and a campaign's
 // keep their own names and say nothing of their own unless a script gives one (persona(2, "fuchs") in setup.eeai's
 // on_scenario(); the player 2026-11-16: "on default the personalities should only auto enable for skimishes, for
@@ -142,15 +142,15 @@ internal uint32_t g_pshow_t[16];
 // A saved game knows from its state file (block persona_pick): who had which, and whether the game gave them; a save
 // without it (made before) as a skirmish's.
 internal int g_persona_auto;      // AIs without one get one at random (persona_assign)
-internal int g_persona_given[16]; // by player: the personality a script or the save gave before its first update (-1 none)
+internal int g_persona_given[PLAYER_SLOTS]; // by player: the personality a script or the save gave before its first update (-1 none)
 internal int g_ai_talk = 1, g_ai_names = 1;
 internal int g_ai_style;   // [general] ai_style: 1 = the personalities' style settings apply (default 0: off)
-internal char g_persona_force[16][40];
-internal uint32_t g_talk_last[16][L_N], g_talk_any[16];
-internal uint32_t g_talk_said[16][L_N];   // the last line's hash (not the same twice when there is a choice)
-internal unsigned g_talk_lines[16];
-internal uint32_t g_attack_sent[16][16];   // [ai][target]: game time its last attack wave set out (the AI voice)
-internal uint8_t g_attack_news[16];        // [ai]: an attack launched, not told yet (persona_attack)
+internal char g_persona_force[PLAYER_SLOTS][40];
+internal uint32_t g_talk_last[PLAYER_SLOTS][L_N], g_talk_any[PLAYER_SLOTS];
+internal uint32_t g_talk_said[PLAYER_SLOTS][L_N];   // the last line's hash (not the same twice when there is a choice)
+internal unsigned g_talk_lines[PLAYER_SLOTS];
+internal uint32_t g_attack_sent[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][target]: game time its last attack wave set out (the AI voice)
+internal uint8_t g_attack_news[PLAYER_SLOTS];   // [ai]: an attack launched, not told yet (persona_attack)
 internal uint32_t g_rnd = 0x9E3779B9u;
 
 internal uint32_t rnd32(void) { g_rnd ^= g_rnd << 13; g_rnd ^= g_rnd >> 17; g_rnd ^= g_rnd << 5; return g_rnd; }
@@ -876,7 +876,7 @@ internal void persona_view(const char *file) {
 
 internal struct persona *persona_of(ee_player *pl) {
     if (!pl) return NULL;
-    int i = g_persona_of[(unsigned)player_get_index(pl) & 15];
+    int i = g_persona_of[pslot(player_get_index(pl))];
     return i >= 0 ? &g_personas[i] : NULL;
 }
 internal int trait(ee_player *pl, enum trait t) { struct persona *p = persona_of(pl); return p ? p->trait[t] : 50; }
@@ -1058,21 +1058,21 @@ struct pcolor { int idx; float rgb[3]; };
 internal const float *pc_rgb(const struct pcolor *c) { return c->idx >= 0 ? color_rgb(c->idx) : c->idx == -1 ? c->rgb : NULL; }
 // a script's game.setup (game_script/relations.c SETUP) - by player number, before persona_new_game plans: its
 // personality (-1 none) and colour (idx -2 none) for this game
-internal int g_setup_persona[16];
-internal struct pcolor g_setup_color[16];
-internal void persona_setup_clear(void) { for (int i = 0; i < 16; i++) { g_setup_persona[i] = -1; g_setup_color[i].idx = -2; } }
+internal int g_setup_persona[PLAYER_SLOTS];
+internal struct pcolor g_setup_color[PLAYER_SLOTS];
+internal void persona_setup_clear(void) { for (int i = 0; i < PLAYER_SLOTS; i++) { g_setup_persona[i] = -1; g_setup_color[i].idx = -2; } }
 internal int persona_find(const char *file) {   // a personality by its file's name (fuchs), -1 none
     for (int i = 0; i < g_npersonas; i++) if (!os_strcmpi(g_personas[i].file, file)) return i;
     return -1;
 }
 internal const char *persona_file_of(const char *file) { int i = persona_find(file); return i < 0 ? NULL : g_personas[i].file; }
-internal int g_plan_persona[16];   // by setup slot, planned at the game start (-1 none)
-internal struct pcolor g_plan_color[16];
+internal int g_plan_persona[PLAYERS_MAX];   // by setup slot, planned at the game start (-1 none)
+internal struct pcolor g_plan_color[PLAYERS_MAX];
 internal int g_color_human[17], g_ai_color_n, g_ai_color_k;   // for hook_player_color
-internal struct pcolor g_ai_colors[16];
+internal struct pcolor g_ai_colors[PLAYERS_MAX];
 internal int persona_forced(int player) {
-    if (player >= 0 && player < 16 && g_setup_persona[player] >= 0) return g_setup_persona[player];   // a script's setup's
-    for (int i = 0; i < g_npersonas && player >= 0 && player < 16 && g_persona_force[player][0]; i++)
+    if (player >= 0 && player < PLAYER_SLOTS && g_setup_persona[player] >= 0) return g_setup_persona[player];   // a script's setup's
+    for (int i = 0; i < g_npersonas && player >= 0 && player < PLAYER_SLOTS && g_persona_force[player][0]; i++)
         if (!os_strcmpi(g_personas[i].file, g_persona_force[player])) return i;
     return -1;
 }
@@ -1135,7 +1135,7 @@ internal int persona_colors(struct persona *p, struct pcolor *out, int cap) {
 // Scenarios and saved games keep their colours (a saved game finds its personalities again by name).
 internal int pc_taken(const struct pcolor *c, const int *used) {   // a table colour in used, an own one planned already
     if (c->idx >= 0) return used[c->idx];
-    for (int s = 0; s < 16; s++) {
+    for (int s = 0; s < PLAYERS_MAX; s++) {
         const struct pcolor *o = &g_plan_color[s];
         if (o->idx == -1 && o->rgb[0] == c->rgb[0] && o->rgb[1] == c->rgb[1] && o->rgb[2] == c->rgb[2]) return 1;
     }
@@ -1144,7 +1144,8 @@ internal int pc_taken(const struct pcolor *c, const int *used) {   // a table co
 internal void persona_state_reset(void);
 internal void persona_new_game(ee_setup *setup) {
     persona_state_reset();   // the last game's fields, and the dicts its code made
-    for (int i = 0; i < 16; i++) { g_persona_of[i] = g_plan_persona[i] = g_persona_given[i] = -1; g_plan_color[i].idx = -2; g_persona_assigned[i] = 0; }
+    for (int i = 0; i < PLAYER_SLOTS; i++) { g_persona_of[i] = g_persona_given[i] = -1; g_persona_assigned[i] = 0; }
+    for (int s = 0; s < PLAYERS_MAX; s++) { g_plan_persona[s] = -1; g_plan_color[s].idx = -2; }
     memset(g_pname, 0, sizeof g_pname); memset(g_ptitle, 0, sizeof g_ptitle); memset(g_pciv, 0, sizeof g_pciv); memset(g_pshow_t, 0, sizeof g_pshow_t);
     g_persona_auto = setup_get_mode(setup) == 0 || setup_get_mode(setup) == 2;   // a skirmish; a saved game till its state file says
     memset(g_persona_used, 0, sizeof g_persona_used);
@@ -1159,7 +1160,7 @@ internal void persona_new_game(ee_setup *setup) {
     memset(g_cfg_pl_on, 0, sizeof g_cfg_pl_on);
     memset(g_lean_on, 0, sizeof g_lean_on);   // a player without a personality leans nowhere
     int humans = 0;
-    for (int s = 0; s < 16; s++) humans += setup_slot_get_type(setup_slot_at(setup, s)) == 1;
+    for (int s = 0; s < PLAYERS_MAX; s++) humans += setup_slot_get_type(setup_slot_at(setup, s)) == 1;
     g_mp = humans > 1; g_mp_seeded = 0;
 #ifdef EE_MOD_NATIVE
     // OpenEE64: the decisions' generator from the seed the game's start message brought every PC (game_start_seed,
@@ -1172,8 +1173,8 @@ internal void persona_new_game(ee_setup *setup) {
     // multiplayer: no planning here (each PC would pick on its own, and the colours are the lobby's) - the
     // personalities are picked at the AIs' first updates from the game generator, the same on every PC
     if (!g_npersonas || setup_get_mode(setup) != 0 || g_mp || g_set.vanilla_compatible) return;   // (vanilla_compatible: the game's names and colours)
-    int used[17] = { 0 }, player = 0, player_of[16] = { 0 };
-    for (int s = 0; s < 16; s++) {
+    int used[17] = { 0 }, player = 0, player_of[PLAYERS_MAX] = { 0 };
+    for (int s = 0; s < PLAYERS_MAX; s++) {
         ee_setup_slot *slot = setup_slot_at(setup, s);
         int type = setup_slot_get_type(slot), c = setup_slot_get_color(slot);
         if (type != 0 && type != 1) continue;
@@ -1186,16 +1187,16 @@ internal void persona_new_game(ee_setup *setup) {
         g_persona_used[pick]++;
         g_plan_persona[s] = pick;
     }
-    static struct pcolor fav[16][17];   // each AI's favoured colours, worked out once (chance() in them: one draw)
-    static int nfav[16];
-    for (int s = 0; s < 16; s++) nfav[s] = g_plan_persona[s] >= 0 ? persona_colors(&g_personas[g_plan_persona[s]], fav[s], 17) : 0;
+    static struct pcolor fav[PLAYERS_MAX][17];   // each AI's favoured colours, worked out once (chance() in them: one draw)
+    static int nfav[PLAYERS_MAX];
+    for (int s = 0; s < PLAYERS_MAX; s++) nfav[s] = g_plan_persona[s] >= 0 ? persona_colors(&g_personas[g_plan_persona[s]], fav[s], 17) : 0;
     for (int pass = 0; pass < 2; pass++)   // favoured colours first, then the AIs without (or with taken ones)
-        for (int s = 0; s < 16; s++) {
+        for (int s = 0; s < PLAYERS_MAX; s++) {
             if (g_plan_persona[s] < 0 || g_plan_color[s].idx != -2) continue;
             struct persona *p = &g_personas[g_plan_persona[s]];
             struct pcolor c = { -2, { 0, 0, 0 } };
             int own = setup_slot_get_color(setup_slot_at(setup, s));
-            if (g_setup_color[player_of[s] & 15].idx != -2) c = g_setup_color[player_of[s] & 15];   // a script's setup's
+            if (g_setup_color[pslot(player_of[s])].idx != -2) c = g_setup_color[pslot(player_of[s])];   // a script's setup's
             for (int k = 0; k < nfav[s] && c.idx == -2; k++) if (!pc_taken(&fav[s][k], used)) c = fav[s][k];
             if (c.idx == -2 && pass == 0) continue;
             if (c.idx == -2 && own >= 0 && own < 17 && !used[own]) c.idx = own;
@@ -1212,7 +1213,7 @@ internal void persona_new_game(ee_setup *setup) {
         }
     for (int c = 0; c < 17; c++) g_color_human[c] = 0;
     g_ai_color_n = g_ai_color_k = 0;
-    for (int s = 0; s < 16; s++) {
+    for (int s = 0; s < PLAYERS_MAX; s++) {
         ee_setup_slot *slot = setup_slot_at(setup, s);
         int type = setup_slot_get_type(slot), c = setup_slot_get_color(slot);
         if (type == 1 && c >= 0 && c < 17) g_color_human[c] = 1;
@@ -1241,10 +1242,11 @@ internal void *__cdecl hook_player_color(unsigned idx) {
 // first with a number, "Khan Temur II", "III" ... - several AIs of one personality (more AIs than personalities)
 internal const char *const k_name_nums[] = { "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI" };
 #define N_NAME_NUMS (int)(sizeof k_name_nums / sizeof *k_name_nums)
+_Static_assert(N_NAME_NUMS + 1 >= PLAYERS_MAX, "every player of a full game can be named after one personality");
 internal int name_taken(const char *name, const ee_player *self) {   // another player of the game is called so
     ee_player **pls = game_players();
     unsigned n = game_player_count();
-    for (unsigned i = 0; pls && i < n && i < 16; i++)   // an AI with a personality by its name, not its title
+    for (unsigned i = 0; pls && i < n && i < PLAYER_SLOTS; i++)   // an AI with a personality by its name, not its title
         if (pls[i] && pls[i] != self && !os_strcmpi(g_pname[i][0] && g_persona_of[i] >= 0 ? g_pname[i] : player_name(pls[i]), name)) return 1;
     return 0;
 }
@@ -1276,7 +1278,7 @@ internal int persona_name(struct persona *p, const ee_player *pl, char *out, int
         snprintf(out, (size_t)cap, "%s %s", first, k_name_nums[k]);
         if (!name_taken(out, pl)) return 1;
     }
-    return 1;   // (16 players at most: never all taken)
+    return 1;   // (PLAYERS_MAX players at most: never all taken)
 }
 // a loaded game finds an AI's personality by the player's name: one of the texts its name = holds anywhere (a list's,
 // a pick()'s, a choice's), or one of them with its number - after a title or not ("King Brann II": "Brann")
@@ -1309,13 +1311,13 @@ internal int persona_has_name(const struct persona *p, const char *name) {
 // the one with the player's name (a loaded game without that block), or - in a skirmish only - a random one
 internal void persona_apply(ee_player *pl, unsigned idx, int pick);
 internal void persona_assign(ee_player *pl) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (g_persona_assigned[idx]) return;
     g_persona_assigned[idx] = 1;
     if (!g_npersonas) return;
     int pick = persona_forced((int)idx);
     const float *rgb = (const float *)player_color_at(pl);
-    for (int s = 0; s < 16 && pick < 0; s++) {
+    for (int s = 0; s < PLAYERS_MAX && pick < 0; s++) {
         const float *c = g_plan_persona[s] >= 0 ? pc_rgb(&g_plan_color[s]) : NULL;
         if (c && c[0] == rgb[0] && c[1] == rgb[1] && c[2] == rgb[2]) { pick = g_plan_persona[s]; g_plan_persona[s] = -1; }
     }
@@ -1393,7 +1395,7 @@ internal void persona_show(ee_player *pl, unsigned idx, int say) {
 }
 internal struct pinst *pinst_of(ee_player *pl);
 internal void persona_tick(ee_player *pl, unsigned idx, uint32_t now) {   // every step of an AI with one (eeaimod.c rm_tick)
-    idx &= 15;
+    idx = pslot((int)idx);
     pinst_of(pl);   // its fields made at its first step, alike on every PC - not when a line shown here reads one
     if (g_persona_of[idx] < 0 || (g_pshow_t[idx] && now >= g_pshow_t[idx] && now - g_pshow_t[idx] < PT_EVERY)) return;
     g_pshow_t[idx] = now ? now : 1;
@@ -1402,11 +1404,11 @@ internal void persona_tick(ee_player *pl, unsigned idx, uint32_t now) {   // eve
 // player p's name without its title ("Temur" of "Khan Temur"): its personality's name - a player without one (a
 // human, an AI of the game's): its name as it is. For where room is short (the diplomacy screen's buttons)
 internal const char *persona_bare_name(int p) {
-    if (p > 0 && p < 16 && g_persona_of[p] >= 0 && g_pname[p][0]) return g_pname[p];
+    if (p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 && g_pname[p][0]) return g_pname[p];
     ee_player *pl = p >= 0 ? player_at(p) : NULL;
     return pl ? player_name(pl) : "?";
 }
-internal const char *persona_title(int p) { return p > 0 && p < 16 && g_persona_of[p] >= 0 && g_ptitle[p][0] ? g_ptitle[p] : NULL; }   // X.title
+internal const char *persona_title(int p) { return p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 && g_ptitle[p][0] ? g_ptitle[p] : NULL; }   // X.title
 
 // AI pl (player idx) is personality pick from now on: its name, civilization, style (persona_assign, cmd_persona)
 internal void persona_play(ee_player *pl, unsigned idx);
@@ -1512,7 +1514,7 @@ internal int line_heard(ee_player *pl, enum line_kind k, ee_player *other) {
     if (spectating()) return k_lines[k].aud == A_ALL;   // (the rest it reads along: persona_say_line)
     ee_player *me = local_player();
     if (!me || me == pl) return 1;
-    if (!have_met((int)player_get_index(pl) & 15, (int)player_get_index(me) & 15)) return 0;   // FIRST CONTACT (ai/contact.c): nothing is heard of one never met
+    if (!have_met(pslot(player_get_index(pl)), pslot(player_get_index(me)))) return 0;   // FIRST CONTACT (ai/contact.c): nothing is heard of one never met
     if (k_lines[k].aud == A_ALL) return 1;
     if (k_lines[k].aud == A_NAME) return other == me;
     return is_ally(pl, me) && is_ally(me, pl);
@@ -1556,7 +1558,7 @@ internal const char *g_say_instead;
 struct pfield { char name[40]; int type; double n; char *text; struct xdict *dict; };   // type: XT_INT ... XT_TEXT,
                                                                                        // 0 a dict, < XT_INT a player (n its obj, 0 none)
 struct pinst { int made; const struct persona *p; int n; struct pfield f[PFIELDS * 2]; };
-internal struct pinst g_pinst[16];
+internal struct pinst g_pinst[PLAYER_SLOTS];
 internal void pinst_clear(struct pinst *in) {
     for (int i = 0; i < in->n; i++) { free(in->f[i].text); x_dict_free(in->f[i].dict); }
     memset(in, 0, sizeof *in);
@@ -1576,7 +1578,7 @@ internal void pinst_add(struct pinst *in, ee_player *pl, const struct persona *q
     l.c.vars[0] = &q->vars;
     uint32_t keep = g_rnd_game;
     int seeded = g_mp_seeded;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     g_rnd_game = (text_hash(q->field_name[i]) * 2654435761u ^ (idx + 1) * 0x9E3779B9u
                   ^ text_hash(q->file) * 0x85EBCA6Bu) | 1;
     g_mp_seeded = 1;
@@ -1611,12 +1613,12 @@ internal void pinst_add(struct pinst *in, ee_player *pl, const struct persona *q
     in->n++;
 }
 internal void pinst_restore(struct pinst *in, unsigned idx);
-internal struct { uint8_t *b; uint32_t n; } g_pinst_saved[16];   // a loaded game's fields, per AI until made (SAVED below)
+internal struct { uint8_t *b; uint32_t n; } g_pinst_saved[PLAYER_SLOTS];   // a loaded game's fields, per AI until made (SAVED below)
 internal struct pinst *pinst_of(ee_player *pl) {   // AI pl's fields (made now if not yet in this game)
     const struct persona *p = pl ? persona_of(pl) : NULL;
     if (pl && !p && g_has_computer) p = &g_computer;
     if (!p) return NULL;
-    struct pinst *in = &g_pinst[player_get_index(pl) & 15];
+    struct pinst *in = &g_pinst[pslot(player_get_index(pl))];
     if (in->made && in->p == p) return in;
     pinst_clear(in);
     in->made = 1;
@@ -1625,7 +1627,7 @@ internal struct pinst *pinst_of(ee_player *pl) {   // AI pl's fields (made now i
         const struct persona *q = k < 0 ? p : p->layer[k];
         for (int i = 0; i < q->nfield; i++) pinst_add(in, pl, q, i);
     }
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (g_pinst_saved[idx].b) pinst_restore(in, idx);   // a loaded game: the fields as they were saved
     return in;
 }
@@ -1668,7 +1670,7 @@ internal uint8_t *persona_state_save(uint32_t *size) {
     struct pbuf o = { 0 };
     uint32_t format = 1;
     pb_put(&o, &format, 4);
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         struct pbuf r = { 0 };
         if (g_pinst[i].made && g_pinst[i].n) pinst_record(&r, &g_pinst[i]);
         else if (g_pinst_saved[i].b) pb_put(&r, g_pinst_saved[i].b, g_pinst_saved[i].n);
@@ -1686,7 +1688,7 @@ internal void persona_state_load(const uint8_t *b, uint32_t size) {   // (after 
         uint8_t ix = b[o];
         memcpy(&n, b + o + 1, 4);
         o += 5;
-        if (n > size - o || ix > 15) { if (g_log) fprintf(g_log, "# persist: persona_state broken - the rest left out\n"); return; }
+        if (n > size - o || ix > PLAYERS_MAX) { if (g_log) fprintf(g_log, "# persist: persona_state broken - the rest left out\n"); return; }
         free(g_pinst_saved[ix].b);
         g_pinst_saved[ix].b = malloc(n);
         if (g_pinst_saved[ix].b) { memcpy(g_pinst_saved[ix].b, b + o, n); g_pinst_saved[ix].n = n; }
@@ -1702,7 +1704,7 @@ internal uint8_t *persona_pick_save(uint32_t *size) {
     uint8_t aut = (uint8_t)(g_persona_auto != 0);
     pb_put(&o, &format, 4);
     pb_put(&o, &aut, 1);
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         int k = g_persona_of[i];
         if (k < 0 || k >= g_npersonas) continue;
         uint8_t ix = (uint8_t)i, n = (uint8_t)strnlen(g_personas[k].file, 255);
@@ -1721,7 +1723,7 @@ internal void persona_pick_load(const uint8_t *b, uint32_t size) {
     for (uint32_t o = 5; o + 2 <= size; ) {
         uint8_t ix = b[o], n = b[o + 1];
         o += 2;
-        if (ix > 15 || n > size - o) { if (g_log) fprintf(g_log, "# persist: persona_pick broken - the rest left out\n"); return; }
+        if (ix > PLAYERS_MAX || n > size - o) { if (g_log) fprintf(g_log, "# persist: persona_pick broken - the rest left out\n"); return; }
         char file[256];
         memcpy(file, b + o, n);
         file[n] = 0;
@@ -1789,7 +1791,7 @@ internal void pinst_restore(struct pinst *in, unsigned idx) {   // the saved rec
     g_pinst_saved[idx].n = 0;
 }
 internal void persona_state_reset(void) {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         pinst_clear(&g_pinst[i]);
         free(g_pinst_saved[i].b);
         g_pinst_saved[i].b = NULL;
@@ -1888,7 +1890,7 @@ internal void persona_on(ee_player *pl, enum line_kind k, ee_player *other, ee_p
 #else
         if (!x_eval(name, &l.c, &v) && g_log)
 #endif
-            fprintf(g_log, "# persona: P%d %s.%s: a mistake (told above)\n", player_get_index(pl) & 15, q->file, name);
+            fprintf(g_log, "# persona: P%d %s.%s: a mistake (told above)\n", (int)pslot(player_get_index(pl)), q->file, name);
         return;
     }
 }
@@ -1901,7 +1903,7 @@ internal int persona_say(ee_player *pl, enum line_kind k, ee_player *other, ee_p
 internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third) {
     struct persona *own = persona_of(pl);
     if (!pl || !g_ai_talk || (player_get_out(pl) && k != L_DEFEATED && k != L_SURRENDER)) return 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
     if (g_say_instead) {
         const char *t = g_say_instead;
@@ -1955,17 +1957,17 @@ internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other,
 // target played at this PC, else the news - a handler's state then differed from PC to PC.
 internal void persona_attack_on(ee_player *pl, ee_player *target) {
     if (!pl || !target) return;
-    unsigned ai = (unsigned)player_get_index(pl) & 15;
-    g_attack_sent[ai][player_get_index(target) & 15] = game_time() ? game_time() : 1;
+    unsigned ai = pslot(player_get_index(pl));
+    g_attack_sent[ai][pslot(player_get_index(target))] = game_time() ? game_time() : 1;
     persona_say(pl, L_ATTACK_THREAT, target, NULL);
     persona_say(pl, L_ATTACK, target, NULL);
 }
 // the game's attack group sets out against target's base (the route hook, attack.c; its computer player on). Once per
 // attack wave: the route hook runs for every leg of every subgroup, so the line waits for a launch (the next-attack
 // time +0xED8 redrawn, econ_tick) and goes with the first route after it. The mod's own pushes: ai/news.c.
-internal void persona_attack_launched(unsigned ai) { g_attack_news[ai & 15] = 1; }
+internal void persona_attack_launched(unsigned ai) { g_attack_news[pslot((int)ai)] = 1; }
 internal void persona_attack(ee_player *pl, ee_player *target) {
-    unsigned ai = (unsigned)player_get_index(pl) & 15;
+    unsigned ai = pslot(player_get_index(pl));
     if (!g_attack_news[ai]) return;
     g_attack_news[ai] = 0;
     persona_attack_on(pl, target);
@@ -1999,7 +2001,7 @@ internal void cmd_persona(char *out, const char *args) {
     if (!strcmp(args, "state_roundtrip")) {   // persona state_roundtrip: the fields saved, dropped and read back as a load does (tests)
         uint32_t n = 0;
         uint8_t *b = persona_state_save(&n);
-        for (int i = 0; i < 16; i++) pinst_clear(&g_pinst[i]);
+        for (int i = 0; i < PLAYER_SLOTS; i++) pinst_clear(&g_pinst[i]);
         if (b) persona_state_load(b, n);
         free(b);
         REPLY("%u bytes saved and read back - the fields come back when next needed\n", n);
@@ -2008,7 +2010,7 @@ internal void cmd_persona(char *out, const char *args) {
     if (!strcmp(args, "reload")) { persona_reload_files(out); return; }   // persona_set.c
     if (!strcmp(args, "set_roundtrip")) { persona_set_roundtrip(out); return; }
     sscanf(args, "%d %39s", &p, name);
-    if (p >= 0 && p < 16 && name[0]) {
+    if (p >= 0 && p < PLAYER_SLOTS && name[0]) {
         for (int i = 0; i < g_npersonas; i++)
             if (!os_strcmpi(g_personas[i].file, name)) {
                 if (g_players[p]) { g_persona_assigned[p] = 1; persona_apply(g_players[p], (unsigned)p, i); }   // name, civilization, style as at the start
@@ -2020,7 +2022,7 @@ internal void cmd_persona(char *out, const char *args) {
         return;
     }
     REPLY("%d personalities loaded (%s), language '%s', talk %d, names %d, style %d\n", g_npersonas, persona_set_from(), g_lang, g_ai_talk, g_ai_names, g_ai_style);
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         struct persona *q = g_persona_of[i] >= 0 ? &g_personas[g_persona_of[i]] : NULL;
         if (!q) continue;
         REPLY("P%d %-12s %-24s", i, q->file, g_players[i] ? player_name(g_players[i]) : "-");
@@ -2083,7 +2085,7 @@ internal void persona_install(const char *test_ini) {
     g_prio_refresh = persona_priorities;
     g_strict = g_set.strict_parsing;
     os_lock_init(&g_x_lock);
-    for (int i = 0; i < 16; i++) os_strcpyn(g_persona_force[i], g_set.personality_P[i], sizeof g_persona_force[i]);
+    for (int i = 0; i < PLAYER_SLOTS; i++) os_strcpyn(g_persona_force[i], g_set.personality_P[i], sizeof g_persona_force[i]);
     if (test_ini) g_personas_only_computer = !ini_int("autotest", "personas", 1, test_ini);
     g_rnd ^= test_ini ? 0x5EED : os_ticks();   // the display generator: the clock (what is only shown)
 #ifndef EE_MOD_NATIVE   // (OpenEE64: seeded at every game start from the game's seed - persona_new_game)
@@ -2147,7 +2149,7 @@ internal void texts_forget(void);               // texts.c
 internal void persona_reload(const char *dir) {
     os_strcpyn(g_ai_sync_dir, dir, sizeof g_ai_sync_dir);   // (ai_folder: the mounted folder from now on)
     g_handler_fails = 0;
-    for (int i = 0; i < 16; i++) { pinst_clear(&g_pinst[i]); g_persona_of[i] = -1; }   // (they point into the old)
+    for (int i = 0; i < PLAYER_SLOTS; i++) { pinst_clear(&g_pinst[i]); g_persona_of[i] = -1; }   // (they point into the old)
     pinst_clear(&g_pinst_corpus);
     g_pinst_corpus_on = 0;
     for (int i = 0; i < g_npersonas; i++) persona_free(&g_personas[i]);

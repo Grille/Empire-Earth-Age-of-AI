@@ -41,7 +41,7 @@
 //   kind k = kind.auto;                          CHOICE   an enum of the section: its members the names, in order
 //                                                         ([name("0")] a member whose name C# can't take)
 //   [length(n)] string k = "";                   STR      a text shorter than n
-//   [per_player, length(n)] string k_P = "";     STR_P    a text per player slot (k_P0 .. k_P15)
+//   [per_player, length(n)] string k_P = "";     STR_P    a text per player slot (k_P0 .. k_P16)
 //   [range(1, 3)] factor k = 1.25;               FACTOR   a multiplier, 1 the game's own (dll_cs/language.cs), in percent
 //   [range(0, 20)] double k = 2.5;               REAL     a number with decimals (at most three) lo .. hi (outside: a
 //                                                         warning, used), in the file as it is: 2.5

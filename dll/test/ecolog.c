@@ -30,13 +30,13 @@
 // (tcF), soldiers' food (tsF) and other resources (tsX). Units trained and killed within the same minute are missed.
 // "# soldier costs:" once a game: every land soldier type with an attack and its price F/W/S/G/I (the food-free ones
 // are what an early army could be made of without taking the citizens' food).
-internal struct eco_dead { unsigned n, town, near_, far_, army, bld, ship, air, cit, unk; } g_eco_dead[16];
-internal uint32_t g_eco_t[16];
+internal struct eco_dead { unsigned n, town, near_, far_, army, bld, ship, air, cit, unk; } g_eco_dead[PLAYER_SLOTS];
+internal uint32_t g_eco_t[PLAYER_SLOTS];
 
 #define ECO_IDS 8192
-internal uint32_t g_eco_ids[16][2][ECO_IDS];   // the units of the last scan and of this one (ids, open addressing)
-internal unsigned g_eco_nids[16], g_eco_cur[16];
-internal struct eco_spend { unsigned tc, ts, tcF, tsF, tsX; } g_eco_sp[16];
+internal uint32_t g_eco_ids[PLAYER_SLOTS][2][ECO_IDS];   // the units of the last scan and of this one (ids, open addressing)
+internal unsigned g_eco_nids[PLAYER_SLOTS], g_eco_cur[PLAYER_SLOTS];
+internal struct eco_spend { unsigned tc, ts, tcF, tsF, tsX; } g_eco_sp[PLAYER_SLOTS];
 internal int g_eco_costs_logged;
 
 internal void ecolog_new_game(void) {
@@ -355,7 +355,7 @@ internal void eco_death(ee_unit *dead, int k, int v) {
         else if (o == kp && d2 <= 64) foe++;
     }
     int atype = unit_type_id(att), acls = att ? unit_type_get_class_id(unit_get_type_data(att)) : -1;
-    struct eco_dead *d = &g_eco_dead[v & 15];
+    struct eco_dead *d = &g_eco_dead[pslot(v)];
     d->n++;
     if (dist >= 0 && dist <= 6) d->town++; else if (dist >= 0 && dist <= 15) d->near_++; else d->far_++;
     // the killer's class (+0x4B4): 2 / 19 / 24 / 25 buildings and towers (as the kill statistics count them), ships

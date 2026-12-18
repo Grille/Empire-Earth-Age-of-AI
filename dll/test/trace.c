@@ -191,7 +191,7 @@ internal uint32_t g_sync_dump0, g_sync_dump1;
 internal uint32_t sync_unit_hash(ee_unit *u) {
     ee_player *owner = unit_get_owner(u);
     ee_unit_type *td = unit_get_type_data(u);
-    uint32_t v[5] = { owner ? (uint32_t)(player_get_index(owner) & 15) : 99u, td ? (uint32_t)unit_type_get_id(td) : 0u,
+    uint32_t v[5] = { owner ? pslot(player_get_index(owner)) : 99u, td ? (uint32_t)unit_type_get_id(td) : 0u,
                       (uint32_t)unit_get_x(u), (uint32_t)unit_get_y(u), (uint32_t)unit_get_hp(u) }, h = 2166136261u;
     for (int i = 0; i < 5; i++) h = (h ^ v[i]) * 16777619u;
     return h;
@@ -205,7 +205,7 @@ internal void sync_unit_dump(ee_unit *u, void *ctx) {
     (void)ctx;
     ee_player *owner = unit_get_owner(u);
     ee_unit_type *td = unit_get_type_data(u);
-    fprintf(g_sync, "  u P%d type %d at %d,%d hp %d\n", owner ? player_get_index(owner) & 15 : -1, td ? unit_type_get_id(td) : -1,
+    fprintf(g_sync, "  u P%d type %d at %d,%d hp %d\n", owner ? (int)pslot(player_get_index(owner)) : -1, td ? unit_type_get_id(td) : -1,
             unit_get_x(u), unit_get_y(u), unit_get_hp(u));
 }
 // the messages handed to the lockstep server (EEServer [0x91984C] vtable slot 6: (msg, 0xFF)): "  m <type> <caller>
@@ -236,7 +236,7 @@ internal void sync_step(void *phys) {   // after each step (control.c hook_phys_
     if (!g_sync || !g_sync_left) return;
     uint32_t h = 2166136261u;
     unsigned n = game_player_count();
-    for (unsigned i = 1; i < n && i < 16; i++) {
+    for (unsigned i = 1; i < n && i < PLAYER_SLOTS; i++) {
         ee_player *pl = game_players()[i];
         if (!pl) continue;
         // the resources only, [2] food .. [6] iron: [0] and [1] are none, memory a joiner's copy of the host's player
@@ -251,7 +251,7 @@ internal void sync_step(void *phys) {   // after each step (control.c hook_phys_
             physics_get_seed(phys), input_msgs_done(), h, su.n, su.h);
     fflush(g_sync);   // whole to the last step when the game quits (two PCs' traces are diffed to the shorter one)
     if (g_sync_dump0 && physics_get_time(phys) >= g_sync_dump0 && physics_get_time(phys) <= g_sync_dump1) {
-        for (unsigned i = 1; i < n && i < 16; i++) {   // the stock the hash is of, player by player
+        for (unsigned i = 1; i < n && i < PLAYER_SLOTS; i++) {   // the stock the hash is of, player by player
             ee_player *pl = game_players()[i];
             if (!pl) continue;
             fprintf(g_sync, "  p P%u", i);

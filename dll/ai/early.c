@@ -30,7 +30,7 @@ internal struct early_st {
     struct { int x, y; uint32_t t; } pend[EARLY_CORE];   // core spots handed out recently (the foundation may not show yet)
     unsigned queued, placed, builders, baits;
     float range;   // the first tower type's range (log)
-} g_early[16];
+} g_early[PLAYER_SLOTS];
 
 internal void early_new_game(void) {
     memset(g_early, 0, sizeof g_early);
@@ -92,7 +92,7 @@ internal void early_slot(ee_player *pl, unsigned idx, int bx, int by, int k, int
 // a spot for a tower of the town's core (defence_spot, the queueing below): 0 when the core stands or none fits
 internal int early_core_spot(ee_player *pl, int type, int *ox, int *oy) {
     if (!pl || !early_core_on(pl)) return 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int bx, by;
     if (!early_base(pl, &bx, &by)) return 0;
     uint32_t now = game_time();

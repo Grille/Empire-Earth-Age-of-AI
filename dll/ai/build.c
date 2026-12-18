@@ -100,20 +100,20 @@ internal void found_no_room(unsigned idx);   // founding.c NO ROOM
 #define BD_HOLD_N 8       // ... builders sent to it at most
 #define BD_HOLD_KEEP 180000   // ... its builders kept at it this long since they were sent (attack.c citizens_safety: bd_hold_site)
 #define BD_HOLD_SITES 16
-internal struct { ee_unit *b; int id; uint32_t t; } g_bd_holds[16][BD_HOLD_SITES];
+internal struct { ee_unit *b; int id; uint32_t t; } g_bd_holds[PLAYER_SLOTS][BD_HOLD_SITES];
 internal void bd_hold_mark(unsigned idx, ee_unit *b, uint32_t now) {
     int k = 0;
     for (int j = 0; j < BD_HOLD_SITES; j++) {
-        if (g_bd_holds[idx & 15][j].b == b && g_bd_holds[idx & 15][j].id == unit_get_serial(b)) { k = j; break; }
-        if (g_bd_holds[idx & 15][j].t < g_bd_holds[idx & 15][k].t) k = j;
+        if (g_bd_holds[pslot(idx)][j].b == b && g_bd_holds[pslot(idx)][j].id == unit_get_serial(b)) { k = j; break; }
+        if (g_bd_holds[pslot(idx)][j].t < g_bd_holds[pslot(idx)][k].t) k = j;
     }
-    g_bd_holds[idx & 15][k].b = b; g_bd_holds[idx & 15][k].id = unit_get_serial(b); g_bd_holds[idx & 15][k].t = now ? now : 1;
+    g_bd_holds[pslot(idx)][k].b = b; g_bd_holds[pslot(idx)][k].id = unit_get_serial(b); g_bd_holds[pslot(idx)][k].t = now ? now : 1;
 }
 // attack.c citizens_safety: a building HOLDING THE GROUND sent its builders to lately - they stay at it, raiders near or
 // not (sent back from it each look, they went to and fro between it and the drop site, the player 2026-11-19: "the
 // selected citecens (and it grou) get send forth and back betwehen construction sites, never getting done either")
 internal int bd_hold_site(ee_player *pl, ee_unit *b) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
     for (int j = 0; b && j < BD_HOLD_SITES; j++)
         if (g_bd_holds[idx][j].b == b && g_bd_holds[idx][j].id == unit_get_serial(b) && g_bd_holds[idx][j].t && now >= g_bd_holds[idx][j].t && now - g_bd_holds[idx][j].t < BD_HOLD_KEEP) return 1;
@@ -126,11 +126,11 @@ enum { BD_PICK_AIRPORT = 1, BD_PICK_HERD, BD_PICK_FOREST, BD_PICK_AIRPORT_FWD };
 #define BD_WAIT_LANDS 8
 #define BD_FOREST_IDLE 8        // TO THE TREES ACROSS: idle citizens for a Settlement by trees across the water
 #define BD_FOREST_EVERY 60000
-internal struct { uint32_t t; int n; unsigned land[BD_WAIT_LANDS]; ivec2 at[BD_WAIT_LANDS]; } g_bd_wait[16];
+internal struct { uint32_t t; int n; unsigned land[BD_WAIT_LANDS]; ivec2 at[BD_WAIT_LANDS]; } g_bd_wait[PLAYER_SLOTS];
 internal int bd_waits(unsigned idx, unsigned land, ivec2 *at) {
     uint32_t now = game_time();
-    if (!g_bd_wait[idx & 15].t || now < g_bd_wait[idx & 15].t || now - g_bd_wait[idx & 15].t > 3 * BD_EVERY) return 0;
-    for (int k = 0; k < g_bd_wait[idx & 15].n; k++) if (g_bd_wait[idx & 15].land[k] == land) { if (at) *at = g_bd_wait[idx & 15].at[k]; return 1; }
+    if (!g_bd_wait[pslot(idx)].t || now < g_bd_wait[pslot(idx)].t || now - g_bd_wait[pslot(idx)].t > 3 * BD_EVERY) return 0;
+    for (int k = 0; k < g_bd_wait[pslot(idx)].n; k++) if (g_bd_wait[pslot(idx)].land[k] == land) { if (at) *at = g_bd_wait[pslot(idx)].at[k]; return 1; }
     return 0;
 }
 internal int bd_citizen_on(ee_player *pl, unsigned land) {   // a citizen of its stands on that land
@@ -166,9 +166,9 @@ internal struct bd_st {
     unsigned sent, fields, granaries, settlements, towers, research, production, refused, no_spot, walls, across, buried;   // buried: A FOUNDATION UNDER A BUILDING taken down   // walls: builders sent to unfinished wall pieces
     unsigned farm_wait, farm_nowood, farm_extra;   // FARMS PAID FIRST: builders not sent for want of the wood, let go for it, let go as a field's second
     int open, lost_ground, mines, mines_drop, mines_guard;   // the last look: unfinished buildings, those of them LEFT ON LOST GROUND; mines in reach, those with a drop site, with a defence
-} g_bd[16];
+} g_bd[PLAYER_SLOTS];
 // founding.c: a place settled on - its Town Center laid at the next tick, not up to BD_EVERY later
-internal void bd_look_now(unsigned idx) { g_bd[idx & 15].t = 0; }
+internal void bd_look_now(unsigned idx) { g_bd[pslot(idx)].t = 0; }
 // a herd's living grown animals (A HERD'S SETTLEMENT: more than HERDS KEPT leaves, one to hunt)
 internal int bd_herd_grown(ee_herd *h) {
     ee_unit **b = herd_get_members_begin(h), **e = herd_get_members_end(h);
@@ -220,7 +220,7 @@ internal int bd_send(ee_player *pl, ee_unit *cit, ee_unit *building) {
 #define BDW_FIELD 40
 #define BDW_MINE 40
 #define BDW_SPARE 2
-internal struct { unsigned by[2][6], game; } g_bd_whos[16];   // builders taken, [the game's asking / the mod's own sends][no order, wood, food, stone, a field, gold or iron]; game: left to the game's pick
+internal struct { unsigned by[2][6], game; } g_bd_whos[PLAYER_SLOTS];   // builders taken, [the game's asking / the mod's own sends][no order, wood, food, stone, a field, gold or iron]; game: left to the game's pick
 // what taking citizen u off its work costs, in tiles of way; *kind: g_bd_whos' column
 internal int bd_leaves(unsigned idx, ee_unit *u, int *kind) {
     ee_goal *g = unit_get_goal(u);
@@ -315,7 +315,7 @@ internal void bd_first_crew(ee_player *pl, unsigned idx, ee_unit **openb, int no
 }
 internal ee_unit *__thiscall hook_pick_builder(ee_unit_mgr *um, float *pos, int type) {
     ee_player *pl = um ? unit_mgr_get_player(um) : NULL;
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     if (!pl || !pos || is_vanilla(pl) || type == UT(B_DOCK) || type == UT(B_NAVY_YARD)) return unit_mgr_pick_builder(um, pos, type);
     ivec2 p = iv2((int)pos[0], (int)pos[1]);
     unsigned land = area_id(p, 2);
@@ -386,8 +386,8 @@ internal int bd_gran_first(struct bd_st *b, unsigned idx, int gran_room, uint32_
     g_gu_gran[idx] = now ? now : 1;
     return 0;
 }
-internal uint32_t g_bd_airport[16];   // airstrike.c: an Airport asked for, when (AN AIRPORT)
-internal int g_bd_airport_n[16];      // ... how many it wants in all
+internal uint32_t g_bd_airport[PLAYER_SLOTS];   // airstrike.c: an Airport asked for, when (AN AIRPORT)
+internal int g_bd_airport_n[PLAYER_SLOTS];      // ... how many it wants in all
 // THE AIRPORTS MOVE UP ([ai_base] airport_forward, on by the player's call of 2026-11-27 - "yes, turn it on", on the
 // measurement below; [autotest] v_airport_forward for the variant players; airstrike.c THE BOMBER'S REACH
 // asks: the position of its force that the wing would strike lies beyond its bombers' reach from every Airport of
@@ -417,7 +417,7 @@ internal int g_bd_airport_n[16];      // ... how many it wants in all
 // end 9.7 / 15.1; soldiers +11.7 (se 13.0), workers +12.2 (9.5), kills -6.4 (40.1), razed +1.7 (13.1). Both batches,
 // 20 games, game by game: targets down +3.0 (se 6.1), runs +12.9 (12.7), bombers lost -0.5 (4.7), bombers held at
 // the end -3.1 (1.3) - the first batch's "more bombing" was this map's noise as well. Nothing shown either way.
-internal struct { ivec2 at; float reach; uint32_t t; } g_bd_ap_fwd[16];
+internal struct { ivec2 at; float reach; uint32_t t; } g_bd_ap_fwd[PLAYER_SLOTS];
 internal int g_bd_ap_fwd_on = 0, g_v_bd_ap_fwd = -1;
 #define BD_AP_FWD_GAIN 20
 #define BD_AIRPORTS 128   // its Airports' places kept (more: no Airport moves up - which territories have one is not known)
@@ -442,7 +442,7 @@ internal int bd_pays(ee_player *pl, int type, const int *com) {
 // test games, Continental large and the player's save: 6.35 fields a granary of its 8
 #define BD_SMALL_LAND 2500
 #define BD_COMPACT_N 16
-internal struct { ivec2 g[BD_GRANARIES + 8]; int n; } g_bd_gr[16];   // build_tick: its granaries, going up too
+internal struct { ivec2 g[BD_GRANARIES + 8]; int n; } g_bd_gr[PLAYER_SLOTS];   // build_tick: its granaries, going up too
 internal int bd_small_land(ivec2 p) {
     unsigned land = area_id(p, 2);
     int open = 0;
@@ -528,9 +528,9 @@ internal int bd_overlaps(ee_player *pl, int type, ivec2 q) {
 // on the same spot (the player's game of 2026-12-04, minute 107.7)
 #define BD_DMEM 128
 #define BD_DMEM_T 60000
-internal struct { int n; ivec2 p[BD_DMEM]; uint32_t t[BD_DMEM]; } g_bd_dmem[16];
+internal struct { int n; ivec2 p[BD_DMEM]; uint32_t t[BD_DMEM]; } g_bd_dmem[PLAYER_SLOTS];
 internal void bd_dmem_update(unsigned idx, const ivec2 *ds, int nds, uint32_t now) {
-    typeof(g_bd_dmem[0]) *m = &g_bd_dmem[idx & 15], old = *m;
+    typeof(g_bd_dmem[0]) *m = &g_bd_dmem[pslot(idx)], old = *m;
     m->n = 0;
     for (int j = 0; j < nds && m->n < BD_DMEM; j++) { m->p[m->n] = ds[j]; m->t[m->n++] = now; }
     for (int k = 0; k < old.n && m->n < BD_DMEM; k++) {
@@ -547,17 +547,17 @@ internal void bd_dmem_update(unsigned idx, const ivec2 *ds, int nds, uint32_t no
 // 13000 food and 8000 wood with nothing to buy them for).
 #define BD_NOROOM 16
 #define BD_NOROOM_T 300000
-internal struct { ivec2 p[BD_NOROOM]; uint32_t t[BD_NOROOM]; } g_bd_noroom[16];
+internal struct { ivec2 p[BD_NOROOM]; uint32_t t[BD_NOROOM]; } g_bd_noroom[PLAYER_SLOTS];
 internal int bd_noroom(unsigned idx, ivec2 p, uint32_t now) {
     for (int k = 0; k < BD_NOROOM; k++)
-        if (g_bd_noroom[idx & 15].t[k] && now >= g_bd_noroom[idx & 15].t[k] && now - g_bd_noroom[idx & 15].t[k] < BD_NOROOM_T &&
-            g_bd_noroom[idx & 15].p[k].x == p.x && g_bd_noroom[idx & 15].p[k].y == p.y) return 1;
+        if (g_bd_noroom[pslot(idx)].t[k] && now >= g_bd_noroom[pslot(idx)].t[k] && now - g_bd_noroom[pslot(idx)].t[k] < BD_NOROOM_T &&
+            g_bd_noroom[pslot(idx)].p[k].x == p.x && g_bd_noroom[pslot(idx)].p[k].y == p.y) return 1;
     return 0;
 }
 internal void bd_noroom_add(unsigned idx, ivec2 p, uint32_t now) {
     int o = 0;   // the oldest place, or an empty one
-    for (int k = 1; k < BD_NOROOM; k++) if (g_bd_noroom[idx & 15].t[k] < g_bd_noroom[idx & 15].t[o]) o = k;
-    g_bd_noroom[idx & 15].p[o] = p; g_bd_noroom[idx & 15].t[o] = now ? now : 1;
+    for (int k = 1; k < BD_NOROOM; k++) if (g_bd_noroom[pslot(idx)].t[k] < g_bd_noroom[pslot(idx)].t[o]) o = k;
+    g_bd_noroom[pslot(idx)].p[o] = p; g_bd_noroom[pslot(idx)].t[o] = now ? now : 1;
 }
 internal int bd_spot_on(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, int r1, unsigned land, ivec2 *out) {   // land: on that one only (0: any)
     ee_map *map = game_map();
@@ -629,10 +629,10 @@ internal int bd_worth(ee_player *pl, int type) {
 #define BD_HF_NEAR 16
 #define BD_HF_EVERY 10000
 #define BD_HF_OPEN 2          // Hospitals going up at a time
-internal struct bd_hf { struct { uint32_t t; short x, y; } d[BD_HF_N]; unsigned n; uint32_t look_t; unsigned laid; } g_bd_hf[16];
+internal struct bd_hf { struct { uint32_t t; short x, y; } d[BD_HF_N]; unsigned n; uint32_t look_t; unsigned laid; } g_bd_hf[PLAYER_SLOTS];
 internal void bd_fight_death(ee_unit *dead, int v) {
     ee_unit_type *td = dead ? unit_get_type_data(dead) : NULL;
-    if (!td || v <= 0 || v >= 16 || !unit_on_map(dead) || !tv_own_soldier(td)) return;
+    if (!td || v <= 0 || v >= PLAYER_SLOTS || !unit_on_map(dead) || !tv_own_soldier(td)) return;
     struct bd_hf *h = &g_bd_hf[v];
     unsigned k = h->n++ % BD_HF_N;
     h->d[k].t = game_time(); h->d[k].x = (short)unit_get_x(dead); h->d[k].y = (short)unit_get_y(dead);
@@ -716,7 +716,7 @@ internal int bd_temples(ee_player *pl, unsigned idx, const struct tv_st *s, uint
             for (int b2 = tb_start[r]; b2 < tb_start[r + 1]; b2++) { int j = tb_ord[b2]; if (tb_out[j] && ivec2_dist2(tb_p[i], tb_p[j]) < trc) c += tb_w[j]; }
             if (c > tgt_n[r]) { tgt_n[r] = c; tgt[r] = i; }
         }
-    static uint32_t tlog_t[16];
+    static uint32_t tlog_t[PLAYER_SLOTS];
     if (g_log && g_autotest && (!tlog_t[idx] || now < tlog_t[idx] || now - tlog_t[idx] >= 300000)) {
         tlog_t[idx] = now ? now : 1;
         int ow = 0, all_w = 0, terr = 0;
@@ -748,7 +748,7 @@ internal int bd_temples(ee_player *pl, unsigned idx, const struct tv_st *s, uint
 #define BD_QUAR_REACH 9
 #define BD_QUAR_ANCHOR 45   // an anchor no further from the sick than this
 #define BD_QUAR_NEAR 12     // a Hospital going up this near a wanted one is it
-internal struct { uint32_t t, log_t; ivec2 at; int n; ee_unit *site; int id; unsigned laid; int unpaid; } g_bd_quar[16];
+internal struct { uint32_t t, log_t; ivec2 at; int n; ee_unit *site; int id; unsigned laid; int unpaid; } g_bd_quar[PLAYER_SLOTS];
 internal int bd_quar_on(unsigned idx, uint32_t now) { return g_bd_quar[idx].t && now >= g_bd_quar[idx].t && now - g_bd_quar[idx].t < BD_QUAR_FRESH; }
 // the Hospital going up for them, NULL none (stations.c: where they go)
 internal ee_unit *bd_quar_site(unsigned idx) {
@@ -859,7 +859,7 @@ internal void bd_quarantine(ee_player *pl, unsigned idx, uint32_t now, ee_unit *
 #define BD_REP_MIN 2          // ... this many citizens at least
 #define BD_REP_SENDS 6        // sent a look
 #define BD_REP_AGAIN 60000
-internal struct bd_rep { struct { ee_unit *u; int id, hp; uint32_t t; } tried[BD_REP_N]; uint32_t log_t; unsigned sent, danger, nobody, vain; int due; } g_bd_rep[16];
+internal struct bd_rep { struct { ee_unit *u; int id, hp; uint32_t t; } tried[BD_REP_N]; uint32_t log_t; unsigned sent, danger, nobody, vain; int due; } g_bd_rep[PLAYER_SLOTS];
 internal void bd_repairs(ee_player *pl, unsigned idx, const struct tv_st *s, uint32_t now, ee_unit **freec, int *nf, ee_unit **idlec, int *nidle, ee_unit **built, int nbuilt) {
     static struct { ee_unit *u; float w; int miss, wall; } d[BD_REP_N];
     struct bd_rep *z = &g_bd_rep[idx];
@@ -955,7 +955,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     static struct { ivec2 p; int cost, town; } centre[256];
     static ivec2 dsite[BD_DSITES];   // every Settlement, Town Center and Capitol of its, going up too: a mine's drop site (below)
     int nds = 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct bd_st *b = &g_bd[idx];
     struct tv_st *s = &g_tv[idx];
     (void)rm;
@@ -1313,7 +1313,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     // soilders when it needs more mines is self defeating"): while its citizens want more places at the mines than all
     // its mines have, a mine's Settlement, the tower a mine across the water gets first and a claim pass the savings
     // for the ring, the towers due and the research (priority.c S_MINES), and the claims go on further below
-    int mshort = g_wk[idx & 15].mine_short >= BD_MINES_SHORT, mine_lay = 0;   // mine_lay: what is laid now opens a mine
+    int mshort = g_wk[pslot(idx)].mine_short >= BD_MINES_SHORT, mine_lay = 0;   // mine_lay: what is laid now opens a mine
     ivec2 at = iv2(0, 0);
     // THE GRANARY OF ITS LINE: the Granary, or the Improved Granary once that is the one it may build - in Art of
     // Conquest's Space Age the plain one is no longer to be had (Small Planets 2026-11-23: no granary, no field, every
@@ -1406,7 +1406,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // A TOWER IN REACH: one the game lets it build now (its price in the bank: can_build), or stone coming in - the
         // game's towers are paid in stone alone. P2 of the player's game of 2026-12-08 had neither from minute 16 to 130
         // (no stone mine at home): every mine across the water waited for its tower, none got a Settlement.
-        int treach = ttype || !g_wk[idx & 15].t || g_wk[idx & 15].have[4] > 0;
+        int treach = ttype || !g_wk[pslot(idx)].t || g_wk[pslot(idx)].have[4] > 0;
         drops_cached(pl);
         for (int k = 0; k < g_ter.nsite; k++) {
             int r = g_ter.site[k].res;
@@ -1898,7 +1898,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             log_locked("# build: P%u at %.1f min: %s - %d at %d,%d (territory %u): %s\n", idx, now / 60000.0, what, type, at.x, at.y, ter_near(at.x, at.y),
                        ok ? "laid" : "not laid (the price not in the bank, or held back for what the priority list saves for)");
     }
-    static uint32_t who_log[16];
+    static uint32_t who_log[PLAYER_SLOTS];
     if (g_log && (!who_log[idx] || now - who_log[idx] >= 300000)) {   // WHO BUILDS: whom the builders were taken from
         const unsigned (*w)[6] = g_bd_whos[idx].by;
         who_log[idx] = now ? now : 1;
@@ -1912,7 +1912,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                    "so far %u builders sent (fields: %u waited for the wood, %u let go for it, %u let go as a second), %u fields, %u granaries, %u Settlements, %u towers, %u research and %u production buildings laid, %u not laid, %u without a spot | wall pieces going up %d, builders sent to them %u | "
                    "claims %u, the last look: %s (territories nobody holds %d, quiet %d, beside a guarded one %d, safe %d) | Settlements by a herd %u, by trees across the water %u (the last look: %d territories on a land with no drop site of its, %d with a tree, %d out of danger; %u found no spot), fishing docks %u, laid across the water %u | mines short by %d citizens, %u laid for mines so\n",
                    idx, now / 60000.0, ngran, nfld, open_fields, fields_due, no, b->lost_ground, b->mines, b->mines_drop, b->mines_guard, b->sent, b->farm_wait, b->farm_nowood, b->farm_extra, b->fields, b->granaries, b->settlements, b->towers, b->research, b->production, b->refused, b->no_spot, nw, b->walls,
-                   b->claims, b->claim_why ? b->claim_why : "-", b->claim_n[0], b->claim_n[1], b->claim_n[2], b->claim_n[3], b->herds, b->forests, b->forest_n[0], b->forest_n[1], b->forest_n[2], b->forest_nospot, b->fdocks, b->across, g_wk[idx & 15].mine_short, b->mines_short_laid);
+                   b->claims, b->claim_why ? b->claim_why : "-", b->claim_n[0], b->claim_n[1], b->claim_n[2], b->claim_n[3], b->herds, b->forests, b->forest_n[0], b->forest_n[1], b->forest_n[2], b->forest_nospot, b->fdocks, b->across, g_wk[pslot(idx)].mine_short, b->mines_short_laid);
     }
 }
 internal void build_new_game(void) { memset(g_bd, 0, sizeof g_bd); memset(g_bd_gr, 0, sizeof g_bd_gr); memset(g_bd_dmem, 0, sizeof g_bd_dmem); memset(g_bd_holds, 0, sizeof g_bd_holds); memset(g_bd_com, 0, sizeof g_bd_com); memset(g_bd_hf, 0, sizeof g_bd_hf); memset(g_bd_rep, 0, sizeof g_bd_rep); memset(g_bd_hosp_want, 0, sizeof g_bd_hosp_want); produce_new_game(); }

@@ -166,9 +166,9 @@ class ai_base
         share raid_held = 1.5;
         /// ... and a reserve outside the population limit (units in a fortress don't count): with the map full, idle soldiers
         /// at home go in so training goes on; they come out after losses or when enemies come near. A mask of players
-        /// (65535 = all, 0 = off)
+        /// (-1 = all, 0 = off)
         [advanced]
-        int bunker_reserve = 65535;
+        int bunker_reserve = -1;
         [advanced, range(500, 1000000)]
         int shelve_stock = 5000;
         /// Carriers (the game's computer player off): the fleets get carriers - the Aircraft Carrier from the Navy
@@ -651,9 +651,9 @@ class ai_base
         int substitute_wait = 90;
         /// The mod's own training orders (AA units, siege, home guard, transports) only up to the room under the population
         /// cap - at the cap they were paid for and stuck in the queue, blocking the AI's own training. A mask of players
-        /// (65535 = all, 0 = off)
+        /// (-1 = all, 0 = off)
         [advanced]
-        int train_room = 65535;
+        int train_room = -1;
         /// Catch-up after AIs: the game lets an AI behind in the epochs catch up only when a human reaches a new epoch;
         /// with this an AI reaching one does the same for the AIs behind it (their next attempt a few minutes from now,
         /// none with epoch_pacing = timer). 1 = on

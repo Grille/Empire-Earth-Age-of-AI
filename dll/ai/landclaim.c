@@ -74,7 +74,7 @@ internal struct lc_st {
     uint8_t short_min[7], told;         // the minutes short of places at each resource's mines, those it wasn't taken off (LC_CALM at most); LC_OFFERED, LC_DEMANDED
     uint16_t claims, demands, deals;    // the pipe's counts
     uint16_t ripe, pad2;                // the minutes a demand was possible, this claim's (the log's)
-} g_lc[16];   // (saved with the game)
+} g_lc[PLAYER_SLOTS];   // (saved with the game)
 
 struct lc_hold { ivec2 p; uint16_t terr; uint8_t j, drop; };   // a building another player holds ground with: drop 1 a Town Center, Capitol or Settlement
 #define LC_HOLDS 2048
@@ -85,13 +85,13 @@ internal uint8_t g_lc_reach[WK_T];
 // (intel.c) keeps enemies' alone, so of one it is at peace with what it has explored, as territories.c's view does; by
 // the mine it claims all of the holder's: known since the claim - a peace ended would make it forget what it knew in it
 internal void lc_holders(ee_player *pl) {
-    const struct lc_st *c = &g_lc[(unsigned)player_get_index(pl) & 15];
+    const struct lc_st *c = &g_lc[pslot(player_get_index(pl))];
     g_lc_nhold = 0;
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && g_lc_nhold < LC_HOLDS; ) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
         int j = o ? player_get_index(o) : 0, t = unit_type_get_id(it.td);
-        if (j <= 0 || j > 15 || o == pl || !unit_alive(u) || !unit_on_map(u) || is_wall(t) || !class_is_building(unit_type_get_class_id(it.td))) continue;
+        if (j <= 0 || j > PLAYERS_MAX || o == pl || !unit_alive(u) || !unit_on_map(u) || is_wall(t) || !class_is_building(unit_type_get_class_id(it.td))) continue;
         int drop = t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT);
         if (!drop && !tv_holder(u, it.td)) continue;
         ivec2 p = unit_get_tile(u);
@@ -134,7 +134,7 @@ internal int lc_holder(unsigned idx, ivec2 p) {
 }
 // may AI ai claim anything of player j
 internal int lc_may(int ai, int j) {
-    ee_player *pj = j > 0 && j < 16 ? player_at(j) : NULL;
+    ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     return pj && j != ai && !is_out(pj) && have_met(ai, j) && g_lord[ai] != j && g_lord[j] != ai;
 }
 // the mines of resource res AI ai has explored: how many it could still settle (*left), and the one to claim (its
@@ -171,21 +171,21 @@ internal int lc_eased_now(const struct lc_st *c, int ai, uint32_t now) {
     return (c->eased && now >= c->eased && now - c->eased < LC_EASE_MS) || treaty_share_of(c->j, ai) || threat_paid(ai, c->j, now);
 }
 // the resource AI ai claims a mine of from player j (0: no claim on them), for the trades, the threats, the texts
-internal int lc_res(int ai, int j) { return ai > 0 && ai < 16 && g_lc[ai].res && g_lc[ai].j == j ? g_lc[ai].res : 0; }
-internal int lc_of(int ai, int *res) { *res = ai > 0 && ai < 16 ? g_lc[ai].res : 0; return *res ? g_lc[ai].j : 0; }   // its holder and the resource
+internal int lc_res(int ai, int j) { return ai > 0 && ai < PLAYER_SLOTS && g_lc[ai].res && g_lc[ai].j == j ? g_lc[ai].res : 0; }
+internal int lc_of(int ai, int *res) { *res = ai > 0 && ai < PLAYER_SLOTS ? g_lc[ai].res : 0; return *res ? g_lc[ai].j : 0; }   // its holder and the resource
 // is AI ai short of resource res in the bank, as its trades see it (a test's claim: taken to be)
-internal int lc_bank(int ai, int res) { return g_trade.short_min[ai & 15][res] >= TRADE_SHORT_MIN || (g_lc[ai & 15].test && g_lc[ai & 15].res == res); }
+internal int lc_bank(int ai, int res) { return g_trade.short_min[pslot(ai)][res] >= TRADE_SHORT_MIN || (g_lc[pslot(ai)].test && g_lc[pslot(ai)].res == res); }
 // human h heard a claim's offer or demand, from whomever, within LC_APART_MS (an AI: never too much)
 internal int lc_apart(int h, uint32_t now) {
     if (mod_ai(h)) return 0;
-    for (int a = 1; a < 16; a++) if (g_lc[a].res && g_lc[a].j == h && g_lc[a].said && now >= g_lc[a].said && now - g_lc[a].said < LC_APART_MS) return 1;
+    for (int a = 1; a < PLAYER_SLOTS; a++) if (g_lc[a].res && g_lc[a].j == h && g_lc[a].said && now >= g_lc[a].said && now - g_lc[a].said < LC_APART_MS) return 1;
     return 0;
 }
 // may AI ai's trade offer to player j name the mine it claims of them now
 internal int lc_open(int ai, int j, uint32_t now) {
     return lc_res(ai, j) && !(g_lc[ai].told & LC_OFFERED) && !lc_eased_now(&g_lc[ai], ai, now) && !lc_apart(j, now);
 }
-internal void lc_offered(int ai, uint32_t now) { g_lc[ai & 15].told |= LC_OFFERED, g_lc[ai & 15].said = now ? now : 1; }
+internal void lc_offered(int ai, uint32_t now) { g_lc[pslot(ai)].told |= LC_OFFERED, g_lc[pslot(ai)].said = now ? now : 1; }
 // the resource a threat of AI ai's to player j may ask for its claim (0: none, or asked already, or it has enough of it)
 internal int lc_ask(int ai, int j) {
     int r = lc_res(ai, j);
@@ -193,7 +193,7 @@ internal int lc_ask(int ai, int j) {
 }
 // ... it does: a human's minimap flares at the mine (the flare's own message comes with it on every PC alike)
 internal void lc_asked(int ai, uint32_t now) {
-    struct lc_st *c = &g_lc[ai & 15];
+    struct lc_st *c = &g_lc[pslot(ai)];
     ee_player *pj = player_at(c->j);
     int at[2] = { c->x, c->y };
     c->told |= LC_DEMANDED, c->said = now ? now : 1;
@@ -224,8 +224,8 @@ internal void lc_begin(int ai, int j, int res, ivec2 at, uint32_t now, int test)
 }
 // each AI's minute
 internal void lc_pass(ee_player *pl, int ai, uint32_t now) {
-    struct lc_st *c = &g_lc[ai & 15];
-    struct tv_st *s = &g_tv[ai & 15];
+    struct lc_st *c = &g_lc[pslot(ai)];
+    struct tv_st *s = &g_tv[pslot(ai)];
     if (!pl || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || GAME_AI(ai) || !ter_ready() || !s->n || s->version != g_ter.version) return;
     int res = 0;
     for (int r = 4; r < 7; r++) {
@@ -282,7 +282,7 @@ internal const char *lc_demand_why(ee_player *pl, int ai, uint32_t now, double *
 }
 // what its claim adds to the share of its peaces with player j it ends (diplo.c peace_break_why)
 internal double lc_war(ee_player *pl, int ai, int j, uint32_t now) {
-    const struct lc_st *c = &g_lc[ai & 15];
+    const struct lc_st *c = &g_lc[pslot(ai)];
     double role, part;
     if (!lc_ask(ai, j) || c->gone || now - c->since < LC_DEMAND_MS || lc_eased_now(c, ai, now)) return 0;
     if (!regard_attitude(pl, ai, j, "claim", &role) || role <= 0) return 0;
@@ -290,7 +290,7 @@ internal double lc_war(ee_player *pl, int ai, int j, uint32_t now) {
 }
 // the territory of the mine it claims of an enemy (-1: none)
 internal int lc_target(int ai) {
-    const struct lc_st *c = &g_lc[ai & 15];
+    const struct lc_st *c = &g_lc[pslot(ai)];
     if (!c->res || relation_of(ai, c->j) != REL_ENEMY) return -1;
     unsigned t = ter_near(c->x, c->y);
     return t < (unsigned)g_ter.n ? (int)t : -1;
@@ -298,7 +298,7 @@ internal int lc_target(int ai) {
 // its move of the minute (1: a demand made) - what it owes by a threat refused goes first
 internal int lc_demand(ee_player *pl, int ai, uint32_t now) {
     double chance, bl = 0;
-    if (!g_lc[ai & 15].res || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || threat_due(ai) || leave_due(ai)) return 0;
+    if (!g_lc[pslot(ai)].res || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || threat_due(ai) || leave_due(ai)) return 0;
     int j = g_lc[ai].j;
     if (lc_demand_why(pl, ai, now, &chance)) return 0;
     if (g_lc[ai].ripe < 60000) g_lc[ai].ripe++;
@@ -322,7 +322,7 @@ internal int lc_cmd(char *out, const char *args) {
     uint32_t now = game_time();
     ivec2 at = iv2(0, 0);
     if (n < 1) return 0;
-    ee_player *pl = a > 0 && a < 16 ? player_at(a) : NULL;
+    ee_player *pl = a > 0 && a < PLAYER_SLOTS ? player_at(a) : NULL;
     if (!pl || !mod_ai(a)) { REPLY("error: diplo claim A [B RES] - A an AI of the mod\n"); return 1; }
     if (!ter_ready() || !g_tv[a].n || g_tv[a].version != g_ter.version) { REPLY("P%d: no view of the territories yet\n", a); return 1; }
     struct lc_st *c = &g_lc[a];

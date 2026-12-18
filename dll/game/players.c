@@ -1,15 +1,15 @@
 // THE PLAYERS: the computer players the mod drives (g_players, as their updates come by), the ones it leaves to the
 // game (vanilla, tests), and what the game says about each one: index, stance, out of the game.
-internal ee_player *g_players[16];   // EEComputerPlayer seen by the AI hooks, by player index (ctl_note_player)
+internal ee_player *g_players[PLAYER_SLOTS];   // EEComputerPlayer seen by the AI hooks, by player index (ctl_note_player)
 internal void ctl_note_player(ee_player *pl) {
-    g_players[(unsigned)player_get_index(pl) & 15] = pl;
+    g_players[pslot(player_get_index(pl))] = pl;
 }
 // A computer player deleted - the game's end (back in the menus), a new game's start or a load: out of g_players. The
 // table was cleared only at the next game's start and on entering the editor, and the pipe's commands run in the menus
 // too: the player's AoC game 2026-12-08, back in the menus after 72 minutes, died on another session's `status` reading
 // a freed player from it (test/control.c cmd_status; no crash box)
 internal void *__thiscall hook_cp_delete(ee_player *pl, uint32_t flags) {
-    for (int i = 0; i < 16; i++) if (g_players[i] == pl) g_players[i] = NULL;
+    for (int i = 0; i < PLAYER_SLOTS; i++) if (g_players[i] == pl) g_players[i] = NULL;
     return ee_computer_player_destroy(pl, flags);
 }
 internal void players_install(void) {
@@ -17,7 +17,7 @@ internal void players_install(void) {
 }
 // the player whose civilization manager's unit manager um is (the AI's managers know theirs only by it); NULL none
 internal void *player_of_unit_mgr(void *um) {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         ee_player *pl = g_players[i];
         void *cm = pl ? player_get_civ_mgr(pl) : NULL;
         if (cm && civ_mgr_get_unit_mgr(cm) == um) return pl;
@@ -38,8 +38,8 @@ internal void *player_of_unit_mgr(void *um) {
 // never a read of the remembered memory, which may be freed, and a new unit at its address is another one (the heap
 // reuses addresses differently on each system). A unit that changed hands is gone too: its player's table lost it
 internal int unit_same(ee_unit *u, int id) { return u && id && unit_by_id((unsigned)id) == u; }
-internal unsigned g_vanilla_mask;
-internal int is_vanilla_idx(int idx) { return (g_vanilla_mask >> (idx & 15)) & 1; }
+internal player_set g_vanilla_mask;
+internal int is_vanilla_idx(int idx) { return (g_vanilla_mask >> pslot(idx)) & 1; }
 internal int is_vanilla(const ee_player *pl) { return pl && g_vanilla_mask && is_vanilla_idx(player_get_index(pl)); }
 
 // THE SPECTATOR: after a handover (test/takeover.c) the human that only watches - nobody to the AIs (the player 2026-12-03:
@@ -52,11 +52,11 @@ internal int spectating(void) { return g_ho_human > 0; }
 internal ee_player *player_at(int i) {
     unsigned n = game_player_count();
     if (i == g_ho_human) return NULL;
-    return i > 0 && (unsigned)i < n && i < 16 ? game_players()[i] : NULL;
+    return i > 0 && (unsigned)i < n && i < PLAYER_SLOTS ? game_players()[i] : NULL;
 }
 // the player at this PC that plays - 0 none: a spectator (godview makes the local player index the player looked at)
 internal int own_player(void) { return spectating() ? 0 : (int)local_player_index(); }
-internal int nplayers(void) { unsigned n = game_player_count(); return n > 16 ? 16 : (int)n; }
+internal int nplayers(void) { unsigned n = game_player_count(); return n > PLAYER_SLOTS ? PLAYER_SLOTS : (int)n; }
 // the colour the player plays in (the game's: three floats 0..1, as its units are tinted - render_units.c) as 0xRRGGBB,
 // each part at least 40 (not black on the overlay's dark plates and edges); 0: no player, or no colour set yet
 internal uint32_t player_rgb(int i) {
@@ -86,7 +86,7 @@ internal int is_out(ee_player *p) { return !p || player_get_out(p); }
 internal int is_enemy(ee_player *pl, ee_player *other) {
     if (!other || other == pl) return 0;
     unsigned oi = (unsigned)player_get_index(other);
-    return oi < 16 && player_get_stance(pl, oi) != 0;
+    return oi < PLAYER_SLOTS && player_get_stance(pl, oi) != 0;
 }
 
 // Player colours: index into the game's colour table (0x8CFA74: pointers to {?, float r, g, b}); entries 0-16 are

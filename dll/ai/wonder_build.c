@@ -67,7 +67,7 @@ internal struct wb_st {
     unsigned laid, finished, lost;
     const char *why;            // the last look: why none (the log's)
     float own, top, all;        // ... the armies (wb_can_hold)
-} g_wb[16];
+} g_wb[PLAYER_SLOTS];
 
 internal void wonder_build_new_game(void) { memset(g_wb, 0, sizeof g_wb); memset(g_wb_hold, 0, sizeof g_wb_hold); memset(g_wb_want, 0, sizeof g_wb_want); }
 internal int wb_has(uint32_t side, int type) {   // a Wonder of the type of the side's, going up too
@@ -111,8 +111,8 @@ internal void wb_hold(ee_player *pl, unsigned idx, const float price[7]) {
 internal float wb_price(ee_player *pl, int type) { float c = 0; for (int r = 2; r < 7; r++) c += (float)unit_cost(pl, type, r); return c; }
 // TO WIN: can it hold them? Its side's land army against what it knows of the others' - all come once the countdown runs
 internal int wb_can_hold(unsigned idx, struct wb_st *b, uint32_t side) {
-    float own = 0, foe[16] = { 0 }, top = 0, all = 0;
-    for (int j = 1; j < nplayers() && j < 16; j++) {
+    float own = 0, foe[PLAYER_SLOTS] = { 0 }, top = 0, all = 0;
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
         ee_player *o = side >> j & 1 ? game_player(j) : NULL;
         if (!o || is_out(o)) continue;
         FOR_PLAYER_UNITS(u, o) {
@@ -122,9 +122,9 @@ internal int wb_can_hold(unsigned idx, struct wb_st *b, uint32_t side) {
     }
     const struct intel *in = &g_intel[idx];
     for (int k = 0; k < in->n; k++)
-        if (in->r[k].kind == 1 && in->now - in->r[k].t <= 600000 && in->r[k].owner > 0 && in->r[k].owner < 16)
+        if (in->r[k].kind == 1 && in->now - in->r[k].t <= 600000 && in->r[k].owner > 0 && in->r[k].owner < PLAYER_SLOTS)
             foe[in->r[k].owner] += (float)in->r[k].hp * in->r[k].att;
-    for (int j = 1; j < nplayers() && j < 16; j++) {
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
         if ((side >> j & 1) || !game_player(j) || is_out(game_player(j))) continue;
         int any = 0;   // one with nothing left on the map, not yet told out
         FOR_PLAYER_UNITS(u, game_player(j)) if (unit_alive(u)) { any = 1; break; }
@@ -209,7 +209,7 @@ internal int wb_lay(ee_player *pl, unsigned idx, struct wb_st *b, int type, uint
     return 1;
 }
 internal void wonder_build_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct wb_st *b = &g_wb[idx];
     if (now < b->t) memset(b, 0, sizeof *b);
     if (b->t && now - b->t < WB_EVERY) return;

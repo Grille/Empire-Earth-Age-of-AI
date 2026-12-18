@@ -19,7 +19,7 @@ internal void build_menu_step(void) {
     if (g_bm_done || !build_is("aoc") || (now < g_bm_next && g_bm_next - now <= 1000)) return;
     g_bm_next = now + 1000;
     ee_tech_tree *tt = NULL;
-    for (unsigned i = 0; i < game_player_count() && i < 16 && !tt; i++) {
+    for (unsigned i = 0; i < game_player_count() && i < PLAYER_SLOTS && !tt; i++) {
         ee_player *pl = game_players()[i];
         tt = pl ? player_get_tech_tree(pl) : NULL;
     }

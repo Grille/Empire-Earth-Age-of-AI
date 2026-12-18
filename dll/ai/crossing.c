@@ -63,12 +63,12 @@ internal struct cx_st {
     struct { ivec2 p; uint32_t t; } sunk[8];
     unsigned rated, detours, held, held_load, gone_high;   // ways rated, taken through a point off the line; trips held for the risk, for a load too small for it; important ones that went over CX_GO_LOW
     unsigned dropped;                     // threats the full list had no room for (THE LIST), all looks
-} g_cx_st[16];
+} g_cx_st[PLAYER_SLOTS];
 // a new game or a load: the last game's sunk places came back as threats once the clock reached their times again
 // (a load's clock often past them already), at the old map's coordinates, and its threat list stood in for a look
 internal void crossing_new_game(void) { memset(g_cx_st, 0, sizeof g_cx_st); }
 internal void cx_sunk(unsigned idx, ivec2 p, uint32_t now) {   // a transport of its sunk there
-    struct cx_st *c = &g_cx_st[idx & 15];
+    struct cx_st *c = &g_cx_st[pslot(idx)];
     int k = 0;
     for (int j = 1; j < 8; j++) if (c->sunk[j].t < c->sunk[k].t) k = j;
     c->sunk[k].p = p; c->sunk[k].t = now ? now : 1;
@@ -81,7 +81,7 @@ internal void cx_add(struct cx_st *c, ivec2 p, float r, float dps, float v, int 
 }
 // the threats to transports of type trtd as player pl knows them (each CX_LOOK)
 internal void cx_scan(ee_player *pl, unsigned idx, ee_unit_type *trtd, uint32_t now) {
-    struct cx_st *c = &g_cx_st[idx & 15];
+    struct cx_st *c = &g_cx_st[pslot(idx)];
     int tt = trtd ? unit_type_get_id(trtd) : 0;
     if (c->t && now >= c->t && now - c->t < CX_LOOK && c->trtype == tt) return;
     c->t = now ? now : 1; c->n = 0; c->trtype = tt;
@@ -117,7 +117,7 @@ internal void cx_scan(ee_player *pl, unsigned idx, ee_unit_type *trtd, uint32_t 
         cx_add(c, iv2(x, y), fl_range(u, it.td) > 1.0f ? fl_range(u, it.td) : 1.5f, fl_dps(u, it.td) * f, v, air, 0);
     }
     if (g_honest_vision) {   // remembered (intel.c): buildings till their spot is looked at again, ships 5 minutes
-        struct intel *in = &g_intel[idx & 15];
+        struct intel *in = &g_intel[pslot(idx)];
         for (int k = 0; k < in->n; k++) {
             struct intel_rec *e = &in->r[k];
             if (e->t == in->last || e->x < 0 || (e->kind != 0 && e->kind != 2)) continue;   // seen now: above
@@ -199,7 +199,7 @@ internal float cx_way(const struct cx_st *c, ivec2 a, const ivec2 *via, ivec2 b,
 // load is off, a share of its hit points); *via the point off the line it goes through first, *has_via 0: straight
 internal float crossing_rate(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 a, ivec2 b, unsigned ocean, ivec2 *via, int *has_via) {
     ee_unit_type *td = unit_get_type_data(sh);
-    struct cx_st *c = &g_cx_st[idx & 15];
+    struct cx_st *c = &g_cx_st[pslot(idx)];
     uint32_t now = game_time();
     cx_scan(pl, idx, td, now);
     float vt = unit_speed(sh), hp = (float)unit_get_hp(sh), secs;
@@ -233,7 +233,7 @@ internal float crossing_rate(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 a, 
 // later: the enemy's warships there hunt them wherever they wait), put off 118 -> 130, trained 13.8 -> 15.0; the
 // player's save zz_exp to minute 110, 4 seeds - lost 3.1 -> 1.6 an AI, put off 48 -> 49
 internal float crossing_approach(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 b, unsigned ocean) {
-    struct cx_st *c = &g_cx_st[idx & 15];
+    struct cx_st *c = &g_cx_st[pslot(idx)];
     cx_scan(pl, idx, unit_get_type_data(sh), game_time());
     float vt = unit_speed(sh), hp = (float)unit_get_hp(sh), secs;
     if (vt < 0.3f) vt = 0.3f;
@@ -245,7 +245,7 @@ internal float crossing_approach(ee_player *pl, unsigned idx, ee_unit *sh, ivec2
 // quarter). A repair only at a dock out of it; the parking at one out of it first, at the others while its sea has
 // none. Without the repairs (the same 20 games): lost 10.1 and 2.4 an AI, put off 117 and 37 - the repairs stay.
 internal float cx_dps_at(ee_player *pl, unsigned idx, ee_unit_type *trtd, ivec2 w, unsigned ocean) {
-    struct cx_st *c = &g_cx_st[idx & 15];
+    struct cx_st *c = &g_cx_st[pslot(idx)];
     cx_scan(pl, idx, trtd, game_time());
     float dps = 0;
     for (int i = 0; i < c->n; i++) {
@@ -261,7 +261,7 @@ internal float cx_dps_at(ee_player *pl, unsigned idx, ee_unit_type *trtd, ivec2 
 // a transport waiting there would take of what it knows (a ship's reach and sight, a defence's or coast gun's reach;
 // one busy with its warships a quarter). 0: b is near enough - they come together anyway
 internal int cx_meet(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 a, ivec2 b, unsigned ocean, ivec2 *o) {
-    struct cx_st *c = &g_cx_st[idx & 15];
+    struct cx_st *c = &g_cx_st[pslot(idx)];
     cx_scan(pl, idx, unit_get_type_data(sh), game_time());
     float dx = (float)(a.x - b.x), dy = (float)(a.y - b.y), len = sqrtf(dx * dx + dy * dy), best = 1e9f;
     if (len < 20.0f) return 0;
@@ -285,7 +285,7 @@ internal int cx_meet(ee_player *pl, unsigned idx, ee_unit *sh, ivec2 a, ivec2 b,
 }
 // the log's word on the threat g_cx_top of AI idx's last rating
 internal void cx_top_text(unsigned idx, char *b, size_t n) {
-    const struct cx_st *c = &g_cx_st[idx & 15];
+    const struct cx_st *c = &g_cx_st[pslot(idx)];
     if (g_cx_top < 0 || g_cx_top >= c->n) { snprintf(b, n, "none"); return; }
     const struct cx_threat *e = &c->th[g_cx_top];
     snprintf(b, n, "%.0f damage from %s at %d,%d (reach %.1f, %.1f a second, speed %.2f%s%s)", (double)g_cx_top_dmg,

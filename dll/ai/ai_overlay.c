@@ -139,10 +139,10 @@ internal void ao_territories(ee_player *pl, unsigned idx, uint32_t col, uint32_t
 }
 internal void ai_overlay_tick(ee_player *pl, uint32_t now) {
     static int layer = -2;
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (layer == -2) layer = overlay_layer("ai");
     if (!pl || !overlay_on(layer)) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (last[idx] && now >= last[idx] && now - last[idx] < AO_EVERY) return;
     last[idx] = now ? now : 1;
     uint32_t col = overlay_player_argb((int)idx, 255), dim = overlay_player_argb((int)idx, 150);   // its own colour (game/players.c player_rgb)

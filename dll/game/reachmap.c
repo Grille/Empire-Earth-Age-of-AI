@@ -24,7 +24,7 @@
 #define RM_GATE_MS 1000
 #define RM_GATES 4096              // gates kept; the tiles of more count blocked
 #define RM_GATE_TILES 8            // tiles kept of a gate (the game's are 5) - the rest join it unasked
-#define RM_PLAYERS 16
+#define RM_PLAYERS PLAYER_SLOTS
 #define RM_PIECES 4              // pieces kept per cell; a fifth and more join the fourth (rare: a maze of water)
 #define RM_SIDE_MAX 256          // a 1024-tile map
 #define RM_NODES (RM_SIDE_MAX * RM_SIDE_MAX * RM_PIECES)
@@ -44,7 +44,7 @@ internal struct {
     int16_t node_gate[RM_NODES];           // per node: its gate, -1 none
     struct { short x[RM_GATE_TILES], y[RM_GATE_TILES]; int n; } gate[RM_GATES];   // each gate's tiles (its objects looked up there again: they may be gone)
     int gates;
-    uint16_t gate_open[RM_GATES];          // per gate: bit p - open to player p (rm_players)
+    player_set gate_open[RM_GATES];        // per gate: bit p - open to player p (rm_players)
     int *player_region;                    // [RM_PLAYERS][regions]: the map's region -> player p's (rm_players)
     uint32_t players_at, players_built;    // game time worked out, and for the map's version then
     int scan_row; uint32_t scan_at;        // rm_scan: the next row, the game time of the last scan
@@ -333,7 +333,7 @@ internal void rm_players(void) {
         g_reach.gate_open[k] = 0;
         for (int t = 0; t < g_reach.gate[k].n; t++) {
             ee_unit *g = rm_gate_on(map_tile_of(map, g_reach.gate[k].x[t], g_reach.gate[k].y[t]));
-            for (int p = 0; g && p < RM_PLAYERS; p++) if (rm_gate_open(g, p)) g_reach.gate_open[k] |= (uint16_t)(1u << p);
+            for (int p = 0; g && p < RM_PLAYERS; p++) if (rm_gate_open(g, p)) g_reach.gate_open[k] |= (player_set)(1u << p);
         }
     }
     static ee_map *logged;   // once a map: how many gates let someone through, to how many players on average

@@ -44,7 +44,7 @@ internal struct stage {
     float ratio;
     int at;                                                 // its soldiers at the stage (the last tick)
     unsigned held, passed, pushes, sent, skips;             // since the last line
-} g_stg[16];
+} g_stg[PLAYER_SLOTS];
 internal struct st_side g_sgs_own, g_sgs_foe;
 internal void wave_focus_new_game(void);
 // THE ATTACK COMMITS (no switch since 2026-11-27, it was [ai_base] attack_commit - measured below; [autotest] v_attack_commit; the player
@@ -61,11 +61,11 @@ internal void wave_focus_new_game(void);
 #define SG_COMMIT 150000
 #define SG_NCOMMIT 1024
 // the committed by serial, sorted: an address list hung on the heap's layout, which differs between PCs
-internal struct { int id[SG_NCOMMIT]; int n; uint32_t until; } g_stc[16];
+internal struct { int id[SG_NCOMMIT]; int n; uint32_t until; } g_stc[PLAYER_SLOTS];
 // cover.c, mass.c, attack.c hook_asgu_score: u goes in with the push - nothing holds it back
 internal int sn_all_out(ee_player *pl, ee_unit *u);   // stations.c THE COUNTDOWN
 internal int stage_committed(ee_player *pl, ee_unit *u) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     if (counter_fire_unit(pl, u)) return 1;   // counterfire.c: sent at shooters out of reach
     if (pl && u && sn_all_out(pl, u)) return 1;
     if (!pl || !u || !g_stc[idx].n) return 0;
@@ -197,7 +197,7 @@ internal void stage_push(ee_player *pl, unsigned idx, struct stage *st, uint32_t
 // with the army's push), else to the stage; 1 when it decided (cover_hold_leg not asked)
 internal int stage_leg(ee_attack_subgroup *sg, ee_unit *u, ee_goal *goal) {
     ee_player *pl = attack_subgroup_get_player(sg);
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     if (!u || !goal || !goal_is_location(goal) || !attack_subgroup_is_land(sg) || !stage_on(pl, idx) || ou_sortie_sg(sg)) return 0;   // army.c: outdated units go straight in
     struct stage *st = &g_stg[idx];
     uint32_t now = game_time();
@@ -223,7 +223,7 @@ internal int stage_leg(ee_attack_subgroup *sg, ee_unit *u, ee_goal *goal) {
 // attack.c hook_asgu_score: a member at the stage waits - no target beyond its own range + 2 (no push on)
 internal int stage_skip(ee_attack_subgroup *sg, ee_unit *me, ee_unit *enemy) {
     ee_player *pl = attack_subgroup_get_player(sg);
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     if (!me || !enemy || !stage_on(pl, idx)) return 0;
     struct stage *st = &g_stg[idx];
     ivec2 p = unit_get_tile(me);
@@ -236,7 +236,7 @@ internal int stage_skip(ee_attack_subgroup *sg, ee_unit *me, ee_unit *enemy) {
 }
 internal void stage_tick(ee_player *pl, uint32_t now) {
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct stage *st = &g_stg[idx];
     if (now < st->tt) memset(st, 0, sizeof *st);   // a new game
     if (!stage_on(pl, idx) || (st->tt && now - st->tt < 2000)) return;
@@ -274,7 +274,7 @@ internal void stage_tick(ee_player *pl, uint32_t now) {
 }
 // towns.c FORWARD BASE: the soldiers at the staging point, the point and its front (0: no stage)
 internal int stage_army(unsigned idx, ivec2 *at, ivec2 *front) {
-    struct stage *st = &g_stg[idx & 15];
+    struct stage *st = &g_stg[pslot(idx)];
     if (!st->on) return 0;
     *at = st->s; *front = st->front;
     return st->at;
@@ -298,8 +298,8 @@ internal int g_wave_focus = 0, g_v_wave_focus = -1;
 // A record is its group by address and the group's id (attack_group_get_id, never reused within a player's combat
 // manager - the table is per player, so the id alone is unique in it): a group the game freed and a new one at its
 // address took over its goal, and the heap reuses addresses differently on each PC
-internal struct wv { ee_attack_group *g; uint32_t gid; ivec2 at; int id; ee_player *own; uint32_t t; } g_wv[16][WV_N];
-internal struct { unsigned calls, set, moved, kept, none; uint32_t logged; } g_wvs[16];
+internal struct wv { ee_attack_group *g; uint32_t gid; ivec2 at; int id; ee_player *own; uint32_t t; } g_wv[PLAYER_SLOTS][WV_N];
+internal struct { unsigned calls, set, moved, kept, none; uint32_t logged; } g_wvs[PLAYER_SLOTS];
 // the wave's goal: the building of that id on its tile, still its owner's when it was chosen (the target, or an ally
 // of it for a weak spot) and that owner still an enemy: one taken over by another player is no goal of this attack
 internal int wv_standing(ee_player *pl, const struct wv *w) {

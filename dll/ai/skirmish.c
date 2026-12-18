@@ -89,9 +89,9 @@ internal struct sk_st {
     unsigned sorties, picks, chased, bled, timed, baits, members, lost;   // sorties; targets given; pull-backs by chasers, by hit points, by time; the force at the chasers; members sent, lost
     ee_unit *sp; int sp_id; void *sp_beh; ivec2 sp_at; uint32_t sp_t, sp_train_t;   // the spotter, its behaviour before, its point, its last order, the last training
     unsigned spotters, sp_lost, sp_trained;
-} g_sk[16];
+} g_sk[PLAYER_SLOTS];
 internal struct st_side g_sk_own, g_sk_foe;
-internal struct { struct { int id; ivec2 at; } u[64]; int n; uint32_t t; } g_sk_near[16];   // the fighters near at the last look
+internal struct { struct { int id; ivec2 at; } u[64]; int n; uint32_t t; } g_sk_near[PLAYER_SLOTS];   // the fighters near at the last look
 
 internal int sk_alive(struct sk_st *s, int k) {
     ee_unit *u = s->m[k].u;
@@ -115,7 +115,7 @@ internal int sk_side(struct sk_st *s, ivec2 *mid) {
 // a look too long ago, isn't) into g_sk_foe; their middle
 internal int sk_chasers(ee_player *pl, ivec2 d, int r, ivec2 *mid, uint32_t now) {
     long sx = 0, sy = 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int fresh = g_sk_near[idx].t && now >= g_sk_near[idx].t && now - g_sk_near[idx].t <= 2 * SK_EVERY, n = 0;
     struct { int id; ivec2 at; } seen[64];
     st_side_clear(&g_sk_foe);
@@ -221,7 +221,7 @@ internal int sk_pick(ee_player *pl, struct sk_st *s, int k) {
 }
 internal int sk_is_spotter(ee_unit *u) {
     ee_player *pl = u ? unit_get_owner(u) : NULL;
-    struct sk_st *s = pl ? &g_sk[(unsigned)player_get_index(pl) & 15] : NULL;
+    struct sk_st *s = pl ? &g_sk[pslot(player_get_index(pl))] : NULL;
     return s && s->sp == u && s->sp_id == unit_get_serial(u);
 }
 internal int sp_type(ee_unit_type *td) { int t = td ? unit_type_get_id(td) : -1; return t >= 0 && (t == UT(INF08_SHARPSHOOTER) || t == UT(INF10_SNIPER)); }
@@ -286,7 +286,7 @@ internal void sk_spotter(ee_player *pl, unsigned idx, struct armies_st *a, struc
     if (unit_goal(s->sp, goal_move((float)at.x + 0.5f, (float)at.y + 0.5f), 0, 0x1F40)) s->sp_t = now ? now : 1;
 }
 internal void skirmish_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct sk_st *s = &g_sk[idx];
     struct armies_st *a = &g_armies[idx];
     if (now < s->t) memset(s, 0, sizeof *s);

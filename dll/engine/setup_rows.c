@@ -1,13 +1,11 @@
 // THE SKIRMISH SETUP'S PLAYERS (the player 2026-12-16: "the skirmish setup screen doesn't remember players, citizen
 // count or selected color, also, can you extend it from 8 to 16 possible players?").
-// FIFTEEN OF THEM: the game is made for 16 players - the setup's slots, the player colours, a scenario's players -, and
+// ALL 16 OF THEM: the game is made for 16 players - the setup's slots, the player colours, a scenario's players -, and
 // its setup screen (form 26) has the controls of 16 rows, laid out down the screen's left half in the UI database; the
-// code that brings a row up to date shows the first 8 only (patch_setup_rows). A single-player setup shows 15: the
-// game's player numbers start at 1 (0 is nature), and the mod's tables hold the numbers 0 .. 15 (players.c g_players
-// and every other per-player table, `& 15` their index) - a 16th AI started (tried 2026-12-16: its name in the status
-// P0) but was nobody to the others (player_at(16) is none) and wrote over nature's. A multiplayer lobby has its chat
-// where the rows from the 12th on are and keeps the game's 8 (sr_open: which it is, on the UI's thread, whose code
-// reads the number).
+// code that brings a row up to date shows the first 8 only (patch_setup_rows). A single-player setup shows them all, as
+// many as the mod's tables hold too (base/players.h PLAYERS_MAX; 15 until 2026-12-18, when they held the numbers
+// 0 .. 15 only). A multiplayer lobby has its chat where the rows from the 12th on are and keeps the game's 8 (sr_open:
+// which it is, on the UI's thread, whose code reads the number).
 // THE LAST ONE'S PLAYERS: the game keeps the setup's map and options in its settings when a game starts, not who plays:
 // the seating of the player at a new setup (the server's connection handler, ee 0x4C26FF) gives every slot its default
 // colour, citizens and team and closes all from the third on. So the Start of a single-player random map writes the
@@ -16,14 +14,16 @@
 internal char g_sr_path[MAX_PATH];   // set with the log's path (eeaimod.c)
 internal unsigned g_sr_rows;         // the rows the screen's code shows now, 0 the game's own
 internal int g_sr_wanted;            // a single-player setup opened, its players not put back yet
-#define SR_SLOTS 15      // the players a skirmish can have (above)
 #define SR_COLORS 16     // the player colours the button steps through
 #define SR_CITIZENS 20   // the citizens' list: 1 .. 20
 #define SR_TEAMS 4       // the team's: none, 1 .. 4
 
+// the players a skirmish can have: the setup's slots, as many as the mod's tables hold (above)
+internal unsigned sr_slots(void) { return setup_slots() < PLAYERS_MAX ? setup_slots() : PLAYERS_MAX; }
+
 // the setup screen about to be set up, for a single-player game or a multiplayer one
 internal void sr_open(int single) {
-    unsigned was = g_sr_rows ? g_sr_rows : setup_rows(), n = single ? SR_SLOTS : setup_rows();
+    unsigned was = g_sr_rows ? g_sr_rows : setup_rows(), n = single ? sr_slots() : setup_rows();
     g_sr_wanted = single;
     if (n == was) return;
     int k = patch_setup_rows(was, n);
@@ -53,7 +53,7 @@ internal void sr_refreshed(void) {
     g_sr_wanted = 0;
     if (setup_get_mode(s) != 0) return;   // (a scenario's or a saved game's players are its own)
     int n = 0;
-    for (int i = 0; i < SR_SLOTS; i++) {
+    for (int i = 0; i < (int)sr_slots(); i++) {
         struct sr_slot r;
         ee_setup_slot *t = setup_slot_at(s, i);
         if (!sr_read(i, &r) || (i == 0) != (r.type == 1)) continue;
@@ -74,7 +74,7 @@ internal void sr_save(const ee_setup *s) {
     FILE *f = os_fopen(g_sr_path, "w");
     if (!f) { if (g_log) log_locked("# setup: %s can't be written - the players not kept\n", g_sr_path); return; }
     fputs("; The last skirmish's players, for the next one's setup. Written when a game starts; delete it for the game's own.\n[players]\n", f);
-    for (int i = 0; i < SR_SLOTS; i++) {
+    for (int i = 0; i < (int)sr_slots(); i++) {
         const ee_setup_slot *t = setup_slot_at(s, i);
         int type = setup_slot_get_type(t);
         fprintf(f, "slot%d = %s, colour %d, team %d, citizens %d\n", i + 1, type == 1 ? "human" : type == 0 ? "computer" : "closed",

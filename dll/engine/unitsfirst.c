@@ -41,7 +41,7 @@ internal int uf_unit(ee_unit_type *td) {
 internal int uf_seen(ee_unit *u, unsigned pi) {
     ee_unit_vis *v = unit_get_vis(u);
     uint16_t *vis = v ? unit_vis_get_seen(v) : NULL;
-    return vis && pi < 16 && sight_count(vis[pi]) != 0;
+    return vis && pi < PLAYER_SLOTS && sight_count(vis[pi]) != 0;
 }
 // the nearest enemy unit u can hurt within its range + reach tiles that its player sees, NULL none
 internal ee_unit *uf_pick(ee_unit *u, int reach) {
@@ -170,7 +170,7 @@ internal void answer_fire_tick(void) {
 // changed) and aimed at a unit beyond its range + NF_REACH takes the nearest enemy unit within that reach that its player
 // sees and its weapon can hurt, when there is one nearer than its target - in the same goal (attack_retarget, as
 // units_first). 1: every player's units, 2: the computer players' only. Tests: [autotest] nearest_first_players (the
-// players' numbers, e.g. 23) - only those players' units, for a comparison in one game.
+// players' numbers apart by +, e.g. 2+3) - only those players' units, for a comparison in one game.
 // MEASURED 2026-12-07 on his save zz_siege (minute 99.5 to 131, P3 attacking P2's towns, 6 games each; the value of
 // what each side killed and lost): nobody - P2 killed 24.0k / lost 28.1k, P3 28.2k / 24.0k; P2's units only - P2 29.2k
 // / 27.2k; P3's only - P3 26.4k / 19.5k: whichever side has it trades better (P2 +22% killed for the same losses, P3
@@ -178,7 +178,7 @@ internal void answer_fire_tick(void) {
 #define NF_REACH 2
 
 internal int g_nf_on;
-internal unsigned g_nf_mask = 0xFFFFu;
+internal player_set g_nf_mask = ((player_set)1 << PLAYER_SLOTS) - 1;
 internal unsigned g_nf_looked, g_nf_switched;   // `nearest_first` lines: units walking after their pick looked at, turned on a nearer one
 
 internal void nearest_first_tick(void) {
@@ -197,7 +197,7 @@ internal void nearest_first_tick(void) {
         if (!tt || !uf_unit(tt) || !unit_alive(t)) continue;   // a building: units_first's
         ee_player *pl = unit_get_owner(u);
         int pi = pl ? player_get_index(pl) : 0;
-        if (pi <= 0 || pi > 15 || !(g_nf_mask >> pi & 1) || (g_nf_on == 2 && player_is_human(pl))) continue;
+        if (pi <= 0 || pi > PLAYERS_MAX || !(g_nf_mask >> pi & 1) || (g_nf_on == 2 && player_is_human(pl))) continue;
         ee_unit_stats *st = unit_get_stats(u);
         float r = (st ? unit_stats_get_range(st) : unit_type_get_range(it.td)) + NF_REACH;
         ivec2 p = unit_get_tile(u);
@@ -227,7 +227,9 @@ internal void units_first_install(void) {
         char vp[32];
         os_ini_get("autotest", "nearest_first_players", "", vp, sizeof vp, g_ini);
         if (vp[0]) g_nf_mask = 0;
-        for (char *c = vp; *c; c++) if (*c >= '0' && *c <= '9') g_nf_mask |= 1u << (*c - '0');
+        const char *bad;
+        g_nf_mask |= player_list(vp, &bad);
+        if (bad && g_log) fprintf(g_log, "# units_first: nearest_first_players=%s - \"%s\" is no player number (players apart by +: 2+3)\n", vp, bad);
     }
-    if (g_log) fprintf(g_log, "# units_first: %d, answer_fire %d, nearest_first %d (players %04x)\n", g_uf_on, g_af_on, g_nf_on, g_nf_mask);
+    if (g_log) fprintf(g_log, "# units_first: %d, answer_fire %d, nearest_first %d (players %05x)\n", g_uf_on, g_af_on, g_nf_on, g_nf_mask);
 }

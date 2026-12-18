@@ -74,7 +74,7 @@ internal struct mass {
     // TETHER / REGROUP (16 / 32): the subgroups out and their members' middle (every 2 s); targets skipped, regroup orders
     struct { ee_attack_subgroup *sg; uint32_t sgid; ivec2 c; } tc[MS_SG]; int ntc;
     unsigned tethered, regrouped, joined;
-} g_mss[16];
+} g_mss[PLAYER_SLOTS];
 internal void mass_new_game(void) { memset(g_mss, 0, sizeof g_mss); }
 
 internal int ms_land_soldier(ee_unit *u, ee_unit_type *td) {
@@ -83,7 +83,7 @@ internal int ms_land_soldier(ee_unit *u, ee_unit_type *td) {
            fam != CLS_SUBMERGED_NAVAL && fam != CLS_HELICOPTER_TRANSPORT && fam != CLS_NAVAL_TRANSPORT && fam != CLS_NAVAL_BUILDING && fam != CLS_NAVAL_CITIZEN;
 }
 internal int ms_base(ee_player *pl, ivec2 *b) {   // an AI's (a human player's +0xB90 is no computer manager: garbage)
-    int i = pl ? player_get_index(pl) & 15 : 0;
+    int i = pl ? pslot(player_get_index(pl)) : 0;
     if (!pl || !(g_players[i] || is_vanilla_idx(i))) return 0;
     ee_civ_mgr *cm = player_get_civ_mgr(pl); ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!build_mgr_has_base(bm)) return 0;
@@ -193,7 +193,7 @@ internal void mass_death(ee_unit *dead) {
     int fam = td ? unit_type_get_class_id(td) : 3;
     if (!pl || !td || !unit_on_map(dead) || !is_soldier(td) || fam == CLS_AIRPLANE || fam == CLS_NAVAL || fam == CLS_HELICOPTER || fam == CLS_SUBMERGED_NAVAL ||
         fam == CLS_HELICOPTER_TRANSPORT || fam == CLS_NAVAL_TRANSPORT || fam == CLS_NAVAL_BUILDING || fam == CLS_NAVAL_CITIZEN || !ms_base(pl, &b)) return;
-    struct mass *m = &g_mss[(unsigned)player_get_index(pl) & 15];
+    struct mass *m = &g_mss[pslot(player_get_index(pl))];
     ivec2 p = unit_get_tile(dead);
     int en, own = ms_near(pl, dead, p, 6, NULL);
     ms_near(pl, dead, p, 8, &en);
@@ -243,7 +243,7 @@ internal int ms_held(struct mass *m, ee_unit *u, ee_attack_subgroup *sg) {   // 
 internal int mass_refuses(ee_attack_subgroup *sg, ee_unit *u, ee_goal *goal) {
     ee_player *pl = attack_subgroup_get_player(sg);
     if (!pl || !attack_subgroup_is_land(sg) || ou_sortie(pl, u) || stage_committed(pl, u)) return 0;   // army.c: outdated units are not held, stage.c: a push
-    struct mass *m = &g_mss[(unsigned)player_get_index(pl) & 15];
+    struct mass *m = &g_mss[pslot(player_get_index(pl))];
     if (g_autotest) {
         int c = ms_cls(attack_subgroup_get_state(sg));
         if (goal && goal_is_attack(goal)) m->oat[c]++; else m->omv[c]++;
@@ -322,14 +322,14 @@ internal void ms_wait(ee_player *pl, unsigned idx, struct mass *m, uint32_t now)
     if (m->wait0 && due != m->wait_until) m->wait0 = 0;   // launched or rescheduled by the game: a new attack
     if (due > now + 15000 && !m->wait0) return;
     if (m->wait0 && due > now + 15000) return;
-    float own = 0, foe[16] = { 0 }, top = 0;
+    float own = 0, foe[PLAYER_SLOTS] = { 0 }, top = 0;
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); )
         if (unit_get_owner(it.u) == pl && ms_land_soldier(it.u, it.td)) own += unit_power(it.u);
     struct intel *in = &g_intel[idx];
     for (int k = 0; k < in->n; k++)
-        if (in->r[k].kind == 1 && in->now - in->r[k].t <= 600000 && in->r[k].owner > 0 && in->r[k].owner < 16)
+        if (in->r[k].kind == 1 && in->now - in->r[k].t <= 600000 && in->r[k].owner > 0 && in->r[k].owner < PLAYER_SLOTS)
             foe[in->r[k].owner] += (float)in->r[k].hp * in->r[k].att;
-    for (int j = 1; j < 16; j++) {
+    for (int j = 1; j < PLAYER_SLOTS; j++) {
         void *pj = game_player(j);
         if (pj && is_enemy(pl, pj) && foe[j] > top) top = foe[j];
     }
@@ -376,7 +376,7 @@ internal void ms_tether(ee_player *pl, struct mass *m, int plan, ivec2 b) {
 internal int mass_tether(ee_attack_subgroup *sg, ee_unit *me, ee_unit *enemy) {
     ee_player *pl = attack_subgroup_get_player(sg);
     if (!pl || !me || !enemy) return 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct mass *m = &g_mss[idx];
     int plan = ARMY_MASS(idx);
     if (!m->ntc || !(plan & 16)) return 0;
@@ -396,7 +396,7 @@ internal int mass_tether(ee_attack_subgroup *sg, ee_unit *me, ee_unit *enemy) {
 }
 internal void mass_tick(ee_player *pl, uint32_t now) {
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct mass *m = &g_mss[idx];
     ivec2 b;
     if (now < m->ts || now < m->tf) { memset(m, 0, sizeof *m); }

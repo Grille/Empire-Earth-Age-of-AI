@@ -77,7 +77,7 @@ internal struct hr_st {
     struct { int id; uint8_t back; uint32_t cry_t; int pw; ivec2 to; uint32_t to_t, cast_t; ivec2 hs; } h[HR_UNITS]; int nh;   // its heroes: going back (HURT), its last cry ordered, its power then, its last support order's place and time, since when it stands after a cast, the place it heals at (WHERE THEY ARE HURT; -1 none)
     int last[HRK_N]; uint32_t lost[HRK_N][HR_LOSSES]; unsigned nlost[HRK_N];
     unsigned trained[HRK_N], cries, refused, backs, poor, small, groups, supports, unstuck, by, off, fights, heals, outs, hurt_looks, hurt_orders, hurt_searches, hurt_switches; unsigned long with;
-} g_hr[16];
+} g_hr[PLAYER_SLOTS];
 internal int g_v_hr_stale = -1;   // [autotest] v_hero_stale: 0 the variant players' heroes keep old places under an order
 internal unsigned g_hr_restaled;   // the log: moves under an order pointed at its place
 internal int g_v_hr_keep = -1;   // [autotest] v_hero_keep: 0 the variant players' strategists stand HR_BEHIND behind their group's middle, wherever the enemy is
@@ -186,7 +186,7 @@ internal int hr_go(ee_unit *u, ivec2 to, int attack, int by, int over) {
     ivec2 p = unit_get_tile(u);
     ee_goal *g = unit_get_goal(u);
     ee_player *o = unit_get_owner(u);
-    int stale = HR_STALE(o ? (unsigned)player_get_index(o) & 15 : 0);
+    int stale = HR_STALE(o ? pslot(player_get_index(o)) : 0);
     if (!over) {
         if (ivec2_dist2(p, to) <= by * by) return 0;
         if (!hr_free(u, stale)) return 0;   // NOT ON TOP OF A HEAL
@@ -289,7 +289,7 @@ internal void hr_log(struct hr_st *h, unsigned idx, uint32_t now, const int *hav
                hr_lost(h, 0, now), hr_lost(h, 1, now), h->groups, h->by, h->off, h->fights, h->heals, h->with, h->outs, g_hr_restaled, h->hurt_looks, h->hurt_orders, h->hurt_searches, h->hurt_switches);
 }
 internal void heroes_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct hr_st *h = &g_hr[idx];
     if (!pl || GAME_AI(idx)) return;
     if (now < h->t) memset(h, 0, sizeof *h);

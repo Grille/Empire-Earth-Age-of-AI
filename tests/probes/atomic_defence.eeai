@@ -1,7 +1,7 @@
 // atomic_defence.eeai: an AI's fighters against many atomic bombers at once (airguard.c THE BOMB GUARD; the player
 // 2026-12-14, asked whether the AI should also defend against his mass of them: "also yes"). Base ini
 // random_map=Continental,map_scale=huge,ai_count=2,seed=101,start_epoch=10,teams=ffa,ai_diplomacy=0,honest_vision=0,
-// variant_players=23,v_atomic=0 (P2's own air force would fly the script's bombers),v_bomb_guard=1 (0: the air guard
+// variant_players=2+3,v_atomic=0 (P2's own air force would fly the script's bombers),v_bomb_guard=1 (0: the air guard
 // without it),game_seed=1, 8 minutes. As atomic_mass.eeai - at 1 min P3 an outpost 35 tiles from its Capitol: nine
 // Houses wall to wall and GUNS 88mm AA Guns round them - and behind it APS Airports of P3's with F P-51s by them (in
 // the air: a spawned plane stays up); at 5 min P2's N B-29s on an arc 25 tiles from the outpost, each sent at a

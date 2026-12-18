@@ -20,6 +20,7 @@
 #include <imagehlp.h>   // CheckSumMappedFile: the exe header's checksum
 
 #include "base/lang.h"
+#include "base/players.h"   // PLAYERS_MAX: personality_P1 .. P16
 #include "base/os.h"
 #include "base/log.c"
 #include "base/math.c"
@@ -61,14 +62,13 @@ internal void make_pages(void) {
     }
 }
 #define TEXT_CAP (MAX_PATH + 8)
-#define PLAYER_SLOTS 8   // personality_P1 .. P8: the game's players (P0 is nature)
 
 // THE ENTRIES: a key of a page - a row (a text row per player slot: slot) - with what the file says (has, text) and
 // what it said when read (the changes since)
 struct entry { int page, row, slot, has, had; char text[TEXT_CAP], was[TEXT_CAP]; };
 // as many as the rows can make: a row of [ai_base] is on its page and the two difficulties' (read_file), a STR_P row
 // once per slot - counted from the rows, so that new settings can't run past it (1024 had about 80 left, 2026-11-20)
-#define ENTRY_SLOTS(kind) (SETK_##kind == SETK_STR_P ? PLAYER_SLOTS : 1)
+#define ENTRY_SLOTS(kind) (SETK_##kind == SETK_STR_P ? PLAYERS_MAX : 1)   // personality_P1 .. P16: the players (P0 is nature)
 #define ENTRY_CAP_X(kind, sec, key, def, a, b) + ENTRY_SLOTS(kind)
 #define ENTRY_CAP_D(kind, key, def, a, b) + 3 * ENTRY_SLOTS(kind)
 #define ENTRY_CAP (0 SETTINGS(ENTRY_CAP_X, ENTRY_CAP_D))
@@ -278,7 +278,7 @@ internal void read_file(void) {
         for (int i = 0; i < SETTING_N; i++) {
             const struct setting_row *r = &k_settings[i];
             if (g_page_of[p].diff >= 0 ? !r->ai : lstrcmpA(r->sec, g_page_of[p].sec)) continue;
-            for (int s = r->kind == SETK_STR_P ? 1 : -1; s <= (r->kind == SETK_STR_P ? PLAYER_SLOTS : -1); s++) {
+            for (int s = r->kind == SETK_STR_P ? 1 : -1; s <= (r->kind == SETK_STR_P ? PLAYERS_MAX : -1); s++) {
                 if (g_ne == ENTRY_CAP) continue;   // only if a page took rows ENTRY_CAP doesn't count: those keys left out
                 struct entry *e = &g_e[g_ne++];
                 e->page = p; e->row = i; e->slot = s;

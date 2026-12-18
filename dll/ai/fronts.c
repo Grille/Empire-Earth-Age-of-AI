@@ -26,7 +26,7 @@
 #define FR_MAX 32
 #define FR_SECTION 12            // a front at most ~12 cells (96 tiles) of border; a longer border is split
 struct front_st { ivec2 c; int width, threat, value; float weight, share; };
-internal struct fronts_st { uint32_t t, log_t; int n; struct front_st f[FR_MAX]; int border, terr; } g_fronts[16];
+internal struct fronts_st { uint32_t t, log_t; int n; struct front_st f[FR_MAX]; int border, terr; } g_fronts[PLAYER_SLOTS];
 internal uint8_t g_fr_land[FR_SIDE * FR_SIDE], g_fr_own[FR_SIDE * FR_SIDE], g_fr_foe[FR_SIDE * FR_SIDE];   // per look (sim thread)
 internal short g_fr_q[FR_SIDE * FR_SIDE * 2];
 internal unsigned g_fr_area[FR_SIDE * FR_SIDE];   // per cell: its walking region for this player + 1 (0 none)
@@ -100,7 +100,7 @@ internal void fronts_look(ee_player *pl, unsigned idx, uint32_t now) {
     struct intel *in = &g_intel[idx];
     for (int k = 0; k < in->n; k++) {   // the enemy buildings it knows
         struct intel_rec *r = &in->r[k];
-        ee_player *o = r->owner > 0 && r->owner < 16 ? player_at(r->owner) : NULL;
+        ee_player *o = r->owner > 0 && r->owner < PLAYER_SLOTS ? player_at(r->owner) : NULL;
         if (r->kind != 0 || !o || !is_enemy(pl, o) || r->x < 0 || r->y < 0) continue;
         int i = FR_IDX(iv2(r->x, r->y));
         if (g_fr_land[i]) g_fr_foe[i] = 1;
@@ -192,7 +192,7 @@ internal void fronts_look(ee_player *pl, unsigned idx, uint32_t now) {
     // threat beyond and value behind each front
     for (int k = 0; k < in->n; k++) {
         struct intel_rec *r = &in->r[k];
-        ee_player *o = r->owner > 0 && r->owner < 16 ? player_at(r->owner) : NULL;
+        ee_player *o = r->owner > 0 && r->owner < PLAYER_SLOTS ? player_at(r->owner) : NULL;
         if (!o || !is_enemy(pl, o) || (r->kind != 0 && r->kind != 1)) continue;
         for (int j = 0; j < nf; j++)
             if (ivec2_dist2(f[j].c, iv2(r->x, r->y)) <= FR_REACH * FR_REACH) f[j].threat += r->kind == 1 ? 2 : 1;   // a soldier counts twice a building
@@ -250,7 +250,7 @@ internal void fronts_look(ee_player *pl, unsigned idx, uint32_t now) {
 #define FA_ARMIES 2
 internal struct fa_st {
     int n; ivec2 at[FA_ARMIES]; float share[FA_ARMIES]; int have[FA_ARMIES];
-} g_fa[16];
+} g_fa[PLAYER_SLOTS];
 // the armies' stations: every look
 internal void fa_stations(ee_player *pl, unsigned idx) {
     struct fronts_st *s = &g_fronts[idx];
@@ -296,7 +296,7 @@ internal void fa_stations(ee_player *pl, unsigned idx) {
 }
 // bunker.c: station k of AI idx (0: none)
 internal int fronts_station(unsigned idx, int k, ivec2 *at) {
-    struct fa_st *a = &g_fa[idx & 15];
+    struct fa_st *a = &g_fa[pslot(idx)];
     if (k < 0 || k >= a->n) return 0;
     *at = a->at[k];
     return 1;

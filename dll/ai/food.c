@@ -33,7 +33,7 @@
 internal int g_food_plan = 3, g_v_food_plan = -1, g_hunt_range = 15;   // [ai_base] food_hunt_range: tiles from a drop site
 internal int g_herd_keep;   // [ai_base] herd_keep: work.c HERDS KEPT
 #define FOOD_PLAN(idx) PV(idx, g_v_food_plan, g_food_plan)
-internal struct { unsigned pulled, hunt_sent, near_pick; } g_fd[16];
+internal struct { unsigned pulled, hunt_sent, near_pick; } g_fd[PLAYER_SLOTS];
 
 internal void food_new_game(void);
 
@@ -60,7 +60,7 @@ internal ee_unit *food_animal(ee_player *pl, ee_resource_mgr *rm, ee_unit *u) {
     ee_civ_mgr *cm = resource_mgr_get_owner(rm);
     void *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!bm) return NULL;
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     drops_cached(pl);
     short ur = u ? (short)map_area(unit_get_tile(u), 2) : 0;
     ee_unit *best = NULL;
@@ -91,7 +91,7 @@ internal ee_unit *food_bush(ee_player *pl, ee_resource_mgr *rm, ee_unit *u, int 
     if (!bm) return NULL;
     ivec2 base = build_mgr_get_base(bm);
     if (base.x == -10000 || base.y == -10000) return NULL;
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     drops_cached(pl);
     aim_count(pl, pi);
     unsigned cap = table_value(0x16);
@@ -124,7 +124,7 @@ internal ee_unit *food_bush(ee_player *pl, ee_resource_mgr *rm, ee_unit *u, int 
 internal ee_unit *food_near_pick(ee_resource_mgr *rm, int near_base, ee_unit *unit) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return NULL;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!(FOOD_PLAN(idx) & 4)) return NULL;
     int r6 = player_get_dropoff_distance(pl);
     ee_unit *s = food_bush(pl, rm, unit, near_base ? r6 * r6 * 4 : r6 * r6 * 36);
@@ -135,7 +135,7 @@ internal ee_unit *food_near_pick(ee_resource_mgr *rm, int near_base, ee_unit *un
 internal void food_hunt(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!(FOOD_PLAN(idx) & 8) || current_epoch(pl) >= FARM_EPOCH) return;
     int room = (int)resource_mgr_get_target(rm, 2) - rm_count(rm, 2);
     uint8_t *dq = resource_mgr_list_at(rm, 0);   // list 0: idle
@@ -157,7 +157,7 @@ internal void food_hunt(ee_resource_mgr *rm) {
 internal void food_pull(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!(FOOD_PLAN(idx) & 2)) return;
     int pre = current_epoch(pl) < FARM_EPOCH, moves = 0, dry = 0, r6 = player_get_dropoff_distance(pl);
     while (moves < 4 && (int)resource_mgr_get_target(rm, 2) - rm_count(rm, 2) >= 2) {
@@ -182,7 +182,7 @@ internal void food_pull(ee_resource_mgr *rm) {
 }
 // PLAN (econ_targets, before farms): the citizens' food and the real wood need
 internal void food_plan_needs(ee_player *pl, ee_resource_mgr *rm, int *need, const int *stock, const int *reserve) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!(FOOD_PLAN(idx) & 1)) return;
     int wf = workforce(pl), want = (int)(player_get_citizen_share(pl) * (float)player_get_pop_cap(pl));
     int more = want - wf;
@@ -208,7 +208,7 @@ internal void food_plan_needs(ee_player *pl, ee_resource_mgr *rm, int *need, con
 //   from every drop site; 1500+ food there -> a placeable spot 2-4 tiles from it without enemy soldiers within 12,
 //   queued on the epoch's build queue with its position. The walk decides wild food's rate: with twice the food
 //   gatherers (HUNT, PULL) the food gathered by minute 20 rose 5%.
-internal struct { uint32_t t; int n; } g_camp[16];
+internal struct { uint32_t t; int n; } g_camp[PLAYER_SLOTS];
 internal void food_camp(ee_player *pl, unsigned idx, uint32_t now) {
     if (!(FOOD_PLAN(idx) & 32) || current_epoch(pl) >= FARM_EPOCH || own_orders(idx)) return;   // own orders: build.c lays the drop sites
     if (now < g_camp[idx].t) memset(&g_camp[idx], 0, sizeof g_camp[idx]);
@@ -247,7 +247,7 @@ internal void food_camp(ee_player *pl, unsigned idx, uint32_t now) {
             fp[n] = p; ff[n++] = unit_get_amount(st);
         }
     }
-    unsigned pi = idx & 15;
+    unsigned pi = pslot(idx);
     drops_cached(pl);
     int best = -1, bf = 1499;
     for (int i = 0; i < n; i++) {
@@ -279,7 +279,7 @@ internal void food_camp(ee_player *pl, unsigned idx, uint32_t now) {
             }
 }
 internal void food_log(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     food_camp(pl, idx, now);
     if (!g_log || !g_autotest || (!g_food_plan && g_v_food_plan < 0)) return;
     if (now / 300000 == last[idx] / 300000 && last[idx]) return;
@@ -305,7 +305,7 @@ internal void food_install(const char *autotest_ini) {
 //   game's fishing boats came no sooner (0-1 until minute 20) - workers -7 to -11 at minute 30, the base AI's wins on
 //   Small Islands 2 -> 5 of 40. Fish comes too slowly to replace the fields; off.
 internal int food_fields_wait(ee_player *pl, ee_resource_mgr *rm) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!(FOOD_PLAN(idx) & 16) || current_epoch(pl) < FARM_EPOCH) return 0;
     int r6 = player_get_dropoff_distance(pl);
     if (food_bush(pl, rm, NULL, r6 * r6 * 36) || food_animal(pl, rm, NULL)) return 1;

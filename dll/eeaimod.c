@@ -19,6 +19,7 @@
 #endif
 
 #include "base/lang.h"   // the C the code is written in: internal, PRINTF_LIKE
+#include "base/players.h"   // the players' numbers: PLAYERS_MAX, PLAYER_SLOTS (a table by player), pslot(), player_set
 #include "base/os.h"     // the operating system: locks, atomics, the clock, threads, files (Win32 itself on Windows)
 #include "base/detmath.h"   // sim_sinf, sim_powf ...: the same bits on every PC (OpenEE64; retail: the library)
 struct ustring;
@@ -253,18 +254,18 @@ internal char __thiscall hook_assign_citizens(ee_resource_mgr *rm) {
 
 // the player each AI's personality and settings were applied to (reset by hook_game_start: the next game's player
 // can sit at the same address - its settings were skipped, a hard AI kept the game's cheat)
-internal void *g_settings_done[16];
+internal void *g_settings_done[PLAYER_SLOTS];
 // Called every AI tick; logs a heartbeat row per player every 10 s of game time. game: the game's own resource
 // manager update in its middle (hook_rm_update) - 0 from cp_update_own, the game's computer player off
 internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game);
 internal void __thiscall hook_rm_update(ee_resource_mgr *rm, uint32_t now) { rm_tick(rm, now, 1); }
 internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
-    static uint32_t last[16];
-    static uint8_t dumped[16];   // bit0: 10 s snapshot taken, bit1: 60 s snapshot taken
+    static uint32_t last[PLAYER_SLOTS];
+    static uint8_t dumped[PLAYER_SLOTS];   // bit0: 10 s snapshot taken, bit1: 60 s snapshot taken
     ee_player *pl = resource_mgr_player(rm);
     g_grid_viewer = pl && !is_vanilla(pl) && honest_vision_on() ? pl : NULL;   // its turn: the others' foundations unseen (game/grid.c; honest_vision)
     if (pl) {
-        unsigned idx = (unsigned)player_get_index(pl) & 15;
+        unsigned idx = pslot(player_get_index(pl));
         ctl_note_player(pl);
         if (g_settings_done[idx] != pl) {   // the personality first: its style (ai_style=1) is part of the settings
             g_settings_done[idx] = pl;
@@ -279,7 +280,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
 
         // Diagnostics: log the managers' one-time setup flags at game start. (An early theory blamed
         // them for the scenario bug - wrong; the real cause is the scenario flag, see hook_cp_update.)
-        static uint8_t fixed[16];
+        static uint8_t fixed[PLAYER_SLOTS];
         if (now >= 5000) fixed[idx] = 0;
         void *cm = resource_mgr_get_owner(rm);
         if (now < 2000 && !fixed[idx]) {
@@ -311,7 +312,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl)) ai_selection_clear(pl);   // game/api/messages.c A COMPUTER PLAYER'S SELECTION EMPTIED (a save's too)
     if (pl && is_vanilla(pl)) vanilla_tick(pl, now);   // the game's own AI: only the mod's log lines (attack.c)
     else if (pl) { intel_tick(pl, now); econ_tick(pl, now); attack_tick(pl, now); landing_tick(pl, now); navy_tick(pl, now);
-                wf_tick(pl, now); army_plan_tick(pl, (unsigned)player_get_index(pl) & 15, now); }
+                wf_tick(pl, now); army_plan_tick(pl, pslot(player_get_index(pl)), now); }
     if (pl) ecolog_tick(pl, now);
     if (pl) cz_tick(pl, now);
     if (pl) am_tick(pl, now);
@@ -320,7 +321,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl) cover_tick(pl, now);
     if (pl) stage_tick(pl, now);
     if (pl) armies_tick(pl, now);
-    if (pl && !is_vanilla(pl)) gate_lock_tick(pl, (unsigned)player_get_index(pl) & 15, now);   // gatelock.c: its gates locked while an enemy stands before them
+    if (pl && !is_vanilla(pl)) gate_lock_tick(pl, pslot(player_get_index(pl)), now);   // gatelock.c: its gates locked while an enemy stands before them
     if (pl && !is_vanilla(pl)) garrison_tick(pl, now);
     if (pl && !is_vanilla(pl) && (game || player_ai_toggle(pl, SM_AIT_ATTACK))) airstrike_tick(pl, now);
     if (pl && !is_vanilla(pl) && (game || player_ai_toggle(pl, SM_AIT_ATTACK))) atomic_tick(pl, now);   // (after it: its picture of the anti-air)
@@ -331,7 +332,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl)) plans_tick(pl, now);     // plans.c: the strategy plan
     if (pl && !is_vanilla(pl)) skirmish_tick(pl, now);
     if (pl && !is_vanilla(pl)) wonders_tick(pl, now);   // before the territories and the stations, which read it
-    if (pl && !is_vanilla(pl)) tv_tick(pl, (unsigned)player_get_index(pl) & 15, now);
+    if (pl && !is_vanilla(pl)) tv_tick(pl, pslot(player_get_index(pl)), now);
     if (pl && !is_vanilla(pl) && !game) shelf_off_tick(pl, now);   // bunker.c: the citizens' shelf (the game's computer player off)
     if (pl && !is_vanilla(pl) && !game) citizens_safety(rm, 0);   // attack.c: back from raiders, out of an overrun base (the game's citizen assignment called it)
     // a scenario's AI toggles (player_ai_toggle; the game's own computer player tests its own the same way): Gather off -
@@ -346,10 +347,10 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl) && !game && builds) wonder_build_tick(pl, now);   // wonder_build.c: its own Wonders
     if (pl && !is_vanilla(pl) && !game) exits_tick(pl, now);   // exits.c: before research picks a building - a stuck one it skips
     if (pl && !is_vanilla(pl) && !game) research_tick(pl, now);   // research.c: nor researches, nor reaches an epoch
-    if (pl && !is_vanilla(pl) && !game) wall_posts_tick(pl, (unsigned)player_get_index(pl) & 15, now);   // wallposts.c: behind its walls, before the stations send them out
+    if (pl && !is_vanilla(pl) && !game) wall_posts_tick(pl, pslot(player_get_index(pl)), now);   // wallposts.c: behind its walls, before the stations send them out
     if (pl && !is_vanilla(pl) && !game) stations_tick(pl, now);   // stations.c: the soldiers by territory, in place of the one force
     if (pl && !is_vanilla(pl) && !game) teleporter_tick(pl, now, builds);   // teleporter.c: after the stations' look, whose marches it takes
-    if (pl && !is_vanilla(pl)) news_tick(pl, (unsigned)player_get_index(pl) & 15, now);   // news.c: its pushes and territories, for its lines
+    if (pl && !is_vanilla(pl)) news_tick(pl, pslot(player_get_index(pl)), now);   // news.c: its pushes and territories, for its lines
     if (pl && (game || is_vanilla(pl) || builds)) expand_tick(pl, now);
     if (pl && !is_vanilla(pl) && !game) storm_tick(pl, now);   // storms.c: last, its order the one a ship in a storm carries out
     if (pl) tw_tick(pl, now);
@@ -454,7 +455,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
             for (int k = 0; k < 32; k++) fprintf(g_log, "%s%02x", (k & 3) ? "" : " ", ((uint8_t *)setup)[o + k]);
             fputc('\n', g_log);
         }
-        for (int i = 0; i < 16; i++) {   // the slot's name: a UString (string_text: its characters)
+        for (int i = 0; i < (int)setup_slots(); i++) {   // the slot's name: a UString (string_text: its characters)
             const char *pn = string_text(setup_slot_name_at(setup_slot_at(setup, i)));
             fprintf(g_log, "# setup slot %d type=%d name=\"%s\"\n", i, setup_slot_get_type(setup_slot_at(setup, i)), pn ? pn : "");
         }
@@ -747,7 +748,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/terrain_dialog.c"
 #include "engine/terrain_filter.c"
 #include "engine/map_file.c"
-#include "engine/setup_rows.c"     // the skirmish setup: 15 players, and the last one's players again
+#include "engine/setup_rows.c"     // the skirmish setup: 16 players, and the last one's players again
 #include "engine/mapgen.c"         // the mod's own map types in the game's list, their maps made here whole
 #include "engine/map_sizes.c"      // map sizes past Gigantic in the game's lists
 #include "engine/mapgen_ask.c"     // the mod's map type's options asked for, in the editor and on the game setup screen
@@ -819,9 +820,9 @@ internal void game_path(const char *v, char *out, int cap) {   // absolute, or r
 // building, half of them dead by minute 45. The economy was the game's whole: who works where and what is built.
 // OFF by default all the same, by his call - the slate he asked for; aoai_enabled=0 is the AI as it was.
 internal int cp_update_own(ee_player *pl, uint32_t now) {
-    static uint8_t told[16];
-    static uint32_t seen[16];
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    static uint8_t told[PLAYER_SLOTS];
+    static uint32_t seen[PLAYER_SLOTS];
+    unsigned idx = pslot(player_get_index(pl));
     if (now < seen[idx]) told[idx] = 0;   // a new game
     seen[idx] = now;
     if (GAME_AI(idx) || !player_get_first_update_done(pl) || is_out(pl)) return 0;
@@ -843,7 +844,7 @@ internal void ai_step_end(void) {
     build_menu_step();   // engine/build_menu.c: the space buildings' buttons two rows up, once they are there
     type_fixes_step();   // engine/type_fixes.c: the Robotic Farm's slope rule, once the types are there
     wall_next_step();   // ai/defence.c ALONG THE WALL: the wall builders noted this step sent on to the next piece
-    for (unsigned i = 1; i < game_player_count() && i < 16; i++) {
+    for (unsigned i = 1; i < game_player_count() && i < PLAYER_SLOTS; i++) {
         ee_player *pl = game_players()[i];
         if (!pl || is_out(pl) || GAME_AI(i)) continue;
         explore_step(pl, now);
@@ -1068,7 +1069,7 @@ internal void install(HMODULE self) {
                     g_auto.quit_minutes, os_command_line());
         if (g_vanilla_mask) {
             fprintf(g_log, "# vanilla: players");
-            for (int i = 1; i < 16; i++) if (is_vanilla_idx(i)) fprintf(g_log, " %d", i);
+            for (int i = 1; i < PLAYER_SLOTS; i++) if (is_vanilla_idx(i)) fprintf(g_log, " %d", i);
             fprintf(g_log, " play the game's own AI (difficulty %d, cheat %d; -1: as the others)\n", g_rm.v_difficulty, g_rm.v_cheat);
         }
         fflush(g_log);

@@ -29,13 +29,13 @@ internal int g_spoils = 1;
 #define SP_ROAM_MS 10000
 #define SP_IN_MS 30000   // a game loaded shows its out players in for a moment, then out: no resign that
 internal struct {
-    int dmg[11][17];   // a snapshot of player +0xA70 per game minute, ring by minute
+    int dmg[11][PLAYER_SLOTS];   // a snapshot of player +0xA70 per game minute, ring by minute
     uint32_t min[11];  // the minute each holds (0 = none: minute + 1)
     uint8_t out;       // out at the last look
     uint32_t in_since; // in the game since (game time + 1; 0 out): a resign counts after SP_IN_MS in
     uint32_t hand_at;  // its buildings change hands then (0 none)
-    int share[17];     // the conquerors' shares in percent
-} g_sp[16];
+    int share[PLAYER_SLOTS];     // the conquerors' shares in percent
+} g_sp[PLAYER_SLOTS];
 internal uint32_t g_sp_roam_t;
 internal int g_sp_seen;   // the players' out flags read once (a loaded game: no handover for those out already)
 internal uint32_t g_sp_last;   // the last tick's game time: a jump back or a gap of 10+ s is a game loaded - the flags read afresh
@@ -58,20 +58,20 @@ internal int sp_target_skip(ee_unit *me, ee_player *pl, ee_unit *u) {
 }
 
 // THE HANDOVER
-struct sp_scan { int pi, n; ee_unit *b[2048]; int na[17]; ivec2 a[17][256]; };
+struct sp_scan { int pi, n; ee_unit *b[2048]; int na[PLAYER_SLOTS]; ivec2 a[PLAYER_SLOTS][256]; };
 internal void sp_scan_unit(ee_unit *u, void *ctx) {
     struct sp_scan *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
     ee_player *o = unit_get_owner(u);
     if (!td || !o || !unit_alive(u) || !unit_on_map(u) || !sp_building(unit_type_get_class_id(td))) return;
-    int oi = player_get_index(o) & 15;
+    int oi = pslot(player_get_index(o));
     // a chain of pieces (a gate's five, an airport and its runways: physics +0x1CC the next) is given by its last piece
     // alone: unit_give calls the type's handover (vf8) only for it, and that remakes and links the others (EEUCGate
     // vf8 0x601FC5) - each piece given apart was remade unlinked (a gate's open test read NULL+0x1D0 15 s later); the
     // line upgrade (0x5BA59D) skips the same pieces
     ee_unit *ph = unit_get_physics(u);
     if (oi == s->pi) { if (s->n < 2048 && !(ph && unit_get_chain(ph))) s->b[s->n++] = u; }
-    else if (oi <= 16 && s->na[oi] < 256) s->a[oi][s->na[oi]++] = unit_get_tile(u);   // the others' buildings: where each one is
+    else if (oi <= PLAYERS_MAX && s->na[oi] < 256) s->a[oi][s->na[oi]++] = unit_get_tile(u);   // the others' buildings: where each one is
 }
 internal long sp_dist(struct sp_scan *s, int q, ivec2 p) {   // to conqueror q's nearest building
     long best = 0x7FFFFFFF;
@@ -89,11 +89,11 @@ internal void sp_hand_over(int pi) {
     s.pi = pi;
     grid_each(sp_scan_unit, &s);
     ee_player *pl = player_at(pi);
-    int q[17], nq = 0;
-    for (int j = 1; j < 17; j++) if (g_sp[pi].share[j]) q[nq++] = j;
+    int q[PLAYER_SLOTS], nq = 0;
+    for (int j = 1; j < PLAYER_SLOTS; j++) if (g_sp[pi].share[j]) q[nq++] = j;
     if (!pl || !nq || !s.n) return;
-    long total = 0, quota[17] = { 0 }, got[17] = { 0 };
-    int given[17] = { 0 }, walls[17] = { 0 }, failed = 0;
+    long total = 0, quota[PLAYER_SLOTS] = { 0 }, got[PLAYER_SLOTS] = { 0 };
+    int given[PLAYER_SLOTS] = { 0 }, walls[PLAYER_SLOTS] = { 0 }, failed = 0;
     static int val[2048];
     for (int k = 0; k < s.n; k++) {
         val[k] = is_wall(unit_type_id(s.b[k])) ? 0 : sp_value(pl, s.b[k]);
@@ -143,7 +143,7 @@ internal void sp_hand_over(int pi) {
 internal void sp_unload_one(ee_unit *u, void *ctx) {
     int pi = *(int *)ctx;
     ee_player *o = unit_get_owner(u);
-    if (o && (player_get_index(o) & 15) == pi && unit_alive(u) && bk_capacity(u) > 0 && bk_held(u) > 0) {
+    if (o && (int)pslot(player_get_index(o)) == pi && unit_alive(u) && bk_capacity(u) > 0 && bk_held(u) > 0) {
         ee_unit_type *td = unit_get_type_data(u);
         if (td && sp_building(unit_type_get_class_id(td))) bk_unload(u);
     }
@@ -161,8 +161,8 @@ internal void sp_resigned(int pi, uint32_t now) {
         unsigned sm = g_sp[pi].min[k] - 1;
         if (g_sp[pi].min[k] && sm + 10 >= m && (oldest < 0 || sm < g_sp[pi].min[oldest] - 1)) oldest = k;
     }
-    long d[17] = { 0 }, total = 0;
-    for (int j = 1; j < 17; j++) {
+    long d[PLAYER_SLOTS] = { 0 }, total = 0;
+    for (int j = 1; j < PLAYER_SLOTS; j++) {
         ee_player *pj = player_at(j);
         if (j == pi || !pj || is_out(pj)) continue;
         d[j] = player_get_damage_by(pl, j) - (oldest >= 0 ? g_sp[pi].dmg[oldest][j] : 0);
@@ -171,13 +171,13 @@ internal void sp_resigned(int pi, uint32_t now) {
     }
     memset(g_sp[pi].share, 0, sizeof g_sp[pi].share);
     int nq = 0, sum = 0;
-    for (int j = 1; j < 17 && total > 0; j++) if (d[j] * 100 >= total * SP_SHARE) sum += (int)d[j], nq++;
-    for (int j = 1; j < 17 && sum > 0; j++) if (d[j] * 100 >= total * SP_SHARE) g_sp[pi].share[j] = (int)(d[j] * 100 / sum);
+    for (int j = 1; j < PLAYER_SLOTS && total > 0; j++) if (d[j] * 100 >= total * SP_SHARE) sum += (int)d[j], nq++;
+    for (int j = 1; j < PLAYER_SLOTS && sum > 0; j++) if (d[j] * 100 >= total * SP_SHARE) g_sp[pi].share[j] = (int)(d[j] * 100 / sum);
     g_sp[pi].hand_at = nq ? (now + SP_HAND_MS ? now + SP_HAND_MS : 1) : 0;
     if (g_log) {
         fprintf(g_log, "# spoils: P%d out at %.1f min - at war with everyone, its land fighters roam; damage in the last %u minutes %ld:",
                 pi, now / 60000.0, oldest >= 0 ? m - (g_sp[pi].min[oldest] - 1) : m, total);
-        for (int j = 1; j < 17; j++) if (d[j]) fprintf(g_log, " P%d %ld", j, d[j]);
+        for (int j = 1; j < PLAYER_SLOTS; j++) if (d[j]) fprintf(g_log, " P%d %ld", j, d[j]);
         fprintf(g_log, nq ? " - the buildings to %d conqueror(s) in %d s\n" : " - no conqueror (%d), the buildings stay\n", nq, SP_HAND_MS / 1000);
     }
 }
@@ -279,7 +279,7 @@ internal void spoils_tick(void) {
         int k = (int)(m % 11);
         if (g_sp[i].min[k] != m + 1) {   // this minute's snapshot
             g_sp[i].min[k] = m + 1;
-            for (int j = 0; j < 17; j++) g_sp[i].dmg[k][j] = player_get_damage_by(p, j);
+            for (int j = 0; j < PLAYER_SLOTS; j++) g_sp[i].dmg[k][j] = player_get_damage_by(p, j);
         }
         int out = player_get_out(p) != 0;
         if (out && !g_sp[i].out && g_sp_seen && g_sp[i].in_since && now - (g_sp[i].in_since - 1) >= SP_IN_MS) sp_resigned(i, now);

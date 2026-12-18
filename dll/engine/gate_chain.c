@@ -25,7 +25,7 @@ internal void gate_chains_check(void) {
     ee_player **pls = game_players();
     static ee_unit *bad[256], *heads[32];
     int nbad = 0, nheads = 0;
-    for (unsigned p = 1; pls && p < np && p < 16; p++) {
+    for (unsigned p = 1; pls && p < np && p < PLAYER_SLOTS; p++) {
         FOR_PLAYER_UNITS(u, pls[p]) {
             if (nbad >= 256) break;
             ee_unit_type *td = unit_get_type_data(u);

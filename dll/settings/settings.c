@@ -14,7 +14,7 @@
 #define SET_FIELD_SHARE(name, a) float name;
 #define SET_FIELD_CHOICE(name, a) int name;
 #define SET_FIELD_STR(name, a) char name[a];
-#define SET_FIELD_STR_P(name, a) char name[16][a];
+#define SET_FIELD_STR_P(name, a) char name[PLAYER_SLOTS][a];
 #define SET_FIELD_FACTOR(name, a) float name;
 #define SET_FIELD_COLOR(name, a) int name;   // 0xRRGGBB, -1 none
 #define SET_FIELD_REAL(name, a) float name;
@@ -436,10 +436,10 @@ internal int setting_known(const char *sec, const char *k) {
             if (!os_strcmpi(r->key, k)) return 1;
             continue;
         }
-        size_t len = strlen(r->key);   // key0 .. key15
+        size_t len = strlen(r->key);   // key0 .. key16 (PLAYERS_MAX)
         char *end = NULL;
         long p = !os_strnicmp(k, r->key, len) && k[len] >= '0' && k[len] <= '9' ? strtol(k + len, &end, 10) : -1;
-        if (p >= 0 && p < 16 && !*end) return 1;
+        if (p >= 0 && p < PLAYER_SLOTS && !*end) return 1;
     }
     return 0;
 }
@@ -502,7 +502,7 @@ internal void settings_read(const char *ini, const char *test_ini) {
             setting_read(r, 0, r->key, r->name, at, ini, test_ini, &g_set_from[i]);
             continue;
         }
-        for (int p = 0; p < 16; p++) {
+        for (int p = 0; p < PLAYER_SLOTS; p++) {
             char key[48];
             snprintf(key, sizeof key, "%s%d", r->key, p);
             uint8_t from = 0;
@@ -594,7 +594,7 @@ internal void settings_log(FILE *f) {
             fprintf(f, " %s%s=%s", mark, r->key, v);
             continue;
         }
-        for (int p = 0; p < 16; p++)
+        for (int p = 0; p < PLAYER_SLOTS; p++)
             if (at[p * r->a]) fprintf(f, " %s%s%d=%s", mark, r->key, p, (const char *)(at + p * r->a));
     }
     if (sec) fputc('\n', f);

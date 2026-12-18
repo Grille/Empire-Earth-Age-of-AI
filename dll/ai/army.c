@@ -22,7 +22,7 @@ internal struct am_st {
     struct am_min m;
     unsigned samples, busy, have;   // busy samples: building-samples training / all
     unsigned last_short[7];         // the last minute's budget shortages by resource (MIX)
-} g_am[16];
+} g_am[PLAYER_SLOTS];
 internal void am_new_game(void) { memset(g_am, 0, sizeof g_am); }
 
 // the price of a type without the Cheat (unit_cost's tech data, no AdjustCost)
@@ -38,7 +38,7 @@ internal int am_raw_cost(ee_player *pl, int type) {
 }
 // a military training request through hook_train_units (econ.c), after the call: n trained
 internal void am_train_note(ee_player *pl, unsigned idx, const int *req, int blocked, int sub_type, unsigned n, const int *stock, const int *vis) {
-    struct am_min *m = &g_am[idx & 15].m;
+    struct am_min *m = &g_am[pslot(idx)].m;
     m->calls++;
     m->asked += (unsigned)(req[1] > 0 ? req[1] : 1);
     m->trained += n;
@@ -131,7 +131,7 @@ internal void am_reserve(ee_player *pl, unsigned idx, int reserve[7]) {
 // (7.2) but the mod's wins 35 -> 61 of 80 without the cheat, the base AI's 66 -> 60 with it; Continental e9 +3.6 (3.0) /
 // +6.2 (4.1), wins 55 -> 65, base AI 55 -> 43; head-to-head Continental Large +46.0 (17.5). Default 39 (7 + LATE).
 internal int g_army_plan = 103, g_v_army_plan = -1;
-internal unsigned g_fp_n[16][3];   // ... soldiers trained so: for a push (its base over the water, where it gathers), in a defended territory, in one short of its share
+internal unsigned g_fp_n[PLAYER_SLOTS][3];   // ... soldiers trained so: for a push (its base over the water, where it gathers), in a defended territory, in one short of its share
 internal unsigned sn_train_region(ee_player *pl, unsigned idx, int type, int pass, int *kind);   // stations.c
 internal unsigned sn_train_ter(ee_player *pl, unsigned idx, int type, int pass, int *kind);      // stations.c
 internal int g_army_keep[7] = { 0, 0, 300, 300, 100, 100, 100 };
@@ -145,10 +145,10 @@ internal struct ap_st {
     unsigned busy[5], have[5]; int more_ok;      // land production samples since the last BUILD look, per kind (k_ap_land)
     unsigned added[7], fill, bld, mixed;   // since the last # mil line
     int last_type;
-} g_ap[16];
-internal uint8_t g_apo[16][G_TYPES_N];   // types owned or wished (ap_owned)
-internal uint32_t g_apo_t[16];
-internal struct { int id[48], n; } g_apu[16];   // line upgrades scheduled (UPGRADE)
+} g_ap[PLAYER_SLOTS];
+internal uint8_t g_apo[PLAYER_SLOTS][G_TYPES_N];   // types owned or wished (ap_owned)
+internal uint32_t g_apo_t[PLAYER_SLOTS];
+internal struct { int id[48], n; } g_apu[PLAYER_SLOTS];   // line upgrades scheduled (UPGRADE)
 internal void ap_new_game(void) { memset(g_ap, 0, sizeof g_ap); memset(g_apo_t, 0, sizeof g_apo_t); memset(g_apu, 0, sizeof g_apu); }
 internal void ap_upgrades(ee_player *pl, unsigned idx);
 internal int navy_land(unsigned idx);   // navy.c
@@ -232,9 +232,9 @@ internal int ap_mix_ok(int t) {
 }
 // its land soldiers by family, counted once a look (a game time)
 internal const int *ap_family_counts(ee_player *pl, unsigned idx) {
-    static int n[16][AP_FAMS];
-    static uint32_t t[16];
-    idx &= 15;
+    static int n[PLAYER_SLOTS][AP_FAMS];
+    static uint32_t t[PLAYER_SLOTS];
+    idx = pslot(idx);
     uint32_t now = game_time();
     if (t[idx] == now + 1) return n[idx];
     t[idx] = now + 1;
@@ -303,10 +303,10 @@ internal int defence_stats(ee_unit *u, float *range, float *attack);   // attack
 // +8..+0xC, a subgroup's members' records) - the combat manager's free test (0x4707D8) doesn't see them: right after
 // the sortie its units were all "free" again, and every 5 minutes a new group took them from the last one
 // the units sent (by pointer and id: a dead one's memory is used again), per AI
-internal struct { ee_unit *u; int id; } g_ou_sent[16][256];
-internal int g_ou_nsent[16];
+internal struct { ee_unit *u; int id; } g_ou_sent[PLAYER_SLOTS][256];
+internal int g_ou_nsent[PLAYER_SLOTS];
 internal int ou_sortie(ee_player *pl, ee_unit *u) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     if (!pl || !u || !g_ou_nsent[idx]) return 0;
     // pointer and serial together: a dead unit's entry at a reused address must not hide the new unit's later one (the
     // heap reuses addresses differently on each PC)
@@ -317,7 +317,7 @@ internal int ou_sortie(ee_player *pl, ee_unit *u) {
 // a subgroup of a sortie: one of its members sent
 internal int ou_sortie_sg(ee_attack_subgroup *sg) {
     ee_player *pl = sg ? attack_subgroup_get_player(sg) : NULL;
-    if (!pl || !g_ou_nsent[(unsigned)player_get_index(pl) & 15]) return 0;
+    if (!pl || !g_ou_nsent[pslot(player_get_index(pl))]) return 0;
     for (ee_asg_unit **r = attack_subgroup_get_units_begin(sg); r && r < attack_subgroup_get_units_end(sg); r++)
         if (*r && ou_sortie(pl, asg_unit_get_unit(*r))) return 1;
     return 0;
@@ -342,7 +342,7 @@ internal int ou_outdated(ee_player *pl, ee_tech_tree *tt, ee_unit_type *td, int 
     return t && tech_get_last_epoch(t) < epoch;
 }
 internal void outdated_attack(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (is_vanilla(pl)) return;
     if (now < last[idx]) { last[idx] = 0; g_ou_nsent[idx] = 0; }   // a new game
     if (last[idx] && now - last[idx] < 300000) return;
@@ -479,7 +479,7 @@ internal void army_plan_tick(ee_player *pl, unsigned idx, uint32_t now) {
         int ft = free <= 0 ? 0 : off ? ap_idle_type(pl, idx, vis) : ap_type(pl, idx, um, vis);
         if (free > 0) ft = ar_fill_type(pl, idx, vis, ft, now);   // armies.c TRAINING BY NEED
         {   // the room once a minute: what holds its orders back
-            static uint32_t room_t[16];
+            static uint32_t room_t[PLAYER_SLOTS];
             if (off && !pass && g_log && (!room_t[idx] || now < room_t[idx] || now - room_t[idx] >= 60000)) {
                 room_t[idx] = now ? now : 1;
                 log_locked("# army: P%u at %.1f min: the room %d of %d (in production %d), held for citizens %d (wanted %d, there %d, at work %d), a landing %d, the fleet %d - free for soldiers %d, the type %d\n",
@@ -569,7 +569,7 @@ internal int g_army_mix_food = 500;
 internal void ap_targets(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct ap_st *a = &g_ap[idx];
     if (!(ARMY_PLAN(idx) & 8) || current_epoch(pl) < FARM_EPOCH || a->nf < 12) return;
     int mn = a->fl[0][2];
@@ -640,14 +640,14 @@ internal int ap_upg_line(ee_player *pl, unsigned idx, ee_tech_data *d, int *used
     return n;
 }
 internal int ap_upgrade_later(ee_player *pl, ee_tech_data *d) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int used;
     if (!(ARMY_PLAN(idx) & 16) || !ap_upg_line(pl, idx, d, &used)) return 0;
     if (used && g_apu[idx].n < 48) g_apu[idx].id[g_apu[idx].n++] = tech_data_get_id(d);   // scheduled now (econ.c)
     return !used;
 }
 internal int ap_upgrade_waits(ee_player *pl, ee_tech_data *d) {   // econ.c upgrades_retry: UPGRADE holds it back
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int used;
     return (ARMY_PLAN(idx) & 16) && ap_upg_line(pl, idx, d, &used) && !used;
 }
@@ -721,7 +721,7 @@ internal void am_pool_log(ee_player *pl, unsigned idx) {
 }
 internal void am_tick(ee_player *pl, uint32_t now) {
     if (!g_autotest || !g_log || !pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct am_st *a = &g_am[idx];
     if (now < a->ts) memset(a, 0, sizeof *a);
     ee_civ_mgr *cm = player_get_civ_mgr(pl); ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;

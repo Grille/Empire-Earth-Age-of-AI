@@ -35,7 +35,7 @@ internal void cmd_scentarget(char *out, const char *args) {
     int p = 0, x = 0, y = 0, q = 0;
     char kind[16] = "";
     int n = sscanf(args, "%d %15s %d %d %d", &p, kind, &x, &y, &q);
-    ee_player *pl = n >= 1 && p > 0 && p < 16 ? player_at(p) : NULL;
+    ee_player *pl = n >= 1 && p > 0 && p < PLAYER_SLOTS ? player_at(p) : NULL;
     ee_combat_mgr *cm = pl ? player_get_combat_mgr(pl) : NULL;
     if (!cm || (n != 1 && n != 5) || (n == 5 && strcmp(kind, "attack") && strcmp(kind, "defend"))) { REPLY("error: scentarget P [attack|defend X Y Q]\n"); return; }
     if (n == 5) {

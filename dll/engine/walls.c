@@ -128,7 +128,7 @@ internal ee_model *ws_tower_model(int t, ee_player *pl) {
 internal int ws_gfx_wall(ee_dmg_model *g, int *t, ee_player **pl) {
     static const enum ut_name walls[] = { UT_WALL_LINE };
     ee_player **ps = game_players();
-    for (unsigned p = 1, np = game_player_count(); ps && p < np && p < 16; p++) {
+    for (unsigned p = 1, np = game_player_count(); ps && p < np && p < PLAYER_SLOTS; p++) {
         ee_player *o = ps[p];
         if (!o) continue;
         for (int i = 0; i < (int)(sizeof walls / sizeof *walls); i++) {

@@ -51,20 +51,20 @@
 // screen, the bottom panel built again. P's computer player goes on deciding beside the orders given; the one left
 // behind gets none. back: the player this PC was, every msg_id as it was.
 internal int g_playas_was = -1;   // the PC's own player while switched
-internal int8_t g_playas_ids[16];
+internal int8_t g_playas_ids[PLAYER_SLOTS];
 internal ee_player *g_playas_game;   // its player object: another game since, another load, forgets the switch
 internal void __thiscall hook_view_sight_copy(ee_player *pl);   // sight.c (sight_counts)
 internal int g_sight_on;
 internal int playas_switched(void) {
     unsigned n = game_player_count();
-    if (g_playas_was >= 0 && (n > 16 || (unsigned)g_playas_was >= n || game_players()[g_playas_was] != g_playas_game)) g_playas_was = -1;
+    if (g_playas_was >= 0 && (n > PLAYER_SLOTS || (unsigned)g_playas_was >= n || game_players()[g_playas_was] != g_playas_game)) g_playas_was = -1;
     return g_playas_was >= 0;
 }
 // this PC's player p; NULL done, else what stands in the way
 internal const char *playas_to(int p) {
     unsigned *me = (unsigned *)local_player_index_at(), n = game_player_count();
     if (g_mp) return "not in a multiplayer game";
-    if (p < 1 || (unsigned)p >= n || n > 16 || !game_players()[p]) return "no such player";
+    if (p < 1 || (unsigned)p >= n || n > PLAYER_SLOTS || !game_players()[p]) return "no such player";
     if (!playas_switched()) {
         if ((unsigned)p == *me) return NULL;
         g_playas_was = (int)*me;
@@ -353,7 +353,7 @@ internal void cmd_godview(char *out, const char *args) { god_cmd(out, args, GOD_
 // The player's game died that day in the frame's recording (rf_record's realloc reading freed memory) after 8 switches
 // in 10 minutes; not reproduced: 1600 switches by click and playas, on that game's save with his ini too
 internal int g_god_save_p = -1;
-internal int8_t g_god_save_ids[16];
+internal int8_t g_god_save_ids[PLAYER_SLOTS];
 internal void god_save_begin(void) {
     g_god_save_p = -1;
     if (!playas_switched()) return;
@@ -368,7 +368,7 @@ internal void god_save_begin(void) {
 internal void god_save_end(void) {
     if (g_god_save_p < 0) return;
     unsigned n = game_player_count();
-    for (unsigned i = 0; i < n && i < 16; i++) if (game_players()[i]) player_set_msg_id(game_players()[i], g_god_save_ids[i]);
+    for (unsigned i = 0; i < n && i < PLAYER_SLOTS; i++) if (game_players()[i]) player_set_msg_id(game_players()[i], g_god_save_ids[i]);
     *(unsigned *)local_player_index_at() = (unsigned)g_god_save_p;
     g_god_save_p = -1;
 }

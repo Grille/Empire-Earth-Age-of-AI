@@ -551,21 +551,21 @@ internal void persona_reload_files(char *out) {
     g_persona_hash = persona_files_hash();
     ps_old(was);
     if (was->saved) { ps_old(g_ps_files); g_ps_files = NULL; }
-    int had[16], play = 0, gone = 0;
+    int had[PLAYER_SLOTS], play = 0, gone = 0;
     memcpy(had, g_persona_of, sizeof had);
-    ps_map(g_persona_of, 16, file);
-    ps_map(g_persona_given, 16, file);
-    ps_map(g_plan_persona, 16, file);
-    ps_map(g_setup_persona, 16, file);
+    ps_map(g_persona_of, PLAYER_SLOTS, file);
+    ps_map(g_persona_given, PLAYER_SLOTS, file);
+    ps_map(g_plan_persona, PLAYERS_MAX, file);
+    ps_map(g_setup_persona, PLAYER_SLOTS, file);
     memset(g_persona_used, 0, sizeof g_persona_used);
     for (int i = 0; i < MAX_PERSONAS; i++) {
         int k = file[i][0] ? persona_find(file[i]) : -1;
         if (k >= 0) g_persona_used[k] = used[i];
     }
-    for (int i = 0; i < 16; i++) pinst_clear(&g_pinst[i]);   // (made again from the files, then the fields as they stood)
+    for (int i = 0; i < PLAYER_SLOTS; i++) pinst_clear(&g_pinst[i]);   // (made again from the files, then the fields as they stood)
     if (state) persona_state_load(state, nstate);
     free(state);
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         if (had[i] < 0) continue;
         if (g_persona_of[i] < 0) { gone++; REPLY("P%d: %s.eeai is no more - no personality\n", i, file[had[i]]); continue; }
         play++;

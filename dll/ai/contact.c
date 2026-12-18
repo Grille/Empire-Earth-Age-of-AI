@@ -30,9 +30,9 @@
 enum { CONTACT_NONE, CONTACT_SIGHT, CONTACT_FIGHT, CONTACT_ALLY, CONTACT_EARLIER, CONTACT_TEST, CONTACT_HOWS };
 internal const char *const k_contact_how[CONTACT_HOWS] = { "-", "sight", "a fight", "an ally", "before the rule", "the pipe" };
 internal struct contact_st {
-    uint32_t at[16][16];   // when [a] and [b] met, in the game's ms (1 at least; 0: not yet) - both ways alike
-    uint8_t how[16][16];   // ... and how (CONTACT_*)
-    uint16_t hit[16];      // [a]: the players a unit of whom a's killed since the last look (bits)
+    uint32_t at[PLAYER_SLOTS][PLAYER_SLOTS];   // when [a] and [b] met, in the game's ms (1 at least; 0: not yet) - both ways alike
+    uint8_t how[PLAYER_SLOTS][PLAYER_SLOTS];   // ... and how (CONTACT_*)
+    player_set hit[PLAYER_SLOTS];   // [a]: the players a unit of whom a's killed since the last look (bits)
     uint32_t pass;         // the last look
     uint8_t init;          // looked once in this game
 } g_contact;   // (saved with the game)
@@ -44,11 +44,11 @@ internal void contact_event(int a, int b, uint32_t now, int how);   // ai/diplo.
 internal int contact_rule(void) { return g_set.first_contact && !*teams_locked_var() && !scenario_game(); }
 // have players a and b met? (without the rule everyone has)
 internal int have_met(int a, int b) {
-    if (a == b || a < 1 || a > 15 || b < 1 || b > 15 || !contact_rule()) return 1;
+    if (a == b || a < 1 || a > PLAYERS_MAX || b < 1 || b > PLAYERS_MAX || !contact_rule()) return 1;
     return g_contact.at[a][b] != 0;
 }
 internal void contact_make(int a, int b, uint32_t now, int how) {
-    if (a == b || a < 1 || a > 15 || b < 1 || b > 15 || g_contact.at[a][b]) return;
+    if (a == b || a < 1 || a > PLAYERS_MAX || b < 1 || b > PLAYERS_MAX || g_contact.at[a][b]) return;
     g_contact.at[a][b] = g_contact.at[b][a] = now ? now : 1;
     g_contact.how[a][b] = g_contact.how[b][a] = (uint8_t)how;
     if (g_log) fprintf(g_log, "# contact: P%d and P%d meet at %.1f min (%s)\n", a, b, now / 60000.0, k_contact_how[how % CONTACT_HOWS]);
@@ -56,7 +56,7 @@ internal void contact_make(int a, int b, uint32_t now, int how) {
 }
 // a unit of v's killed by k's (the kill's hook): a meeting, at the next look
 internal void contact_hit(int k, int v) {
-    if (k > 0 && k < 16 && v > 0 && v < 16 && k != v) g_contact.hit[k] |= (uint16_t)(1u << v);
+    if (k > 0 && k < PLAYER_SLOTS && v > 0 && v < PLAYER_SLOTS && k != v) g_contact.hit[k] |= (player_set)1 << v;
 }
 internal void contact_pass(void) {
     uint32_t now = game_time();
@@ -65,21 +65,21 @@ internal void contact_pass(void) {
     if (!g_contact.init) {
         g_contact.init = 1;
         if (now > 60000) {   // a game from before the rule (no state of it): everyone has met
-            for (int a = 1; a < 16; a++)
-                for (int b = 1; b < 16; b++)
+            for (int a = 1; a < PLAYER_SLOTS; a++)
+                for (int b = 1; b < PLAYER_SLOTS; b++)
                     if (a != b && !g_contact.at[a][b]) g_contact.at[a][b] = 1, g_contact.how[a][b] = CONTACT_EARLIER;
             if (g_log) fprintf(g_log, "# contact: a game from before the rule (%.1f min, no state of it) - everyone has met\n", now / 60000.0);
         }
     }
     if (g_contact.pass && now >= g_contact.pass && now - g_contact.pass < CONTACT_MS) return;
     g_contact.pass = now ? now : 1;
-    uint16_t open[16] = { 0 };   // [a]: the players still in that a, still in, has not met
+    player_set open[PLAYER_SLOTS] = { 0 };   // [a]: the players still in that a, still in, has not met
     int any = 0;
     for (int a = 1; a < n; a++)
         for (int b = a + 1; b < n; b++) {
             ee_player *pa = player_at(a), *pb = player_at(b);
             if (!pa || !pb || is_out(pa) || is_out(pb) || g_contact.at[a][b]) continue;
-            open[a] |= (uint16_t)(1u << b), open[b] |= (uint16_t)(1u << a), any = 1;
+            open[a] |= (player_set)1 << b, open[b] |= (player_set)1 << a, any = 1;
         }
     for (int a = 1; a < n && any; a++) {   // a fight
         for (int b = 1; b < n; b++)
@@ -88,9 +88,9 @@ internal void contact_pass(void) {
     memset(g_contact.hit, 0, sizeof g_contact.hit);
     for (int o = 1; o < n && any; o++) {   // sight: o's units where p sees them
         ee_player *po = player_at(o);
-        unsigned slot[16];
+        unsigned slot[PLAYER_SLOTS];
         if (!open[o]) continue;
-        for (int p = 1; p < n; p++) slot[p] = player_at(p) ? (unsigned)player_get_index(player_at(p)) & 15 : 0;
+        for (int p = 1; p < n; p++) slot[p] = player_at(p) ? pslot(player_get_index(player_at(p))) : 0;
         FOR_PLAYER_UNITS(u, po) {
             if (!unit_alive(u) || !unit_on_map(u)) continue;
             ee_unit_vis *v = unit_get_vis(u);

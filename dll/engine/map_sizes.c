@@ -47,7 +47,7 @@ internal int map_scale_tiles(int scale) {
 // of random_map_create reads the script anew)
 #define MS_GIGANTIC 440   // Gigantic's side as the plug-in sees it (random_map_get_side)
 internal int ms_scale(int v, double f) { return v > 0 ? (int)(v * f + 0.5) : v; }
-// MORE THAN 8 PLAYERS (2026-12-16, the skirmish setup's 15: setup_rows.c): the scripts' numbers are made for 2 to 8. On
+// MORE THAN 8 PLAYERS (2026-12-16, the skirmish setup's up to 16: setup_rows.c): the scripts' numbers are made for 2 to 8. On
 // the island types' Tiny and Small maps (Medium with 15) the water between the islands left no room for a ninth start:
 // all 11 tries of random_map_create failed (generate's 9, a start not on land), the game took the bare map and
 // everybody had lost at once. So from the third try on what takes up room - the water between the lands and along the

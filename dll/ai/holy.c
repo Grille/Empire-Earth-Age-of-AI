@@ -85,7 +85,7 @@ internal struct hl_st {
     struct { int id; uint32_t t; int pw; } ord[2 * HL_UNITS]; int nord;   // its last cast or conversion order, when, its power then (A GIVEN ORDER)
     unsigned casts[HLP_N], strikes, converts, trained_p, trained_c, towers, refused, gifts, defends, aways, universities;
     int last_pro, last_pri; uint32_t lost[2][HL_LOSSES]; unsigned nlost[2];   // THE LOST: the last count of each, when each was lost (a ring)
-} g_hl[16];
+} g_hl[PLAYER_SLOTS];
 // A GIVEN ORDER: a cast or a conversion walks first - the unit's goal is a move meanwhile (the cast goal's own walk into
 // reach, EEUGLocation) - and is not given again for HL_ORDER_WAIT while the unit has a goal (the first count: 130 to 180
 // "casts" an hour, every 2 s one)
@@ -118,7 +118,7 @@ internal int hl_cast_spent(struct hl_st *h, ee_unit *u, int pw) {
         if (h->ord[k].id == id && h->ord[k].t && pw < h->ord[k].pw) { h->ord[k].t = 0; return 1; }
     return 0;
 }
-internal unsigned g_hl_cast_done[16];   // casts ended at rest (AFTER A CAST, NOT THE GAME'S AI; the log)
+internal unsigned g_hl_cast_done[PLAYER_SLOTS];   // casts ended at rest (AFTER A CAST, NOT THE GAME'S AI; the log)
 internal void holy_new_game(void) { memset(g_hl, 0, sizeof g_hl); memset(g_hl_cast_done, 0, sizeof g_hl_cast_done); }
 // AFTER A CAST, NOT THE GAME'S AI (the player 2026-12-07: "the propheats cast and flee is a custom implementation
 // because handing anething to the base game ai always fucks thing up"; his strategist stood for good after its cry):
@@ -132,7 +132,7 @@ internal void holy_new_game(void) { memset(g_hl, 0, sizeof g_hl); memset(g_hl_ca
 internal void __thiscall hook_cast_done(ee_unit *u, char p) {
     ee_player *o = u ? unit_get_owner(u) : NULL;
     int idx = o ? player_get_index(o) : -1;
-    if (!o || idx < 1 || idx > 15 || !player_get_computer(o) || is_vanilla(o) || GAME_AI(idx)) { unit_cast_done(u, p); return; }
+    if (!o || idx < 1 || idx > PLAYERS_MAX || !player_get_computer(o) || is_vanilla(o) || GAME_AI(idx)) { unit_cast_done(u, p); return; }
     g_hl_cast_done[idx]++;
     unit_rest(u);
 }
@@ -142,7 +142,7 @@ internal void holy_install(void) {
 }
 // an enemy player's - not nature's (player 0: animals, fish; the player 2026-11-16: "a priest just converted an animal from nature")
 internal int hl_foe(ee_player *pl, ee_player *o) { return o && player_get_index(o) > 0 && is_enemy(pl, o); }
-internal int holy_prophets(unsigned idx) { return g_hl[idx & 15].last_pro; }   // stations.c TEMPLE FIRST
+internal int holy_prophets(unsigned idx) { return g_hl[pslot(idx)].last_pro; }   // stations.c TEMPLE FIRST
 internal int hl_lost(struct hl_st *h, int k, uint32_t now) {   // THE LOST: those of kind k (0 prophets, 1 priests) lost within HL_LOSS_WINDOW
     int n = 0;
     for (unsigned j = 0; j < HL_LOSSES && j < h->nlost[k]; j++) n += h->lost[k][j] && now >= h->lost[k][j] && now - h->lost[k][j] < HL_LOSS_WINDOW;
@@ -270,7 +270,7 @@ internal int hl_wonder_at(ee_player *pl, ee_unit *u, ivec2 p, ivec2 w, ivec2 *at
 }
 internal const char *const k_hl_name[HLP_N] = { "an earthquake", "a fire", "a volcano", "the plague", "a hurricane", "malaria" };
 internal void holy_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct hl_st *h = &g_hl[idx];
     if (!pl || GAME_AI(idx)) return;
     if (now < h->t) memset(h, 0, sizeof *h);

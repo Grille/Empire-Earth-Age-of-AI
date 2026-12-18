@@ -141,7 +141,7 @@ internal uint64_t av_kinds_for(const struct av_sum *s, int field) {
 internal const char *const k_av_field_name[] = { "", "land", "sea", "", "air", "", "", "", "space" };
 struct av_erec { int owner, type, field, x, y, hp, army; unsigned area; uint32_t t; };
 struct av_enemy { int owner, field, first, n; unsigned area; uint32_t seen_t; ivec2 mid; float hp; };
-internal struct { struct av_erec *r; int nr, rcap; struct av_enemy *a; int n, cap; int *up; uint32_t built_t; } g_ave[16];
+internal struct { struct av_erec *r; int nr, rcap; struct av_enemy *a; int n, cap; int *up; uint32_t built_t; } g_ave[PLAYER_SLOTS];
 internal void avx_update(ee_player *pl, unsigned idx, uint32_t now);   // below: WHAT THE ENEMY FIELDS
 internal int ave_root(int *up, int i) { while (up[i] != i) { up[i] = up[up[i]]; i = up[i]; } return i; }
 internal int ave_cmp(const void *x, const void *y) {
@@ -149,7 +149,7 @@ internal int ave_cmp(const void *x, const void *y) {
     return (a->army > b->army) - (a->army < b->army);   // unique: the army's lowest record, then the memory's order
 }
 internal void av_enemy_build(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct intel *in = &g_intel[idx];
     __typeof__(g_ave[0]) *e = &g_ave[idx];
     if (e->built_t && now >= e->built_t && now - e->built_t < 10000) return;
@@ -208,7 +208,7 @@ internal void av_enemy_build(ee_player *pl, uint32_t now) {
 internal void av_enemy_sum(unsigned idx, const struct av_enemy *a, struct av_sum *s) {
     av_clear(s);
     for (int k = a->first; k < a->first + a->n; k++) {
-        const struct av_erec *r = &g_ave[idx & 15].r[k];
+        const struct av_erec *r = &g_ave[pslot(idx)].r[k];
         ee_player *o = player_at(r->owner);
         av_add_one(s, NULL, type_data(r->type), o ? st_rec(o, r->type) : NULL, r->owner, r->hp, r->x < 0 ? iv2(-1, -1) : iv2(r->x, r->y));
     }
@@ -243,22 +243,22 @@ internal uint64_t av_kinds_in(const struct av_sum *s) {
 #define AVX_HALF 1200000.0f
 #define AVX_SEEN 10
 #define AVX_ANTICIPATE 0.5f
-internal float g_avx[16][16][G_TYPES_N];   // [AI][enemy][type]: fields
-internal float g_avs[16][16][G_TYPES_N];   // [AI][enemy][its own type]: seen
-internal uint32_t g_avx_t[16];
+internal float g_avx[PLAYER_SLOTS][PLAYER_SLOTS][G_TYPES_N];   // [AI][enemy][type]: fields
+internal float g_avs[PLAYER_SLOTS][PLAYER_SLOTS][G_TYPES_N];   // [AI][enemy][its own type]: seen
+internal uint32_t g_avx_t[PLAYER_SLOTS];
 internal int prio_buildable(ee_player *pl, int t);   // priority.c: the game offers it to that player now
 internal void avx_update(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint16_t cur[16][G_TYPES_N];
+    static uint16_t cur[PLAYER_SLOTS][G_TYPES_N];
     static struct { ivec2 p; int o; } eye[1024];
-    struct intel *in = &g_intel[idx & 15];
-    __typeof__(g_ave[0]) *e = &g_ave[idx & 15];
+    struct intel *in = &g_intel[pslot(idx)];
+    __typeof__(g_ave[0]) *e = &g_ave[pslot(idx)];
     if (now < g_avx_t[idx]) { memset(g_avx[idx], 0, sizeof g_avx[idx]); memset(g_avs[idx], 0, sizeof g_avs[idx]); g_avx_t[idx] = 0; }   // a new game
     float f = g_avx_t[idx] ? 1.0f / (1.0f + (float)(now - g_avx_t[idx]) * (0.6931f / AVX_HALF)) : 1.0f;   // the fading (arithmetic only: every PC the same)
     g_avx_t[idx] = now ? now : 1;
     memset(cur, 0, sizeof cur);
     for (int i = 0; i < e->nr; i++)
-        if (e->r[i].owner > 0 && e->r[i].owner < 16 && (unsigned)e->r[i].type < G_TYPES_N && cur[e->r[i].owner][e->r[i].type] < 0xFFFF) cur[e->r[i].owner][e->r[i].type]++;
-    for (int o = 1; o < 16; o++)
+        if (e->r[i].owner > 0 && e->r[i].owner < PLAYER_SLOTS && (unsigned)e->r[i].type < G_TYPES_N && cur[e->r[i].owner][e->r[i].type] < 0xFFFF) cur[e->r[i].owner][e->r[i].type]++;
+    for (int o = 1; o < PLAYER_SLOTS; o++)
         for (int t = 0; t < G_TYPES_N; t++) { float v = g_avx[idx][o][t] * f; g_avx[idx][o][t] = v > (float)cur[o][t] ? v : (float)cur[o][t]; }
     int ne = 0;   // what it sees of the enemy now, buildings too (towers see): the eyes on its own
     for (int k = 0; k < in->n && ne < 1024; k++) {
@@ -272,11 +272,11 @@ internal void avx_update(ee_player *pl, unsigned idx, uint32_t now) {
         int t = unit_type_get_id(it.td);
         if ((unsigned)t >= G_TYPES_N) continue;
         ivec2 p = unit_get_tile(it.u);
-        unsigned done = 0;   // once per enemy
+        player_set done = 0;   // once per enemy
         for (int k = 0; k < ne; k++)
             if (!(done >> eye[k].o & 1) && ivec2_dist2(p, eye[k].p) <= AVX_SEEN * AVX_SEEN) { done |= 1u << eye[k].o; if (cur[eye[k].o][t] < 0xFFFF) cur[eye[k].o][t]++; }
     }
-    for (int o = 1; o < 16; o++)
+    for (int o = 1; o < PLAYER_SLOTS; o++)
         for (int t = 0; t < G_TYPES_N; t++) { float v = g_avs[idx][o][t] * f; g_avs[idx][o][t] = v > (float)cur[o][t] ? v : (float)cur[o][t]; }
 }
 // the type of RPS class rps that enemy o can field now, the latest of the game's offer (the strongest of those: hit points x
@@ -341,7 +341,7 @@ internal void avx_log(unsigned idx, uint32_t now, void (*log)(unsigned, uint32_t
     static float n[G_TYPES_N];
     static float fx[G_TYPES_N], fs[G_TYPES_N];
     static const int fl[3] = { AVF_LAND, AVF_SEA, AVF_AIR };
-    for (int o = 1; o < 16; o++)
+    for (int o = 1; o < PLAYER_SLOTS; o++)
         for (int j = 0; j < 3; j++) {
             float fields = 0, seen = 0;
             for (int t = 0; t < G_TYPES_N; t++) {
@@ -373,7 +373,7 @@ internal void avx_log(unsigned idx, uint32_t now, void (*log)(unsigned, uint32_t
 // the estimate puts both fleets at one point (no range, no coast). Off.
 internal int g_fln_on = 0, g_v_fln = -1;
 #define FL_NEED(idx) PV(idx, g_v_fln, g_fln_on)
-internal struct { unsigned looks, same, other, none; uint32_t log_t; } g_fln[16];
+internal struct { unsigned looks, same, other, none; uint32_t log_t; } g_fln[PLAYER_SLOTS];
 internal struct st_side g_fln_own, g_fln_foe;
 internal void fln_own(unsigned idx, ivec2 at) {   // its fleet now (fleet.c), at its ships' places
     st_side_clear(&g_fln_own);
@@ -382,7 +382,7 @@ internal void fln_own(unsigned idx, ivec2 at) {   // its fleet now (fleet.c), at
 }
 // the type to train of the candidates cand[nc] (0: none - nothing expected, or off and not logging); mix: the mix's pick
 internal int fleet_need_pick(ee_player *pl, unsigned idx, const int *cand, int nc, int mix, uint32_t now) {
-    idx &= 15;
+    idx = pslot(idx);
     int log = g_log && g_autotest && (!g_fln[idx].log_t || now < g_fln[idx].log_t || now - g_fln[idx].log_t >= 60000);
     if (!FL_NEED(idx) && !log) return 0;
     if (log) g_fln[idx].log_t = now ? now : 1;
@@ -391,7 +391,7 @@ internal int fleet_need_pick(ee_player *pl, unsigned idx, const int *cand, int n
     if (at.x < 0) at = g_fl[idx].g;
     st_side_clear(&g_fln_foe);
     static float want[G_TYPES_N];
-    for (int o = 1; o < 16; o++) {
+    for (int o = 1; o < PLAYER_SLOTS; o++) {
         ee_player *op = player_at(o);
         if (!op || !is_enemy(pl, op)) continue;
         float sea = 0;
@@ -441,10 +441,10 @@ internal int fleet_need_pick(ee_player *pl, unsigned idx, const int *cand, int n
 // the aircraft among that enemy's counters to what it saw of the AI's units
 internal float avx_air_expected(ee_player *pl, unsigned idx, uint32_t now) {
     static float n[G_TYPES_N];
-    idx &= 15;
+    idx = pslot(idx);
     av_enemy_build(pl, now);
     float all = 0;
-    for (int o = 1; o < 16; o++) {
+    for (int o = 1; o < PLAYER_SLOTS; o++) {
         ee_player *op = player_at(o);
         if (!op || !is_enemy(pl, op)) continue;
         memset(n, 0, sizeof n);
@@ -465,10 +465,10 @@ internal float avx_air_expected(ee_player *pl, unsigned idx, uint32_t now) {
 // the others expected of it.
 internal float aa_threat_expected(ee_player *pl, unsigned idx, uint32_t now, int *port, float *counters) {
     static float n[G_TYPES_N];
-    idx &= 15;
+    idx = pslot(idx);
     av_enemy_build(pl, now);
     float all = 0, cn = 0;
-    for (int o = 1; o < 16; o++) {
+    for (int o = 1; o < PLAYER_SLOTS; o++) {
         ee_player *op = player_at(o);
         if (!op || !is_enemy(pl, op)) continue;
         memset(n, 0, sizeof n);
@@ -519,13 +519,13 @@ struct av_army {
     const char *what, *task;   // its name and its task now, as its part calls them (the log's; NULL: none)
     ivec2 dest; int sent, clear; uint32_t look_t; float sent_hp;   // a mission's: where it goes, members and hit points it set out with, looks with nothing there, its last look
 };
-internal struct { struct av_army *a; int n, cap, next; } g_av[16];
+internal struct { struct av_army *a; int n, cap, next; } g_av[PLAYER_SLOTS];
 internal struct av_army *av_of(unsigned idx, int kind) {   // the player's army of that kind (the first), NULL: none
-    for (int k = 0; k < g_av[idx & 15].n; k++) if (g_av[idx & 15].a[k].kind == kind) return &g_av[idx & 15].a[k];
+    for (int k = 0; k < g_av[pslot(idx)].n; k++) if (g_av[pslot(idx)].a[k].kind == kind) return &g_av[pslot(idx)].a[k];
     return NULL;
 }
 internal struct av_army *av_new(unsigned idx, int kind, uint32_t now) {   // NULL only without memory
-    idx &= 15;
+    idx = pslot(idx);
     if (g_av[idx].n == g_av[idx].cap) {
         int cap = g_av[idx].cap ? 2 * g_av[idx].cap : 8;
         struct av_army *na = realloc(g_av[idx].a, (size_t)cap * sizeof *na);
@@ -551,24 +551,24 @@ internal int av_live(const struct av_member *m, ee_player *pl) {   // still the 
     return unit_same(m->u, m->id) && unit_get_owner(m->u) == pl && unit_alive(m->u);
 }
 internal void av_end(unsigned idx, struct av_army *a) {   // the army gone (its members already given elsewhere or dead)
-    idx &= 15;
+    idx = pslot(idx);
     int k = (int)(a - g_av[idx].a);
     if (k < 0 || k >= g_av[idx].n) return;
     free(a->m);
     g_av[idx].a[k] = g_av[idx].a[--g_av[idx].n];
 }
 internal void av_clear_player(unsigned idx) {
-    idx &= 15;
+    idx = pslot(idx);
     for (int k = 0; k < g_av[idx].n; k++) free(g_av[idx].a[k].m);
     free(g_av[idx].a);
     memset(&g_av[idx], 0, sizeof g_av[idx]);
 }
-internal void av_new_game(void) { for (unsigned i = 0; i < 16; i++) av_clear_player(i); }
+internal void av_new_game(void) { for (unsigned i = 0; i < PLAYER_SLOTS; i++) av_clear_player(i); }
 // THE FLEET (fleet.c, step 4 of the army view): its forces - TF_HOME .. TF_ESCORT with task forces, else the one fleet as
 // sub 0 - are sea armies of this list, their members as the fleet has them at its tick (fleet.c still decides; here the
 // deciding parts see them as armies). n 0 ends the force's army.
 internal void av_fleet_sync(unsigned idx, int sub, ee_unit *const *u, int n, const char *what, const char *task, uint32_t now) {
-    idx &= 15;
+    idx = pslot(idx);
     struct av_army *a = NULL;
     for (int k = 0; k < g_av[idx].n && !a; k++) if (g_av[idx].a[k].kind == AV_FLEET && g_av[idx].a[k].sub == sub) a = &g_av[idx].a[k];
     if (!n) { if (a) av_end(idx, a); return; }

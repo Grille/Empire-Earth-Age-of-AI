@@ -34,18 +34,18 @@ internal const char *const k_rg_col[3] = { "liked", "unknown", "disliked" };
 // [ai][j], saved with the game: the role, the one read instead and for how many minutes in a row, the inputs of the
 // last reading (row 0 stronger .. 2 weaker, col 0 liked .. 2 disliked; trust; their strength / its own)
 struct regard { uint8_t role, pending, held, row, col; int8_t trust; uint16_t pad; float ratio; };
-internal struct regard g_regard[16][16];
+internal struct regard g_regard[PLAYER_SLOTS][PLAYER_SLOTS];
 // [ai]: its record's borders, worked out once a minute (not saved); a cell that is no role, told once
-internal struct { uint32_t t; float stronger, weaker, liked, disliked, cause; uint16_t bad, bad_att; } g_rg_par[16];
-internal uint32_t g_cause_last[16][16];   // [ai][j]: AI ai's last minute's look that found its ally j with a cause (0: no ally) - saved
-internal uint8_t g_cause_gone[16][16];    // ... its trust counts no longer for the lack of one (the log's line once; not saved)
+internal struct { uint32_t t; float stronger, weaker, liked, disliked, cause; uint16_t bad, bad_att; } g_rg_par[PLAYER_SLOTS];
+internal uint32_t g_cause_last[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: AI ai's last minute's look that found its ally j with a cause (0: no ally) - saved
+internal uint8_t g_cause_gone[PLAYER_SLOTS][PLAYER_SLOTS];    // ... its trust counts no longer for the lack of one (the log's line once; not saved)
 internal int cause_holds(int ai, int j);  // below
 
 // whether AI ai trusts player j: 1 - allied, its trust earned (diplo.c trusts: the alliance has held long enough, by
 // its caution, with betrayals waited out); -1 - j betrayed it once, or another so lately that a betrayal still holds
 // its trust back (each TRUST_HI - forgiveness x (TRUST_HI - TRUST_LO): 25 minutes at 0%, 5 at 100%); 0 neither
 internal int regard_trust(int ai, int j) {
-    if (ai < 1 || ai > 15 || j < 1 || j > 15 || ai == j || !player_at(ai) || !player_at(j)) return 0;
+    if (ai < 1 || ai > PLAYERS_MAX || j < 1 || j > PLAYERS_MAX || ai == j || !player_at(ai) || !player_at(j)) return 0;
     if (g_hist.betrayals[j][ai]) return -1;
     uint32_t now = game_time(), last = 0;
     for (int i = 0; i < HLOG_N; i++)
@@ -55,7 +55,7 @@ internal int regard_trust(int ai, int j) {
     return allied_both(ai, j) && trusts(ai, j) && cause_holds(ai, j) ? 1 : 0;
 }
 // AI ai's last reading of j was "disliked" (its opinion, or a betrayal it still holds against j)
-internal int regard_dislikes(int ai, int j) { return ai > 0 && ai < 16 && j > 0 && j < 16 && g_regard[ai][j].role && g_regard[ai][j].col == 2; }
+internal int regard_dislikes(int ai, int j) { return ai > 0 && ai < PLAYER_SLOTS && j > 0 && j < PLAYER_SLOTS && g_regard[ai][j].role && g_regard[ai][j].col == 2; }
 
 // AI ai's borders and the minutes its trust outlasts a cause (once a minute; a record without them: 150%, 67%, 25%,
 // -15%, 15)
@@ -80,7 +80,7 @@ internal void regard_params(int ai) {
 // vassal; a test's idle observer always
 internal int cause_shared(int ai, int j) {
     if (g_lord[ai] == j || g_lord[j] == ai || !block_member(j)) return 1;
-    for (int e = 1; e < nplayers() && e < 16; e++) {
+    for (int e = 1; e < nplayers() && e < PLAYER_SLOTS; e++) {
         ee_player *pe = player_at(e);
         if (e != ai && e != j && pe && !is_out(pe) && at_war(ai, e) && at_war(j, e)) return 1;
     }
@@ -111,10 +111,10 @@ internal void cause_pass(int ai, int j, uint32_t now) {
 
 // THE READING (diplo_tick, once a minute): AI ai's role for each other player still in, by its record's cell
 internal void regard_pass(ee_player *pl, int ai, uint32_t now) {
-    if (ai < 1 || ai > 15 || !mod_ai(ai) || !pl) return;
+    if (ai < 1 || ai > PLAYERS_MAX || !mod_ai(ai) || !pl) return;
     regard_params(ai);
     float mine = g_ws.power[ai];
-    for (int j = 1; j < nplayers() && j < 16; j++) {
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
         ee_player *pj = player_at(j);
         if (j == ai || !pj) continue;
         if (is_out(pj) || !have_met(ai, j)) { memset(&g_regard[ai][j], 0, sizeof g_regard[ai][j]); continue; }   // (never met: no role - ai/contact.c)
@@ -147,7 +147,7 @@ internal void regard_pass(ee_player *pl, int ai, uint32_t now) {
 // the inputs of AI ai's reading of j in words: "stronger, trusted" (numbers: "stronger (2.3x), trusted") - "" none
 internal void regard_why(char *out, int cap, int ai, int j, int numbers) {
     out[0] = 0;
-    if (ai < 1 || ai > 15 || j < 1 || j > 15 || !g_regard[ai][j].role) return;
+    if (ai < 1 || ai > PLAYERS_MAX || j < 1 || j > PLAYERS_MAX || !g_regard[ai][j].role) return;
     static const char *const rw[3] = { "rg_stronger", "rg_equal", "rg_weaker" };
     int tr = g_regard[ai][j].trust, lapsed = !tr && allied_both(ai, j) && trusts(ai, j) && !cause_holds(ai, j);
     char x[24] = "";
@@ -157,11 +157,11 @@ internal void regard_why(char *out, int cap, int ai, int j, int numbers) {
 }
 // AI ai's role for j by its key ("ward"; "-" none): the log's
 internal const char *regard_role_key(int ai, int j) {
-    return ai >= 1 && ai <= 15 && j >= 1 && j <= 15 && g_regard[ai][j].role < RG_N && g_regard[ai][j].role ? k_rg_key[g_regard[ai][j].role] : "-";
+    return ai >= 1 && ai <= PLAYERS_MAX && j >= 1 && j <= PLAYERS_MAX && g_regard[ai][j].role < RG_N && g_regard[ai][j].role ? k_rg_key[g_regard[ai][j].role] : "-";
 }
 // AI ai's role for j: its word ("" none)
 internal const char *regard_word(int ai, int j) {
-    return ai >= 1 && ai <= 15 && j >= 1 && j <= 15 && g_regard[ai][j].role < RG_N && g_regard[ai][j].role ? word(k_rg_word[g_regard[ai][j].role]) : "";
+    return ai >= 1 && ai <= PLAYERS_MAX && j >= 1 && j <= PLAYERS_MAX && g_regard[ai][j].role < RG_N && g_regard[ai][j].role ? word(k_rg_word[g_regard[ai][j].role]) : "";
 }
 internal void regard_reset(void) {
     memset(g_regard, 0, sizeof g_regard);
@@ -185,7 +185,7 @@ internal void regard_reset(void) {
 // yet, or a cell that is no number (told once a game per AI).
 internal int regard_attitude(ee_player *pl, int ai, int j, const char *what, double *v) {
     *v = 0;
-    if (ai < 1 || ai > 15 || j < 1 || j > 15 || !pl || !player_at(j)) return 0;
+    if (ai < 1 || ai > PLAYERS_MAX || j < 1 || j > PLAYERS_MAX || !pl || !player_at(j)) return 0;
     int role = g_regard[ai][j].role;
     if (!role || role >= RG_N) return 0;
     char e[64];
@@ -208,7 +208,7 @@ internal int regard_attack(ee_player *pl, int ai, int j) {
 }
 // the pipe: diplo why's line for AI ai's reading of j
 internal void regard_dump(char *out, int ai, int j) {
-    if (ai < 1 || ai > 15 || j < 1 || j > 15) return;
+    if (ai < 1 || ai > PLAYERS_MAX || j < 1 || j > PLAYERS_MAX) return;
     const struct regard *r = &g_regard[ai][j];
     REPLY("role: %s (%s %.2fx, %s, trust %d, opinion %.0f; borders stronger %.2f weaker %.2f liked %.0f disliked %.0f)",
           r->role < RG_N && r->role ? k_rg_key[r->role] : "-", k_rg_row[r->row % 3], r->ratio, k_rg_col[r->col % 3], r->trust,
@@ -227,7 +227,7 @@ internal void regard_dump(char *out, int ai, int j) {
 }
 // the pipe: diplo roles - each AI's role for each player (rows the AIs)
 internal void regard_roles(char *out) {
-    int n = nplayers() < 16 ? nplayers() : 16;
+    int n = nplayers() < PLAYER_SLOTS ? nplayers() : PLAYER_SLOTS;
     REPLY("how each AI (row) sees each player (column) - ai/regard.c\n      ");
     for (int j = 1; j < n; j++) REPLY(" P%-8d", j);
     REPLY("\n");

@@ -65,14 +65,14 @@ internal const struct { const char *name; float weight, f[LN_N]; unsigned on; } 
 };
 internal const float k_lean_span[LN_N][2] = { { 0.4f, 1.8f }, { 0.6f, 1.5f }, { 0.2f, 2.0f }, { 0.85f, 1.15f }, { 0.5f, 1.6f }, { 0.6f, 1.5f } };
 internal const float k_lever_bound[LN_N][2] = { { 0.2f, 2.5f }, { 0.5f, 2.0f }, { 0.0f, 2.0f }, { 0.75f, 1.3f }, { 0.4f, 2.5f }, { 0.5f, 2.2f } };
-internal struct pl_st { int plan; uint32_t pick_t, check_t; unsigned picks; float f[LN_N]; } g_pl[16];
+internal struct pl_st { int plan; uint32_t pick_t, check_t; unsigned picks; float f[LN_N]; } g_pl[PLAYER_SLOTS];
 internal int g_plans = 0, g_v_plans = -1;
 internal uint32_t g_pl_seed;   // a test's game_seed: the draws its own in each game (the decisions' generator starts alike in every test)
 #define PLANS(idx) PV(idx, g_v_plans, g_plans)
 internal float rt_worth_of(unsigned idx, unsigned mask);   // returns.c
 
 internal float plan_f(unsigned idx, int lever) {
-    idx &= 15;
+    idx = pslot(idx);
     return PLANS(idx) && g_pl[idx].pick_t && lever >= 0 && lever < LN_N ? g_pl[idx].f[lever] : 1.0f;
 }
 // a leaning's own factor on its lever: 0% lo, 50% 1, 100% hi
@@ -95,7 +95,7 @@ internal float plan_evidence(unsigned idx, int lever) {
     }
 }
 internal int plan_fits(unsigned idx, int p) {   // sea power where the water matters to it
-    return p != PN_SEA || (g_nv_map[idx & 15].done && (g_nv_map[idx & 15].strength >= PL_SEA_MIN || navy_strength(idx) >= PL_SEA_MIN));
+    return p != PN_SEA || (g_nv_map[pslot(idx)].done && (g_nv_map[pslot(idx)].strength >= PL_SEA_MIN || navy_strength(idx) >= PL_SEA_MIN));
 }
 internal float plan_fitness(unsigned idx, int p) {
     float f = 1.0f;
@@ -140,7 +140,7 @@ internal void plan_pick(unsigned idx, uint32_t now, int not_this, int this_one, 
                idx, now / 60000.0, k_plans[pick].name, why, was >= 0 ? ", was " : "", was >= 0 ? k_plans[was].name : "", lev, line);
 }
 internal void plans_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct pl_st *s = &g_pl[idx];
     if (now < s->pick_t || now < s->check_t) memset(s, 0, sizeof *s);   // a new game, or one loaded
     if (!PLANS(idx)) return;

@@ -34,10 +34,10 @@ internal void civ_powers_new_game(int mode, int loading) {
 // the end of each step (eeaimod.c ai_step_end) in such a game: the powers out of the players' lists. Not once at the
 // game's start: its players are made and their civilizations loaded and applied over its first steps after it
 // returns, one here, the others a step or two later (and a civilization loaded later brings its own) - and not where
-// an attribute is applied, which goes along the list. 16 lists of some 17 numbers a step
+// an attribute is applied, which goes along the list. A list of some 17 numbers a player (nature's too) a step
 internal void civ_powers_step(void) {
     if (!g_cp_off) return;
-    for (unsigned i = 0; i < game_player_count() && i < 16; i++) {
+    for (unsigned i = 0; i < game_player_count() && i < PLAYER_SLOTS; i++) {
         ee_player *pl = game_players()[i];
         uint16_t **v = pl ? player_civ_attributes(pl) : NULL;
         if (!v || !v[0] || v[1] <= v[0]) continue;

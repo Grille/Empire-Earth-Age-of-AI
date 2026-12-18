@@ -118,6 +118,12 @@ static unsafe class setup
     [address((ee)0x005CE87B, (aoc)0x005DF58A)]
     static code site_setup_scales_end;
 
+    /// the setup's player slots (ee_setup's layout: slot i is player i + 1, nature has none) and the setup screen's rows
+    /// of controls (form 26 in the UI database): as many as the game's players (its tables by player hold 17, nature's
+    /// first)
+    [value(16)]
+    static uint32 slots;
+
     /// the setup screen's rows: it has controls for 16 players, the code that brings a row up to date (0x5CC14A, 0x5CCCA7)
     /// hides those of the rows from this one on. Each the imm8 of a cmp eax, 8 (sbb, neg: the control shown when the
     /// row is below it), one per control of a row (engine/setup_rows.c)

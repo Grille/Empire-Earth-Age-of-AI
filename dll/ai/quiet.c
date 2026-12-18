@@ -66,13 +66,13 @@ internal uint32_t fought_within(int a, int b, uint32_t minutes) {
 // the two fight: QUIET_KILLS units or more lost between them in the last QUIET_MIN minutes, or soldiers of one at
 // the other's base
 internal int war_fought(int a, int b) {
-    return fought_within(a, b, QUIET_MIN) >= QUIET_KILLS || g_pressure[a & 15][b & 15] >= 1 || g_pressure[b & 15][a & 15] >= 1;
+    return fought_within(a, b, QUIET_MIN) >= QUIET_KILLS || g_pressure[pslot(a)][pslot(b)] >= 1 || g_pressure[pslot(b)][pslot(a)] >= 1;
 }
 internal float wn_peace(int ai, int j);   // ai/wonders.c: both lose by a third side's Wonders
 // why the war of a and b is not a quiet one (NULL: it is)
 internal const char *war_quiet_why(int a, int b, uint32_t now) {
     static char why[120];
-    ee_player *pa = a > 0 && a < 16 ? player_at(a) : NULL, *pb = b > 0 && b < 16 ? player_at(b) : NULL;
+    ee_player *pa = a > 0 && a < PLAYER_SLOTS ? player_at(a) : NULL, *pb = b > 0 && b < PLAYER_SLOTS ? player_at(b) : NULL;
     if (!pa || !pb || a == b || is_out(pa) || is_out(pb)) return "no player in the game";
     if (relation_of(a, b) != REL_ENEMY || relation_of(b, a) != REL_ENEMY) return "not at war";
     if (!have_met(a, b)) return "the two have not met";
@@ -104,7 +104,7 @@ internal const char *quiet_between(int ai, int j) {
 // why AI ai offers j no peace now (NULL: it would - *score: its peace score with the quiet war's part)
 internal const char *peace_offer_why(ee_player *pl, int ai, int j, uint32_t now, float *score) {
     static char why[160];
-    ee_player *pj = j > 0 && j < 16 ? player_at(j) : NULL;
+    ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     const char *w;
     double q;
     *score = 0;
@@ -169,7 +169,7 @@ internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now, float sc
 // OFFERED AT PEACE): PROTECT_NEED when it is at war with someone no weaker than itself whom lord is not allied with
 internal float protect_need(int ai, int lord) {
     if (!player_at(ai) || !player_at(lord) || at_war(ai, lord)) return 0;
-    for (int e = 1; e < nplayers() && e < 16; e++) {
+    for (int e = 1; e < nplayers() && e < PLAYER_SLOTS; e++) {
         ee_player *pe = player_at(e);
         if (e == ai || e == lord || !pe || is_out(pe) || !have_met(ai, e) || !at_war(ai, e) || allied_with(lord, e)) continue;
         if (power_of(e) >= power_of(ai)) return PROTECT_NEED;
@@ -178,7 +178,7 @@ internal float protect_need(int ai, int lord) {
 }
 // the two are at peace, neither a vassal, nothing between them: what an offer of protection needs to stand at all
 internal const char *protect_can(int ai, int j) {
-    ee_player *pj = j > 0 && j < 16 ? player_at(j) : NULL;
+    ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     if (!pj || j == ai || is_out(pj)) return "no player in the game";
     if (is_vanilla_idx(j)) return "the game's own computer player";
     if (relation_of(ai, j) != REL_NEUTRAL || relation_of(j, ai) != REL_NEUTRAL) return "not at peace with it (peace is the neutral stance)";
@@ -189,7 +189,7 @@ internal const char *protect_can(int ai, int j) {
 // why AI ai offers j no protection now (NULL: it would)
 internal const char *protect_why(ee_player *pl, int ai, int j, uint32_t now) {
     static char why[160];
-    ee_player *pj = j > 0 && j < 16 ? player_at(j) : NULL;
+    ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     const char *w = protect_can(ai, j);
     double at, v;
     if (w) return w;
@@ -260,10 +260,10 @@ internal void protect_offer(ee_player *pl, int ai, int j, uint32_t now) {
 internal int quiet_pass(ee_player *pl, int ai, uint32_t now) {
     int best = 0;
     float bs = 0, s;
-    for (int j = 1; j < nplayers() && j < 16; j++)
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++)
         if (!peace_offer_why(pl, ai, j, now, &s) && (!best || s > bs)) best = j, bs = s;
     if (best) { peace_propose(pl, ai, best, now, bs); return 1; }
-    for (int j = 1; j < nplayers() && j < 16; j++)
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++)
         if (!protect_why(pl, ai, j, now) && (!best || power_of(j) < power_of(best))) best = j;
     if (best) protect_offer(pl, ai, best, now);
     return best != 0;
@@ -296,7 +296,7 @@ internal int quiet_cmd(char *out, const char *args) {
         return 1;
     }
     REPLY("P%d (ai/quiet.c A QUIET WAR):\n", a);
-    for (int j = 1; j < nplayers() && j < 16; j++) {
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
         ee_player *pj = player_at(j);
         if (j == a || !pj || is_out(pj)) continue;
         if (at_war(a, j)) {

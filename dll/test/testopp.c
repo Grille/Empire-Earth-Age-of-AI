@@ -933,7 +933,7 @@ internal void cmd_seaop(char *out, const char *args) {
     }
     sscanf(args + 5, "%d %d", &ai, &level);
     ee_player **pls = game_players();
-    if (ai < 2 || ai > 15 || !pls[1] || !pls[ai] || !game_map()) { REPLY("error: seaop start <ai> [level] - no player %d or no game\n", ai); return; }
+    if (ai < 2 || ai > PLAYERS_MAX || !pls[1] || !pls[ai] || !game_map()) { REPLY("error: seaop start <ai> [level] - no player %d or no game\n", ai); return; }
     memset(&g_so, 0, sizeof g_so);
     g_so.ai = ai;
     g_so.level = level >= 1 && level <= 3 ? level : ini_int("autotest", "seaop_level", 2, g_ini);

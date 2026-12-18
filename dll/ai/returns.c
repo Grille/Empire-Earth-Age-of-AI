@@ -28,7 +28,7 @@ internal struct rt_st {
     float killed[RK_N], lost[RK_N], lost_to[RK_N][RK_N], field[RK_N];   // decayed by RT_HALF; field: as last counted
     uint32_t all_killed[RK_N], all_lost[RK_N];                          // the game's, not decayed (the log's)
     uint32_t field_t, log_t;
-} g_rt[16];
+} g_rt[PLAYER_SLOTS];
 internal uint32_t g_rt_decay_t;
 // THE GOLD AND IRON (tests only, a log): the gold and iron of the units lost and killed by what each was doing when it
 // died or killed - a push, a station, a scout, a claim's task (claims.c: the storm, counter-fire, the bombers' runs
@@ -37,7 +37,7 @@ internal uint32_t g_rt_decay_t;
 // Not decayed, not saved: a game's from its start. "# gold and iron:" with "# returns:".
 enum { GI_NONE, GI_STATION, GI_PUSH, GI_SCOUT, GI_CL };
 #define GI_N (GI_CL + CLW_N)
-internal struct { float lost[GI_N], killed[GI_N], to_bld[GI_N]; unsigned n_lost[GI_N]; } g_gi[16];
+internal struct { float lost[GI_N], killed[GI_N], to_bld[GI_N]; unsigned n_lost[GI_N]; } g_gi[PLAYER_SLOTS];
 internal int sn_situation(ee_unit *u);   // stations.c
 internal int gi_bucket(ee_unit *u) {
     struct cl_entry *e = cl_find(u, NULL);
@@ -59,7 +59,7 @@ internal void rt_death(ee_unit *dead, int k) {
     ee_player *vp = dead ? unit_get_owner(dead) : NULL;
     ee_unit_type *td = dead ? unit_get_type_data(dead) : NULL;
     int v = vp ? player_get_index(vp) : 0;
-    if (!td || v <= 0 || v > 15 || k <= 0 || k > 15 || k == v) return;
+    if (!td || v <= 0 || v > PLAYERS_MAX || k <= 0 || k > PLAYERS_MAX || k == v) return;
     ee_unit *e = unit_get_attacker(dead);
     ee_player *ep = e ? unit_get_owner(e) : NULL;
     int kk = ep && player_get_index(ep) == k ? rt_kind(unit_get_type_data(e)) : RK_OTHER, vk = rt_kind(td);   // (referenced by the dead one: still there)
@@ -80,12 +80,12 @@ internal void rt_death(ee_unit *dead, int k) {
     b->lost[vk] += (float)price; b->lost_to[vk][kk] += (float)price; b->all_lost[vk] += (uint32_t)price;
 }
 internal void returns_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct rt_st *r = &g_rt[idx];
     if (now < g_rt_decay_t) { memset(g_rt, 0, sizeof g_rt); memset(g_gi, 0, sizeof g_gi); g_rt_decay_t = 0; }   // a new game (or one loaded from before)
     if (!g_rt_decay_t) g_rt_decay_t = now ? now : 1;
     while (now - g_rt_decay_t >= RT_EVERY) {   // every player's sums, once for all, by the game's time - a step of RT_EVERY at a time,
-        for (int p = 0; p < 16; p++)            // its factor a constant: no runtime library's exp2f (multiplayer: every PC the same)
+        for (int p = 0; p < PLAYER_SLOTS; p++)  // its factor a constant: no runtime library's exp2f (multiplayer: every PC the same)
             for (int k = 0; k < RK_N; k++) {
                 g_rt[p].killed[k] *= RT_STEP; g_rt[p].lost[k] *= RT_STEP;
                 for (int j = 0; j < RK_N; j++) g_rt[p].lost_to[k][j] *= RT_STEP;
@@ -138,7 +138,7 @@ internal void returns_tick(ee_player *pl, uint32_t now) {
 // again as the losses fade), fighters that win their fights grow
 // rt_worth_of: the same for the kinds of mask (a bit per RK_) together - the strategy plans' evidence (ai/plans.c)
 internal float rt_worth_of(unsigned idx, unsigned mask) {
-    struct rt_st *r = &g_rt[idx & 15];
+    struct rt_st *r = &g_rt[pslot(idx)];
     float kd = RT_PRIOR, ls = RT_PRIOR;
     for (int k = 0; k < RK_N; k++) if (mask >> k & 1) { kd += r->killed[k]; ls += r->lost[k]; }
     float w = kd / ls;

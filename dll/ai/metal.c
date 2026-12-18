@@ -36,7 +36,7 @@ internal struct mt_st {
     unsigned by_n[MT_NB]; int by_gi[MT_NB];   // its units killed (diplo.c, autotest) by the killer's line: how many, their gold + iron
     int by_type[G_TYPES_N];                         // the same gold + iron by the killer's type
     uint32_t calm_since;            // NAVY: the sea calm since
-} g_mt[16];
+} g_mt[PLAYER_SLOTS];
 internal void mt_new_game(void) { memset(g_mt, 0, sizeof g_mt); }
 
 // what a type is to the army: its line (MB_*) - land soldiers by their producer (the tech's building list, data
@@ -78,11 +78,11 @@ internal void mt_cost_add(ee_player *pl, int t, uint32_t n, int *c) {
 }
 // income (econ.c hook_add_resource, every player)
 internal void mt_income(ee_player *pl, int type, int amount) {
-    if (amount > 0 && type >= 2 && type < 7) g_mt[(unsigned)player_get_index(pl) & 15].inc[type] += amount;
+    if (amount > 0 && type >= 2 && type < 7) g_mt[pslot(player_get_index(pl))].inc[type] += amount;
 }
 // a payment (econ.c hook_pay, every player): what = the tech paid
 internal void mt_paid(ee_player *pl, ee_tech *what, const int *before, const int *stock) {
-    struct mt_st *m = &g_mt[(unsigned)player_get_index(pl) & 15];
+    struct mt_st *m = &g_mt[pslot(player_get_index(pl))];
     ee_tech_data *d = what ? tech_get_data(what) : NULL;
     int b = MB_UNK;
     if (d) {
@@ -107,12 +107,12 @@ internal void mt_death(ee_unit *dead) {
     ee_unit_type *etd = o ? unit_get_type_data(e) : NULL;   // (referenced by the dead one: still there)
     int b = etd ? mt_line(o, unit_type_get_id(etd)) : MB_NONE, c[7] = { 0 };
     mt_cost_add(pl, unit_type_id(dead), 1, c);
-    struct mt_st *m = &g_mt[(unsigned)player_get_index(pl) & 15];
+    struct mt_st *m = &g_mt[pslot(player_get_index(pl))];
     m->by_n[b]++; m->by_gi[b] += c[5] + c[6];
     if (etd && unit_type_get_id(etd) >= 0 && unit_type_get_id(etd) < G_TYPES_N) m->by_type[unit_type_get_id(etd)] += c[5] + c[6];
 }
 // econ.c train_budget: the budget saves for a refused unit
-internal void mt_saving(unsigned idx) { struct mt_st *m = &g_mt[idx & 15]; m->save_refused++; m->save_last = game_time(); if (!m->save_last) m->save_last = 1; }
+internal void mt_saving(unsigned idx) { struct mt_st *m = &g_mt[pslot(idx)]; m->save_refused++; m->save_last = game_time(); if (!m->save_last) m->save_last = 1; }
 
 // ---- metal_plan ([ai_base], bits; [autotest] v_metal_plan for the variant players) ----
 // 1 VALUE: a land soldier the game (or army_plan's FILL) asks for is trained as the one that does most against the
@@ -157,9 +157,9 @@ internal struct mt_val {
     ee_player *pl; uint32_t t;
     int n, type[MT_CAND]; float val[MT_CAND];   // trainable land soldiers, their value (per one, before the price)
     int foe;                                    // enemy soldiers in the mix (0: the mirror)
-} g_mv[16];
-internal uint16_t g_mt_own[16][G_TYPES_N];   // own land soldiers by type (VALUE's share), with the values
-internal int g_mt_army[16];
+} g_mv[PLAYER_SLOTS];
+internal uint16_t g_mt_own[PLAYER_SLOTS][G_TYPES_N];   // own land soldiers by type (VALUE's share), with the values
+internal int g_mt_army[PLAYER_SLOTS];
 
 internal float mt_dps(ee_unit_type *atd, ee_unit_stats *ast, int api, ee_unit_type *ttd, ee_unit_stats *tst, int tpi) {
     int s = st_shot_t(atd, ast, api, ttd, tst, tpi);
@@ -217,7 +217,7 @@ internal void mt_values(ee_player *pl, unsigned idx) {
         }
         v->val[i] = w > 0 && kill > 0 ? (kill / w) * chp / (inc > 0.01f ? inc / w : 0.01f) : 0.0f;
     }
-    static uint32_t logged[16];
+    static uint32_t logged[PLAYER_SLOTS];
     if (g_autotest && g_log && (!logged[idx] || now < logged[idx] || now / 300000 != logged[idx] / 300000)) {   // # value: every 5 minutes
         logged[idx] = now ? now : 1;
         os_lock_enter(&g_lock);
@@ -303,7 +303,7 @@ internal void mt_navy(ee_player *pl, unsigned idx, uint32_t now) {
 // FLEET (navy.c navy_tick, the stage-4 target t): at most what the sea needs
 internal int mt_fleet_target(ee_player *pl, unsigned idx, int t) {
     if (!(mt_plan(pl, idx) & 8) || t <= 0) return t;
-    struct intel *in = &g_intel[idx & 15];
+    struct intel *in = &g_intel[pslot(idx)];
     int n = 0;
     for (int k = 0; k < in->n; k++) {
         struct intel_rec *e = &in->r[k];
@@ -336,7 +336,7 @@ internal void mt_log(ee_player *pl, unsigned idx, unsigned min) {
     }
     int lost[MT_NB][7] = { { 0 } }, killed[7] = { 0 };
     unsigned nlost[MT_NB] = { 0 };
-    for (int k = 0; k < 16; k++) {
+    for (int k = 0; k < (int)(sizeof g_kl / sizeof *g_kl); k++) {
         const struct kl_pair *p = &g_kl[k][idx], *q = &g_kl[idx][k];
         ee_player *vic = k < nplayers() ? player_at(k) : NULL;
         for (int t = 0; t < G_TYPES_N; t++) {
@@ -373,7 +373,7 @@ internal void mt_log(ee_player *pl, unsigned idx, unsigned min) {
 }
 // every player's update (eeaimod.c hook_rm_update)
 internal void mt_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct mt_st *m = &g_mt[idx];
     if (now < m->ts) { memset(m, 0, sizeof *m); }
     if (m->ts && now - m->ts < 5000) return;
@@ -382,7 +382,7 @@ internal void mt_tick(ee_player *pl, uint32_t now) {
     if (!van && METAL_PLAN(idx)) {
         mt_navy(pl, idx, now);
         if (METAL_PLAN(idx) & 1) {   // the army's types (VALUE's share), every 5 s with the samples
-            static uint32_t own_t[16];
+            static uint32_t own_t[PLAYER_SLOTS];
             if (now < own_t[idx] || now - own_t[idx] >= 30000) {
                 own_t[idx] = now;
                 memset(g_mt_own[idx], 0, sizeof g_mt_own[idx]);

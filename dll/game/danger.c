@@ -14,13 +14,13 @@
 #define DANGER_THREATS 0
 #define DANGER_LOST 1
 
-internal struct { uint8_t *lv; int size; uint32_t at; } g_danger[16][2];
+internal struct { uint8_t *lv; int size; uint32_t at; } g_danger[PLAYER_SLOTS][2];
 internal unsigned g_dr_routes, g_dr_tiles;   // the route search: searches with a danger map, danger tiles left on their routes
 internal unsigned g_dr_lost_routes, g_dr_legs_held;   // soldiers' routes by the lost layer; marches stopped at its edge
 
 // layer k of player pi's map as of now, every tile 0 (refreshed now)
 internal int danger_begin(unsigned pi, int k, int size, uint32_t now) {
-    pi &= 15; k &= 1;
+    pi = pslot((int)pi); k &= 1;
     if (size <= 0) return 0;
     if (g_danger[pi][k].size != size) {
         free(g_danger[pi][k].lv);
@@ -35,7 +35,7 @@ internal int danger_begin(unsigned pi, int k, int size, uint32_t now) {
 
 // one threat more on layer k's tiles within r of cx, cy
 internal void danger_disc(unsigned pi, int k, float cx, float cy, float r) {
-    pi &= 15; k &= 1;
+    pi = pslot((int)pi); k &= 1;
     int size = g_danger[pi][k].size;
     if (!g_danger[pi][k].lv || r <= 0) return;
     int x0 = (int)floorf(cx - r), x1 = (int)floorf(cx + r), y0 = (int)floorf(cy - r), y1 = (int)floorf(cy + r);
@@ -49,7 +49,7 @@ internal void danger_disc(unsigned pi, int k, float cx, float cy, float r) {
 
 // layer k of player pi's map, if fresh (NULL: none)
 internal const uint8_t *danger_map(unsigned pi, int k, int size) {
-    pi &= 15; k &= 1;
+    pi = pslot((int)pi); k &= 1;
     uint32_t now = game_time();
     if (!g_danger[pi][k].lv || g_danger[pi][k].size != size || now < g_danger[pi][k].at || now - g_danger[pi][k].at > DANGER_STALE) return NULL;
     return g_danger[pi][k].lv;
@@ -57,13 +57,13 @@ internal const uint8_t *danger_map(unsigned pi, int k, int size) {
 
 // layer k's tiles in danger (the logs)
 internal int danger_count(unsigned pi, int k) {
-    pi &= 15; k &= 1;
+    pi = pslot((int)pi); k &= 1;
     int n = 0, size = g_danger[pi][k].size;
     for (int i = 0; g_danger[pi][k].lv && i < size * size; i++) n += g_danger[pi][k].lv[i] != 0;
     return n;
 }
 
 internal void danger_new_game(void) {
-    for (int i = 0; i < 16; i++) g_danger[i][0].at = g_danger[i][1].at = 0;
+    for (int i = 0; i < PLAYER_SLOTS; i++) g_danger[i][0].at = g_danger[i][1].at = 0;
     g_dr_routes = g_dr_tiles = g_dr_lost_routes = g_dr_legs_held = 0;
 }

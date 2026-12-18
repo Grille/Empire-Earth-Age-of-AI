@@ -2128,6 +2128,7 @@ internal uint32_t data_setup_site_scale_limit;
 internal uint32_t data_setup_site_editor_scales;
 internal uint32_t data_setup_site_editor_scales_end;
 internal uint32_t data_setup_site_setup_scales_end;
+internal uint32_t value_setup_slots;
 internal uint32_t value_setup_rows;
 internal uint32_t data_setup_site_row_ready_box;
 internal uint32_t data_setup_site_row_ready_text;

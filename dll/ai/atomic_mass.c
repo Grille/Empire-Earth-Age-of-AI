@@ -118,10 +118,10 @@ internal struct atm_st {
     struct { ivec2 at; int ntg, ngun, need, loose; float lose, worth; } known;   // the best strike it could lay at the last look
     unsigned strikes, off, sent, in, bombs, lost, took, tg_all, tg_down, retargets, bought, ports, shown, whys[ATMW_N], looks;
     unsigned bombs0;                           // the bombs' count when the strike out began
-} g_atm[16];
+} g_atm[PLAYER_SLOTS];
 internal void atomic_mass_new_game(void) { memset(g_atm, 0, sizeof g_atm); }
 internal void atm_note(unsigned idx, int what) {
-    struct atm_st *m = &g_atm[idx & 15];
+    struct atm_st *m = &g_atm[pslot(idx)];
     if (what == ATMN_BOMB) m->bombs++;
     else if (what == ATMN_LOST) m->lost++;
 }
@@ -133,10 +133,10 @@ internal int atm_fleet(unsigned idx);
 internal int atm_eval(ee_player *pl, unsigned idx, struct at_st *s, struct dct_st *a, ee_unit_type *atd, ee_unit_stats *ast, const struct at_cand *val, int nv, ivec2 from, struct atm_plan *p) {
     static float tk[AD_THREATS], t1[AD_THREATS];
     static uint8_t in[AD_THREATS], done[AD_THREATS];
-    float tf[16] = { 0 }, tfx[16] = { 0 };
+    float tf[PLAYER_SLOTS] = { 0 }, tfx[PLAYER_SLOTS] = { 0 };
     const struct at_cand *g0 = &val[0];
     ivec2 at = iv2((int)g0->x, (int)g0->y);
-    int o0 = g0->owner & 15;
+    int o0 = (int)pslot(g0->owner);
     memset(p, 0, sizeof *p);
     p->at = at; p->from = from; p->nv = nv; p->owner = o0;
     memset(tk, 0, (size_t)a->n * sizeof *tk); memset(in, 0, (size_t)a->n); memset(done, 0, (size_t)a->n);
@@ -176,7 +176,7 @@ internal int atm_eval(ee_player *pl, unsigned idx, struct at_st *s, struct dct_s
     if (a->has_aa[o0] && !ah_looked(pl, at)) dmg += a->aadps[o0] * (2.0f * a->aar[o0] / a->speed + AT_OVER_S);   // (a gun assumed where it hasn't looked, as the lone sortie's way)
     struct dct_acc acc;
     memset(&acc, 0, sizeof acc);
-    for (int o = 0; o < 16; o++) acc.tin[o] = 2.0f * tf[o];
+    for (int o = 0; o < PLAYER_SLOTS; o++) acc.tin[o] = 2.0f * tf[o];
     dmg += dct_total(a, &acc);
     p->lose = dmg / (a->maxhp > 1.0f ? a->maxhp : 1.0f);
     int n = 0;
@@ -222,13 +222,13 @@ internal int atm_blasts(ee_player *pl, unsigned idx, struct at_st *s, ee_unit_ty
         ee_unit *u = it.u;
         ee_player *o = it.td ? unit_get_owner(u) : NULL;
         int c = it.td ? unit_type_get_class_id(it.td) : 0, t = it.td ? unit_type_get_id(it.td) : -1, fr = 0;
-        if (!o || !(player_get_index(o) & 15) || !is_enemy(pl, o) || !unit_alive(u) || !unit_on_map(u) || !seen_by(u, pl)) continue;
+        if (!o || !(pslot(player_get_index(o))) || !is_enemy(pl, o) || !unit_alive(u) || !unit_on_map(u) || !seen_by(u, pl)) continue;
         if (is_air_class(c) || is_wall(t) || is_citizen_type(t) || c == CLS_PROJECTILE || c == CLS_BOMB || c == CLS_MISSILE || c == CLS_TORPEDO) continue;
         vec3 q = unit_get_pos(u);
         float wm = 0, w = at_blast(pl, idx, atd, ast, NULL, q.x, q.y, s->area, AT_SAFE, &fr, &wm);
         if (fleet) w = wm + (w - wm) * ATF_ECON_X;   // THE FLEET: the economy it disrupts
         if (fr || w < ATM_MORE_X * s->price) continue;
-        e[n++] = (struct at_cand){ u, unit_get_serial(u), player_get_index(o) & 15, 0, q.x, q.y, class_is_building(c) ? w : w * AT_STILL, wm };
+        e[n++] = (struct at_cand){ u, unit_get_serial(u), pslot(player_get_index(o)), 0, q.x, q.y, class_is_building(c) ? w : w * AT_STILL, wm };
     }
     while (nv < ATM_VAL) {
         int b = -1;

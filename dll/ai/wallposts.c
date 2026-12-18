@@ -25,7 +25,7 @@
 #define WP_FOES 512
 #define WP_TAKEN 1024
 #define WP_BOX (2 * WP_ROUND + 4)
-internal struct { uint32_t t, log_t; unsigned over, rest, orders, shots, freed, n; } g_wp[16];   // the last minute's: soldiers held a look (over a wall, the rest), orders; looks with enemies
+internal struct { uint32_t t, log_t; unsigned over, rest, orders, shots, freed, n; } g_wp[PLAYER_SLOTS];   // the last minute's: soldiers held a look (over a wall, the rest), orders; looks with enemies
 internal struct {
     struct { ee_unit *u; ivec2 p; float pow, rest; } foe[WP_FOES]; int nfoe;   // rest: what would go out at it
     ivec2 taken[WP_TAKEN]; int ntaken;

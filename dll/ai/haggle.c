@@ -37,33 +37,33 @@
 #define HAGGLE_ANSWER_MS 180000u
 enum { HG_NONE, HG_ALMOST, HG_MORE, HG_FAR, HG_NEVER };
 internal struct haggle_st {
-    float v[16][16];                // [ai][j]: ai's annoyance by j's offers as of at
-    uint32_t at[16][16];
-    uint32_t last[16][16];          // j's last refused offer to ai (0: none, or a deal since), its kind and the least missing so far
-    uint32_t shape[16][16];
-    float miss[16][16];
-    int32_t asked[16][16];          // ai's last counter-offer to j: its tribute's amount and resource (0: none since a deal)
-    uint8_t asked_res[16][16], better[16][16];   // ... and whether j's last offer was better than those before it
-    uint8_t counter[16][16];        // [h][ai]: the proposal waiting in g_tr_pend is ai's counter-offer
+    float v[PLAYER_SLOTS][PLAYER_SLOTS];                // [ai][j]: ai's annoyance by j's offers as of at
+    uint32_t at[PLAYER_SLOTS][PLAYER_SLOTS];
+    uint32_t last[PLAYER_SLOTS][PLAYER_SLOTS];          // j's last refused offer to ai (0: none, or a deal since), its kind and the least missing so far
+    uint32_t shape[PLAYER_SLOTS][PLAYER_SLOTS];
+    float miss[PLAYER_SLOTS][PLAYER_SLOTS];
+    int32_t asked[PLAYER_SLOTS][PLAYER_SLOTS];          // ai's last counter-offer to j: its tribute's amount and resource (0: none since a deal)
+    uint8_t asked_res[PLAYER_SLOTS][PLAYER_SLOTS], better[PLAYER_SLOTS][PLAYER_SLOTS];   // ... and whether j's last offer was better than those before it
+    uint8_t counter[PLAYER_SLOTS][PLAYER_SLOTS];        // [h][ai]: the proposal waiting in g_tr_pend is ai's counter-offer
 } g_haggle;                         // (saved with the game)
 internal int g_haggle_raw;          // treaty_score without the annoyance (haggle_score)
 
 internal float annoyance(int ai, int j) {
-    float v = g_haggle.v[ai & 15][j & 15];
-    uint32_t now = game_time(), at = g_haggle.at[ai & 15][j & 15];
+    float v = g_haggle.v[pslot(ai)][pslot(j)];
+    uint32_t now = game_time(), at = g_haggle.at[pslot(ai)][pslot(j)];
     if (v <= 0 || now < at) return v > 0 ? v : 0;
     v -= HAGGLE_FADE * (0.5f + (float)trait(player_at(ai), T_FORGIVENESS) / 100) * (float)(now - at) / 60000.0f;
     return v > 0 ? v : 0;
 }
 internal void annoyance_set(int ai, int j, float v) {
-    g_haggle.v[ai & 15][j & 15] = v < 0 ? 0 : v > HAGGLE_MAX ? HAGGLE_MAX : v;
-    g_haggle.at[ai & 15][j & 15] = game_time();
+    g_haggle.v[pslot(ai)][pslot(j)] = v < 0 ? 0 : v > HAGGLE_MAX ? HAGGLE_MAX : v;
+    g_haggle.at[pslot(ai)][pslot(j)] = game_time();
 }
 internal int haggle_tired(int ai, int j) { return annoyance(ai, j) >= HAGGLE_TIRED; }
 internal void haggle_clear(int ai, int j) {   // a deal made
-    g_haggle.v[ai & 15][j & 15] = 0;
-    g_haggle.last[ai & 15][j & 15] = 0;
-    g_haggle.asked[ai & 15][j & 15] = 0;
+    g_haggle.v[pslot(ai)][pslot(j)] = 0;
+    g_haggle.last[pslot(ai)][pslot(j)] = 0;
+    g_haggle.asked[pslot(ai)][pslot(j)] = 0;
 }
 // the other side's tributes to AI ai in t, in points
 internal float haggle_given(const struct treaty *t, int ai) {
@@ -113,7 +113,7 @@ internal uint32_t haggle_shape(const struct treaty *t) {
     for (int i = 0; i < t->n; i++) {
         const struct treaty_item *it = &t->item[i];
         if (it->kind == TI_TRIBUTE || it->kind == TI_SHARE) continue;
-        h += ((uint32_t)it->kind << 8 | (uint32_t)it->by << 4 | it->third) * 2654435761u;   // (a sum: in any order)
+        h += ((uint32_t)it->kind << 10 | (uint32_t)it->by << 5 | it->third) * 2654435761u;   // (a sum: in any order)
     }
     return h;
 }
@@ -244,18 +244,18 @@ internal void haggle_send(const struct treaty *c) {
 }
 // h's new offer to ai: ai's counter-offer to the last one is off
 internal void haggle_off(int h, int ai) {
-    if (!g_haggle.counter[h & 15][ai & 15]) return;
-    g_haggle.counter[h & 15][ai & 15] = 0;
-    if (!g_tr_pend[h & 15][ai & 15].at) return;
-    g_tr_pend[h & 15][ai & 15].at = 0;
+    if (!g_haggle.counter[pslot(h)][pslot(ai)]) return;
+    g_haggle.counter[pslot(h)][pslot(ai)] = 0;
+    if (!g_tr_pend[pslot(h)][pslot(ai)].at) return;
+    g_tr_pend[pslot(h)][pslot(ai)].at = 0;
     os_atomic_inc(&g_tr_pend_seq);
 }
-internal int haggle_countered(int h, int ai) { return g_haggle.counter[h & 15][ai & 15]; }
+internal int haggle_countered(int h, int ai) { return g_haggle.counter[pslot(h)][pslot(ai)]; }
 // every safe point (before trade_tick: no trade offer of its own): the counter-offers without an answer are gone
 internal void haggle_tick(void) {
     uint32_t now = game_time();
-    for (int h = 1; h < 16; h++)
-        for (int p = 1; p < 16; p++) {
+    for (int h = 1; h < PLAYER_SLOTS; h++)
+        for (int p = 1; p < PLAYER_SLOTS; p++) {
             if (!g_haggle.counter[h][p]) continue;
             uint32_t at = g_tr_pend[h][p].at;
             if (at && now >= at && now - at < HAGGLE_ANSWER_MS) continue;
@@ -272,7 +272,7 @@ internal int haggle_cmd(char *out, const char *args) {
     int a = 0, b = 0, n = 0;
     float v;
     if (sscanf(args, "annoyed %d %d", &a, &b) == 2) {
-        if (a < 1 || a > 15 || b < 1 || b > 15 || !mod_ai(a) || !player_at(b)) { REPLY("error: treaty annoyed A B [V] - AI A, player B\n"); return 1; }
+        if (a < 1 || a > PLAYERS_MAX || b < 1 || b > PLAYERS_MAX || !mod_ai(a) || !player_at(b)) { REPLY("error: treaty annoyed A B [V] - AI A, player B\n"); return 1; }
         if (sscanf(args, "annoyed %d %d %f", &a, &b, &v) == 3) annoyance_set(a, b, v);
         REPLY("P%d's annoyance by P%d's offers: %.1f of %.0f%s\n", a, b, annoyance(a, b), HAGGLE_MAX, annoyance(a, b) >= HAGGLE_TIRED ? " - tired of them" : "");
         return 1;
@@ -283,7 +283,7 @@ internal int haggle_cmd(char *out, const char *args) {
     char w[32];
     memset(&t, 0, sizeof t);
     t.from = (uint8_t)a, t.to = (uint8_t)b, t.op = TR_PROPOSE;
-    if (a < 1 || a > 15 || b < 1 || b > 15 || a == b || !player_at(a) || !mod_ai(b)) { REPLY("error: treaty offer A B ITEM... - player A, AI B\n"); return 1; }
+    if (a < 1 || a > PLAYERS_MAX || b < 1 || b > PLAYERS_MAX || a == b || !player_at(a) || !mod_ai(b)) { REPLY("error: treaty offer A B ITEM... - player A, AI B\n"); return 1; }
     for (const char *p = args + n; sscanf(p, "%31s%n", w, &n) == 1 && t.n < TREATY_ITEMS; p += n) {
         struct treaty_item it = { 0 };
         int amount = strchr(w, ':') ? atoi(strchr(w, ':') + 1) : 0;

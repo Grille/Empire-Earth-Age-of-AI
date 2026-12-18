@@ -232,7 +232,7 @@ internal float st_ratio(struct st_side *own, struct st_side *foe) {
 
 // --- test command -------------------------------------------------------------------------------------------------
 
-struct st_scan { int x, y, r2, ta, tb; struct st_side *side[16]; };
+struct st_scan { int x, y, r2, ta, tb; struct st_side *side[PLAYER_SLOTS]; };
 internal int st_counts(ee_unit *u, ee_unit_type *td) {   // soldiers, citizens and buildings that shoot
     if (is_citizen_type(unit_type_get_id(td))) return 1;
     if (is_soldier(td)) return 1;
@@ -242,7 +242,7 @@ internal void st_scan_unit(ee_unit *u, void *ctx) {
     struct st_scan *f = ctx;
     ee_unit_type *td = unit_get_type_data(u);
     int p = st_pidx(u);
-    if (!unit_alive(u) || !td || p <= 0 || p > 15 || !f->side[p] || ivec2_dist2(unit_get_tile(u), iv2(f->x, f->y)) > f->r2) return;
+    if (!unit_alive(u) || !td || p <= 0 || p > PLAYERS_MAX || !f->side[p] || ivec2_dist2(unit_get_tile(u), iv2(f->x, f->y)) > f->r2) return;
     if (f->ta >= 0 && unit_type_get_id(td) != f->ta && unit_type_get_id(td) != f->tb) return;   // only these types
     if (st_counts(u, td)) st_side_add(f->side[p], u);
 }
@@ -251,7 +251,7 @@ internal double st_ms(LARGE_INTEGER a, LARGE_INTEGER b) {
     os_perf_freq(&fq);
     return (double)(b.QuadPart - a.QuadPart) * 1000.0 / (double)fq.QuadPart;
 }
-internal struct st_side g_st_sides[16];
+internal struct st_side g_st_sides[PLAYER_SLOTS];
 
 internal void cmd_stats(char *out, const char *args) {
     if (!strncmp(args, "table", 5)) {
@@ -308,12 +308,12 @@ internal void cmd_stats(char *out, const char *args) {
             REPLY("error: stats fight x y [r [T U]] | bench N x y [r]\n"); return;
         }
         f.r2 = r * r;
-        for (int p = 1; p < 16; p++) { st_side_clear(&g_st_sides[p]); f.side[p] = &g_st_sides[p]; }
+        for (int p = 1; p < PLAYER_SLOTS; p++) { st_side_clear(&g_st_sides[p]); f.side[p] = &g_st_sides[p]; }
         LARGE_INTEGER t0, t1, t2;
         os_perf_count(&t0);
         grid_each(st_scan_unit, &f);
         os_perf_count(&t1);
-        for (int p = 1; p < 16 && bench; p++) {   // repeat the units found to N
+        for (int p = 1; p < PLAYER_SLOTS && bench; p++) {   // repeat the units found to N
             struct st_side *s = &g_st_sides[p];
             int n0 = s->n;
             for (int i = 0; n0 && s->n < want && s->n < ST_UNITS; i = (i + 1) % n0) {
@@ -323,9 +323,9 @@ internal void cmd_stats(char *out, const char *args) {
                 s->n++;
             }
         }
-        for (int a = 1; a < 16; a++) {
+        for (int a = 1; a < PLAYER_SLOTS; a++) {
             if (!g_st_sides[a].n) continue;
-            for (int b = a + 1; b < 16; b++) {
+            for (int b = a + 1; b < PLAYER_SLOTS; b++) {
                 if (!g_st_sides[b].n || !game_player(a) || !is_enemy(game_player(a), game_player(b))) continue;
                 struct st_result e;
                 os_perf_count(&t1);
@@ -346,7 +346,7 @@ internal void cmd_stats(char *out, const char *args) {
                 }
             }
         }
-        for (int p = 1; p < 16; p++) st_side_clear(&g_st_sides[p]);
+        for (int p = 1; p < PLAYER_SLOTS; p++) st_side_clear(&g_st_sides[p]);
         return;
     }
     // engage P x y r: P's soldiers there attack the nearest enemy within 30 tiles; engage P x y r T tx ty [tr]: P's units
@@ -364,7 +364,7 @@ internal void cmd_stats(char *out, const char *args) {
             ee_unit *u = it.u;
             ee_unit_type *td = it.td;
             int q = st_pidx(u);
-            if (!unit_alive(u) || q <= 0 || q > 15) continue;
+            if (!unit_alive(u) || q <= 0 || q > PLAYERS_MAX) continue;
             ivec2 up = unit_get_tile(u);
             if (tt >= 0) {
                 if (q == p && unit_type_get_id(td) == tt && ivec2_dist2(up, iv2(x, y)) <= r * r && nm < ST_UNITS) mu[nm++] = u;
@@ -413,7 +413,7 @@ internal void cmd_stats(char *out, const char *args) {
     }
     if (!strncmp(args, "danger", 6)) {   // danger P: P's citizens within an enemy's reach + 3, by threat type
         int p;
-        if (sscanf(args + 6, "%d", &p) != 1 || p < 1 || p > 15 || !game_player(p)) { REPLY("error: usage: stats danger P\n"); return; }
+        if (sscanf(args + 6, "%d", &p) != 1 || p < 1 || p > PLAYERS_MAX || !game_player(p)) { REPLY("error: usage: stats danger P\n"); return; }
         static ee_unit *cit[4096], *foe[4096];
         int nc = 0, nf = 0, hit = 0, seen = 0, flagged = 0, ntype = 0, tt[32] = { 0 }, tn[32] = { 0 }, tf[32] = { 0 };
         float tr[32] = { 0 };
@@ -423,7 +423,7 @@ internal void cmd_stats(char *out, const char *args) {
             ee_unit *u = it.u;
             ee_unit_type *td = it.td;
             int q = st_pidx(u);
-            if (!unit_alive(u) || q <= 0 || q > 15) continue;
+            if (!unit_alive(u) || q <= 0 || q > PLAYERS_MAX) continue;
             if (q == p && is_citizen_type(unit_type_get_id(td))) { if (nc < 4096) cit[nc++] = u; }
             else if (q != p && is_enemy(game_player(p), game_player(q)) && unit_type_get_attack(td) > 0 && nf < 4096) foe[nf++] = u;
         }

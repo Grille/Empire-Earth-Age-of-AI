@@ -148,8 +148,8 @@ internal struct {
     void *propose_click, *ask_click, *clear_click;
     char propose_text[SCR_TEXT];
     uint32_t propose_armed;   // os_ticks of a declaration's first click (0: not armed)
-    char status_now[16][SCR_TEXT];          // the last answer or hint per player
-    LONG ans_seen[16], ask_seen[16];       // g_tr_answer's seq and ask_seq as read
+    char status_now[PLAYER_SLOTS][SCR_TEXT];   // the last answer or hint per player
+    LONG ans_seen[PLAYER_SLOTS], ask_seen[PLAYER_SLOTS];   // g_tr_answer's seq and ask_seq as read
     LONG game;           // g_tr_game as read
     // the items
     ee_ui_control *pal[DS_PAL];
@@ -163,7 +163,7 @@ internal struct {
     int chat_player;     // the player the timeline was last filled for
     float tl_h, tl_block_h;   // the timeline's height, its offer's and card's (design pixels: its rows as last built)
 } g_ds;
-internal struct treaty g_ds_draft[16];   // the treaty written with each player (the UI's thread alone)
+internal struct treaty g_ds_draft[PLAYER_SLOTS];   // the treaty written with each player (the UI's thread alone)
 internal void *g_ds_close_vt[UI_EVENT_SLOTS], *g_ds_escape_vt[UI_EVENT_SLOTS], *g_ds_row_vt[UI_EVENT_SLOTS], *g_ds_update_vt[UI_EVENT_SLOTS];
 internal void *g_ds_send_vt[UI_EVENT_SLOTS], *g_ds_btn_vt[UI_EVENT_SLOTS];
 internal void *g_ds_edit_vt[48];   // the input line's vtable (+1): UIEditBox's, its UpdateKeyboard the mod's
@@ -189,7 +189,7 @@ internal void ds_lift(float *c) {
 internal void ds_readable(const float *in, float *out);
 // player j's colour as its name shows it (out of the game: grey)
 internal void ds_player_rgb(int j, float *rgb) {
-    ee_player *pj = j >= 1 && j <= 15 ? player_at(j) : NULL;
+    ee_player *pj = j >= 1 && j <= PLAYERS_MAX ? player_at(j) : NULL;
     if (!pj || is_out(pj)) rgb[0] = rgb[1] = rgb[2] = 0.5f;
     else ds_readable((const float *)player_color_at(pj), rgb);
 }
@@ -433,7 +433,7 @@ internal int ds_round(float o) { return (int)(o < 0 ? o - 0.5f : o + 0.5f); }
 // an AI's opinion of player me in words ("friendly", with the numbers on "friendly (+32)"); "" for a human (no opinion kept)
 internal void ds_opinion(char *out, size_t cap, int ai, int me) {
     out[0] = 0;
-    if (!mod_ai(ai) || me <= 0 || me >= 16) return;
+    if (!mod_ai(ai) || me <= 0 || me >= PLAYER_SLOTS) return;
     float o = g_opinion[ai][me];
     const char *k = o < -50 ? "op_hostile" : o < -15 ? "op_unfriendly" : o <= 15 ? "op_indifferent" : o <= 50 ? "op_friendly" : "op_trusting";
     if (g_set.diplomacy_numbers) snprintf(out, cap, "%s (%+d)", word(k), ds_round(o));
@@ -507,13 +507,13 @@ internal float ds_trow_h(int kind) {   // (design pixels)
 internal float ds_tl_width(void) { struct scr_pane *p = &g_ds.pane[DS_P_CHAT]; return p->x1 > p->x0 ? p->x1 - p->x0 : 0; }
 // you selected: your relations, your lord and vassals - top down
 internal void ds_self_wrap(int me, float width) {
-    char lines[12][SCR_TEXT], part[4][SCR_TEXT];
+    char lines[4 + PLAYERS_MAX][SCR_TEXT], part[4][SCR_TEXT];
     int n = 0, got = 0, cap = (int)(sizeof g_ds_tl_sys);
     ds_who(lines[n++], SCR_TEXT, "ds_allied_with", me, REL_ALLIED);
     ds_who(lines[n++], SCR_TEXT, "ds_neutral_with", me, REL_NEUTRAL);
     ds_who(lines[n++], SCR_TEXT, "ds_at_war_with", me, REL_ENEMY);
     if (is_vassal(me) && player_at(g_lord[me])) snprintf(lines[n++], SCR_TEXT, "%s: %s", word("your_lord"), player_name(player_at(g_lord[me])));
-    for (int k = 1; k < 16 && n < 12; k++)
+    for (int k = 1; k < PLAYER_SLOTS && n < (int)(sizeof lines / sizeof *lines); k++)
         if (k != me && g_lord[k] == me && is_vassal(k) && player_at(k)) snprintf(lines[n++], SCR_TEXT, "%s: %s", word("your_vassal"), player_name(player_at(k)));
     for (int i = 0; i < n; i++) {
         int k = width > 0 ? ds_wrap(lines[i], width, part, 4) : 0;
@@ -525,7 +525,7 @@ internal void ds_self_wrap(int me, float width) {
 // others: "name -> name: text"), the mod's lines grey
 internal void ds_talk_wrap(int j, float width) {
     int got = 0, cap = (int)(sizeof g_ds_tl_sys), me = own_player();
-    if (j >= 1 && j <= 15 && width > 0) {
+    if (j >= 1 && j <= PLAYERS_MAX && width > 0) {
         const struct talk_log *t = &g_talk_with[j];
         LONG n = t->n;
         for (LONG e = n - 1; e >= 0 && e >= n - TALK_LINES && got < cap; e--) {
@@ -550,7 +550,7 @@ internal void ds_talk_wrap(int j, float width) {
 internal void ds_tl_rows(void) {
     int j = g_ds.sel, me = own_player(), self = !j || j == me || g_ds_tl_self, n = 0, cap = (int)(sizeof g_ds_tl / sizeof *g_ds_tl);
 #define DS_ROW(k, ix, tx) do { if (n < cap) g_ds_tl[n].kind = (uint8_t)(k), g_ds_tl[n].i = (int16_t)(ix), g_ds_tl[n++].text = (tx); } while (0)
-    if (!self && j >= 1 && j <= 15) {
+    if (!self && j >= 1 && j <= PLAYERS_MAX) {
         if (g_ds.tr_status_text[0]) DS_ROW(DS_T_ANSWER, 0, g_ds.tr_status_text);
         for (int i = g_ds_draft[j].n - 1; i >= 0; i--) DS_ROW(DS_T_ITEM, i, g_ds.tr_text[i]);
         DS_ROW(DS_T_HEAD, 0, g_ds.offer_text);
@@ -803,8 +803,8 @@ internal void ds_send_text(const char *text) {
     const char *s = t;
     while (*s == ' ') s++;
     if (!*s || !pm || !pj || j == me || is_out(pj)) return;
-    int type = player_get_chat_to(pm), was[16], same = type == 3;
-    for (int k = 0; k < 16; k++) {
+    int type = player_get_chat_to(pm), was[PLAYER_SLOTS], same = type == 3;
+    for (int k = 0; k < PLAYER_SLOTS; k++) {
         was[k] = player_get_chat_to_player(pm, k) != 0;
         if (k < nplayers() && was[k] != (k == j)) same = 0;
     }
@@ -845,12 +845,12 @@ internal uint32_t __thiscall ds_on_send(void *ev, ee_ui_form *form, uint32_t arg
 internal void ds_tr_fill(int j);
 // what the giver of a tribute pays for amount
 internal int ds_amt_cost(int by, int amount) {
-    ee_player *p = by >= 1 && by <= 15 ? player_at(by) : NULL;
+    ee_player *p = by >= 1 && by <= PLAYERS_MAX ? player_at(by) : NULL;
     return p && amount > 0 ? tr_cost(p, amount) : amount;
 }
 // the most that is received for what its giver pays
 internal int ds_amt_for(int by, int paid) {
-    ee_player *p = by >= 1 && by <= 15 ? player_at(by) : NULL;
+    ee_player *p = by >= 1 && by <= PLAYERS_MAX ? player_at(by) : NULL;
     float fee = p ? player_get_tribute_fee(p) : 0;
     int a = (int)((float)paid / (1 + (fee > 0 ? fee : 0)));
     while (ds_amt_cost(by, a + 1) <= paid) a++;
@@ -878,7 +878,7 @@ internal void ds_amt_box_set(int k, int v) {
 // opened for item i of the treaty with the player selected (a tribute)
 internal void ds_amt_open(int i) {
     int j = g_ds.sel;
-    if (!g_ds.form || !g_ds.w || j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) return;
+    if (!g_ds.form || !g_ds.w || j < 1 || j > PLAYERS_MAX || i < 0 || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) return;
     const struct treaty_item *it = &g_ds_draft[j].item[i];
     const struct scr_pane *p = &g_ds.pane[DS_P_CHAT];
     ee_player *giver = player_at(it->by);
@@ -924,7 +924,7 @@ internal void ds_amt_open(int i) {
 internal void ds_amt_update(void) {
     if (!g_ds.amt.open) return;
     int j = g_ds.amt.of, i = g_ds.amt.item;
-    if (j != g_ds.sel || j < 1 || j > 15 || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) { ds_amt_close(); return; }
+    if (j != g_ds.sel || j < 1 || j > PLAYERS_MAX || i >= g_ds_draft[j].n || !ds_tribute(g_ds_draft[j].item[i].kind)) { ds_amt_close(); return; }
     ee_input_mouse *ms = input_mouse();
     if (g_ds.amt.focus && !(ms && (input_mouse_buttons_at(ms)[0] & 1))) {
         g_ds.amt.focus = 0;
@@ -971,7 +971,7 @@ internal int __thiscall ds_edit_keyboard(ee_ui_control *box) {
 // YOUR OFFER. An item added to the treaty with player j: a tribute given before by the same one grows, the rest is
 // there once (peace and an alliance whoever gives them); a word's key when it can't be
 internal const char *ds_tr_add(int j, int by, int kind, int res, int third, int amount) {
-    if (j < 1 || j > 15) return "ds_tr_r_player";
+    if (j < 1 || j > PLAYERS_MAX) return "ds_tr_r_player";
     struct treaty *d = &g_ds_draft[j];
     int tribute = ds_tribute(kind);
     if (tribute && (amount <= 0 || amount > 1000000)) return "ds_tr_r_amount";
@@ -998,7 +998,7 @@ internal void ds_tr_unbind(void) { for (int s = 0; s < DS_OFFER; s++) g_ds.tr[s]
 internal void ds_tr_fill(int j);
 internal void ds_tr_del(int i) {
     int j = g_ds.sel;
-    if (j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n) return;
+    if (j < 1 || j > PLAYERS_MAX || i < 0 || i >= g_ds_draft[j].n) return;
     struct treaty *d = &g_ds_draft[j];
     memmove(&d->item[i], &d->item[i + 1], (size_t)(d->n - 1 - i) * sizeof *d->item);
     d->n--;
@@ -1021,8 +1021,8 @@ internal const char *ds_third_why(int j, int kind, int by, int third) {
 internal int ds_third_next(int j, int kind, int by, int third, int skip, int way) {
     const struct treaty *d = &g_ds_draft[j];
     int me = own_player();
-    for (int step = 1; step <= 15; step++) {
-        int k = (third - 1 + way * step + 30) % 15 + 1, dup = 0;
+    for (int step = 1; step <= PLAYERS_MAX; step++) {
+        int k = (third - 1 + way * step + 2 * PLAYERS_MAX) % PLAYERS_MAX + 1, dup = 0;
         ee_player *pk = k < nplayers() ? player_at(k) : NULL;
         if (!pk || is_out(pk) || k == me || ds_third_why(j, kind, by, k)) continue;   // (on j: yours, a declaration or a threat)
         for (int q = 0; q < d->n && !dup && skip != -2; q++)   // (either kind: a war and leaving with one player don't go together)
@@ -1085,7 +1085,7 @@ internal int ds_res_next(int j, int by, int res, int skip, int way) {
 // whom) to the next that can be; way -1: to the one before
 internal void ds_tr_res(int i, int way) {
     int j = g_ds.sel;
-    if (j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n) return;
+    if (j < 1 || j > PLAYERS_MAX || i < 0 || i >= g_ds_draft[j].n) return;
     struct treaty_item *it = &g_ds_draft[j].item[i];
     if (it->kind == TI_SHARE) {   // the next percent its giver can give
         int p = ds_share_next(j, it->by, it->amount, way);
@@ -1103,7 +1103,7 @@ internal void ds_tr_res(int i, int way) {
 // the other doesn't give it in another line, else the next it doesn't (none, or the other can't give: why)
 internal void ds_tr_who(int i) {
     int j = g_ds.sel, me = own_player();
-    if (j < 1 || j > 15 || i < 0 || i >= g_ds_draft[j].n) return;
+    if (j < 1 || j > PLAYERS_MAX || i < 0 || i >= g_ds_draft[j].n) return;
     struct treaty_item *it = &g_ds_draft[j].item[i];
     if (ds_third(it->kind)) ds_third_switch(i);
     else if (it->kind == TI_SHARE) {   // the other gives it: the percent kept when it can, else the next it can (none, a line of its own: why)
@@ -1129,7 +1129,7 @@ internal void ds_tr_who(int i) {
 internal void ds_send_fill(int j);
 // what your offer to player j is (ai/treaty.c treaty_kind: a proposal, a gift, a declaration, a threat)
 internal int ds_draft_kind(int j) {
-    if (j < 1 || j > 15) return TK_PROPOSAL;
+    if (j < 1 || j > PLAYERS_MAX) return TK_PROPOSAL;
     struct treaty t = g_ds_draft[j];
     t.from = (uint8_t)own_player(), t.to = (uint8_t)j;
     return treaty_kind(&t);
@@ -1138,7 +1138,7 @@ internal int ds_draft_kind(int j) {
 // (ai/treaty.c answers it on every PC). A declaration: the first click arms it, the second within DS_ARM_MS sends it
 internal void ds_tr_send(int op) {
     int j = g_ds.sel, me = own_player();
-    if (j < 1 || j > 15 || me < 1 || j == me) return;
+    if (j < 1 || j > PLAYERS_MAX || me < 1 || j == me) return;
     struct treaty t = g_ds_draft[j];
     if (!t.n) { os_strcpyn(g_ds.status_now[j], word("ds_tr_r_empty"), SCR_TEXT); ds_tr_fill(j); return; }
     t.from = (uint8_t)me, t.to = (uint8_t)j, t.op = (uint8_t)op;
@@ -1171,8 +1171,8 @@ internal void ds_tr_answers(void) {
         memset(g_ds.ans_seen, 0, sizeof g_ds.ans_seen);
         memset(g_ds.ask_seen, 0, sizeof g_ds.ask_seen);
     }
-    if (me < 1 || me > 15) return;
-    for (int j = 1; j < 16; j++) {
+    if (me < 1 || me > PLAYERS_MAX) return;
+    for (int j = 1; j < PLAYER_SLOTS; j++) {
         LONG a = g_tr_answer[me][j].seq, q = g_tr_answer[me][j].ask_seq;
         if (a != g_ds.ans_seen[j]) {
             g_ds.ans_seen[j] = a;
@@ -1199,7 +1199,7 @@ internal void ds_tr_answers(void) {
 // "You give 100 (140) Gold", "Khan declares war on Hedda" - ds_tr_put lays it out; "Peace": mutual), the last answer (or
 // a hint while it is empty)
 internal void ds_tr_fill(int j) {
-    const struct treaty *d = j >= 1 && j <= 15 ? &g_ds_draft[j] : NULL;
+    const struct treaty *d = j >= 1 && j <= PLAYERS_MAX ? &g_ds_draft[j] : NULL;
     int n = d ? d->n : 0, me = own_player();
     char what[SCR_TEXT];
     for (int i = 0; i < n; i++) {
@@ -1232,7 +1232,7 @@ internal void ds_tr_fill(int j) {
         }
     }
     const char *st = d && g_ds.status_now[j][0] ? g_ds.status_now[j] : d && !n ? word("ds_tr_hint") : "";
-    uint32_t until = d && me >= 1 && me < 16 ? g_tr_threat.until[me][j] : 0, gt = game_time();
+    uint32_t until = d && me >= 1 && me < PLAYER_SLOTS ? g_tr_threat.until[me][j] : 0, gt = game_time();
     char left[SCR_TEXT];
     if (until > gt) {   // a threat refused: the time left to declare the war (to leave the alliance)
         int sec = (int)((until - gt + 999) / 1000);
@@ -1248,10 +1248,10 @@ internal void ds_tr_fill(int j) {
 // (2, as items: its alliance or peace, its capitulation - vassal and tribute), or nothing (0); head: who proposes
 internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
     int me = own_player();
-    ee_player *pj = j >= 1 && j <= 15 ? player_at(j) : NULL;
+    ee_player *pj = j >= 1 && j <= PLAYERS_MAX ? player_at(j) : NULL;
     memset(t, 0, sizeof *t);
     if (head) head[0] = 0;
-    if (!pj || me < 1 || me > 15 || j == me || is_out(pj)) return 0;
+    if (!pj || me < 1 || me > PLAYERS_MAX || j == me || is_out(pj)) return 0;
     if (g_tr_pend[me][j].at) {
         *t = g_tr_pend[me][j].t;
         if (head) snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(treaty_kind(t) == TK_THREAT ? "ds_in_threatens" : "ds_in_proposes"));
@@ -1310,7 +1310,7 @@ internal void ds_in_fill(int j) {
 // Accept, Reject: the answer to what is shown, as the mod's message
 internal void ds_in_answer(int yes) {
     int j = g_ds.sel, me = own_player();
-    if (!g_ds.in_shown || j < 1 || j > 15 || me < 1) return;
+    if (!g_ds.in_shown || j < 1 || j > PLAYERS_MAX || me < 1) return;
     struct treaty t = g_ds.in_t;
     t.from = (uint8_t)me, t.to = (uint8_t)j;
     if (g_ds.in_shown == 2) t.n = 0, t.op = (uint8_t)(yes ? TR_OFFER_ACCEPT : TR_OFFER_REJECT);
@@ -1323,7 +1323,7 @@ internal void ds_in_answer(int yes) {
 // Counter: its items copied into your offer (yours there before replaced), to change and propose
 internal void ds_in_counter(void) {
     int j = g_ds.sel;
-    if (!g_ds.in_shown || j < 1 || j > 15) return;
+    if (!g_ds.in_shown || j < 1 || j > PLAYERS_MAX) return;
     struct treaty *d = &g_ds_draft[j];
     d->n = 0;
     for (int i = 0; i < g_ds.in_t.n && d->n < TREATY_ITEMS; i++) d->item[d->n++] = g_ds.in_t.item[i];
@@ -1337,7 +1337,7 @@ internal void ds_in_counter(void) {
 // income share, war, an alliance left
 internal void ds_pal_items(int j) {
     int mask = 0;
-    for (int k = 1; k < nplayers() && k < 16; k++) {
+    for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++) {
         ee_player *pk = player_at(k);
         if (pk && !is_out(pk)) mask |= 1 << k;
     }
@@ -1363,7 +1363,7 @@ internal const char *ds_pal_why(int j, int i) {
     if (kind == TI_SHARE) return ds_share_next(j, me, 0, 1) >= 0 || ds_share_next(j, j, 0, 1) >= 0 ? NULL : "ds_tr_r_share_max";
     if (ds_third(kind)) {
         if (ds_third_next(j, kind, me, 0, -2, 1) || ds_third_next(j, kind, j, 0, -2, 1)) return NULL;
-        for (int k = 1; k < nplayers() && k < 16; k++) {
+        for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++) {
             ee_player *pk = player_at(k);
             if (pk && !is_out(pk) && k != me) return ds_third_why(j, kind, me, k) ? ds_third_why(j, kind, me, k) : "ds_tr_r_player";
         }
@@ -1383,7 +1383,7 @@ internal const char *ds_pal_why(int j, int i) {
 // an income share the player selected's first - the lowest percent it can give you -, then yours -, or why it can't be
 internal void ds_pal_click(int i) {
     int j = g_ds.sel, me = own_player();
-    if (j < 1 || j > 15 || j == me || i < 0 || i >= g_ds.pal_n) return;
+    if (j < 1 || j > PLAYERS_MAX || j == me || i < 0 || i >= g_ds.pal_n) return;
     int kind = g_ds.pal_item[i].kind, by = ds_pal_by(j, i), res = 0;
     if (ds_tribute(kind)) {
         static const uint8_t order[5] = { 5, 2, 3, 4, 6 };
@@ -1411,7 +1411,7 @@ internal void ds_pal_click(int i) {
 // an item's right click: its last line out of your offer again (whoever gives it), none: nothing
 internal void ds_pal_back(int i) {
     int j = g_ds.sel;
-    if (j < 1 || j > 15 || i < 0 || i >= g_ds.pal_n) return;
+    if (j < 1 || j > PLAYERS_MAX || i < 0 || i >= g_ds.pal_n) return;
     const struct treaty *d = &g_ds_draft[j];
     int q = d->n - 1;
     while (q >= 0 && d->item[q].kind != g_ds.pal_item[i].kind) q--;
@@ -1421,7 +1421,7 @@ internal void ds_pal_back(int i) {
 }
 // the items as shown for player j: an item's text and grey while it can't be; Propose's text
 internal void ds_pal_fill(int j) {
-    ee_player *pj = j >= 1 && j <= 15 ? player_at(j) : NULL;
+    ee_player *pj = j >= 1 && j <= PLAYERS_MAX ? player_at(j) : NULL;
     ds_pal_items(j);
     for (int i = 0; i < g_ds.pal_n; i++) {
         const char *t = "";
@@ -1450,9 +1450,9 @@ internal void ds_pal_fill(int j) {
 // the last three red, leaving orange
 internal void ds_send_fill(int j) {
     uint32_t now = os_ticks();
-    int kind = j >= 1 && j <= 15 && g_ds_draft[j].n ? ds_draft_kind(j) : TK_PROPOSAL;
+    int kind = j >= 1 && j <= PLAYERS_MAX && g_ds_draft[j].n ? ds_draft_kind(j) : TK_PROPOSAL;
     if (kind != TK_DECLARATION || now - g_ds.propose_armed > DS_ARM_MS) g_ds.propose_armed = 0;   // (armed for this declaration only)
-    struct treaty d = j >= 1 && j <= 15 ? g_ds_draft[j] : g_ds_draft[0];
+    struct treaty d = j >= 1 && j <= PLAYERS_MAX ? g_ds_draft[j] : g_ds_draft[0];
     d.from = (uint8_t)own_player(), d.to = (uint8_t)j;
     int leave = kind == TK_DECLARATION && tr_against_kind(&d) == TI_LEAVE;
     const char *t = kind == TK_GIFT ? "ds_give" : kind == TK_THREAT ? "ds_threaten"
@@ -1487,7 +1487,7 @@ internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t a
     if (ev == g_ds.in_accept_click) ds_in_answer(1);
     if (ev == g_ds.in_reject_click) ds_in_answer(0);
     if (ev == g_ds.in_counter_click) ds_in_counter();
-    if (ev == g_ds.clear_click && g_ds.sel >= 1 && g_ds.sel <= 15) {
+    if (ev == g_ds.clear_click && g_ds.sel >= 1 && g_ds.sel <= PLAYERS_MAX) {
         g_ds_draft[g_ds.sel].n = 0;
         ds_tr_unbind();
         g_ds.status_now[g_ds.sel][0] = 0;
@@ -1913,14 +1913,14 @@ internal void cmd_dscreen(char *out, const char *args) {
         } else if (!strcmp(a, "from")) {   // your offer, sent as the player selected's proposal to you (tests: a proposal to a human)
             struct treaty t = g_ds_draft[j];
             t.from = (uint8_t)j, t.to = (uint8_t)me, t.op = TR_PROPOSE;
-            if (j < 1 || j > 15 || !t.n || !treaty_send(&t)) { REPLY("error: nothing written, or not sent\n"); return; }
+            if (j < 1 || j > PLAYERS_MAX || !t.n || !treaty_send(&t)) { REPLY("error: nothing written, or not sent\n"); return; }
             g_ds_draft[j].n = 0;
             ds_tr_unbind();
         } else if (!strcmp(a, "accept") || !strcmp(a, "reject")) {
             if (!g_ds.in_shown) { REPLY("error: P%d proposes nothing to you (as last shown)\n", j); return; }
             ds_in_answer(a[0] == 'a');
         } else { REPLY("error: tr item|add|amount|who|res|del|propose|ask|clear|accept|reject|counter|from\n"); return; }
-        REPLY("ok: the treaty with P%d has %d items\n", j, j >= 1 && j <= 15 ? g_ds_draft[j].n : 0);
+        REPLY("ok: the treaty with P%d has %d items\n", j, j >= 1 && j <= PLAYERS_MAX ? g_ds_draft[j].n : 0);
         return;
     }
     if (!strncmp(args, "close", 5)) { ds_close(); REPLY("ok: closed (if it was the top)\n"); return; }
@@ -1958,7 +1958,7 @@ internal void cmd_dscreen(char *out, const char *args) {
             for (int i = 0; i < g_ds.in_t.n; i++) REPLY("  %s\n", g_ds.in_text[i]);
         }
         REPLY("%s  (%s)\n", g_ds.offer_text, g_ds.tr_status_text);
-        for (int i = 0; j >= 1 && j <= 15 && i < g_ds_draft[j].n; i++) {
+        for (int i = 0; j >= 1 && j <= PLAYERS_MAX && i < g_ds_draft[j].n; i++) {
             const struct treaty_item *it = &g_ds_draft[j].item[i];
             int words = ds_tribute(it->kind) || ds_stepped(it->kind), s = 0;
             while (s < DS_OFFER && (g_ds.tr[s].item != i || g_ds.tr[s].of != j)) s++;
@@ -1978,7 +1978,7 @@ internal void cmd_dscreen(char *out, const char *args) {
         if (g_ds.input) { const char *t = edit_text(g_ds.input); REPLY("input: %s\n", t ? t : ""); }
         REPLY("items:");
         for (int i = 0; i < g_ds.pal_n; i++) {
-            const char *why = j >= 1 && j <= 15 ? ds_pal_why(j, i) : NULL;
+            const char *why = j >= 1 && j <= PLAYERS_MAX ? ds_pal_why(j, i) : NULL;
             REPLY(" [%d] %s%s%s%s", i, g_ds.pal_text[i], why ? " (" : "", why ? why + 8 : "", why ? ")" : "");   // (the key past "ds_tr_r_")
         }
         REPLY("\npropose: %s\n", g_ds.propose_text);

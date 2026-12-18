@@ -242,7 +242,7 @@ internal int g_v_ar_judge = -1, g_v_ar_far_pct = -1;
 internal float g_ar_raid_answer = 1.0f;   // [ai_base] raid_answer: a raid answered when the force beats it by this
                // [ai_base] raid_leash: tiles past a raid's spot a member is called home (0 off)
                  // [ai_base] ally_aid: ALLY AID's reach from home (0 off)
-internal unsigned g_ar_aids[16];           // ALLY AID: raids on an ally answered (the log's; not saved)
+internal unsigned g_ar_aids[PLAYER_SLOTS];           // ALLY AID: raids on an ally answered (the log's; not saved)
 internal int g_v_ar_raid_band = -1, g_v_ar_press = -1, g_v_ar_fort = -1, g_v_ar_assume = -1, g_v_ar_back_pct = -1, g_v_ar_back_fight = -1, g_v_ar_way = -1, g_v_ar_form = -1;   // [autotest] v_ar_way: AR_WAY, v_ar_form: AR_FORM; v_ar_raid_band, v_ar_press, v_ar_fort, v_ar_assume, v_ar_back_pct, v_ar_back_fight: the variant players' AR_RAID_BAND, AR_PRESS, AR_FORT, AR_ASSUME, AR_BACK_PCT, AR_BACK_FIGHT
 internal struct armies_st {
     uint32_t t, log_t;
@@ -274,12 +274,12 @@ internal struct armies_st {
     ivec2 strong; uint32_t strong_t;                         // the target the last attack time found too strong, when (airstrike.c bombs it)
     struct { ivec2 at; float lost, dealt, hp; uint32_t t; } price[AR_PRICES]; unsigned priced, price_waits;   // THE PRICE: a push's target, its trade, the force's hit points out, when; recorded, attack times waited for it
     int scout_id, backs_breach; uint32_t scout_t; unsigned scouts, stand_backs;   // the breach's look: the member sent (its serial), when; the stand-off moved back this breach
-} g_armies[16];
+} g_armies[PLAYER_SLOTS];
 internal struct st_side g_ar_own;
 internal int g_ar_debug = 0, g_ar_foe_mid_n; internal float g_ar_foe_mid_hp;   // DEBUG
-internal uint32_t g_ar_claim_t[16];   // TAKE MINES: the force holds the razed mine since (towns.c tn_claim; not saved: a load only ends the hold)
-internal ivec2 g_ar_site[16]; internal int g_ar_site_set[16];   // TAKE MINES: the mine being taken (not saved either)
-internal uint32_t g_ar_ask_t[16];   // THE SITES' MEMORY: when the force at home last looked for a site asked of it
+internal uint32_t g_ar_claim_t[PLAYER_SLOTS];   // TAKE MINES: the force holds the razed mine since (towns.c tn_claim; not saved: a load only ends the hold)
+internal ivec2 g_ar_site[PLAYER_SLOTS]; internal int g_ar_site_set[PLAYER_SLOTS];   // TAKE MINES: the mine being taken (not saved either)
+internal uint32_t g_ar_ask_t[PLAYER_SLOTS];   // THE SITES' MEMORY: when the force at home last looked for a site asked of it
 internal int ar_det_out(unsigned idx);   // MINE RAIDS: a detachment is out (it has the citizens)
 #define AR_CREW_MAIN(idx) (TN_TAKE(idx) || (TN_RAID(idx) && !ar_det_out(idx)))   // the force may take and keep the citizens
 // OVER THE SEA ([ai_base] mod_armies_sea (gone 2026-11-28: always on), on since 2026-11-11 (the player's call, measured level or a little better, docs/game-ai-routines.md); the player 2026-11-10:
@@ -292,7 +292,7 @@ internal int ar_det_out(unsigned idx);   // MINE RAIDS: a detachment is out (it 
 // not with the game's computer player off: the force by territory instead (stations.c) - and with it none of what
 // rides on the one force (its landings, skirmish.c's parties, airstrike.c's bombers)
 internal int ar_on(ee_player *pl, unsigned idx) { return pl && !is_vanilla(pl) && GAME_AI(idx) && (navy_land(idx) || (navy_islands(idx))); }
-internal struct { unsigned lent, back, asked; uint32_t look_t, ask_t; } g_ar_lent[16];   // OVER THE SEA: the landing's counts; the soldiers it has are an army of their own (army_view.c AV_LANDING)
+internal struct { unsigned lent, back, asked; uint32_t look_t, ask_t; } g_ar_lent[PLAYER_SLOTS];   // OVER THE SEA: the landing's counts; the soldiers it has are an army of their own (army_view.c AV_LANDING)
 internal int ar_held(struct armies_st *a, ee_unit *u) {
     int id = unit_get_serial(u);   // pointer and serial together: a dead member's entry at its address hides nothing
     for (int k = 0; k < a->n; k++) if (a->held[k].u == u && a->held[k].id == id) return 1;
@@ -309,7 +309,7 @@ internal int ar_live(struct armies_st *a, int k) {
 internal int armies_refuses_offer(ee_attack_cmd *cmd, ee_unit *u) {
     (void)cmd;
     ee_player *pl = u ? unit_get_owner(u) : NULL;
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     ee_unit_type *td = u ? unit_get_type_data(u) : NULL;
     if (af_takes(u)) return 1;   // airstrike.c: the air force's bomber
     if (td && ar_on(pl, idx) && (is_siege(unit_type_get_id(td)) || is_ram(unit_type_get_id(td))) && !landing_has_unit(pl, u)) {
@@ -400,7 +400,7 @@ internal ivec2 ar_fort(ee_player *pl, unsigned idx, ivec2 at) {
 // anething go so far in"; where there is none (an island) as before. Until then the heaviest front of fronts.c's
 // cells, a tower's place - the same idea on the older map.
 internal int tv_front_station(ee_player *pl, unsigned idx, ivec2 *out);   // territories.c
-internal unsigned g_ar_front_n[16];   // the log's: looks its home came from a territory's front
+internal unsigned g_ar_front_n[PLAYER_SLOTS];   // the log's: looks its home came from a territory's front
 internal int ar_home(ee_player *pl, unsigned idx, struct armies_st *a, uint32_t now) {
     ivec2 at;
     struct stage *st = &g_stg[idx];
@@ -511,7 +511,7 @@ internal float ar_price(unsigned idx, struct armies_st *a, ivec2 d, uint32_t now
 internal void ar_price_clear(struct armies_st *a, ivec2 d) {
     for (int k = 0; k < AR_PRICES; k++) if (a->price[k].t && ivec2_dist2(a->price[k].at, d) <= AR_PRICE_R * AR_PRICE_R) a->price[k].t = 0;
 }
-internal unsigned g_ar_push_now;   // test (attacknow): the players whose force pushes at its next tick at home
+internal player_set g_ar_push_now;   // test (attacknow): the players whose force pushes at its next tick at home
 internal struct ar_route_buf { int n; int *g, *par; uint64_t *heap; uint8_t *seen, *dang, *wall; unsigned short *land; int hn; } g_arr;   // seen: 1 open, 2 done; wall: an enemy wall or gate seen on the cell
 internal int g_arr_walls;   // ar_route_find's walls: 0 a price (AR_ROUTE_WALL), 1 shut - no way over a wall's cell -, 2 open - as if none stood (stations.c THE WAY)
 internal int ar_route_alloc(int n) {
@@ -722,7 +722,7 @@ internal int tv_holds(unsigned idx, ivec2 p);     // ... AI idx holds the land t
 // 2026-11-14: "the backland is nerly undefended in my case, my focus is on not letting anething go so far in" - no
 // guard out there, so the force has to come: towns 180-290 tiles out were raided with the force at its station).
 // The same judgement and the same parties as a raid near home (ar_at_home); a party looks as far.
-internal unsigned g_ar_far[16];   // the log's: raids answered beyond AR_RAID_REACH for it
+internal unsigned g_ar_far[PLAYER_SLOTS];   // the log's: raids answered beyond AR_RAID_REACH for it
 internal int tv_foes(unsigned idx, unsigned terr);   // ... the enemy soldiers the AI counts in or by it, -1 not known
 internal int ar_side(struct armies_st *a, int out, ivec2 *mid) {
     long sx = 0, sy = 0;
@@ -749,7 +749,7 @@ internal float ar_judge(ee_player *pl, struct armies_st *a, int out, ivec2 d) {
 internal ee_unit *ar_target_on(ee_player *pl, ivec2 from, unsigned land) {   // land: only on that land (map_area), 0 any
     ee_unit *best = NULL;
     long bd = 0;
-    for (int pass = TN_TAKE((unsigned)player_get_index(pl) & 15) ? 0 : 1; pass < 2 && !best; pass++)   // TAKE MINES: as ar_route
+    for (int pass = TN_TAKE(pslot(player_get_index(pl))) ? 0 : 1; pass < 2 && !best; pass++)   // TAKE MINES: as ar_route
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
@@ -1312,10 +1312,10 @@ internal int ar_site_asked(ee_player *pl, unsigned idx) {
 // and +14.5 (noise), alive +0.10 and +0.05. On.
 #define AR_PART_PCT 200
 #define AR_PART_LOOK 20
-internal struct { unsigned sent, cleared, losing, wiped; int men, lost; } g_ar_pt[16];   // the log's (not saved)
+internal struct { unsigned sent, cleared, losing, wiped; int men, lost; } g_ar_pt[PLAYER_SLOTS];   // the log's (not saved)
 internal int ar_part_at(unsigned idx, ivec2 p) {   // a raid party goes for p already
-    for (int j = 0; j < g_av[idx & 15].n; j++) {
-        struct av_army *o = &g_av[idx & 15].a[j];
+    for (int j = 0; j < g_av[pslot(idx)].n; j++) {
+        struct av_army *o = &g_av[pslot(idx)].a[j];
         if (o->kind == AV_RAID && ivec2_dist2(o->dest, p) <= AR_PART_LOOK * AR_PART_LOOK) return 1;
     }
     return 0;
@@ -1595,7 +1595,7 @@ internal void ar_at_home(ee_player *pl, unsigned idx, struct armies_st *a, uint3
     }
 }
 internal int g_ar_load;          // the game came from a save: 1 without the force, 2 with it (pointers to find again)
-internal unsigned g_ar_loaded;   // players whose first tick after the load has run
+internal player_set g_ar_loaded;   // players whose first tick after the load has run
 internal void ar_found_again(struct armies_st *a) {
     int m = 0;
     for (int k = 0; k < a->n; k++) if ((a->held[k].u = unit_by_id((unsigned)a->held[k].id))) a->held[m++] = a->held[k];
@@ -1610,22 +1610,22 @@ internal int g_ar_resolved;
 internal void armies_resolve(void) {
     if (g_ar_load != 2 || g_ar_resolved) return;
     g_ar_resolved = 1;
-    for (int p = 0; p < 16; p++) ar_found_again(&g_armies[p]);
+    for (int p = 0; p < PLAYER_SLOTS; p++) ar_found_again(&g_armies[p]);
 }
 // a soldier of the force standing at home handed over (a town's garrison, towns.c): it stays held, out of the force
 // HIT AND RUN: THE RAIDERS (the player 2026-11-08: "trained horses per game should easily reach 100+"). Cavalry at home was short nearly every time a raid had a target (28 of 30 looks a game against the
 // game's AI, 47 of 52 head-to-head, with 78 and 282 horses trained a game: they left with the force). AR_GROUP of them stay out of the force, kept up by ar_det_train once the economy allows it and
 // handed back when enemies are in the base. Not saved: a loaded game's are found by the force again (ar_adopt).
 #define AR_GROUP 16
-internal struct ar_group { ee_unit *u[AR_GROUP]; int id[AR_GROUP], n; uint32_t t; } g_ar_group[16];
+internal struct ar_group { ee_unit *u[AR_GROUP]; int id[AR_GROUP], n; uint32_t t; } g_ar_group[PLAYER_SLOTS];
 internal int ar_group_has(unsigned idx, ee_unit *u) {
-    struct ar_group *g = &g_ar_group[idx & 15];
+    struct ar_group *g = &g_ar_group[pslot(idx)];
     int id = unit_get_serial(u);   // u live: a raider dead since the last tick may have left it its address
     for (int k = 0; k < g->n; k++) if (g->u[k] == u && g->id[k] == id) return 1;
     return 0;
 }
 internal int ar_take(ee_player *pl, ee_unit *u) {
-    struct armies_st *a = &g_armies[(unsigned)player_get_index(pl) & 15];
+    struct armies_st *a = &g_armies[pslot(player_get_index(pl))];
     for (int k = 0; k < a->n; k++) {
         if (a->held[k].u != u || a->held[k].id != unit_get_serial(u)) continue;
         if (a->held[k].out || a->held[k].back) return 0;
@@ -1633,7 +1633,7 @@ internal int ar_take(ee_player *pl, ee_unit *u) {
         a->n--;
         return 1;
     }
-    struct ar_group *g = &g_ar_group[(unsigned)player_get_index(pl) & 15];
+    struct ar_group *g = &g_ar_group[pslot(player_get_index(pl))];
     for (int k = 0; k < g->n; k++) {
         if (g->u[k] != u || g->id[k] != unit_get_serial(u)) continue;
         g->u[k] = g->u[g->n - 1]; g->id[k] = g->id[g->n - 1]; g->n--;
@@ -1643,7 +1643,7 @@ internal int ar_take(ee_player *pl, ee_unit *u) {
 }
 // OVER THE SEA: the force's soldiers at home a landing may take (landing.c), at most max; none while the force is out
 internal int armies_home_soldiers(ee_player *pl, unsigned idx, ee_unit **out, int max) {
-    struct armies_st *a = &g_armies[idx & 15];
+    struct armies_st *a = &g_armies[pslot(idx)];
     if (!ar_on(pl, idx) || a->out) return 0;
     int n = 0;
     for (int k = 0; k < a->n && n < max; k++) {
@@ -1656,7 +1656,7 @@ internal int armies_home_soldiers(ee_player *pl, unsigned idx, ee_unit **out, in
 }
 // ... one taken by the landing: out of the force (still held) until the landing lets it go (armies_tick)
 internal void armies_lend(ee_player *pl, ee_unit *u, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct armies_st *a = &g_armies[idx];
     int id = unit_get_serial(u);   // u: live (the landing's pick); one at its address with another serial isn't it
     for (int k = 0; k < a->n; k++) {
@@ -1739,9 +1739,9 @@ internal struct ar_det {
     uint32_t t, last, judge_t, order_t, claim_t;
     unsigned sent, cleared, founded, secured, losing, no_town, timed_out, killed, trained;
     uint32_t train_t, stable_t;   // HIT AND RUN: cavalry last ordered, a Stable last queued
-} g_ar_det[16];
+} g_ar_det[PLAYER_SLOTS];
 internal int ar_det_has(unsigned idx, ee_unit *u) {
-    struct ar_det *d = &g_ar_det[idx & 15];
+    struct ar_det *d = &g_ar_det[pslot(idx)];
     int id = unit_get_serial(u);   // u live (towns.c's look between the ticks too): its serial, as ar_held
     for (int k = 0; d->state && k < d->n; k++) if (d->u[k] == u && d->id[k] == id) return 1;
     return 0;
@@ -1752,7 +1752,7 @@ internal void ar_det_order(struct ar_det *d, int idle_only, int fight) {
     g_sg_order = 0;
 }
 // over: its soldiers back to the force (free again: the next tick holds them), the citizens not yet used home
-internal int ar_det_out(unsigned idx) { return g_ar_det[idx & 15].state != 0; }
+internal int ar_det_out(unsigned idx) { return g_ar_det[pslot(idx)].state != 0; }
 internal void ar_det_end(ee_player *pl, unsigned idx, struct ar_det *d, uint32_t now, const char *why, int failed) {
     ee_combat_mgr *cm = player_get_combat_mgr(pl);
     if (failed && !d->mode) site_failed(idx, d->origin, g_sgs_foe.hp, now);
@@ -1954,9 +1954,9 @@ internal void ar_group_tick(ee_player *pl, unsigned idx, struct armies_st *a, st
 #define AR_LOOK_ENOUGH 3
 #define AR_LOOK_LIFE 480000
 #define AR_LOOK_LEG 120000         // a leg it doesn't finish: the next place
-internal struct ar_look { ee_unit *u[AR_LOOK_N]; int id[AR_LOOK_N]; ivec2 to[AR_LOOK_N]; uint32_t t[AR_LOOK_N], leg[AR_LOOK_N], last; int known; unsigned sent, died, home; } g_ar_look[16];
+internal struct ar_look { ee_unit *u[AR_LOOK_N]; int id[AR_LOOK_N]; ivec2 to[AR_LOOK_N]; uint32_t t[AR_LOOK_N], leg[AR_LOOK_N], last; int known; unsigned sent, died, home; } g_ar_look[PLAYER_SLOTS];
 internal int ar_look_has(unsigned idx, ee_unit *u) {
-    struct ar_look *l = &g_ar_look[idx & 15];
+    struct ar_look *l = &g_ar_look[pslot(idx)];
     int id = unit_get_serial(u);   // u live: a rider killed since its tick may have left it its address
     for (int k = 0; k < AR_LOOK_N; k++) if (l->u[k] == u && l->id[k] == id) return 1;
     return 0;
@@ -2041,9 +2041,9 @@ internal void ar_look_tick(ee_player *pl, unsigned idx, struct armies_st *a, uin
 #define AR_SCOUT_EVERY 180000
 #define AR_SCOUT_STALE 180000u
 #define AR_SCOUT_LIFE 240000
-internal struct ar_look g_ar_scout[16];
+internal struct ar_look g_ar_scout[PLAYER_SLOTS];
 internal void ar_scout_tick(ee_player *pl, unsigned idx, struct armies_st *a, uint32_t now) {
-    struct ar_look *l = &g_ar_scout[idx & 15];
+    struct ar_look *l = &g_ar_scout[pslot(idx)];
     if (now < l->last) memset(l, 0, sizeof *l);
     ee_unit *u = l->u[0];
     if (u) {
@@ -2224,7 +2224,7 @@ internal void ar_det_tick(ee_player *pl, unsigned idx, struct armies_st *a, uint
     ar_log(idx, now, "the detachment of %d holds %d,%d for its town", d->n, d->site.x, d->site.y);
 }
 internal void armies_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct armies_st *a = &g_armies[idx];
     if (now < a->t) { memset(a, 0, sizeof *a); memset(&g_ar_lent[idx], 0, sizeof g_ar_lent[idx]); memset(&g_ar_pt[idx], 0, sizeof g_ar_pt[idx]); av_clear_player(idx); }   // a new game
     if (g_ar_load && !(g_ar_loaded & (1u << idx))) {   // the first tick after a load: the force found again, or the held taken in
@@ -2266,7 +2266,7 @@ internal void armies_tick(ee_player *pl, uint32_t now) {
     }
     // many free soldiers the force doesn't take (the player's game of 2026-11-09: P8's 233 stood idle in no one's army for
     // half an hour, a load freed them, the cause not known): what keeps them out, once a minute
-    static uint32_t kept_t[16];
+    static uint32_t kept_t[PLAYER_SLOTS];
     if (now < kept_t[idx]) kept_t[idx] = 0;
     if (kept_landing + kept_sortie >= 20 && now - kept_t[idx] >= 60000) {
         kept_t[idx] = now ? now : 1;
@@ -2435,14 +2435,14 @@ internal int ar_queued(ee_player *pl, int role) {
     return n;
 }
 #define AR_SIEGE_CAP(idx) PV(idx, g_v_ar_siege_cap, g_ar_siege_cap)
-internal struct { unsigned looks, same, other, none; } g_ar_need[16];
+internal struct { unsigned looks, same, other, none; } g_ar_need[PLAYER_SLOTS];
 // the pick (0: none - nothing known of the enemy, nothing payable); vis: what may be spent (NULL: anything)
 internal int sn_need_at(unsigned idx, ivec2 *at);   // stations.c
 // its side of the comparison: the force's members; the game's computer player off (no force) every land soldier of its
 internal void ar_need_own(ee_player *pl, struct armies_st *a, int off) {
     if (!off) { ar_side(a, 0, NULL); return; }
     st_side_clear(&g_ar_own);
-    int cap = AR_SIEGE_CAP((unsigned)player_get_index(pl) & 15);
+    int cap = AR_SIEGE_CAP(pslot(player_get_index(pl)));
     FOR_PLAYER_UNITS(u, pl) {
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !unit_alive(u) || !unit_on_map(u)) continue;
@@ -2451,7 +2451,7 @@ internal void ar_need_own(ee_player *pl, struct armies_st *a, int off) {
     }
 }
 internal int ar_need_pick(ee_player *pl, unsigned idx, const int *vis, int filled, uint32_t now, int log) {
-    idx &= 15;
+    idx = pslot(idx);
     struct armies_st *a = &g_armies[idx];
     // the game's computer player off: no force, no home, no target of its - the place the territories' force meets the
     // enemy next (stations.c sn_need_at), its side every land soldier, and only types an idle building of its trains (army.c ap_trains_now)
@@ -2466,13 +2466,13 @@ internal int ar_need_pick(ee_player *pl, unsigned idx, const int *vis, int fille
     // expects them (army_view.c WHAT THE ENEMY FIELDS): the land army each fields and its counters to what it saw of the
     // AI's, at the target beside what stage_foe has there already (the defenders it remembers, the towers)
     av_enemy_build(pl, now);
-    unsigned owners = tg && unit_get_owner(tg) ? 1u << (unit_owner_index(tg) & 15) : 0;
+    player_set owners = tg && unit_get_owner(tg) ? 1u << pslot(unit_owner_index(tg)) : 0;
     for (int j = 0; j < g_ave[idx].n; j++) {
         const struct av_enemy *e = &g_ave[idx].a[j];
-        if (e->field == AVF_LAND && (e->mid.x < 0 || e->area == land) && e->owner > 0 && e->owner < 16) owners |= 1u << e->owner;
+        if (e->field == AVF_LAND && (e->mid.x < 0 || e->area == land) && e->owner > 0 && e->owner < PLAYER_SLOTS) owners |= 1u << e->owner;
     }
     static float want[G_TYPES_N];
-    for (int o = 1; o < 16; o++) {
+    for (int o = 1; o < PLAYER_SLOTS; o++) {
         ee_player *op = owners >> o & 1 ? player_at(o) : NULL;
         if (!op) continue;
         for (int t = 0; t < G_TYPES_N; t++) { ee_unit_type *td = type_data(t); want[t] = td && av_field_of(td) == AVF_LAND ? g_avx[idx][o][t] : 0.0f; }
@@ -2529,8 +2529,8 @@ internal int ar_need_pick(ee_player *pl, unsigned idx, const int *vis, int fille
 // FILL's type (army.c): the need's when train_by_need is on and it has one, else FILL's own; once a game minute in tests the
 // comparison logged
 internal int ar_fill_type(ee_player *pl, unsigned idx, const int *vis, int own, uint32_t now) {
-    static uint32_t t[16];
-    idx &= 15;
+    static uint32_t t[PLAYER_SLOTS];
+    idx = pslot(idx);
     int log = g_log && g_autotest && (!t[idx] || now < t[idx] || now - t[idx] >= 60000);
     if (log) t[idx] = now ? now : 1;
     int need = ar_need_pick(pl, idx, vis, own, now, log);
@@ -2540,11 +2540,11 @@ internal void armies_new_game(int from_save) { memset(g_armies, 0, sizeof g_armi
 // persist.c, after a save's blocks were read: the force came with it - its pointers wait for the first tick
 internal void armies_loaded(void) {
     int any = 0;
-    for (int p = 0; p < 16; p++) any |= g_armies[p].n || g_armies[p].t;
+    for (int p = 0; p < PLAYER_SLOTS; p++) any |= g_armies[p].n || g_armies[p].t;
     if (!any) return;
     g_ar_load = 2;
     g_ar_resolved = 0;
-    for (int p = 0; p < 16; p++) {
+    for (int p = 0; p < PLAYER_SLOTS; p++) {
         for (int k = 0; k < g_armies[p].n; k++) g_armies[p].held[k].u = NULL;
         g_armies[p].target = NULL;
     }

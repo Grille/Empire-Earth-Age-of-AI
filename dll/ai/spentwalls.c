@@ -80,7 +80,7 @@ internal struct {
     struct { uint32_t serial, first; } mark[SW_MARK]; int nmark;
     uint32_t t;
     unsigned stretches, pieces, under_towers;   // so far: stretches taken down, their pieces, pieces taken up under towers
-} g_sw[16];
+} g_sw[PLAYER_SLOTS];
 internal int sw_on_run(int ax, int ay, int bx, int by, int x, int y) {   // x, y on the straight run a-b (8 directions)
     int dx = bx - ax, dy = by - ay, len = abs(dx) > abs(dy) ? abs(dx) : abs(dy), ux = dx > 0 ? 1 : dx < 0 ? -1 : 0, uy = dy > 0 ? 1 : dy < 0 ? -1 : 0;
     for (int j = 0; j <= len; j++) if (ax + ux * j == x && ay + uy * j == y) return 1;
@@ -91,9 +91,9 @@ internal int sw_on_square(int fx, int fy, int x, int y) {   // on a fort's squar
     return (dx > dy ? dx : dy) == SF_R;
 }
 // SHOT HOLES (above; g_sw_lost kept over a load), and what stood at the last look: tiles, y << 16 | x, sorted
-internal struct { int n, at; struct { int16_t x, y; } t[SW_LOST]; } g_sw_lost[16];
-internal struct { int n; uint32_t t[SW_STOOD]; } g_sw_stood[16], g_sw_stands;
-internal struct { int n; struct { int16_t x, y; uint8_t dir, lost, mend; uint32_t t; } g[SW_GATES]; } g_sw_gates[16];   // MENDED: lost - gone, its holes not filled yet (t: since); mend - in a stretch it keeps   // g_sw_stands: this look's
+internal struct { int n, at; struct { int16_t x, y; } t[SW_LOST]; } g_sw_lost[PLAYER_SLOTS];
+internal struct { int n; uint32_t t[SW_STOOD]; } g_sw_stood[PLAYER_SLOTS], g_sw_stands;
+internal struct { int n; struct { int16_t x, y; uint8_t dir, lost, mend; uint32_t t; } g[SW_GATES]; } g_sw_gates[PLAYER_SLOTS];   // MENDED: lost - gone, its holes not filled yet (t: since); mend - in a stretch it keeps   // g_sw_stands: this look's
 internal int sw_tile_cmp(const void *a, const void *b) { uint32_t p = *(const uint32_t *)a, q = *(const uint32_t *)b; return p < q ? -1 : p > q; }
 internal uint32_t sw_tile(int x, int y) { return (uint32_t)y << 16 | (uint32_t)x; }
 internal int sw_standing(int x, int y) {
@@ -133,7 +133,7 @@ internal struct sw_keep {
     struct { int16_t x, y; } fort[SW_FORTS], hole[SW_HOLES];
     struct { int16_t ax, ay, bx, by; } run[SW_RUNS];
     int nfort, nrun, nhole;
-} g_sw_keep[16];
+} g_sw_keep[PLAYER_SLOTS];
 internal void sw_keep_fort(struct sw_keep *k, int x, int y) {
     for (int i = 0; i < k->nfort; i++) if (k->fort[i].x == x && k->fort[i].y == y) return;
     if (k->nfort < SW_FORTS) { k->fort[k->nfort].x = (int16_t)x; k->fort[k->nfort++].y = (int16_t)y; }
@@ -322,7 +322,7 @@ internal int sw_in_line(ee_player *pl, int n) {
     }
     return 0;
 }
-internal unsigned g_sw_inline[16];   // IN THE LINE: stretches kept (looks) so far
+internal unsigned g_sw_inline[PLAYER_SLOTS];   // IN THE LINE: stretches kept (looks) so far
 internal uint32_t sw_first(unsigned idx, uint32_t serial, uint32_t now) {   // since when the piece has closed nothing (now: new)
     for (int k = 0; k < g_sw[idx].nmark; k++) if (g_sw[idx].mark[k].serial == serial) return g_sw[idx].mark[k].first;
     return now;
@@ -386,9 +386,9 @@ internal void sw_gates(ee_player *pl, unsigned idx, uint32_t now) {
         gs->g[gs->n].x = g_sw_gseen.x[k]; gs->g[gs->n].y = g_sw_gseen.y[k]; gs->g[gs->n++].dir = g_sw_gseen.dir[k];
     }
 }
-internal unsigned g_sw_mended[16][2];   // MENDED: pieces ordered, gates laid again, so far
-internal struct { int n; uint32_t t[SW_ONCE]; } g_sw_once[16];   // ONCE CLOSED: y << 16 | x, sorted
-internal unsigned g_sw_kept[16][2];   // ONCE CLOSED: stretches kept that close nothing now (looks), pieces laid on their lines
+internal unsigned g_sw_mended[PLAYER_SLOTS][2];   // MENDED: pieces ordered, gates laid again, so far
+internal struct { int n; uint32_t t[SW_ONCE]; } g_sw_once[PLAYER_SLOTS];   // ONCE CLOSED: y << 16 | x, sorted
+internal unsigned g_sw_kept[PLAYER_SLOTS][2];   // ONCE CLOSED: stretches kept that close nothing now (looks), pieces laid on their lines
 internal int sw_once_at(unsigned idx, int x, int y) {
     uint32_t t = sw_tile(x, y);
     return sim_bsearch(&t, g_sw_once[idx].t, (size_t)g_sw_once[idx].n, sizeof t, sw_tile_cmp) != NULL;
@@ -482,7 +482,7 @@ internal void sw_mend_gates(ee_player *pl, unsigned idx) {   // a lost gate whos
 internal void spent_walls_tick(ee_player *pl, unsigned idx, void *wm, uint32_t now) {
     ee_map *map = game_map();
     int n = map ? (int)map_get_size(map) : 0;
-    if (!n || idx >= 16) return;
+    if (!n || idx >= PLAYER_SLOTS) return;
     int all = !g_scen_game && (!g_sw[idx].t || now < g_sw[idx].t || now - g_sw[idx].t >= SW_EVERY);   // the stretches' look (not in a scenario: its maker's walls are on no plan); the towers' every tick
     g_sww.n = 0; g_sw_stands.n = 0; g_sw_gseen.n = 0;
     int under = 0;

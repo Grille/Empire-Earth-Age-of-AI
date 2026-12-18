@@ -61,7 +61,7 @@ internal struct wm_st {
     uint32_t t0, go_t, o_t, in_t, fail_t, watch_t;
     int wb[AF_WING_MAX]; int nwb;    // the wing's bombers (its first look out: those with a target)
     unsigned wings, sent, lost, gave_up, fights;   // wings with an escort, fighters sent, lost, wings not flown for them, orders at an enemy aircraft
-} g_wm[16];
+} g_wm[PLAYER_SLOTS];
 // a look's: its fighters ready (one type), each gun's fire at one; the fit of the position weighed
 internal ee_unit *g_wm_r[WM_READY];
 internal int g_wm_nr, g_wm_type;
@@ -141,7 +141,7 @@ internal int wm_pending(ee_player *pl, unsigned idx, struct dct_st *d, ivec2 *at
 internal float wm_reckon(struct dct_st *d, const struct wm_fit *f, int nd, int n, float *tk, const float *tin, float *esc) {
     float foes = 0, hpl = 0, sh = (float)nd / (float)(n + nd);
     *esc = 0;
-    for (int o = 0; o < 16; o++) if (tin[o] > 0) foes += d->nf[o];
+    for (int o = 0; o < PLAYER_SLOTS; o++) if (tin[o] > 0) foes += d->nf[o];
     if (foes <= 0 || (float)nd < foes) return 1.0e9f;   // (no fighters to keep off, or fewer than those: no escort)
     for (int k = 0; k < d->n; k++) if (f->cov[k] && tk[k] > 0) { hpl += tk[k] * g_wm_fd[k] * sh; tk[k] *= 1.0f - sh; }
     hpl /= f->fhp > 1 ? f->fhp : 1.0f;

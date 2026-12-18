@@ -20,8 +20,8 @@ internal int overrun_at(ee_player *pl, ivec2 p);   // attack.c: WHERE THE FLIGHT
 internal int site_danger_res(ee_player *pl, ee_unit *site, int food, int res);   // attack.c: res 2 food .. 6 iron
 internal ee_unit *food_near_pick(ee_resource_mgr *rm, int near_base, ee_unit *unit);   // food.c (food_plan NEAR)
 internal ee_unit *food_bush(ee_player *pl, ee_resource_mgr *rm, ee_unit *u, int max_d2);   // food.c: the free bush nearest to a food drop site
-internal unsigned g_site_refused[16];   // dangerous sites the searches refused (logged by attack.c)
-internal unsigned g_site_why[16][3];    // DIAG: why the danger test said so - raiders near, citizens hurt near, the way (ecolog.c)
+internal unsigned g_site_refused[PLAYER_SLOTS];   // dangerous sites the searches refused (logged by attack.c)
+internal unsigned g_site_why[PLAYER_SLOTS][3];    // DIAG: why the danger test said so - raiders near, citizens hurt near, the way (ecolog.c)
 
 internal int route_safe(void *bm, ivec2 base, ivec2 to) {
     ivec2 d = ivec2_sub(to, base);
@@ -90,9 +90,9 @@ internal int aim_site(ee_unit *s) {   // a site the aim counts: a mine, a forage
     return (r >= 4 && r <= 6) || (r == 2 && unit_type_id(s) == UT(RES_FORAGE_BUSH));
 }
 // a site by its address and serial (id): a gone bush's address may be another site's before the next count
-internal struct aim_st { uint32_t t; int n; ee_unit *s[512]; int id[512]; uint16_t c[512]; } g_aim[16];
+internal struct aim_st { uint32_t t; int n; ee_unit *s[512]; int id[512]; uint16_t c[512]; } g_aim[PLAYER_SLOTS];
 internal void aim_count(ee_player *pl, unsigned pi) {
-    struct aim_st *a = &g_aim[pi & 15];
+    struct aim_st *a = &g_aim[pslot(pi)];
     uint32_t now = game_time();
     if (a->t && now >= a->t && now - a->t < 2000) return;
     a->t = now ? now : 1;
@@ -110,21 +110,21 @@ internal void aim_count(ee_player *pl, unsigned pi) {
     }
 }
 internal unsigned aim_of(unsigned pi, ee_unit *s) {
-    struct aim_st *a = &g_aim[pi & 15];
+    struct aim_st *a = &g_aim[pslot(pi)];
     int id = s ? unit_get_serial(s) : 0;
     for (int k = 0; k < a->n; k++) if (a->s[k] == s && a->id[k] == id) return a->c[k];
     return 0;
 }
 internal void aim_add(unsigned pi, ee_unit *s) {
-    struct aim_st *a = &g_aim[pi & 15];
+    struct aim_st *a = &g_aim[pslot(pi)];
     int k, id = s ? unit_get_serial(s) : 0;
     for (k = 0; k < a->n && (a->s[k] != s || a->id[k] != id); k++) ;
     if (k == a->n) { if (a->n == 512) return; a->s[k] = s; a->id[k] = id; a->c[k] = 0; a->n++; }
     a->c[k]++;
 }
-internal struct { ee_player *pl; uint32_t t; int n; struct drop d[512]; } g_drops[16];
+internal struct { ee_player *pl; uint32_t t; int n; struct drop d[512]; } g_drops[PLAYER_SLOTS];
 internal void drops_cached(ee_player *pl) {
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     uint32_t now = game_time();
     if (g_drops[pi].pl != pl || now < g_drops[pi].t || now - g_drops[pi].t > 5000) {   // cached 5 s
         g_drops[pi].pl = pl; g_drops[pi].t = now;
@@ -146,7 +146,7 @@ internal int drop_nearest(unsigned pi, ivec2 p, int food, int *k) {
 }
 internal int nearest_drop(ee_player *pl, ivec2 p, int food, ivec2 *out) {   // its tile into *out; 0: none
     drops_cached(pl);
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     int k = -1;
     if (drop_nearest(pi, p, food, &k) == 0x7FFFFFFF) return 0;
     *out = g_drops[pi].d[k].p;
@@ -154,12 +154,12 @@ internal int nearest_drop(ee_player *pl, ivec2 p, int food, ivec2 *out) {   // i
 }
 internal void *refuse_danger(ee_resource_mgr *rm, void *site, int food, int res) {
     ee_player *pl = resource_mgr_player(rm);
-    if (site && pl && tv_unsafe((unsigned)player_get_index(pl) & 15, unit_get_x((ee_unit *)site), unit_get_y((ee_unit *)site))) {   // no site in a territory being lost
-        tv_count((unsigned)player_get_index(pl) & 15, 2);
+    if (site && pl && tv_unsafe(pslot(player_get_index(pl)), unit_get_x((ee_unit *)site), unit_get_y((ee_unit *)site))) {   // no site in a territory being lost
+        tv_count(pslot(player_get_index(pl)), 2);
         return NULL;
     }
     if (!site || !site_danger_res(pl, site, food, res)) return site;
-    g_site_refused[(unsigned)player_get_index(pl) & 15]++;
+    g_site_refused[pslot(player_get_index(pl))]++;
     return NULL;
 }
 // minecheck P type: every mine of that resource in P's zones and the first check of select_mine_near_drop that
@@ -167,7 +167,7 @@ internal void *refuse_danger(ee_resource_mgr *rm, void *site, int food, int res)
 internal void cmd_minecheck(char *out, const char *args) {
     int p = 0, type = 5;
     sscanf(args, "%d %d", &p, &type);
-    ee_player *pl = p > 0 && p < 16 ? g_players[p] : NULL;
+    ee_player *pl = p > 0 && p < PLAYER_SLOTS ? g_players[p] : NULL;
     ee_civ_mgr *cm = pl ? player_get_civ_mgr(pl) : NULL;
     void *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!bm) { REPLY("error: no AI P%d\n", p); return; }
@@ -201,7 +201,7 @@ internal ee_unit *select_mine_near_drop(ee_resource_mgr *rm, int type, ee_unit *
     ee_civ_mgr *cm = resource_mgr_get_owner(rm);
     void *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!pl || !bm) return NULL;
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
+    unsigned pi = pslot(player_get_index(pl));
     drops_cached(pl);
     aim_count(pl, pi);
     const struct drop *d = g_drops[pi].d;
@@ -239,12 +239,12 @@ internal ee_unit *select_mine_near_drop(ee_resource_mgr *rm, int type, ee_unit *
     return best;
 }
 // MINE CROWDS: the citizens beyond the cap at a mine to the nearest free one of the same kind (every 10 s)
-internal unsigned g_crowd_moved[16];
+internal unsigned g_crowd_moved[PLAYER_SLOTS];
 internal void mine_crowds(ee_resource_mgr *rm) {
     ee_player *pl = resource_mgr_player(rm);
     if (!pl || is_vanilla(pl)) return;
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
-    static uint32_t last[16], logged[16];
+    unsigned pi = pslot(player_get_index(pl));
+    static uint32_t last[PLAYER_SLOTS], logged[PLAYER_SLOTS];
     uint32_t now = game_time();
     if (g_autotest && g_log && (!logged[pi] || now < logged[pi] || now - logged[pi] >= 60000)) {   // the crowds once a minute (also with it off)
         logged[pi] = now ? now : 1;
@@ -308,7 +308,7 @@ internal void mine_crowds(ee_resource_mgr *rm) {
 // citizens +2.3 (1.1), home miners +1.7 (1.3), income +25 (536); kills, losses, epochs within noise - a small gain
 // within 2 standard errors, on since it costs nothing (2026-10-21, the user).
 internal int g_overseas_mines = 1;
-internal unsigned g_oversea[16][4];   // per player: searches, home mines found, overseas mines found, home ones replaced
+internal unsigned g_oversea[PLAYER_SLOTS][4];   // per player: searches, home mines found, overseas mines found, home ones replaced
 internal void *find_mine_pick(ee_resource_mgr *rm, int type, ee_unit *unit, uintptr_t rev);
 internal ee_unit *__thiscall hook_find_mine(ee_resource_mgr *rm, int type, ee_unit *unit, uintptr_t rev) {
     uintptr_t caller = CALLER();
@@ -320,7 +320,7 @@ internal ee_unit *__thiscall hook_find_mine(ee_resource_mgr *rm, int type, ee_un
     ivec2 base = build_mgr_get_base(bm);
     if (base.x == -10000) return r;   // no base point: the game ships everyone
     int home = (short)map_area(base, 2);
-    unsigned *n = g_oversea[(unsigned)player_get_index(pl) & 15];
+    unsigned *n = g_oversea[pslot(player_get_index(pl))];
     n[0]++;
     if (!r) return r;
     if ((short)map_area(unit_get_tile(r), 2) != home) { n[2]++; return r; }
@@ -337,7 +337,7 @@ internal void *find_mine_pick(ee_resource_mgr *rm, int type, ee_unit *unit, uint
     r = refuse_danger(rm, resource_mgr_find_mine(rm, (uintptr_t)type, unit, rev), type == 2, type);
     if (r && type >= 4 && type < 7) {   // the game's search knows only the working gatherers: a full mine refused
         ee_player *pl = resource_mgr_player(rm);
-        unsigned pi = (unsigned)player_get_index(pl) & 15;
+        unsigned pi = pslot(player_get_index(pl));
         aim_count(pl, pi);
         if (aim_of(pi, r) >= table_value(0x16)) return NULL;
         aim_add(pi, r);
@@ -352,7 +352,7 @@ internal ee_unit *__thiscall hook_find_food(ee_resource_mgr *rm, uintptr_t need_
     s = refuse_danger(rm, resource_mgr_find_food(rm, need_drop, near_base, unit), 1, 2);
     if (s && aim_site(s)) {   // A BUSH THE SAME: the game's search knows only the working gatherers
         ee_player *pl = resource_mgr_player(rm);
-        unsigned pi = (unsigned)player_get_index(pl) & 15;
+        unsigned pi = pslot(player_get_index(pl));
         aim_count(pl, pi);
         if (aim_of(pi, s) >= table_value(0x16)) return NULL;
         aim_add(pi, s);
@@ -368,7 +368,7 @@ internal void list_filter(ee_resource_mgr *rm, uint8_t *v, int food) {
     void **b = v ? FIELD(v, VECTOR_FIRST, void **) : NULL, **e = v ? FIELD(v, VECTOR_LAST, void **) : NULL, **w = b;
     if (!pl || !b || is_vanilla(pl)) return;   // a vanilla player: the game's list
     for (void **i = b; i < e; i++) {
-        if (site_danger(pl, *i, food)) { g_site_refused[(unsigned)player_get_index(pl) & 15]++; continue; }
+        if (site_danger(pl, *i, food)) { g_site_refused[pslot(player_get_index(pl))]++; continue; }
         *w++ = *i;
     }
     FIELD(v, VECTOR_LAST, void **) = w;

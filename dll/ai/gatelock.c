@@ -63,7 +63,7 @@
 #define GL_GATEWAY 0.6f   // on the gate's own tiles (a tile beside it: the archers posted behind a locked gate kept it open)
 #define GL_FLEE_T 8000
 #define GL_FLEEING 32
-internal struct { uint32_t t, want[GATE_LOCKS], peak_t[GATE_LOCKS], seen_t[GATE_LOCKS]; float peak[GATE_LOCKS]; unsigned locked, opened; } g_gtl[16];   // want: the last look that wanted g_gate_lock's shut
+internal struct { uint32_t t, want[GATE_LOCKS], peak_t[GATE_LOCKS], seen_t[GATE_LOCKS]; float peak[GATE_LOCKS]; unsigned locked, opened; } g_gtl[PLAYER_SLOTS];   // want: the last look that wanted g_gate_lock's shut
 // its middle piece, the two beside it; the middle of its tile, the way out. A gate's five pieces hang together (chain,
 // +0x1CC: the next, chained, +0x1D0: the one before) in the order the one end, the other end, the two beside the middle,
 // the middle - the last of the chain (0x602AF1; its orders set it and the two before it, 0x6031B9)
@@ -208,7 +208,7 @@ internal void gl_set(const struct gl_gate *g, int on) {   // the lock button's: 
     unit_set_gate_locked(g->m, (uint8_t)on); unit_set_gate_locked(g->a, (uint8_t)on); unit_set_gate_locked(g->b, (uint8_t)on);
 }
 internal void gate_lock_tick(ee_player *pl, unsigned idx, uint32_t now) {
-    if (idx >= 16 || (g_gtl[idx].t && now >= g_gtl[idx].t && now - g_gtl[idx].t < GL_EVERY)) return;
+    if (idx >= PLAYER_SLOTS || (g_gtl[idx].t && now >= g_gtl[idx].t && now - g_gtl[idx].t < GL_EVERY)) return;
     g_gtl[idx].t = now ? now : 1;
     uint8_t stands[GATE_LOCKS] = { 0 };
     FOR_PLAYER_UNITS(u, pl) {

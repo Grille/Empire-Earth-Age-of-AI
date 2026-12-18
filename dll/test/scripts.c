@@ -272,7 +272,7 @@ internal void own_new_game(ee_setup *setup) {
     if (mode == 2) return;
     script_own_path(g_own.path);
     if (os_file_attr(g_own.path) == INVALID_FILE_ATTRIBUTES) return;
-    for (int s = 0; s < 16; s++) humans += setup_slot_get_type(setup_slot_at(setup, s)) == 1;
+    for (int s = 0; s < PLAYERS_MAX; s++) humans += setup_slot_get_type(setup_slot_at(setup, s)) == 1;
     if (humans > 1) { log_line("# setup: %s: not in a multiplayer game (each PC would run its own)\n", g_own.path); return; }
     if (g_set.vanilla_compatible) { log_line("# setup: %s: not with vanilla_compatible (the game as without the mod)\n", g_own.path); return; }
     const char *why;

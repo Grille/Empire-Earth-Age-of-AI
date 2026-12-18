@@ -38,20 +38,20 @@ internal struct sv_st {
     int gave1[SV_N]; uint32_t gave_t[SV_N];
     unsigned started[SV_N], bought[SV_N], stalled[SV_N], reach[SV_N], urgent[SV_N], dropped[SV_N];
     uint32_t log_t;
-} g_sv[16];
+} g_sv[PLAYER_SLOTS];
 
 internal int sv_live(const struct sv_entry *e, uint32_t now) { return e->type1 && now >= e->asked_t && now - e->asked_t < SV_ASKED; }
 internal void sv_end(unsigned idx, int g, const char *why, uint32_t now) {
-    struct sv_entry *e = &g_sv[idx & 15].e[g];
+    struct sv_entry *e = &g_sv[pslot(idx)].e[g];
     if (g_log && e->type1)
         log_locked("# savings: P%u at %.1f min: the %s's saving for type %d ends - %s after %.1f min, %.0f%% of its cost there\n",
-                   idx & 15, now / 60000.0, k_svg[g], e->type1 - 1, why, (now - e->since) / 60000.0, 100.0 * e->best);
+                   pslot(idx), now / 60000.0, k_svg[g], e->type1 - 1, why, (now - e->since) / 60000.0, 100.0 * e->best);
     e->type1 = 0;
 }
 // the spender of pool g wants type and has `have` of its cost (0..1, its own measure); urgent: it needs something now.
 // 1: saving for it - wait (the pool's other orders leave its cost alone); 0: not - the spender's own way
 internal int sv_want(unsigned idx, int g, int type, float have, int urgent) {
-    idx &= 15;
+    idx = pslot(idx);
     if (g < 0 || g >= SV_N || type < 0) return 0;
     struct sv_st *s = &g_sv[idx];
     struct sv_entry *e = &s->e[g];
@@ -84,37 +84,37 @@ internal int sv_want(unsigned idx, int g, int type, float have, int urgent) {
 }
 // an order of type got through: its saving is done
 internal void sv_bought(unsigned idx, int type) {
-    idx &= 15;
+    idx = pslot(idx);
     for (int g = 0; g < SV_N; g++)
         if (g_sv[idx].e[g].type1 == type + 1) { g_sv[idx].bought[g]++; sv_end(idx, g, "bought", game_time()); }
 }
 // the type pool g saves for now (-1 none) - its spender asks for it while it lasts (navy.c's mix: its first choice shifted
 // as ships came and went, and the missile subs' savings ended "no longer asked" after half a minute)
 internal int sv_type(unsigned idx, int g) {
-    const struct sv_entry *e = &g_sv[idx & 15].e[g];
+    const struct sv_entry *e = &g_sv[pslot(idx)].e[g];
     return g >= 0 && g < SV_N && sv_live(e, game_time()) ? e->type1 - 1 : -1;
 }
 // a type of pool g given up lately (navy.c: the mix's old skip for it)
 internal int sv_gave(unsigned idx, int g, int type) {
     uint32_t now = game_time();
-    const struct sv_st *s = &g_sv[idx & 15];
+    const struct sv_st *s = &g_sv[pslot(idx)];
     return g >= 0 && g < SV_N && s->gave1[g] == type + 1 && now >= s->gave_t[g] && now - s->gave_t[g] < SV_AGAIN;
 }
 // what pool g's saving holds from an order of type (its own: nothing), added to held
 internal void sv_held(ee_player *pl, unsigned idx, int g, int type, int held[7]) {
-    idx &= 15;
+    idx = pslot(idx);
     const struct sv_entry *e = &g_sv[idx].e[g];
     if (!sv_live(e, game_time()) || e->type1 == type + 1) return;
     for (int r = 2; r < 7; r++) held[r] += unit_cost(pl, e->type1 - 1, r);
 }
 // the priority list's row "savings": the stock a soldier's (warship's) order leaves to its pool's saving
 internal void sv_hold(ee_player *pl, unsigned spender, int r[7]) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!(spender & (S_MIL | S_SHIP))) return;
     for (int g = 0; g < SV_N; g++) sv_held(pl, idx, g, g_sv_order, r);   // every pool's: the stock is one (the soldiers spent the gold and iron a missile sub stood at 97% of)
 }
 internal void sv_log(unsigned idx, uint32_t now) {
-    idx &= 15;
+    idx = pslot(idx);
     struct sv_st *s = &g_sv[idx];
     if (!g_log || (s->log_t && now >= s->log_t && now - s->log_t < 60000)) return;
     s->log_t = now ? now : 1;

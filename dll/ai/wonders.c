@@ -57,7 +57,7 @@ internal struct wn_ai {   // an AI's view (nothing saved: made anew within WN_EV
     uint32_t target, pick_t;    // THE TARGET: its id
     ivec2 at;
     uint32_t said_t;
-} g_wna[16];
+} g_wna[PLAYER_SLOTS];
 
 internal void wonders_new_game(void) { memset(g_wna, 0, sizeof g_wna); g_wn_n = g_wn_need = 0; g_wn_t = 0; g_wn_typed = 0; }
 internal int is_wonder(ee_unit *u) { int t = unit_type_id(u); return t >= 0 && t < G_TYPES_N && g_wn_type[t]; }
@@ -82,7 +82,7 @@ internal void wn_look(ee_player *pl, uint32_t now) {   // in an AI's turn (every
     g_wn_need = world_get_standard_victory(GAME_STATE) ? world_get_wonders_to_win(GAME_STATE) : 0;
     if (g_wn_need < 0) g_wn_need = 0;
     wn_types(pl);
-    for (int j = 1; j < nplayers() && j < 16; j++) {
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
         ee_player *o = game_player(j);
         if (is_out(o)) continue;
         FOR_PLAYER_UNITS(u, o) {
@@ -103,10 +103,10 @@ internal uint32_t wn_side(int j) {
     uint32_t side = 1u << j;
     for (;;) {
         int b = 0, bn = -1;
-        for (int k = 1; k < nplayers() && k < 16; k++) {
+        for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++) {
             if ((side >> k & 1) || is_out(player_at(k))) continue;
             int ok = 1, n = wn_of(1u << k, 0);
-            for (int m = 1; m < 16 && ok; m++) if (side >> m & 1) ok = allied_with(k, m);
+            for (int m = 1; m < PLAYER_SLOTS && ok; m++) if (side >> m & 1) ok = allied_with(k, m);
             if (ok && n > bn) { b = k; bn = n; }
         }
         if (!b) return side;
@@ -167,7 +167,7 @@ internal void wn_pick(ee_player *pl, int idx, struct wn_ai *a, uint32_t now) {
     a->at = best ? best->at : iv2(-1, -1);
 }
 internal void wonders_tick(ee_player *pl, uint32_t now) {
-    int idx = player_get_index(pl) & 15;
+    int idx = pslot(player_get_index(pl));
     struct wn_ai *a = &g_wna[idx];
     wn_look(pl, now);
     if (!g_wn_n) { memset(a, 0, sizeof *a); return; }
@@ -176,7 +176,7 @@ internal void wonders_tick(ee_player *pl, uint32_t now) {
     a->own = wn_side(idx);
     a->own_phase = wn_phase_of(a->own, wn_left(a->own, now));
     a->dphase = WN_NONE; a->dj = 0; a->dside = 0;
-    for (int j = 1; j < nplayers() && j < 16; j++) {
+    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
         int mine = j != idx && !is_out(player_at(j)) ? wn_of(1u << j, 0) : 0;
         if (!mine) continue;
         uint32_t side = wn_side(j);
@@ -192,21 +192,21 @@ internal void wonders_tick(ee_player *pl, uint32_t now) {
     }
 }
 // DIPLOMACY: j's side wins by its Wonders, the countdown on, and AI ai loses by it
-internal int wn_win(int ai, int j) { const struct wn_ai *a = &g_wna[ai & 15]; return a->dphase == WN_COUNT && (a->dside >> j & 1); }
-internal int wn_lead(int ai) { const struct wn_ai *a = &g_wna[ai & 15]; return a->dphase == WN_COUNT && relation_of(ai, a->dj) == REL_ENEMY ? a->dj : 0; }
+internal int wn_win(int ai, int j) { const struct wn_ai *a = &g_wna[pslot(ai)]; return a->dphase == WN_COUNT && (a->dside >> j & 1); }
+internal int wn_lead(int ai) { const struct wn_ai *a = &g_wna[pslot(ai)]; return a->dphase == WN_COUNT && relation_of(ai, a->dj) == REL_ENEMY ? a->dj : 0; }
 // what the common danger adds to AI ai's will for peace with j, in the scores' points
-internal float wn_peace(int ai, int j) { const struct wn_ai *a = &g_wna[ai & 15]; return a->dphase == WN_COUNT && j > 0 && !(a->dside >> j & 1) ? WN_PEACE : 0.0f; }
+internal float wn_peace(int ai, int j) { const struct wn_ai *a = &g_wna[pslot(ai)]; return a->dphase == WN_COUNT && j > 0 && !(a->dside >> j & 1) ? WN_PEACE : 0.0f; }
 // its move of the minute (1: made)
 internal int wn_diplo(ee_player *pl, int ai, uint32_t now) {
-    struct wn_ai *a = &g_wna[ai & 15];
+    struct wn_ai *a = &g_wna[pslot(ai)];
     if (a->dphase < WN_NEAR) a->told = 0;
     else if (a->dphase > a->told) { a->told = a->dphase; persona_say(pl, L_WONDER_THREAT, player_at(a->dj), NULL); }
     if (a->own_phase < WN_NEAR) a->told_own = 0;
     else if (!a->told_own && wn_of(a->own & ~(1u << ai), 0)) {
         a->told_own = 1;
-        for (int j = 1; j < 16; j++) if (j != ai && (a->own >> j & 1) && wn_of(1u << j, 0)) { persona_say(pl, L_WONDER_HELP, player_at(j), NULL); break; }
+        for (int j = 1; j < PLAYER_SLOTS; j++) if (j != ai && (a->own >> j & 1) && wn_of(1u << j, 0)) { persona_say(pl, L_WONDER_HELP, player_at(j), NULL); break; }
     }
-    for (int j = 1; a->dphase == WN_COUNT && j < nplayers() && j < 16; j++) {
+    for (int j = 1; a->dphase == WN_COUNT && j < nplayers() && j < PLAYER_SLOTS; j++) {
         if (!(a->dside >> j & 1) || !wn_of(1u << j, 0) || relation_of(ai, j) != REL_NEUTRAL) continue;
         if (g_log) log_locked("# wonder: P%d at %.1f min: war on P%d, at peace until now - its side's Wonders are about to win\n", ai, now / 60000.0, j);
         persona_say(pl, L_BREAK_PEACE, player_at(j), NULL);
@@ -218,7 +218,7 @@ internal int wn_diplo(ee_player *pl, int ai, uint32_t now) {
 }
 // the Wonder the AI wants down now and the seconds left (-1: no countdown); NULL: none
 internal ee_unit *wn_target(int idx, ivec2 *at, int *left) {
-    const struct wn_ai *a = &g_wna[idx & 15];
+    const struct wn_ai *a = &g_wna[pslot(idx)];
     for (int i = 0; i < g_wn_n && a->phase >= WN_NEAR && a->target; i++) {
         if (g_wns[i].id != a->target || !unit_alive(g_wns[i].u)) continue;
         *at = g_wns[i].at; *left = a->phase == WN_COUNT ? a->left : -1;
@@ -228,7 +228,7 @@ internal ee_unit *wn_target(int idx, ivec2 *at, int *left) {
 }
 // Wonder k of the list, one of the enemy side's about to win by them (one short, the countdown on): where it stands
 internal int wn_enemy_at(int idx, int k, ivec2 *at) {
-    const struct wn_ai *a = &g_wna[idx & 15];
+    const struct wn_ai *a = &g_wna[pslot(idx)];
     if (k < 0 || k >= g_wn_n || a->phase < WN_NEAR || !(a->side >> g_wns[k].owner & 1) || relation_of(idx, g_wns[k].owner) != REL_ENEMY || !unit_alive(g_wns[k].u)) return 0;
     *at = g_wns[k].at;
     return 1;
@@ -240,7 +240,7 @@ internal float wn_bar(int left) {
 }
 // its attack and defend targets, as scen_targets gives them
 internal int wn_targets(int idx, struct scen_target *out, int max) {
-    const struct wn_ai *a = &g_wna[idx & 15];
+    const struct wn_ai *a = &g_wna[pslot(idx)];
     int k = 0;
     for (int i = 0; i < g_wn_n && k < max; i++) {
         const struct wn *w = &g_wns[i];
@@ -252,7 +252,7 @@ internal int wn_targets(int idx, struct scen_target *out, int max) {
 }
 // a target's weight for its bombers (airstrike.c): 1, a Wonder of the enemy's more
 internal float wn_air(int idx, ee_unit *u) {
-    const struct wn_ai *a = &g_wna[idx & 15];
+    const struct wn_ai *a = &g_wna[pslot(idx)];
     if (!u || !is_wonder(u)) return 1.0f;
     return !(a->side >> unit_owner_index(u) & 1) ? WN_AIR : a->phase == WN_COUNT ? WN_AIR_COUNT : a->phase == WN_NEAR ? WN_AIR_NEAR : WN_AIR;
 }
@@ -272,7 +272,7 @@ internal void cmd_wonders(char *out, const char *args) {
     REPLY("%d Wonders, %d win (%d s)\n", g_wn_n, g_wn_need, game_data() ? game_data_get_wonder_s(game_data()) : 0);
     for (int i = 0; i < g_wn_n; i++) REPLY("  P%d's %s at %d,%d: %s, %d%% hit points\n", g_wns[i].owner, g_unit_ident[unit_type_id(g_wns[i].u)], g_wns[i].at.x, g_wns[i].at.y,
                                           g_wns[i].built ? "finished" : "going up", g_wns[i].hp);
-    for (int i = 1; i < 16; i++) {
+    for (int i = 1; i < PLAYER_SLOTS; i++) {
         const struct wn_ai *a = &g_wna[i];
         if (a->phase || a->own_phase) REPLY("  P%d: the enemy's %s (P%d's side, %d s left), its target at %d,%d; its own side %s\n", i, k_wn_phase[a->phase], a->j, a->left, a->at.x, a->at.y, k_wn_phase[a->own_phase]);
     }

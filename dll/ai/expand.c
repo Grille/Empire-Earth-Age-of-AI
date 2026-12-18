@@ -20,17 +20,17 @@ internal const char *const k_exc[EXC_N] = { "home", "own", "contest", "enemy", "
 struct ex_cont {
     unsigned id;
     int site[7], slots, x, y;                  // sites with something left by resource (2 food .. 6 iron), mine slots, a tile
-    short bld[16], drop[16], cit[16], sold[16], tower[16];   // per player (index)
-    short gat[16][7];                          // gatherers per player and resource of the site
-    short mexp[16], eseen[16], etow[16];       // per AI (viewer): mines it has looked at, enemy buildings / defences it knows there
-    short town[16];                            // Town Centers and Capitols per player (a player's home island)
-    short etown[16];                           // per AI (viewer): enemy Town Centers and Capitols it knows there
+    short bld[PLAYER_SLOTS], drop[PLAYER_SLOTS], cit[PLAYER_SLOTS], sold[PLAYER_SLOTS], tower[PLAYER_SLOTS];   // per player (index)
+    short gat[PLAYER_SLOTS][7];                // gatherers per player and resource of the site
+    short mexp[PLAYER_SLOTS], eseen[PLAYER_SLOTS], etow[PLAYER_SLOTS];   // per AI (viewer): mines it has looked at, enemy buildings / defences it knows there
+    short town[PLAYER_SLOTS];                  // Town Centers and Capitols per player (a player's home island)
+    short etown[PLAYER_SLOTS];                 // per AI (viewer): enemy Town Centers and Capitols it knows there
     int msx, msy, mn;                          // the mines' positions summed (their middle)
 };
-internal struct ex_scan { uint32_t t; int n; struct ex_cont c[EX_NC]; int tr[16], aboard[16]; } g_exs;
-internal uint32_t g_ex_log_t[16], g_ex_new_t;
+internal struct ex_scan { uint32_t t; int n; struct ex_cont c[EX_NC]; int tr[PLAYER_SLOTS], aboard[PLAYER_SLOTS]; } g_exs;
+internal uint32_t g_ex_log_t[PLAYER_SLOTS], g_ex_new_t;
 internal int g_ex_map_logged;
-internal struct { int id, p; uint32_t t; uint16_t known; } g_ex_seen[512];   // buildings off their owner's home continent already logged (# isl new): since, the enemies that saw it (# isl seen)
+internal struct { int id, p; uint32_t t; player_set known; } g_ex_seen[512];   // buildings off their owner's home continent already logged (# isl new): since, the enemies that saw it (# isl seen)
 internal int g_ex_nseen;
 internal int ex_home(ee_player *pl);
 
@@ -68,7 +68,7 @@ internal void ex_scan(ee_player *pl, uint32_t now, int new_log) {
             c->site[r]++;
             if (r >= 4) {
                 c->slots += (int)cap; c->msx += x; c->msy += y; c->mn++;
-                for (int v = 1; v < 16; v++)
+                for (int v = 1; v < PLAYER_SLOTS; v++)
                     // looked at by its own or an ally's unit (intel.c, honest_vision; 0: the game's view, all of them):
                     // the sites' explored flag is set for every AI from the start (# isl known mines: 100% at minute 1)
                     if (g_players[v] && intel_looked_ago(g_players[v], x, y) != 0xFFFFFFFFu) c->mexp[v]++;
@@ -82,7 +82,7 @@ internal void ex_scan(ee_player *pl, uint32_t now, int new_log) {
         ee_player *o = unit_get_owner(u);
         if (!o || !unit_alive(u)) continue;
         int pi = player_get_index(o), fam = unit_type_get_class_id(td), t = unit_type_get_id(td), x = unit_get_x(u), y = unit_get_y(u);
-        if (pi <= 0 || pi >= 16) continue;
+        if (pi <= 0 || pi >= PLAYER_SLOTS) continue;
         if (is_transport(t)) { g_exs.tr[pi]++; continue; }
         if (x < 0) { if (is_citizen_type(t)) g_exs.aboard[pi]++; continue; }
         struct ex_cont *c = ex_cont_of(area_id(iv2(x, y), 2), 1);
@@ -104,9 +104,9 @@ internal void ex_scan(ee_player *pl, uint32_t now, int new_log) {
                 }
                 // # isl seen: the first time each enemy AI knows it (honest_vision's seen or remembered) - how late
                 // the players notice each other's expansions (the playtester: map control)
-                for (int v = 1; j < g_ex_nseen && v < 16; v++) {
+                for (int v = 1; j < g_ex_nseen && v < PLAYER_SLOTS; v++) {
                     if (!g_players[v] || v == pi || (g_ex_seen[j].known >> v & 1) || !is_enemy(g_players[v], o) || !seen_by(u, g_players[v])) continue;
-                    g_ex_seen[j].known |= (uint16_t)(1u << v);
+                    g_ex_seen[j].known |= (player_set)1 << v;
                     os_lock_enter(&g_lock);
                     fprintf(g_log, "# isl seen: P%d at %.1f min: P%d's type %d on c%u (there since %.1f min)\n", v, now / 60000.0, pi, t, c->id,
                             g_ex_seen[j].t / 60000.0);
@@ -118,7 +118,7 @@ internal void ex_scan(ee_player *pl, uint32_t now, int new_log) {
             float rr, a;
             int def = defence_stats(u, &rr, &a);
             if (def) c->tower[pi]++;
-            for (int v = 1; v < 16; v++)   // what each AI knows of its enemies there (honest_vision: seen, or remembered)
+            for (int v = 1; v < PLAYER_SLOTS; v++)   // what each AI knows of its enemies there (honest_vision: seen, or remembered)
                 if (g_players[v] && v != pi && is_enemy(g_players[v], o) && seen_by(u, g_players[v])) {
                     c->eseen[v]++; c->etow[v] += def;
                     if (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL)) c->etown[v]++;
@@ -143,7 +143,7 @@ internal int ex_home(ee_player *pl) {
 internal int ex_class(ee_player *pl, const struct ex_cont *c, unsigned hc) {
     if (c->id == hc) return EXC_HOME;
     int pi = pidx(pl), mine = c->bld[pi] > 0, foe = 0, ally = 0;
-    for (int p = 1; p < 16; p++) {
+    for (int p = 1; p < PLAYER_SLOTS; p++) {
         if (p == pi || !c->bld[p]) continue;
         void *pp = player_at(p);
         if (pp && is_enemy(pl, pp)) foe = 1; else ally = 1;
@@ -164,14 +164,14 @@ internal void ex_log(ee_player *pl, unsigned idx, uint32_t now) {
         struct ex_cont *c = &g_exs.c[j];
         int cl = ex_class(pl, c, hc), mines = c->site[4] + c->site[5] + c->site[6];
         if (c->id == hc)   // the enemies on its home island: landings, raids, forward bases
-            for (int p = 1; p < 16; p++) {
+            for (int p = 1; p < PLAYER_SLOTS; p++) {
                 void *pp = p != pi ? player_at(p) : NULL;
                 if (pp && is_enemy(pl, pp)) { foe_s += c->sold[p]; foe_b += c->bld[p]; }
             }
         if (!c->site[2] && !mines && c->id != hc) continue;   // no site: a dock's shore area (an id of its own) or a bare islet
         k[cl].n++;
         for (int r = 2; r < 7; r++) { k[cl].site[r] += c->site[r]; k[cl].my[r] += c->gat[pi][r]; }
-        for (int p = 1; p < 16; p++) if (p != pi) k[cl].oth += c->gat[p][4] + c->gat[p][5] + c->gat[p][6];
+        for (int p = 1; p < PLAYER_SLOTS; p++) if (p != pi) k[cl].oth += c->gat[p][4] + c->gat[p][5] + c->gat[p][6];
         k[cl].drop += c->drop[pi]; k[cl].bld += c->bld[pi]; k[cl].cit += c->cit[pi]; k[cl].sold += c->sold[pi]; k[cl].tower += c->tower[pi];
         if (cl == EXC_EMPTY && mines && c->x >= 0) {
             int d = (int)sqrtf((float)ivec2_dist2(iv2(c->x, c->y), iv2(bx, by)));
@@ -327,7 +327,7 @@ internal struct ex_st {
     unsigned taken;                       // FIRST COME: ferries called off or turned back for an island someone else had settled meanwhile
     struct sfort fort; int fort_set;      // FORT: its square (defence.c), walls ordered every wall_t
     int guard_only; uint32_t wall_t;      // FORT: this boat takes soldiers only
-} g_xs[16];
+} g_xs[PLAYER_SLOTS];
 // STRANDED CITIZENS (below, rescue_citizens): the transport that fetches them and its passengers - kept from the
 // landing, the subgroups and the transport manager as the ferry's (expand_ship, expand_refuses, expand_leads, expand_has)
 internal struct rs_st {
@@ -336,7 +336,7 @@ internal struct rs_st {
     unsigned cont; int ocean; ivec2 pick, pick_w, drop;   // their land, the sea, their shore and its water, the unload tile at home
     uint32_t since, load_t, reissue, look_t, seen_t; unsigned seen_cont;
     unsigned trips, brought, failed;
-} g_rs[16];
+} g_rs[PLAYER_SLOTS];
 // THE FERRY SERVICE (ferry.c): its transport and passengers - kept from the landing, the subgroups and the transport
 // manager as the outposts' ferry's (expand_ship, expand_refuses, expand_has, expand_unload_ok)
 #define FY_TRIPS 48   // trips on at once, each its own transport (16 until 2026-12-16: a push of 442 with room for 588 set out on 15)
@@ -364,14 +364,14 @@ internal struct fy_st {
     unsigned app_risky, dock_guns;        // THE WAY TO THE PICK-UP (ferry.c): trips whose way there rated over CX_GO_LOW; DOCKS UNDER THE GUNS: docks passed over for a repair
     unsigned small, no_dock;              // THRIFT (ferry.c): citizens' trips not started for too few aboard; transports not ordered, no dock of its on the trip's sea
     unsigned reach_left, reach_none, reach_second;   // A PICK-UP BOTH REACH (ferry.c): candidates passed over (another walking area than the trip's), trips not started (no shore any passenger walks to), trips from a walking area other than the one with the most passengers
-} g_fy[16];
+} g_fy[PLAYER_SLOTS];
 // e is u: its address and its serial - a unit dead since it was noted can leave its address to a new one, which the
 // allocator decides differently on each PC (a lockstep game parts ways on it), so the address alone never says so
 internal int ex_is(const struct ex_unit *e, ee_unit *u) { return u && e->u == u && e->id == unit_get_serial(u); }
 // the ferry service's trip that has u as its transport (pass: or as a passenger), NULL: none
 internal struct fy_trip *fy_trip_of(unsigned pi, ee_unit *u, int pass) {
     for (int i = 0; u && i < FY_TRIPS; i++) {
-        struct fy_trip *t = &g_fy[pi & 15].t[i];
+        struct fy_trip *t = &g_fy[pslot(pi)].t[i];
         if (!t->phase) continue;
         if (ex_is(&t->ship, u)) return t;
         for (int k = 0; pass && k < t->npass; k++) if (ex_is(&t->pass[k], u)) return t;
@@ -415,14 +415,14 @@ internal int ex_cargo(ee_unit *sh) { return unit_count_inside(sh); }
 // the ferry's transport and passengers, and soldiers on an outpost's island (landing.c's order hooks)
 internal int expand_ship(ee_unit *u) {
     if (!u) return 0;
-    for (int p = 1; p < 16; p++)
+    for (int p = 1; p < PLAYER_SLOTS; p++)
         if ((g_xs[p].fphase && ex_is(&g_xs[p].ship, u)) || (g_rs[p].phase && ex_is(&g_rs[p].ship, u)) ||
             fy_trip_of((unsigned)p, u, 0)) return p;
     return 0;
 }
 internal int expand_refuses(ee_attack_subgroup *sg, ee_unit *u) {
     ee_player *pl = attack_subgroup_get_player(sg);
-    unsigned pi = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned pi = pl ? pslot(player_get_index(pl)) : 0;
     struct ex_st *x = &g_xs[pi];
     struct rs_st *r = &g_rs[pi];
     if (u && r->phase) {   // the rescue's transport and passengers
@@ -444,11 +444,11 @@ internal int expand_refuses(ee_attack_subgroup *sg, ee_unit *u) {
 internal int sn_bh_has(ee_player *pl, ee_unit *u);   // stations.c THE BRIDGEHEAD
 internal int tele_has(unsigned idx, ee_unit *u);       // teleporter.c: a passenger of its Teleporter
 internal int expand_has(ee_player *pl, ee_unit *u) {
-    struct ex_st *x = &g_xs[(unsigned)player_get_index(pl) & 15];
-    struct rs_st *r = &g_rs[(unsigned)player_get_index(pl) & 15];
+    struct ex_st *x = &g_xs[pslot(player_get_index(pl))];
+    struct rs_st *r = &g_rs[pslot(player_get_index(pl))];
     for (int k = 0; x->fphase && k < x->npass; k++) if (ex_is(&x->pass[k], u)) return 1;
     for (int k = 0; r->phase && k < r->npass; k++) if (ex_is(&r->pass[k], u)) return 1;
-    return fy_trip_of((unsigned)player_get_index(pl) & 15, u, 1) != NULL || sn_bh_has(pl, u) || tele_has((unsigned)player_get_index(pl) & 15, u);
+    return fy_trip_of(pslot(player_get_index(pl)), u, 1) != NULL || sn_bh_has(pl, u) || tele_has(pslot(player_get_index(pl)), u);
 }
 // the drop site and a tower an outpost waits for (planned and short of them, or ashore with them not laid yet): held
 // back from every unit order (econ.c train_budget, as a landing's transports) - the AI spends its stock as it comes,
@@ -464,9 +464,9 @@ internal void expand_reserve(ee_player *pl, int reserve[7]) {
 // AIs), 2 ferries given up for want of one (the player 2026-11-16: "in my current game no transports or fishing ships
 // got orderd")
 // the ferry's dock (ferry.c A DOCK FOR THE TRIP): the type it waits for, when; on: being laid now
-internal struct { int type, on; uint32_t t; } g_fy_dockw[16];
+internal struct { int type, on; uint32_t t; } g_fy_dockw[PLAYER_SLOTS];
 internal void expand_transport_hold(ee_player *pl, int reserve[7]) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct ex_st *x = &g_xs[idx];
     int fy = !GAME_AI(idx) && g_fy[idx].want_t && game_time() - g_fy[idx].want_t < 15000;   // THE FERRY SERVICE's (ferry.c), the same row
     if (GAME_AI(idx) || g_landing_order || !((EXPAND(idx) && x->fphase == 1) || fy)) return;
@@ -477,7 +477,7 @@ internal void expand_transport_hold(ee_player *pl, int reserve[7]) {
     for (int r = 2; r < 7 && tt; r++) reserve[r] += unit_cost(pl, tt, r);
 }
 internal void expand_hold(ee_player *pl, int reserve[7]) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct ex_st *x = &g_xs[idx];
     if (!EXPAND(idx)) return;
     if (x->fphase == 1) {   // the transport it waits for (as landing_reserve)
@@ -492,7 +492,7 @@ internal void expand_hold(ee_player *pl, int reserve[7]) {
 }
 internal int expand_leads(ee_attack_subgroup *sg) {   // a subgroup holding the ferry's transport: its update skipped
     ee_player *pl = attack_subgroup_get_player(sg);
-    unsigned pi = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned pi = pl ? pslot(player_get_index(pl)) : 0;
     struct ex_st *x = &g_xs[pi];
     ee_unit *a = x->fphase ? x->ship.u : NULL, *b = g_rs[pi].phase ? g_rs[pi].ship.u : NULL;   // the ferry's, the rescue's
     if (!a && !b) return 0;
@@ -573,7 +573,7 @@ internal unsigned ex_pick(ee_player *pl, unsigned idx, struct ex_st *x, unsigned
         if ((EXPAND(idx) & 32) && c->bld[idx]) continue;   // MORE: one it holds (or a landing's forward base) is no new one
         any = 1;
         int ally = 0, town = c->etown[idx];
-        for (int p = 1; p < 16; p++) {
+        for (int p = 1; p < PLAYER_SLOTS; p++) {
             if (p == (int)idx || !c->bld[p]) continue;
             void *pp = player_at(p);
             if (pp && !is_enemy(pl, pp)) ally = 1;
@@ -622,12 +622,12 @@ internal void ex_pick_unit(ee_unit *u, void *ctx) {
         ee_goal *g = unit_get_goal(u);
         const char *gn = g ? rtti_name(g) : "";
         if (!strcmp(gn, "EEUGBuildRepair@@")) d += 400;   // builders last
-        if (!g && (EXPAND((unsigned)player_get_index(p->pl) & 15) & 128)) d -= 2600;   // FOLLOW: the idle first
+        if (!g && (EXPAND(pslot(player_get_index(p->pl))) & 128)) d -= 2600;   // FOLLOW: the idle first
         if (!strcmp(gn, "EEUGGather@@")) {   // miners stay (the citizens off wood and food come back through the plan's goal)
             ee_unit *st = goal_get_site(g);
             int r = st && unit_get_type_data(st) ? unit_get_resource(st) : 0;
             if (r >= 4 && r <= 6) return;
-            if (r == 3 && (EXPAND((unsigned)player_get_index(p->pl) & 15) & 16)) d -= 1300;   // EXTRA: wood first (it piles up on large maps)
+            if (r == 3 && (EXPAND(pslot(player_get_index(p->pl))) & 16)) d -= 1300;   // EXTRA: wood first (it piles up on large maps)
         }
         if (p->nc < 48) { p->c[p->nc] = u; p->cd[p->nc++] = d; }
     } else if (land_soldier(t) && is_soldier(td) && !is_ship_or_air(td) && !is_transport(t) && !is_siege(t) && !unit_fighting(u) && p->ns < 48) {   // land soldiers only (a transport counted as one and got a part of its own load goal: _purecall)
@@ -1171,7 +1171,7 @@ internal ee_unit *ex_free_mine(ee_player *pl, struct ex_st *x, ivec2 p) {
 // navy_waters - the waters of its nearest building) within 5 minutes, and its warships at least the enemy's it saw
 // within 10 minutes
 internal int sea_held(ee_player *pl, unsigned idx, int *mine, int *theirs, int *inw) {
-    struct intel *in = &g_intel[idx & 15];
+    struct intel *in = &g_intel[pslot(idx)];
     int foe = 0, n = 0, own = 0;
     for (int k = 0; k < in->n; k++) {
         struct intel_rec *e = &in->r[k];
@@ -1197,7 +1197,7 @@ internal int sea_held(ee_player *pl, unsigned idx, int *mine, int *theirs, int *
 internal void ex_forward(ee_player *pl, unsigned idx, struct ex_st *x, uint32_t now) {
     if (x->fwd_added) return;
     if (!x->forward) {
-        struct intel *in = &g_intel[idx & 15];
+        struct intel *in = &g_intel[pslot(idx)];
         ee_civ_mgr *cm = player_get_civ_mgr(pl); ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
         if (!bm) return;
         int bx = build_mgr_get_base_x(bm), by = build_mgr_get_base_y(bm);
@@ -1513,7 +1513,7 @@ internal int ex_front_trip(ee_player *pl, unsigned idx, struct ex_st *x, unsigne
 }
 // a new outpost (phase 0, every 30 s) or more citizens for it
 internal void ex_plan(ee_player *pl, unsigned idx, struct ex_st *x, uint32_t now) {
-    static const char *last_why[16];
+    static const char *last_why[PLAYER_SLOTS];
     const char *why = NULL;
     ee_civ_mgr *cm = player_get_civ_mgr(pl); ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     int bx = bm ? build_mgr_get_base_x(bm) : -10000, by = bm ? build_mgr_get_base_y(bm) : -10000;
@@ -1662,7 +1662,7 @@ internal void expand_act(ee_player *pl, unsigned idx, uint32_t now) {
 // EXTRA: the citizens an outpost still needs before its Settlement stands (citizen_plan's goal, citizens.c) - then the
 // mines' slots near it count, as every drop site's
 internal int expand_cit_need(ee_player *pl, unsigned idx) {
-    struct ex_st *x = &g_xs[idx & 15];
+    struct ex_st *x = &g_xs[pslot(idx)];
     (void)pl;
     if (!(EXPAND(idx) & 16) || !x->active || x->drop_ok) return 0;
     int n = g_ex_cits - x->ncit;
@@ -1704,7 +1704,7 @@ internal int rs_drop_land(unsigned pi, unsigned cont) {
     return 0;
 }
 #define RS_SHORE_R 20               // a home shore lies within this of its drop site
-internal uint32_t g_rs_nodrop[16];  // when the look last found no home shore
+internal uint32_t g_rs_nodrop[PLAYER_SLOTS];  // when the look last found no home shore
 // the look: the land with the most stranded idle citizens - and, 30 s in a row, the transport and the passengers
 internal void rs_look(ee_player *pl, unsigned idx, struct rs_st *r, uint32_t now) {
     static struct { unsigned cont; int n; ivec2 p; } lands[16];
@@ -1854,7 +1854,7 @@ internal int ex_cargo_citizens(ee_unit *sh) {
 #define RS_LANDFALL_MS 30000
 internal int found_ship(unsigned idx, ee_unit *u);   // founding.c
 internal void rs_landfall(ee_player *pl, unsigned idx, uint32_t now) {
-    static struct { uint32_t t; struct { ee_unit *u; int id; uint32_t since; } s[8]; int n; } st[16];
+    static struct { uint32_t t; struct { ee_unit *u; int id; uint32_t since; } s[8]; int n; } st[PLAYER_SLOTS];
     if (now < st[idx].t) memset(&st[idx], 0, sizeof st[idx]);   // a new game
     if (st[idx].t && now - st[idx].t < 5000) return;
     st[idx].t = now ? now : 1;
@@ -1901,9 +1901,9 @@ internal void rs_landfall(ee_player *pl, unsigned idx, uint32_t now) {
 // them off) - counted by the scan's citizens alone, 5 citizens aboard with no drop site anywhere read as none, and
 // every AI of start_boat.eeai resigned at minute 1.4
 internal int citizens_useful(ee_player *pl, unsigned idx, int *stranded) {
-    static struct { uint32_t t; int n, s; } cache[16];
+    static struct { uint32_t t; int n, s; } cache[PLAYER_SLOTS];
     uint32_t now = game_time();
-    idx &= 15;
+    idx = pslot(idx);
     if (cache[idx].t && now >= cache[idx].t && now - cache[idx].t < 5000) { if (stranded) *stranded = cache[idx].s; return cache[idx].n; }
     drops_cached(pl);
     int n = 0, s = 0, wood = player_get_stock(pl, 3), settle = unit_cost(pl, UT(B_SETTLEMENT), 3);
@@ -1948,7 +1948,7 @@ internal void fronts_tick(ee_player *pl, unsigned idx, uint32_t now);   // front
 internal void fronts_new_game(void);
 // bunker.c: b is a building of AI idx's outpost in the making
 internal int expand_building(unsigned idx, ee_unit *b) {
-    struct ex_st *x = &g_xs[idx & 15];
+    struct ex_st *x = &g_xs[pslot(idx)];
     for (int j = 0; j < x->nproj; j++)   // by its serial too: the address of a dead one can be a new building's (ex_is)
         if (b && x->proj[j].b == b && x->proj[j].state == 1 && x->proj[j].id == unit_get_serial(b)) return 1;
     return 0;
@@ -1969,7 +1969,7 @@ internal void expand_new_game(void) {
 }
 internal void expand_tick(ee_player *pl, uint32_t now) {
     if (!pl) return;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (now < g_ex_log_t[idx]) g_ex_log_t[idx] = 0;   // a new game (also expand_new_game)
     if (now < g_ex_new_t) g_ex_new_t = 0;
     if (g_autotest && g_log && (!g_ex_new_t || now - g_ex_new_t >= 60000)) { g_ex_new_t = now ? now : 1; ex_scan(pl, now, 1); }   // once a game minute: # isl new

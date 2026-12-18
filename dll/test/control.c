@@ -241,7 +241,7 @@ internal void cmd_save(char *out, const char *args) {
 internal void cmd_status(char *out) {
     REPLY("time_ms=%u speed=%.2f paused=%d game_type=%d\n", game_time(), *game_speed_var(),
         game_paused(), *game_type_var());
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         ee_player *pl = g_players[i];
         if (!pl) continue;
         void *tt = ((void *)player_get_tech_tree(pl));
@@ -373,7 +373,7 @@ internal void cmd_daynight(char *out, const char *args) {
 // cap from table 0x917BB0 entry 0x16 (0x48E817) when it picks a mine.
 internal void cmd_sites(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no AI player %d (AI players are registered on their first update)\n", p); return; }
     unsigned cap = table_value(0x16);
     REPLY("P%d cap(table 0x16)=%u\n", p, cap);
@@ -397,7 +397,7 @@ internal void cmd_sites(char *out, const char *args) {
 // zone (0x4886F2(2)), relative to the AI's base (build manager +0x12C/+0x130).
 internal void cmd_foodcheck(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     if (!cm) { REPLY("error: no AI player %d\n", p); return; }
     void *bm = civ_mgr_get_build_mgr(cm);
@@ -433,7 +433,7 @@ internal void print_costs(char *out, const char *tag, ee_tech_data *data) {
 internal void cmd_costs(char *out, const char *args) {
     int p = 0, n = 0;
     sscanf(args, "%d %n", &p, &n);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no AI player %d\n", p); return; }
     ee_tech_tree *tt = player_get_tech_tree(pl);
     int ep = tech_tree_get_epoch(tt);
@@ -461,7 +461,7 @@ internal void cmd_costs(char *out, const char *args) {
 // +0x10 count), grouped by current goal (unit+0x1EC) and gather target (EEUGGather+0x38).
 internal void cmd_units(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;
     if (!rm) { REPLY("error: no AI player %d\n", p); return; }
@@ -1234,12 +1234,12 @@ internal OS_THREAD(gameover_watch, unused) {
     for (;;) {
         os_sleep(500);
         unsigned me = local_player_index();
-        ee_player *pl = me < 16 ? game_players()[me] : NULL;
+        ee_player *pl = me < PLAYER_SLOTS ? game_players()[me] : NULL;
         if (!pl || !game_time() || !player_get_result(pl)) continue;
         if (g_log) {
             os_lock_enter(&g_lock);
             fprintf(g_log, "# autotest: game over at %.1f min:", game_time() / 60000.0);
-            for (int i = 1; i < 16; i++) {
+            for (int i = 1; i < PLAYER_SLOTS; i++) {
                 ee_player *p = game_players()[i];
                 if (p) fprintf(g_log, " P%d=%d", i, player_get_result(p));
             }

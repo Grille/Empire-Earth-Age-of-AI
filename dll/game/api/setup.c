@@ -46,10 +46,12 @@ internal int patch_setup_rows(unsigned was, unsigned n) {
 // the players of a setup: its slots with a computer (0) or a human (1 this PC's or a seated player's, 2 a network one's)
 internal int setup_player_count(const ee_setup *setup) {
     int n = 0;
-    for (int i = 0; i < 16; i++) n += (unsigned)setup_slot_get_type(setup_slot_at(setup, i)) <= 2;
+    for (unsigned i = 0; i < value_setup_slots; i++) n += (unsigned)setup_slot_get_type(setup_slot_at(setup, (int)i)) <= 2;
     return n;
 }
 internal inline unsigned setup_rows(void) { return value_setup_rows; }
+// the setup's player slots, the screen's rows of controls: slot i is player i + 1 (spec slots)
+internal inline unsigned setup_slots(void) { return value_setup_slots; }
 // the setup is a multiplayer game's (option byte 8: the host / join action sets it, the single-player screen clears it)
 internal inline int setup_multiplayer(const ee_setup *setup) { return FIELD(setup, of_setup_flags + 8, uint8_t) != 0; }
 // row i's list of player types made anew, its slot's type picked, when the screen next shows the row (spec row_lists)

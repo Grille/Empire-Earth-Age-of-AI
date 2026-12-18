@@ -25,7 +25,7 @@ internal inline ee_player **game_players(void) { return (ee_player **)data_game_
 internal inline unsigned game_player_count(void) { return *(unsigned *)data_game_players_n; }
 // the game's player i, any (the humans and nature too; the world's table the game's own lookup fn_world_player reads), NULL
 // past it - game/players.c player_at: the ones the AIs know
-internal inline ee_player *game_player(int i) { return i >= 0 && i < 16 && (unsigned)i < game_player_count() ? game_players()[i] : NULL; }
+internal inline ee_player *game_player(int i) { return i >= 0 && i < PLAYER_SLOTS && (unsigned)i < game_player_count() ? game_players()[i] : NULL; }
 internal inline unsigned local_player_index(void) { return *(unsigned *)data_game_local_player; }   // the player on this PC
 internal inline ee_player *local_player(void) { return game_players()[local_player_index()]; }   // ... its player object (dup_check.py: the one place)
 internal inline uintptr_t local_player_index_at(void) { return data_game_local_player; }       // its address (aim.c's thunk)

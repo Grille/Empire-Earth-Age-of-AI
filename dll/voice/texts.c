@@ -447,8 +447,8 @@ internal void texts_corpus(char *out, const char *path) {
     g_corpus = os_fopen(path, "wb");
     if (!g_corpus) { REPLY("error: cannot write %s\n", path); return; }
     int np = nplayers(), n0 = 0;
-    void *pls[16];
-    for (int j = 1; j < np && j < 16; j++) pls[j] = player_at(j);
+    void *pls[PLAYER_SLOTS];
+    for (int j = 1; j < np && j < PLAYER_SLOTS; j++) pls[j] = player_at(j);
     char tag[200];
     for (int pi = -1; pi < g_npersonas; pi++) {   // mod/computer.eeai, then the personalities
         struct persona *p = pi < 0 ? &g_computer : &g_personas[pi];
@@ -457,14 +457,14 @@ internal void texts_corpus(char *out, const char *path) {
         corpus_eval(tag, p->color, NULL, NULL, NULL, &p->vars, 0, 1);
         for (int k = 0; k < p->nstyle; k++) { os_sprintf(tag, "%s style %s", pf, p->style_key[k]); corpus_eval(tag, p->style_val[k], NULL, NULL, NULL, &p->vars, 1, 1); }
         ee_player *ai = NULL;   // its lines read its own fields, whoever speaks them (persona.c THE CORPUS'S INSTANCE)
-        for (int a = 1; a < np && a < 16 && !ai; a++) if (g_players[a] && pls[a]) ai = pls[a];
+        for (int a = 1; a < np && a < PLAYER_SLOTS && !ai; a++) if (g_players[a] && pls[a]) ai = pls[a];
         persona_corpus_as(p, ai);
-        for (int a = 1; a < np && a < 16; a++) {
+        for (int a = 1; a < np && a < PLAYER_SLOTS; a++) {
             if (!g_players[a] || !pls[a]) continue;
-            for (int b = 1; b < np && b < 16; b++) {
+            for (int b = 1; b < np && b < PLAYER_SLOTS; b++) {
                 if (b == a || !pls[b]) continue;
                 ee_player *third = NULL;
-                for (int t = 1; t < np && t < 16 && !third; t++) if (t != a && t != b && pls[t]) third = pls[t];
+                for (int t = 1; t < np && t < PLAYER_SLOTS && !third; t++) if (t != a && t != b && pls[t]) third = pls[t];
                 for (int k = 0; k < L_N; k++) {
                     snprintf(tag, sizeof tag, "%s P%d>P%d line %s", pf, a, b, k_lines[k].key);
                     corpus_eval(tag, p->line[k], pls[a], pls[b], third, &p->vars, 0, 0);
@@ -483,12 +483,12 @@ internal void texts_corpus(char *out, const char *path) {
         }
     }
     persona_corpus_as(NULL, NULL);   // what each AI says next: with its own fields
-    for (int a = 1; a < np && a < 16; a++) {   // what each AI would say: the line chosen (its source, the situation)
+    for (int a = 1; a < np && a < PLAYER_SLOTS; a++) {   // what each AI would say: the line chosen (its source, the situation)
         if (!g_players[a] || !pls[a]) continue;
-        for (int b = 1; b < np && b < 16; b++) {
+        for (int b = 1; b < np && b < PLAYER_SLOTS; b++) {
             if (b == a || !pls[b]) continue;
             ee_player *third = NULL;
-            for (int t = 1; t < np && t < 16 && !third; t++) if (t != a && t != b && pls[t]) third = pls[t];
+            for (int t = 1; t < np && t < PLAYER_SLOTS && !third; t++) if (t != a && t != b && pls[t]) third = pls[t];
             for (int k = 0; k < L_N; k++) {
                 uint32_t r0 = g_rnd, g0 = g_rnd_game;
                 g_rnd = 0x13579BDFu; g_rnd_game = 0x2468ACE0u;
@@ -508,12 +508,12 @@ internal void texts_corpus(char *out, const char *path) {
             }
         }
     }
-    for (int a = 1; a < np && a < 16; a++) {
+    for (int a = 1; a < np && a < PLAYER_SLOTS; a++) {
         if (!g_players[a] || !pls[a]) continue;
-        for (int b = 1; b < np && b < 16; b++) {
+        for (int b = 1; b < np && b < PLAYER_SLOTS; b++) {
             if (b == a || !pls[b]) continue;
             ee_player *third = NULL;
-            for (int t = 1; t < np && t < 16 && !third; t++) if (t != a && t != b && pls[t]) third = pls[t];
+            for (int t = 1; t < np && t < PLAYER_SLOTS && !third; t++) if (t != a && t != b && pls[t]) third = pls[t];
             for (int k = 0; k < g_vars_sys.n; k++) {
                 if (strchr(g_vars_sys.key[k], '(')) continue;
                 snprintf(tag, sizeof tag, "mod/system P%d>P%d vars %s", a, b, g_vars_sys.key[k]);

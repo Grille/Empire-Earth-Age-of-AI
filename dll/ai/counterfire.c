@@ -33,18 +33,18 @@ internal int sk_is_spotter(ee_unit *u);   // skirmish.c: the spotter (an attack 
 internal int afs_owns_fighters(unsigned idx);    // airguard.c THE AIR FORCE'S SIZE: its fighters likewise
 internal void af_request(ee_player *pl, ee_unit *u, uint32_t now);   // ... it is asked to strike them (a run if it finds one worth it)
 
-internal unsigned g_cf_sent[16], g_cf_sorties[16], g_cf_short[16];
+internal unsigned g_cf_sent[PLAYER_SLOTS], g_cf_sorties[PLAYER_SLOTS], g_cf_short[PLAYER_SLOTS];
 // the units sent, sorted by serial (stage_committed asks for every unit the attack subgroups score) - not by address:
 // a unit dead and a new one at its address within CF_HOLD gave two entries of one key, and which the search found
 // was the C library's (lockstep: every PC must find the same; a serial is never another unit's)
-internal struct cf_list { struct cf_ent { ee_unit *u; int id; uint32_t until; } e[CF_N]; int n; } g_cf[16];
+internal struct cf_list { struct cf_ent { ee_unit *u; int id; uint32_t until; } e[CF_N]; int n; } g_cf[PLAYER_SLOTS];
 internal int cf_ent_order(const void *a, const void *b) {
     const struct cf_ent *x = a, *y = b;
     return x->id < y->id ? -1 : x->id > y->id;
 }
 
 internal int counter_fire_unit(ee_player *pl, ee_unit *u) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct cf_list *l = &g_cf[idx];
     if (!pl || !u || !l->n) return 0;
     struct cf_ent key = { u, unit_get_serial(u), 0 };
@@ -69,7 +69,7 @@ internal void cf_unit(ee_unit *u, void *ctx) {
         if ((unit_type_get_family(td) == KIND_BOMBER || unit_type_get_family(td) == KIND_ATOMIC_BOMBER) && unit_type_get_class_id(td) == CLS_AIRPLANE) return;   // airstrike.c THE DOCTRINE: its bombers are the air force's, not soldiers to send at the shooters
         // ... and the fighters with the air force's share on: they are the air guard's (airguard.c - in the pilot 7 of
         // an AI's went in 5 minutes, none of them on a sweep of its)
-        if (unit_type_get_class_id(td) == CLS_AIRPLANE && afs_owns_fighters((unsigned)player_get_index(s->pl) & 15)) return;
+        if (unit_type_get_class_id(td) == CLS_AIRPLANE && afs_owns_fighters(pslot(player_get_index(s->pl)))) return;
         if (is_soldier(td) && !unit_get_holder(u) && !sk_is_spotter(u) && s->no < CF_OWN) s->own[s->no++] = u;
         return;
     }
@@ -86,7 +86,7 @@ internal struct st_side g_cf_own, g_cf_foe;
 // A FIGHT FIRST (claims.c): one sent hit on its way by an enemy it can hurt from close by, its shooter still out of its
 // reach, turns on that enemy - an attack on one unit walks past every other, and half the soldiers hit in the
 // player's zz_drip were on their way to a shooter so. Its commitment ends: the next look may send it again.
-internal unsigned g_cf_turned[16];
+internal unsigned g_cf_turned[PLAYER_SLOTS];
 internal int cf_turn(ee_unit *u) {
     ee_goal *g = unit_get_goal(u);
     ee_unit *t = g && goal_is_attack(g) ? goal_get_target(g) : NULL, *a = unit_get_attacker(u);
@@ -100,7 +100,7 @@ internal int cf_turn(ee_unit *u) {
     return 1;
 }
 internal void counter_fire(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16], logged[16];
+    static uint32_t last[PLAYER_SLOTS], logged[PLAYER_SLOTS];
     if (is_vanilla(pl) || (now >= last[idx] && now - last[idx] < CF_EVERY)) return;
     last[idx] = now;
     struct cf_list *l = &g_cf[idx];

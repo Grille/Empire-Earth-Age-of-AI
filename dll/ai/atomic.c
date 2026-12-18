@@ -197,9 +197,9 @@ internal struct at_st {
     float mob_w; ivec2 mob_at; int mob_why; unsigned mob_whys[ATW_N], mob_looks;   // the best blast that is mostly soldiers or ships: an army, a fleet
     unsigned trained, sorties, dropped, back, lost, lost_loaded, escorts, doors, turned[ATA_N], worth_hit, friends_hit, whys[ATW_N];
     unsigned dec_runs, dec_sent, dec_lost;   // sorties with decoys, decoys ordered off, lost
-} g_at[16];
-internal struct dct_st g_atd[16];   // THE PICTURE (airstrike.c) reckoned at its atomic bomber
-internal struct { ivec2 at; uint32_t t; int want; } g_at_escort[16];   // airguard.c sw_escort
+} g_at[PLAYER_SLOTS];
+internal struct dct_st g_atd[PLAYER_SLOTS];   // THE PICTURE (airstrike.c) reckoned at its atomic bomber
+internal struct { ivec2 at; uint32_t t; int want; } g_at_escort[PLAYER_SLOTS];   // airguard.c sw_escort
 internal short g_at_types[AT_TYPES]; internal int g_at_nt = -1;
 struct at_cand { ee_unit *u; int id, owner, friends; float x, y, w, mob; };   // (mob: of its worth the soldiers' and ships')
 internal void ag_types(void);     // airguard.c: the fighters' types
@@ -237,7 +237,7 @@ internal float at_blast(ee_player *pl, unsigned idx, ee_unit_type *atd, ee_unit_
         ee_unit *u = it.u;
         ee_unit_type *td = it.td;
         ee_player *o = td ? unit_get_owner(u) : NULL;
-        int oi = o ? player_get_index(o) & 15 : 0;
+        int oi = o ? pslot(player_get_index(o)) : 0;
         if (!oi || u == self || !unit_alive(u) || !unit_on_map(u)) continue;
         int c = unit_type_get_class_id(td), t = unit_type_get_id(td);
         if (c == CLS_PROJECTILE || c == CLS_BOMB || c == CLS_MISSILE || c == CLS_TORPEDO || is_air_class(c)) continue;   // (nothing in the air: the bomb takes none - MEASURED)
@@ -271,7 +271,7 @@ internal int at_scan(ee_player *pl, unsigned idx, ee_unit_type *atd, ee_unit_sta
     for (int o = 1; o < nplayers(); o++) {
         ee_player *op = player_at(o);
         if (!op || !is_enemy(pl, op)) continue;
-        int oi = player_get_index(op) & 15;
+        int oi = pslot(player_get_index(op));
         FOR_PLAYER_UNITS(u, op) {
             ee_unit_type *td = unit_get_type_data(u);
             if (!td || !unit_alive(u) || !unit_on_map(u) || !seen_by(u, pl)) continue;
@@ -306,14 +306,14 @@ internal int at_scan(ee_player *pl, unsigned idx, ee_unit_type *atd, ee_unit_sta
             ee_unit *u = it.u;
             ee_player *o = it.td ? unit_get_owner(u) : NULL;
             ivec2 p = unit_get_tile(u);
-            if (!o || !(player_get_index(o) & 15) || !is_enemy(pl, o) || p.x / AT_CELL != bx || p.y / AT_CELL != by || !unit_alive(u) || !unit_on_map(u) || !seen_by(u, pl)) continue;
+            if (!o || !(pslot(player_get_index(o))) || !is_enemy(pl, o) || p.x / AT_CELL != bx || p.y / AT_CELL != by || !unit_alive(u) || !unit_on_map(u) || !seen_by(u, pl)) continue;
             int c = unit_type_get_class_id(it.td);
             if (is_air_class(c) || is_wall(unit_type_get_id(it.td)) || c == CLS_PROJECTILE || c == CLS_BOMB || c == CLS_MISSILE || c == CLS_TORPEDO) continue;
             if (is_citizen_type(unit_type_get_id(it.td))) continue;   // (no blast's middle: it walks off with it - MEASURED)
             vec3 q = unit_get_pos(u);
             int fr = 0;
             float wm = 0, w = at_blast(pl, idx, atd, ast, NULL, q.x, q.y, r, AT_SAFE, &fr, &wm);
-            struct at_cand e = { u, unit_get_serial(u), player_get_index(o) & 15, fr, q.x, q.y, w, wm };
+            struct at_cand e = { u, unit_get_serial(u), pslot(player_get_index(o)), fr, q.x, q.y, w, wm };
             float pick = class_is_building(c) ? w : w * AT_STILL;
             if (pick > bw) { best = e; bw = pick; }
             if (!fr && pick > cw1) { clean = e; cw1 = pick; }
@@ -340,7 +340,7 @@ internal struct dct_st *at_picture(ee_player *pl, unsigned idx, int type) {
         if (was > 0) a->t[k].dps *= dct_dps(td, o, atd, ast, (int)idx, NULL) / was;
         a->t[k].dps *= AT_HIT / AD_HIT;
     }
-    for (int o = 0; o < 16; o++) {
+    for (int o = 0; o < PLAYER_SLOTS; o++) {
         ee_unit_type *gtd = d->aatype[o] > 0 ? type_data(d->aatype[o]) : NULL, *ftd = d->ftype[o] > 0 ? type_data(d->ftype[o]) : NULL;
         if (gtd) a->aadps[o] = dct_dps(gtd, o, atd, ast, (int)idx, &a->aar[o]) * (AT_HIT / AD_HIT) * d->fire_k;   // (airstrike.c THE GUNS' FIRE AS TAKEN)
         if (ftd) { a->fsortie[o] = dct_fighter(ftd, o, atd, ast, (int)idx, &a->fdps[o]) * (AT_HIT / AD_HIT); a->fdps[o] *= AT_HIT / AD_HIT; }
@@ -412,7 +412,7 @@ internal float at_way(struct dct_st *a, ee_player *pl, ivec2 from, ivec2 at, int
         float dmg = at_reckon(a, pw, 3, qw, 3, at, 1, blast, n, fhp, fd, NULL, &ein, &lost);
         if (best < 0 || dmg < (p->wp.x < 0 ? best * AT_WP_GAIN : best)) { best = dmg; p->wp = w; p->ein = ein; p->lost = lost; }
     }
-    if (best >= 0 && a->has_aa[owner & 15] && !ah_looked(pl, at)) best += a->aadps[owner & 15] * (2.0f * a->aar[owner & 15] / a->speed + AT_OVER_S);
+    if (best >= 0 && a->has_aa[pslot(owner)] && !ah_looked(pl, at)) best += a->aadps[pslot(owner)] * (2.0f * a->aar[pslot(owner)] / a->speed + AT_OVER_S);
     return best;
 }
 // the fewest decoys (0 .. nmax) with which a bomber of hp hit points gets from -> at and home (the bombers' rule), the
@@ -707,7 +707,7 @@ internal void at_watch(ee_player *pl, unsigned idx, struct at_st *s, uint32_t no
                     if (hp < need && hp >= way_home) why = ATA_HP;   // (it can't make it home either way: its bomb first)
                     if (why == ATA_HP && g_log && g_autotest) {   // what its plan did not know
                         static float tk[AD_THREATS];
-                        float tf[16] = { 0 };
+                        float tf[PLAYER_SLOTS] = { 0 };
                         memset(tk, 0, (size_t)a->n * sizeof *tk);
                         if (b->wpd && b->state == ATS_OUT) { dct_leg(a, pt, b->wp, tk, tf); dct_leg(a, b->wp, unit_get_tile(t), tk, tf); } else dct_leg(a, pt, unit_get_tile(t), tk, tf);
                         dct_stay(a, unit_get_tile(t), AT_OVER_S, tk, tf);
@@ -716,7 +716,7 @@ internal void at_watch(ee_player *pl, unsigned idx, struct at_st *s, uint32_t no
                         for (int j = 0; j < a->n; j++)
                             if (tk[j] > 0) log_locked("# atomic:     a gun on its way in: type %d of P%d at %d,%d (kind %d), reach %.1f, %.1f a second, %.1f s in its reach\n", a->t[j].type, a->t[j].owner, a->t[j].at.x, a->t[j].at.y,
                                                       a->t[j].kind, a->t[j].r, a->t[j].dps, tk[j]);
-                        for (int o = 0; o < 16; o++)
+                        for (int o = 0; o < PLAYER_SLOTS; o++)
                             if (tf[o] > 0 && a->nf[o] > 0) log_locked("# atomic:     P%d's fighters' cover on its way in: %.1f s, %.1f fighters known, %.1f a second each, %.0f a fight at most\n", o, tf[o], a->nf[o], a->fdps[o], a->fsortie[o]);
                     }
                 }
@@ -760,7 +760,7 @@ internal void at_train(ee_player *pl, unsigned idx, struct at_st *s, int type, i
                           s->best_w, s->best_at.x, s->best_at.y, s->price);
 }
 internal void atomic_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct at_st *s = &g_at[idx];
     if (!at_on(pl, idx)) return;
     if (now < s->t) { memset(s, 0, sizeof *s); s->type = -1; }
@@ -939,7 +939,7 @@ internal void atomic_tick(ee_player *pl, uint32_t now) {
         b->go_t = now + (uint32_t)((td + AT_WAIT_S) * 1000.0f);
         s->sorties++; s->dec_runs += gnd > 0; ready--;
         int esc = 0;
-        if (a->nf[g->owner & 15] > 0) {   // THE ESCORT: short of the target on its way in
+        if (a->nf[pslot(g->owner)] > 0) {   // THE ESCORT: short of the target on its way in
             ivec2 f0 = gp.wp.x >= 0 ? gp.wp : gfrom;
             float dx = (float)(f0.x - at.x), dy = (float)(f0.y - at.y), l = sqrtf(dx * dx + dy * dy);
             if (l > AT_ESCORT_OFF) {
@@ -990,7 +990,7 @@ internal void atomic_tick(ee_player *pl, uint32_t now) {
             for (int j = 0; j < a->n; j++) cov += at_covered(&a->t[j], at);
             float d0 = at_way(a, pl, a->port[0], at, cand[c].owner, type_reach, s->area, 0, fhp, fd, &p0), dn = at_way(a, pl, a->port[0], at, cand[c].owner, type_reach, s->area, cndl[c], fhp, fd, &pn);
             log_locked("# atomic:     behind the guns (%d of them the decoys'): from its Airport at %d,%d the way takes %.0f of its %.0f hit points alone, %.0f with the %d fighters it could send (%.1f of them expected lost, each %.0f); "
-                       "a gun assumed where it hasn't looked %d\n", cov, a->port[0].x, a->port[0].y, d0, a->maxhp, dn, cndl[c], pn.lost, fprice, a->has_aa[cand[c].owner & 15] && !ah_looked(pl, at));
+                       "a gun assumed where it hasn't looked %d\n", cov, a->port[0].x, a->port[0].y, d0, a->maxhp, dn, cndl[c], pn.lost, fprice, a->has_aa[pslot(cand[c].owner)] && !ah_looked(pl, at));
         }
     }
 }

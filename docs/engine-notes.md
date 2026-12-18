@@ -1324,9 +1324,11 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   screen's form (26, from dbuicontrols.dat) has the controls of 16 rows, 30 pixels apart (type list 30 + i, its text
   46 + i, team 62 + i, colour button 78 + i, citizens 126 + i); the code that brings a row up to date hides each
   control from row 8 on by a `cmp eax, 8` of its own (11 places: spec setup.site_row_*). A single-player setup has
-  them patched to 15, a multiplayer lobby back to 8: its chat lies over the rows from the 12th on. Not 16: the game's
-  player numbers start at 1 (0 is nature), so the 16th player is number 16 - the mod's per-player tables hold 0 .. 15
-  (some 900 of them, `& 15` the index) and a save stores them so. The game itself plays 16. Remembered: at Start the
+  them patched to 16 (spec setup.slots), a multiplayer lobby back to 8: its chat lies over the rows from the 12th on.
+  The game's player numbers start at 1 (0 is nature), so the 16th player is number 16, and the game's own tables by
+  player hold 17. The mod's held 16 (0 .. 15, `& 15` the index) until 2026-12-18, so the setup stopped at 15 at first;
+  now they are PLAYER_SLOTS long (dll/base/players.h: PLAYERS_MAX 16 + nature, `pslot(i)` the index, `player_set` a
+  set of them) and a save of before has its blocks copied over (persist_layout.py ERAS). Remembered: at Start the
   game writes the map and the options into its settings (0x52BC48), never the slots; a new setup's seating (the
   server's connection handler 0x4C26FF) gives each slot its default colour, citizens and team and closes all from the
   third on. So Start writes the slots of a single-player random map into `ageofai\skirmish.ini` and the next setup's

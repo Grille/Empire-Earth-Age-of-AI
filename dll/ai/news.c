@@ -25,7 +25,7 @@
 #define NW_LANDED 3
 #define NW_T PR_T
 // THE HOLDERS: by territory and player, its buildings, its buildings that hold ground, its other units; the holder
-internal struct { uint16_t bld[16], hold[16], units[16]; } g_nw_ter[NW_T];
+internal struct { uint16_t bld[PLAYER_SLOTS], hold[PLAYER_SLOTS], units[PLAYER_SLOTS]; } g_nw_ter[NW_T];
 internal int8_t g_nw_owner[NW_T];
 internal int g_nw_n;
 internal void nw_holders(void) {
@@ -35,7 +35,7 @@ internal void nw_holders(void) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
         int p = o ? player_get_index(o) : 0;
-        if (p <= 0 || p > 15 || !unit_alive(u) || !unit_on_map(u) || foundation_unseen(u, it.td, NULL)) continue;
+        if (p <= 0 || p > PLAYERS_MAX || !unit_alive(u) || !unit_on_map(u) || foundation_unseen(u, it.td, NULL)) continue;
         unsigned r = ter_near(unit_get_x(u), unit_get_y(u));
         if (r >= (unsigned)n) continue;
         if (!ter_is_building(it.td)) { if (g_nw_ter[r].units[p] < 0xFFFF) g_nw_ter[r].units[p]++; continue; }
@@ -44,7 +44,7 @@ internal void nw_holders(void) {
     }
     for (int r = 0; r < n; r++) {
         int w = 0;
-        for (int p = 1; p < 16; p++) if (g_nw_ter[r].hold[p] > (w ? g_nw_ter[r].hold[w] : 0)) w = p;
+        for (int p = 1; p < PLAYER_SLOTS; p++) if (g_nw_ter[r].hold[p] > (w ? g_nw_ter[r].hold[w] : 0)) w = p;
         g_nw_owner[r] = (int8_t)(g_ter.t[r].water ? 0 : w);
     }
     g_nw_n = n;
@@ -61,9 +61,9 @@ struct nw_st {
     int8_t att[NW_T]; uint8_t unsafe[NW_T];   // THE HELD GROUND: the enemy there while it was being lost
     uint32_t push_t[SN_PUSHES]; int8_t push_to[SN_PUSHES]; uint8_t landed[SN_PUSHES];   // each push slot's start it told, at whom, the landing told
 };
-internal struct nw_st g_nw[16];
+internal struct nw_st g_nw[PLAYER_SLOTS];
 internal uint32_t g_nw_facts_t;
-internal unsigned g_nw_said[16][6];   // the log's: attacks, landings, taken, lost, held, pushes at nobody
+internal unsigned g_nw_said[PLAYER_SLOTS][6];   // the log's: attacks, landings, taken, lost, held, pushes at nobody
 
 // the enemy of pl with the most units (units 1) or buildings (0) in territory r - else of the other kind; 0 none
 internal int nw_enemy_in(ee_player *pl, unsigned r, int units) {
@@ -94,11 +94,11 @@ internal void nw_log(unsigned idx, uint32_t now, const char *what, int r, int th
 }
 
 internal void news_tick(ee_player *pl, unsigned idx, uint32_t now) {
-    struct nw_st *z = &g_nw[idx & 15];
+    struct nw_st *z = &g_nw[pslot(idx)];
     if (!ter_ready() || !g_ter.n) return;
     if (!g_nw_facts_t || now < g_nw_facts_t || now - g_nw_facts_t >= NW_EVERY || g_nw_n != (g_ter.n < NW_T ? g_ter.n : NW_T)) { nw_holders(); g_nw_facts_t = now ? now : 1; }
-    int me = (int)(idx & 15), n = g_ter.n < NW_T ? g_ter.n : NW_T;
-    struct sn_st *sz = &g_sn[idx & 15];
+    int me = (int)pslot(idx), n = g_ter.n < NW_T ? g_ter.n : NW_T;
+    struct sn_st *sz = &g_sn[pslot(idx)];
     if (!z->ready || z->version != g_ter.version || z->n != n) {   // a new game, a loaded one, the map split anew: what holds now
         memset(z, 0, sizeof *z);
         z->ready = 1; z->version = g_ter.version; z->n = n; z->facts_t = g_nw_facts_t;
@@ -130,7 +130,7 @@ internal void news_tick(ee_player *pl, unsigned idx, uint32_t now) {
     // THE TERRITORIES: with each new look at the facts
     if (z->facts_t == g_nw_facts_t) return;
     z->facts_t = g_nw_facts_t;
-    const struct tv_st *v = &g_tv[idx & 15];
+    const struct tv_st *v = &g_tv[pslot(idx)];
     for (int r = 0; r < n; r++) {
         if (g_ter.t[r].water) continue;
         int o = g_nw_owner[r], was = z->owner[r];

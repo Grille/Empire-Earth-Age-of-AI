@@ -44,6 +44,9 @@ and the runners, eectl, the MCP server), `results/` (log readers, scorers), `re/
   on the map (`unit_on_map(u)`: not aboard), its owner's index (`unit_owner_index(u)`), its type's id
   (`unit_type_id(u)`, -1 without a unit), the player at this PC
   (`local_player()`), a base point set (`build_mgr_has_base(bm)`). A line that must, says why: `// BASIC: <why>`.
+  A table by player number is `[PLAYER_SLOTS]` (nature's and PLAYERS_MAX players', base/players.h), indexed through
+  `pslot(i)`, a set of players a `player_set`: never a literal 15, 16 or 17 for players (the player 2026-12-18: the
+  count in one place). A saved one keeps its old saves loading by itself (scripts/build/persist_layout.py ERAS).
   Before writing a small helper, look for it in base/ and game/api/ first - a unit's numbers (`unit_hp_max`,
   `unit_speed`, `unit_moves`, `unit_range`, `unit_transport_size`), a player by index (`game_player(i)`, any;
   `player_at(i)` the ones the AIs know), `game_time()`, `game_steps()`, `ivec2_seg_dist2`, `clamp01` ...

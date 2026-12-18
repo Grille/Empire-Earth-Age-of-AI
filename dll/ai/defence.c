@@ -24,22 +24,22 @@
 // built (into a gap, before the wall, by the wall manager's drag, or onto the finished wall: it stayed at 1 hit
 // point); a run into the water or off the map crashed the game's placement (0x497C3F -> 0x636E30, a null tile).
 internal int g_def_dist = 10;
-internal unsigned g_wall_next[16], g_wall_next_none[16];   // ALONG THE WALL: builders sent on to the next piece; done with none within reach
+internal unsigned g_wall_next[PLAYER_SLOTS], g_wall_next_none[PLAYER_SLOTS];   // ALONG THE WALL: builders sent on to the next piece; done with none within reach
 internal int g_aa_ahead_b = 3;   // [ai_base] anti_air (gone 2026-11-27: always on), aa_ahead, aa_ahead_buildings (below)
                  // [ai_base] aa_expected, [autotest] v_aa_expected (ANTI-AIR, BY THE AIR FORCE IT EXPECTS)
 #define AAS_SCALE 50   // STRONG, THE SIZE FOR A THREAT: percent
 internal int g_aa_strong = 0, g_v_aa_strong = -1;           // [ai_base] aa_strong, [autotest] v_aa_strong (ANTI-AIR, STRONG)
 internal int g_v_aa_bound = -1;                             // [autotest] v_aa_bound (STRONG: WHAT IT HAS SEEN BOUNDS WHAT IT EXPECTS)
 internal int g_aa_scale = AAS_SCALE, g_v_aa_scale = -1;           // [autotest] aa_scale, v_aa_scale (STRONG: THE SIZE FOR A THREAT, percent)
-internal uint8_t g_def_off[16];   // per player, pipe "defence P 0|1" (A/B scenarios)
-internal unsigned g_def_towers[16];
+internal uint8_t g_def_off[PLAYER_SLOTS];   // per player, pipe "defence P 0|1" (A/B scenarios)
+internal unsigned g_def_towers[PLAYER_SLOTS];
 struct front { int fx, fy, enemy; float dx, dy; };   // its wall's gate: middle, direction (0 no wall), tries
 internal struct def_plan {
     ee_player *pl; uint32_t t; int bx, by, nf, nout;
     struct front f[2];
     int out[8][2];
     struct { int x, y; uint32_t t; } pend[8];   // slots given out recently (the construction may not show yet)
-} g_plan[16];
+} g_plan[PLAYER_SLOTS];
 
 internal unsigned area_id(ivec2 p, int kind);   // forces.c: 1 the sea, 2 the land there (0 none)
 internal const enum ut_name k_tower_line[] = { UT_TOWER_LINE };   // oldest first (Art of Conquest's Space Age: the Space tower after the Digital)
@@ -65,11 +65,11 @@ internal int tower_queued(ee_build_mgr *bm) {   // a tower of the line in the bu
 // Airports laid in the last AP_PEND - the foundation and its runways show only when the builder gets there, and until
 // then anything could be laid onto the strip.
 #define AP_PEND 300000
-internal struct { ivec2 p; uint32_t t; } g_ap_pend[16][6];
+internal struct { ivec2 p; uint32_t t; } g_ap_pend[PLAYER_SLOTS][6];
 internal void ap_laid(unsigned idx, ivec2 p, uint32_t now) {   // build.c: an Airport laid there
     int o = 0;
-    for (int k = 1; k < 6; k++) if (g_ap_pend[idx & 15][k].t < g_ap_pend[idx & 15][o].t) o = k;
-    g_ap_pend[idx & 15][o].p = p; g_ap_pend[idx & 15][o].t = now ? now : 1;
+    for (int k = 1; k < 6; k++) if (g_ap_pend[pslot(idx)][k].t < g_ap_pend[pslot(idx)][o].t) o = k;
+    g_ap_pend[pslot(idx)][o].p = p; g_ap_pend[pslot(idx)][o].t = now ? now : 1;
 }
 // A DOCK ACROSS THE WATER (the player 2026-12-06: "the ai often blocks rivers off with docks, they should use the same
 // check used for building on land for the water to ensure they are not in the way"): the land's test (packing.c NO
@@ -119,7 +119,7 @@ internal int can_place(ee_player *pl, int type, ivec2 p) {
     if (type == UT(B_SPACE_DOCK) && !space_dock_ok(map, p.x, p.y, sz)) return 0;   // part land, part space (map.c)
     if ((type == UT(B_DOCK) || type == UT(B_NAVY_YARD) || type == UT(B_SPACE_DOCK)) && !dock_water_open(map, p.x, p.y, sz, type == UT(B_SPACE_DOCK))) return 0;   // A DOCK ACROSS THE WATER
     ivec2 q[3];
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
     if (!is_wall(type) && !is_field_type(type))   // not onto the strip of an Airport of its that is laid and not there yet
         for (int k = 0; k < 6; k++) {
@@ -185,11 +185,11 @@ internal int can_place_open(ee_player *pl, int type, ivec2 p) {
     if (is_field_type(type) || is_wall(type)) return 1;
     ee_unit_type *td = type_data(type);
     int sz = td ? unit_type_get_size(td) : 1;
-    if (bd_on_field_place((unsigned)player_get_index(pl) & 15, p, sz)) return 0;
+    if (bd_on_field_place(pslot(player_get_index(pl)), p, sz)) return 0;
     return (!g_ground_rule || ground_unlevelled(type) || ground_keeps(p.x, p.y, sz)) && tb_access_ok(pl, p.x, p.y, sz);
 }
 
-struct def_scan { ee_player *pl; int bx, by; int d2[16], x[16], y[16]; int towers, tx[64], ty[64]; };
+struct def_scan { ee_player *pl; int bx, by; int d2[PLAYER_SLOTS], x[PLAYER_SLOTS], y[PLAYER_SLOTS]; int towers, tx[64], ty[64]; };
 internal void def_scan_unit(ee_unit *u, void *ctx) {
     struct def_scan *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -201,7 +201,7 @@ internal void def_scan_unit(ee_unit *u, void *ctx) {
         return;
     }
     if (!owner || !is_enemy(s->pl, owner) || !seen_by(u, s->pl)) return;
-    unsigned pi = (unsigned)player_get_index(owner) & 15;
+    unsigned pi = pslot(player_get_index(owner));
     int d2 = ivec2_dist2(iv2(x, y), iv2(s->bx, s->by));
     if (d2 < s->d2[pi]) { s->d2[pi] = d2; s->x[pi] = x; s->y[pi] = y; }
 }
@@ -221,11 +221,11 @@ internal void def_refresh(ee_player *pl, unsigned idx, uint32_t now) {
     struct def_scan *s = &g_scan;
     memset(s, 0, sizeof *s);
     s->pl = pl; s->bx = p->bx; s->by = p->by;
-    for (int i = 0; i < 16; i++) s->d2[i] = 0x7FFFFFFF;
+    for (int i = 0; i < PLAYER_SLOTS; i++) s->d2[i] = 0x7FFFFFFF;
     grid_each(def_scan_unit, s);
     for (int k = 0; k < 2; k++) {   // the two nearest enemies
         int best = -1;
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < PLAYER_SLOTS; i++)
             if (s->d2[i] != 0x7FFFFFFF && (best < 0 || s->d2[i] < s->d2[best]) && (k == 0 || i != p->f[0].enemy)) best = i;
         float dx, dy;
         if (best >= 0) { dx = (float)(s->x[best] - p->bx); dy = (float)(s->y[best] - p->by); }
@@ -271,7 +271,7 @@ internal void def_refresh(ee_player *pl, unsigned idx, uint32_t now) {
 // ring's stone (up to 40 pieces), and the economy puts workers on stone for it (econ.c, encl_stone).
 #define ENCL_RING 2048
 #define ENCL_LEFT 16   // A PIECE THE GAME DIDN'T LAY: tiles left out a ring remembers
-internal unsigned g_bd_picks[16], g_bd_nopick[16];   // DIAG (A PIECE THE GAME DIDN'T LAY): builders asked of build.c's pick, none found
+internal unsigned g_bd_picks[PLAYER_SLOTS], g_bd_nopick[PLAYER_SLOTS];   // DIAG (A PIECE THE GAME DIDN'T LAY): builders asked of build.c's pick, none found
 #define ENCL_ISLAND 8000
 #define ENCL_SAFE 9
 internal int g_encl_safe = 0;
@@ -399,7 +399,7 @@ internal struct encl {
     int slot, worth, cl; int16_t ax, ay;   // TOWNS BY WORTH: its slot; its town's worth (0: no town), its town in the scan (g_tn_cl), its anchor
     int value, price, pays, scarce;   // WORTH ITS STONE: what its town's buildings cost, the ring's price (stone weighed), it pays; stone's weight in percent
     int quiet, loud;   // THE QUIET LAND'S RINGS: its town stands on quiet land (2: and gets no ring for it); else why not (TVQ_ bits)
-} g_encs[16][RING_N];   // [0] the coast ring on an island, else the town rings
+} g_encs[PLAYER_SLOTS][RING_N];   // [0] the coast ring on an island, else the town rings
 // ONE PLAN (the player 2026-11-30, of a screenshot - stubs of wall all over a town's shore: "has the ai any idea what it
 // want to archive with its walls? its a completyl wild mess"). Three things had each laid a part of a different line:
 // - the coast ring or the town rings was decided each look by an enemy building seen on the land right then - one AI
@@ -409,7 +409,7 @@ internal struct encl {
 //   minutes without stone (one ring at a time waits for it) and planned anew, then "not worth its stone": a ring with
 //   pieces of its line standing pays, its price the pieces still open, and waits in no line for its stone;
 // - SITE FORTS put their square round a mine a ring holds in (ringfit.c fit_mine_in): none there.
-internal unsigned g_encl_shared[16][8];   // ONE PLAN: the lands (area_id 2) an enemy building was seen on, this game
+internal unsigned g_encl_shared[PLAYER_SLOTS][8];   // ONE PLAN: the lands (area_id 2) an enemy building was seen on, this game
 internal int encl_shared(unsigned idx, unsigned hc, int seen) {   // seen: one is now - remembered
     for (int i = 0; i < 8; i++) {
         if (g_encl_shared[idx][i] == hc) return 1;
@@ -419,7 +419,7 @@ internal int encl_shared(unsigned idx, unsigned hc, int seen) {   // seen: one i
 }
 internal int ring_holds(unsigned idx, int x, int y) {   // ONE PLAN: a mine at x, y inside a town ring that is laid
     for (int r = 0; r < RING_N; r++) {
-        struct encl *e = &g_encs[idx & 15][r];
+        struct encl *e = &g_encs[pslot(idx)][r];
         if (e->town && e->pays && e->nring && fit_mine_in(idx, r, x, y)) return 1;
     }
     return 0;
@@ -436,7 +436,7 @@ internal int tower_crowds(ee_player *pl, int x, int y) {   // ONE RING AN AREA: 
         }
     return 0;
 }
-internal ivec2 g_tn_main[16];   // TOWNS BY WORTH: the main town's anchor (the base point while there is none)
+internal ivec2 g_tn_main[PLAYER_SLOTS];   // TOWNS BY WORTH: the main town's anchor (the base point while there is none)
 internal int16_t g_tn_cl[2048];   // the last scan's building i: its town (-1: a tower)
 
 struct encl_scan { ee_player *pl; unsigned hc; int nb, enemy; ivec2 b[2048]; uint8_t bs[2048], btower[2048], bw[2048]; int16_t bt[2048]; int nd; ivec2 d[16]; int nfoe; ivec2 foe[8]; int neb; ivec2 eb[512]; };
@@ -686,13 +686,13 @@ internal ivec2 ring_assign(struct encl_scan *s, unsigned idx, ivec2 base, uint32
 internal int ring_main_away(ee_player *pl, unsigned idx, ivec2 base, ivec2 *mt, int *mw, int *bw) {
     int best = -1, at_base = 0;
     for (int r = 0; r < RING_N; r++) {
-        struct encl *e = &g_encs[idx & 15][r];
+        struct encl *e = &g_encs[pslot(idx)][r];
         if (e->pl != pl || !e->worth) continue;
-        if (best < 0 || e->worth > g_encs[idx & 15][best].worth) best = r;
+        if (best < 0 || e->worth > g_encs[pslot(idx)][best].worth) best = r;
         if (ivec2_dist2(iv2(e->ax, e->ay), base) <= 20 * 20 && e->worth > at_base) at_base = e->worth;
     }
     if (best < 0) return 0;
-    struct encl *e = &g_encs[idx & 15][best];
+    struct encl *e = &g_encs[pslot(idx)][best];
     if (ivec2_dist2(iv2(e->ax, e->ay), base) <= 20 * 20) return 0;   // the base is by it
     *mt = iv2(e->ax, e->ay); *mw = e->worth; *bw = at_base;
     return e->worth * 2 > at_base * 3;
@@ -700,7 +700,7 @@ internal int ring_main_away(ee_player *pl, unsigned idx, ivec2 base, ivec2 *mt, 
 // packing.c: footprint (x, y, s) on the town ring or a tile beside it
 internal int ring_blocks(ee_player *pl, int x, int y, int s) {
     for (int r = 0; pl && r < RING_N; r++) {
-        struct encl *e = &g_encs[(unsigned)player_get_index(pl) & 15][r];
+        struct encl *e = &g_encs[pslot(player_get_index(pl))][r];
         if (e->pl != pl || !e->town || !e->nring || !e->pays) continue;
         for (int ty = y; ty < y + s; ty++)
             for (int tx = x; tx < x + s; tx++) {
@@ -739,7 +739,7 @@ internal void encl_plan(ee_player *pl, unsigned idx, struct def_plan *p, uint32_
     if (!hc) return;
     {   // THE QUIET LAND'S RINGS: no view of its territories yet (a game's first look, a loaded save's - a ring chosen then is
         // laid to its end): looked again in 5 s, a minute long - then without it, no land quiet
-        static uint8_t waited[16];
+        static uint8_t waited[PLAYER_SLOTS];
         int view = RING_QUIET(idx) ? tv_quiet(idx, b.x, b.y, now, RING_QUIET_MS, NULL) : 0;
         if (view >= 0) waited[idx] = 0;
         else if (waited[idx] < 12) { waited[idx]++; e->t = now > 55000 ? now - 55000 : 1; return; }
@@ -907,7 +907,7 @@ internal void encl_plan(ee_player *pl, unsigned idx, struct def_plan *p, uint32_
 // Slot i of the plan in build order, 0 when there is none.
 internal int def_slot(struct def_plan *p, int i, int *x, int *y) {
     static const int first[3] = { 0, -1, 1 }, more[2] = { -2, 2 };
-    unsigned di = (unsigned)(p - g_plan) & 15;
+    unsigned di = pslot((int)(p - g_plan));
     int ord[RING_N], no = encl_on(di) ? ring_order(di, ord) : 0, any = 0;
     for (int o = 0; o < no; o++) {
         struct encl *e = &g_encs[di][ord[o]];
@@ -969,7 +969,7 @@ internal int coast_spot(ee_player *pl, unsigned idx, struct def_plan *p, struct 
         int best = -1;
         for (int j = 0; j < nc; j++) if (c[j].n > 0 && (best < 0 || c[j].n > c[best].n)) best = j;
         if (best < 0) {
-            static uint32_t logged[16];
+            static uint32_t logged[PLAYER_SLOTS];
             if (g_log && (!logged[idx] || now - logged[idx] >= 120000)) {
                 logged[idx] = now ? now : 1;
                 fprintf(g_log, "# defence: P%u no coast tower spot: %d places of work (%d at work), %d covered, %d inland, %d without a free tile\n",
@@ -1013,7 +1013,7 @@ internal int coast_spot(ee_player *pl, unsigned idx, struct def_plan *p, struct 
 }
 internal int defence_spot(ee_player *pl, int type, int *ox, int *oy) {
     if (!pl || !is_tower_type(type)) return 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (g_def_off[idx]) return 0;
     if (GAME_AI(idx) && early_core_spot(pl, type, ox, oy)) return 1;   // early.c: the town's first towers by the Town Center (with the game's computer player off none: early.c)
     uint32_t now = game_time();
@@ -1092,14 +1092,14 @@ internal int gate_fits(ee_player *pl, int x, int y, int dir) {
 internal int sf_stone(ee_player *pl);   // site forts: the stone the fort being built still needs
 internal int encl_owed(ee_player *pl) {   // the open walls' stone alone: the extra towers wait for it
     int sum = 0;
-    for (int r = 0; pl && encl_on((unsigned)player_get_index(pl) & 15) && r < RING_N; r++) {
-        struct encl *e = &g_encs[(unsigned)player_get_index(pl) & 15][r];
+    for (int r = 0; pl && encl_on(pslot(player_get_index(pl))) && r < RING_N; r++) {
+        struct encl *e = &g_encs[pslot(player_get_index(pl))][r];
         if (e->pl == pl && e->nring && e->pays) sum += e->stone;
     }
     return sum;
 }
 internal int encl_stone(ee_player *pl) {   // with the site forts' (econ.c staffs stone for it)
-    struct encl *e = pl ? &g_encs[(unsigned)player_get_index(pl) & 15][0] : NULL;
+    struct encl *e = pl ? &g_encs[pslot(player_get_index(pl))][0] : NULL;
     return (e && e->pl == pl && e->ready && encl_owed(pl) ? encl_owed(pl) + 200 : 0) + sf_stone(pl);   // the rings not before their walls start
 }
 internal int encl_ring_has(struct encl *e, int x, int y) {
@@ -1192,7 +1192,7 @@ internal void encl_refused(ee_player *pl, unsigned idx, struct encl *e, uint32_t
 internal int raiders_scan(ee_player *pl, ivec2 p, int r0, int *kinds);   // attack.c
 internal int rf_mark_holds(struct encl *e, int x, int y);   // A WOODCUTTER'S POCKET, below
 internal int encl_free(ee_player *pl, struct encl *e, int wtype, int x, int y, uint32_t now) {
-    unsigned idx = player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     int ring = e >= &g_encs[idx][0] && e < &g_encs[idx][RING_N], marked = 0;
     for (int r = 0; r < RING_N; r++)   // any of its rings': a piece one ring took down, the ring beside it laid again (13 times in 35 minutes)
         for (int i = 0; g_encs[idx][r].pl == pl && i < g_encs[idx][r].nopen; i++) marked |= g_encs[idx][r].open_x[i] == x && g_encs[idx][r].open_y[i] == y;
@@ -1393,7 +1393,7 @@ internal int rf_reaches(ee_player *pl, int sx, int sy) {
 // beside it, only citizens in it - is the citizen's doing and its way out (it came in that way, or cuts on through the
 // wood): the wall stays. A larger pocket, or a building in one, as before.
 #define RF_WOODCUT 12
-internal unsigned g_rf_woodcut[16];
+internal unsigned g_rf_woodcut[PLAYER_SLOTS];
 internal int rf_woodcut(int px, int py) {   // the pocket of (px, py) on what stands into g_shut.seen: a woodcutter's?
     g_shut.on = g_shut.real;
     int size = rf_walk(px, py, -1, 0, 0, 0, g_shut.seen);
@@ -1421,7 +1421,7 @@ internal int rf_woodcut(int px, int py) {   // the pocket of (px, py) on what st
 // something of its own shut in already: a gate in a straight run of five of its finished pieces between that and the
 // base's side - 1 when one was ordered
 internal int rf_free_pocket(ee_player *pl, unsigned idx, struct encl *e, uint32_t now) {
-    static uint32_t logged[16], logged_wc[16];
+    static uint32_t logged[PLAYER_SLOTS], logged_wc[PLAYER_SLOTS];
     int px = -1, py = -1;
     FOR_PLAYER_UNITS(u, pl) {
         if (px >= 0) break;
@@ -1679,9 +1679,9 @@ internal void encl_lay(ee_player *pl, unsigned idx, struct encl *e, ivec2 base, 
 #define SF_MIN 2
 #define SF_EXPOSED 4
 internal int g_site_forts = 2;   // [ai_base] site_forts
-internal struct sfort { int x, y, open, towers, tries; uint32_t t; } g_sf[16][SF_MAX];
-internal int g_sf_n[16];
-internal unsigned g_sf_towers[16], g_sf_runs[16];
+internal struct sfort { int x, y, open, towers, tries; uint32_t t; } g_sf[PLAYER_SLOTS][SF_MAX];
+internal int g_sf_n[PLAYER_SLOTS];
+internal unsigned g_sf_towers[PLAYER_SLOTS], g_sf_runs[PLAYER_SLOTS];
 internal void sf_corner(const struct sfort *f, int k, int *x, int *y) {   // 0 (-,-), 1 (+,-), 2 (+,+), 3 (-,+)
     *x = f->x + (k == 1 || k == 2 ? SF_R : -SF_R);
     *y = f->y + (k >= 2 ? SF_R : -SF_R);
@@ -1758,7 +1758,7 @@ internal int sf_build(ee_player *pl, unsigned idx, struct sfort *f, ee_build_mgr
         if (!ttype || (!own_orders(idx) && tower_queued(bm)) || player_get_stock(pl, 4) < unit_cost(pl, ttype, 4) + 100
             || e < 0 || e >= epoch_lists()) {
             if (ttype && (own_orders(idx) || !tower_queued(bm)) && e >= 0 && e < epoch_lists()) towers_due(pl, idx, ttype, unit_cost(pl, ttype, 4) + 100, now);   // THE TOWERS DUE
-            static uint32_t logged[16];
+            static uint32_t logged[PLAYER_SLOTS];
             if (g_log && (!logged[idx] || now - logged[idx] >= 120000)) {
                 logged[idx] = now ? now : 1;
                 fprintf(g_log, "# fort: P%u waits for its corner tower %d: tower type %d, %s, stone %d of %d\n", idx, f->towers, ttype,
@@ -1836,13 +1836,13 @@ internal void site_forts_tick(ee_player *pl, unsigned idx, ee_build_mgr *bm, voi
 }
 internal void site_forts_new_game(void) { memset(g_sf_n, 0, sizeof g_sf_n); }
 internal int sf_busy(unsigned idx, uint32_t now) {   // a fort being built (its towers or walls not all ordered)
-    for (int f = 0; f < g_sf_n[idx & 15]; f++)
-        if (now - g_sf[idx & 15][f].t < 1800000 && (g_sf[idx & 15][f].towers < 4 || g_sf[idx & 15][f].tries < 3)) return 1;
+    for (int f = 0; f < g_sf_n[pslot(idx)]; f++)
+        if (now - g_sf[pslot(idx)][f].t < 1800000 && (g_sf[pslot(idx)][f].towers < 4 || g_sf[pslot(idx)][f].tries < 3)) return 1;
     return 0;
 }
 internal int sf_stone(ee_player *pl) {   // the towers still to order and three sides of walls, about
     if (!pl) return 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (!g_site_forts) return 0;
     uint32_t now = game_time();
     int ttype = tower_newest(pl), need = 0;
@@ -1858,7 +1858,7 @@ internal int sf_stone(ee_player *pl) {   // the towers still to order and three 
 // Walls: per AI every 20 s (econ_tick). Best wall type the player can build now (0x555710: available, affordable).
 internal void spent_walls_tick(ee_player *pl, unsigned idx, void *wm, uint32_t now);   // spentwalls.c
 internal void defence_tick(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (g_def_off[idx] || (now >= last[idx] && now - last[idx] < 20000)) return;
     last[idx] = now;
     def_refresh(pl, idx, now);
@@ -1871,7 +1871,7 @@ internal void defence_tick(ee_player *pl, unsigned idx, uint32_t now) {
     // Towers of our own: the game's plan asks for few (P3: none in the first 15 minutes of a Bronze start, with 685
     // stone in stock - stone has hardly another use). While a slot of the plan is free and the stone allows (100 kept
     // back), one tower per minute goes into the build queue with its position; nothing while one is still queued.
-    static uint32_t last_tower[16];
+    static uint32_t last_tower[PLAYER_SLOTS];
     if (!(g_site_forts && sf_busy(idx, now)) && (!last_tower[idx] || now < last_tower[idx] || now - last_tower[idx] >= 60000)) {   // a fort's towers first
         int queued = (!own_orders(idx) && tower_queued(bm)), ttype = tower_newest(pl);   // own orders: the queue is nobody's (a tower stood in it from the start)
         int x, y, e = current_epoch(pl);
@@ -1917,7 +1917,7 @@ internal void defence_tick(ee_player *pl, unsigned idx, uint32_t now) {
 // like the siege controller's orders). Only when they are at least 2x + 3 the enemy soldiers within 8 tiles of the
 // siege weapon: a sally into the escorting army (siege_towers: 14 defenders against 36) lost the base that towers and
 // walls would have held. And then that many go, 5 when it is unguarded (CS_SEND at most).
-internal unsigned g_csiege_orders[16], g_csiege_skipped[16];
+internal unsigned g_csiege_orders[PLAYER_SLOTS], g_csiege_skipped[PLAYER_SLOTS];
 #define CS_SEND 40   // the most soldiers one enemy siege weapon or defence going up is answered with
 struct cs_scan {
     ee_player *pl;
@@ -1969,10 +1969,10 @@ internal void cs_unit(ee_unit *u, void *ctx) {
 // 0.33 had 3 citizens attack a Mk V tank 42 times - 0.2 of their damage gets through, a third of a tank is no use). A fallback ("when the
 // citizens have a chance and no military is near to do the job"): not when own soldiers within 12 tiles win on their own.
 internal float g_militia_share = 1.0f;   // [ai_base] militia_caught_share: the share of the attackers caught citizens must still destroy
-internal unsigned g_militia_caught[16];
-internal unsigned g_militia_orders[16];
-internal unsigned g_militia_covered[16];   // answers refused with an enemy tower covering the target (UNDER AN ENEMY TOWER)
-internal unsigned g_militia_out[16];       // citizens called out of a fight in an enemy tower's reach
+internal unsigned g_militia_caught[PLAYER_SLOTS];
+internal unsigned g_militia_orders[PLAYER_SLOTS];
+internal unsigned g_militia_covered[PLAYER_SLOTS];   // answers refused with an enemy tower covering the target (UNDER AN ENEMY TOWER)
+internal unsigned g_militia_out[PLAYER_SLOTS];       // citizens called out of a fight in an enemy tower's reach
 internal float unit_power(ee_unit *u) {   // hit points x attack (live stats), a rough fighting strength
     ee_unit_stats *st = unit_get_stats(u);
     float a = st ? unit_stats_get_attack(st) : (float)unit_type_get_attack(unit_get_type_data(u));
@@ -2000,7 +2000,7 @@ internal int mil_tower_cover(ee_player *pl, int x, int y, struct st_side *foe) {
 internal int militia_answer(struct cs_scan *s, ee_unit *t, int *nfree) {   // citizens -> t; returns the number ordered
     int x = unit_get_x(t), y = unit_get_y(t), enemies = 0, ordered = 0, have = 0;   // have: citizens on an animal already
     float fast = 1e9f, cspeed = 0;
-    unsigned pi = (unsigned)player_get_index(s->pl) & 15;
+    unsigned pi = pslot(player_get_index(s->pl));
     int soldiers = 0;
     st_side_clear(&g_mil_own); st_side_clear(&g_mil_foe);
     // AN ANIMAL'S FIGHT (the player 2026-11-18: "an animal only attacks the citezen that attacked it, the hunter
@@ -2086,7 +2086,7 @@ internal int militia_answer(struct cs_scan *s, ee_unit *t, int *nfree) {   // ci
             float share = r.time[0] < 1e9f ? r.time[1] / (r.time[0] > 0.1f ? r.time[0] : 0.1f) : 0;
             int attacking = unit_get_goal(t) && goal_is_attack(unit_get_goal(t));
             if (!attacking || fast <= cspeed * 1.1f || share < g_militia_share) { g_militia_covered[pi] += covered > 0; return 0; }
-            g_militia_caught[(unsigned)player_get_index(s->pl) & 15]++;
+            g_militia_caught[pslot(player_get_index(s->pl))]++;
         }
     }
     for (int c = 0; c < s->nc && ordered + have < 3 * enemies; c++) {
@@ -2133,8 +2133,8 @@ internal void rh_unit(ee_unit *u, void *ctx) {
 }
 internal int raid_held(ee_player *pl, ivec2 p) {
     if (g_raid_held <= 0 || !pl) return 0;
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
-    static struct { int cx, cy; uint32_t t; uint8_t held; } cache[16][32];
+    unsigned pi = pslot(player_get_index(pl));
+    static struct { int cx, cy; uint32_t t; uint8_t held; } cache[PLAYER_SLOTS][32];
     uint32_t now = game_time();
     int cx = p.x >> 2, cy = p.y >> 2;
     typeof(&cache[0][0]) c = &cache[pi][(unsigned)(cx * 31 + cy) & 31];
@@ -2161,8 +2161,8 @@ internal int raid_held(ee_player *pl, ivec2 p) {
 #define BH_OWN 14
 internal int build_held(ee_player *pl, ivec2 p) {
     if (!pl) return 0;
-    unsigned pi = (unsigned)player_get_index(pl) & 15;
-    static struct { int cx, cy; uint32_t t; uint8_t held; } cache[16][32];
+    unsigned pi = pslot(player_get_index(pl));
+    static struct { int cx, cy; uint32_t t; uint8_t held; } cache[PLAYER_SLOTS][32];
     uint32_t now = game_time();
     int cx = p.x >> 2, cy = p.y >> 2;
     typeof(&cache[0][0]) c = &cache[pi][(unsigned)(cx * 31 + cy) & 31];
@@ -2192,7 +2192,7 @@ internal int build_held(ee_player *pl, ivec2 p) {
 // 12.1 -> 10.7, militia orders 31.5 -> 25.4, citizens hurt 6.4 -> 6.3, kills 3.2 -> 4.1, losses 3.8 -> 4.8. On: the
 // 3 an enemy was the militia's own rule, and no chase the player's.
 #define MIL_LEASH 12
-internal unsigned g_militia_leashed[16];
+internal unsigned g_militia_leashed[PLAYER_SLOTS];
 internal void militia(ee_player *pl, unsigned idx, struct cs_scan *s, uint32_t now) {
     if (!s->nc) return;
     for (int c = 0; c < s->nc; c++) {
@@ -2249,7 +2249,7 @@ internal void militia(ee_player *pl, unsigned idx, struct cs_scan *s, uint32_t n
 }
 internal void counter_fire(ee_player *pl, unsigned idx, uint32_t now);   // counterfire.c: shooters out of reach
 internal void counter_siege(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     counter_fire(pl, idx, now);
     if (g_def_off[idx] || (now >= last[idx] && now - last[idx] < 2000)) return;
     last[idx] = now;
@@ -2352,7 +2352,7 @@ internal void counter_siege(ee_player *pl, unsigned idx, uint32_t now) {
 // pays for).
 internal int g_home_guard = 4;
 internal float g_home_share = 0.35f;   // the medium AI's home_guard_share (the log; each AI uses its own: cfg_of)
-internal unsigned g_home_trained[16];
+internal unsigned g_home_trained[PLAYER_SLOTS];
 struct home_scan { ee_player *pl; int bx, by, n; };
 internal void home_unit(ee_unit *u, void *ctx) {
     struct home_scan *h = ctx;
@@ -2370,7 +2370,7 @@ internal int home_soldiers_now(ee_player *pl) {
     return build_mgr_has_base(bm) ? home_soldiers(pl, build_mgr_get_base_x(bm), build_mgr_get_base_y(bm)) : -1;
 }
 internal void home_guard(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (!g_home_guard || g_def_off[idx] || (now >= last[idx] && now - last[idx] < 10000)) return;
     // the game's computer player off: no home to guard - the territories' shares say where soldiers stand (stations.c:
     // they left, and it trained without end for a count that never filled), army.c FILL trains them
@@ -2439,7 +2439,7 @@ internal void home_guard(ee_player *pl, unsigned idx, uint32_t now) {
 #define MUS_CLAIM_T 6000
 #define MUS_STRIKE_T 15000
 internal int sn_scout_of(unsigned idx, ee_unit *u);   // stations.c
-internal struct { int on, moves; float rx, ry; uint32_t since, cool, cool_len; unsigned episodes, orders, strikes; } g_mus[16];
+internal struct { int on, moves; float rx, ry; uint32_t since, cool, cool_len; unsigned episodes, orders, strikes; } g_mus[PLAYER_SLOTS];
 struct mus_scan {
     ee_player *pl; int bx, by, en, no, ne;
     float epow, opow, tpow, ex, ey;
@@ -2490,7 +2490,7 @@ internal void mus_rally(unsigned idx, struct mus_scan *s) {
     g_mus[idx].ry = ry;
 }
 internal int muster_rally(unsigned idx, float *x, float *y) {   // citizens_safety: the rally point while mustering
-    if (idx >= 16 || !g_mus[idx].on) return 0;
+    if (idx >= PLAYER_SLOTS || !g_mus[idx].on) return 0;
     *x = g_mus[idx].rx;
     *y = g_mus[idx].ry;
     return 1;
@@ -2517,7 +2517,7 @@ internal int mus_take(unsigned idx, ee_unit *u, uint32_t dur) {
 }
 internal void mus_release(struct mus_scan *s) { for (int k = 0; k < s->no; k++) cl_end(s->own[k], CLW_MUSTER); }
 internal void muster(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (g_def_off[idx] || (now >= last[idx] && now - last[idx] < 3000)) return;
     last[idx] = now;
     void *cm = player_get_civ_mgr(pl);
@@ -2659,7 +2659,7 @@ internal void cmd_basemap(char *out, const char *args) {
     sscanf(args, "%d %d", &p, &r);
     if (r < 5) r = 5;
     if (r > 40) r = 40;
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!bm) { REPLY("error: no AI player %d\n", p); return; }
@@ -2676,7 +2676,7 @@ internal void cmd_basemap(char *out, const char *args) {
             if (x >= 0 && y >= 0 && x < w && y < w) g[y * w + x] = 'm';
         }
     grid_each(basemap_unit, &m);
-    unsigned pi = (unsigned)p & 15;   // planned tower slots of the defence layout: o; the enclosing ring: ,
+    unsigned pi = pslot(p);   // planned tower slots of the defence layout: o; the enclosing ring: ,
     for (int q = 0; encl_on(pi) && q < RING_N; q++)
         for (int i = 0; g_encs[pi][q].pl == pl && i < g_encs[pi][q].nring; i++) {
             int gx = g_encs[pi][q].rx[i] - m.x0 + r, gy = g_encs[pi][q].ry[i] - m.y0 + r;
@@ -2708,13 +2708,13 @@ internal void cmd_ringmap(char *out, const char *args) {
     sscanf(args, "%d %d %d %d", &p, &r, &cx, &cy);
     if (r < 5) r = 5;
     if (r > 56) r = 56;
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     ee_map *map = game_map();
     int n = map ? (int)map_get_size(map) : 0;
     if (!bm || !n || !build_mgr_has_base(bm)) { REPLY("error: no AI player %d with a base\n", p); return; }
-    unsigned pi = (unsigned)p & 15;
+    unsigned pi = pslot(p);
     ivec2 mt = iv2(build_mgr_get_base_x(bm), build_mgr_get_base_y(bm));   // round its base point: its main town
     int x0 = (cx >= 0 ? cx : mt.x) - r, y0 = (cy >= 0 ? cy : mt.y) - r, w = 2 * r + 1;
     int ring = encl_on(pi) && g_encs[pi][0].pl == pl;
@@ -2767,7 +2767,7 @@ internal void cmd_ringmap(char *out, const char *args) {
 internal void cmd_defence(char *out, const char *args) {
     int p = -1, on = -1;
     sscanf(args, "%d %d", &p, &on);
-    if (p < 0 || p > 15) { REPLY("error: defence P [0|1]\n"); return; }
+    if (p < 0 || p > PLAYERS_MAX) { REPLY("error: defence P [0|1]\n"); return; }
     if (on >= 0) g_def_off[p] = !on;
     REPLY("defence P%d %s (towers placed %u)\n", p, g_def_off[p] ? "off" : "on", g_def_towers[p]);
 }
@@ -2817,7 +2817,7 @@ __attribute__((naked, used)) void damage_points_thunk(void) {
 // skipped for the mod's AIs. The walls defence_walls builds go through the wall manager's build_wall, not its update.
 internal int g_game_walls = 0;
 internal void __thiscall hook_wall_update(ee_wall_mgr *wm, uint32_t now) {
-    for (int i = 1; !g_game_walls && i < 16 && (unsigned)i < game_player_count(); i++) {
+    for (int i = 1; !g_game_walls && i < PLAYER_SLOTS && (unsigned)i < game_player_count(); i++) {
         ee_player *pl = game_players()[i];
         ee_civ_mgr *cm = pl && g_players[i] && !is_vanilla(pl) ? player_get_civ_mgr(pl) : NULL;
         if (cm && civ_mgr_get_wall_mgr(cm) == wm) return;
@@ -2862,7 +2862,7 @@ internal void wall_next_step(void) {
         ee_goal *gl = pl ? unit_get_goal(u) : NULL;
         if (!pl || (gl && (strcmp(rtti_name(gl), "EEUGBuildRepair@@") || !done || goal_get_building(gl) != done))) continue;   // other work meanwhile
         ivec2 at = g_aw[k].at;
-        unsigned land = area_id(unit_get_tile(u), 2), idx = (unsigned)player_get_index(pl) & 15;
+        unsigned land = area_id(unit_get_tile(u), 2), idx = pslot(player_get_index(pl));
         ee_unit *best = NULL;
         int bd = 2 * WN_REACH * WN_REACH + 1;
         FOR_PLAYER_UNITS(w, pl) {
@@ -3038,7 +3038,7 @@ internal void aa_scan_unit(ee_unit *u, void *ctx) {   // anti_air: own AA, enemy
 // its 2 AA buildings and 2 AA units of minute 14 stop no wave of 30 either way.
 #define AA_SCALE(idx) PV(idx, g_v_aa_scale, g_aa_scale)
 internal float aa_threat_expected(ee_player *pl, unsigned idx, uint32_t now, int *port, float *counters);   // army_view.c
-internal struct { float w_near, w_all; int seen_x, seen_y; uint32_t seen_t, near_t, all_t, block_t, train_t, log_t, prod_t, pf_t, pf_b_t; unsigned prods; ee_unit *pf_u; int pf_id; struct { ee_unit *u; int id; uint32_t t, b_t; } fnd[AAS_FOUNDS]; int nf; unsigned blocks, queued, trained, done, gave_up; } g_aas[16];
+internal struct { float w_near, w_all; int seen_x, seen_y; uint32_t seen_t, near_t, all_t, block_t, train_t, log_t, prod_t, pf_t, pf_b_t; unsigned prods; ee_unit *pf_u; int pf_id; struct { ee_unit *u; int id; uint32_t t, b_t; } fnd[AAS_FOUNDS]; int nf; unsigned blocks, queued, trained, done, gave_up; } g_aas[PLAYER_SLOTS];
 // the newest type of family fam the game offers pl now (the strongest of those: hit points x attack); 0 none
 internal int aa_type_of(ee_player *pl, int fam, int land_unit) {
     int best = 0, bep = -1; float bs = 0;
@@ -3100,7 +3100,7 @@ internal int aa_is_town(ee_unit *u) {
     return t >= 0 && (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT));
 }
 internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct aa_scan *a, int epoch) {
-    idx &= 15;
+    idx = pslot(idx);
     __typeof__(g_aas[0]) *z = &g_aas[idx];
     if (now < z->log_t || now < z->block_t || now < z->train_t) memset(z, 0, sizeof *z);   // a new game
     if (a->wair >= z->w_near || now - z->near_t > AAS_KEEP) { z->w_near = a->wair; z->near_t = now ? now : 1; }
@@ -3108,7 +3108,7 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
     if (a->nair) { z->seen_t = now ? now : 1; z->seen_x = (int)(a->axs / (float)a->nair); z->seen_y = (int)(a->ays / (float)a->nair); }   // where they were near its towns, last (stations.c's anti-air)
     int port = 0, ahead = 0;
     float ex_cn = 0, ex = aa_threat_expected(pl, idx, now, &port, &ex_cn);
-    for (int q = 1; q < 16 && !ahead; q++) {
+    for (int q = 1; q < PLAYER_SLOTS && !ahead; q++) {
         void *o = game_player(q);
         ahead = o && o != pl && is_enemy(pl, o) && current_epoch(o) + 1 >= 10;
     }
@@ -3278,7 +3278,7 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
     }
     (void)epoch;
 }
-internal struct { uint32_t last, seen_t, train_t, build_t, all_t, exp_log_t; int air, ax, ay, all; unsigned trained, queued; } g_aa_st[16];
+internal struct { uint32_t last, seen_t, train_t, build_t, all_t, exp_log_t; int air, ax, ay, all; unsigned trained, queued; } g_aa_st[PLAYER_SLOTS];
 // BY THE AIR FORCE IT EXPECTS ([ai_base] aa_expected until 2026-11-29: half the aircraft it expects of its enemies
 // counted as seen; with the game's computer player off never read - aa_strong returns first -, measured without a
 // result: Continental from WWI, 75 min, 10 games, razed +2.5 (se 9.3)): the expected air force only logged (tests)
@@ -3313,7 +3313,7 @@ internal void anti_air(ee_player *pl, unsigned idx, uint32_t now) {
     }
     if (nall >= g_aa_st[idx].all || now - g_aa_st[idx].all_t > 600000) { g_aa_st[idx].all = nall; g_aa_st[idx].all_t = now ? now : 1; }
     if (g_aa_st[idx].all / 2 > air) air = g_aa_st[idx].all / 2;
-    for (int q = 1; q < 16 && !ahead; q++) {
+    for (int q = 1; q < PLAYER_SLOTS && !ahead; q++) {
         void *o = game_player(q);   // every player (g_players: the AIs only)
         ahead = o && o != pl && is_enemy(pl, o) && current_epoch(o) + 1 >= 10;
     }
@@ -3327,7 +3327,7 @@ internal void anti_air(ee_player *pl, unsigned idx, uint32_t now) {
     ivec2 cover = iv2(0, 0);
     int uncovered = 0;
     if (ahead) {
-        unsigned pi = (unsigned)player_get_index(pl) & 15;
+        unsigned pi = pslot(player_get_index(pl));
         void *cm0 = player_get_civ_mgr(pl);
         ee_build_mgr *bm0 = cm0 ? civ_mgr_get_build_mgr(cm0) : NULL;
         ivec2 base = bm0 ? build_mgr_get_base(bm0) : iv2(0, 0);
@@ -3442,13 +3442,13 @@ internal void upg_scan(ee_unit *u, void *ctx) {
                 return;
             }
 }
-internal unsigned g_upg_done[16];
+internal unsigned g_upg_done[PLAYER_SLOTS];
 internal void upgrade_stragglers(void) {   // the safe point (control.c hook_sim_receive)
     static uint32_t last;
     uint32_t now = game_time();
     if (!now || (last && now >= last && now - last < 30000)) return;
     last = now;
-    for (int p = 1; p < 16; p++) {
+    for (int p = 1; p < PLAYER_SLOTS; p++) {
         ee_player *pl = g_players[p];
         if (!pl || player_get_out(pl) || is_vanilla(pl)) continue;
         int any = 0;
@@ -3472,7 +3472,7 @@ internal void upgrade_stragglers(void) {   // the safe point (control.c hook_sim
             int from = unit_type_id(g_upg.u[k]), x = unit_get_x(g_upg.u[k]), y = unit_get_y(g_upg.u[k]);
             unit_convert(g_upg.u[k], pi, ntd);
             if (g_unit_converted) g_unit_converted(g_upg.to[k], x, y);
-            g_upg_done[p & 15]++;
+            g_upg_done[p]++;
             if (g_log) fprintf(g_log, "# upgrades: P%d at %.1f min: %d at %d,%d left behind by its upgrade - now %d\n", p,
                                now / 60000.0, from, x, y, g_upg.to[k]);
         }

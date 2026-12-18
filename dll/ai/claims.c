@@ -59,7 +59,7 @@ internal const char *const k_clw[CLW_N] = { "-", "storm", "danger zone", "repair
 #define CL_CIT_T 30000       // a citizen sent off by its safety (or into a fight as militia, to build HOLDING THE GROUND): nobody else's this long
 struct cl_entry { ee_unit *u; int id; uint8_t prio, who; int8_t stance0; uint32_t until; };
 internal struct cl_entry g_cl[CL_N];
-internal struct { unsigned taken, over, refused[CLW_N][CLW_N]; uint32_t log_t; } g_cls[16];
+internal struct { unsigned taken, over, refused[CLW_N][CLW_N]; uint32_t log_t; } g_cls[PLAYER_SLOTS];
 internal uint32_t g_cl_sweep;
 // [autotest] v_claims: the units the variant's players claim - 1 ships, 2 citizens, 4 the rest (soldiers, siege) - and 8
 // the ferry's claims (ferry.c: its trips' transports and passengers, of whichever kind), 16 the muster's (defence.c); 0
@@ -73,7 +73,7 @@ internal int cl_bit(ee_unit *u) {
 internal int cl_live(const struct cl_entry *e, uint32_t now) {
     return unit_same(e->u, e->id) && unit_alive(e->u) && now < e->until;   // (a freed unit's address: not read)
 }
-internal unsigned cl_owner(ee_unit *u) { ee_player *o = unit_get_owner(u); return o ? (unsigned)player_get_index(o) & 15 : 0; }
+internal unsigned cl_owner(ee_unit *u) { ee_player *o = unit_get_owner(u); return o ? pslot(player_get_index(o)) : 0; }
 internal int cl_on(ee_unit *u) { return (PV(cl_owner(u), g_v_cl, g_cl_on) & cl_bit(u)) != 0; }
 // A FIGHT FIRST (the player 2026-12-09: "the ai's units walk around a lot, getting direct orders, the micro managment
 // causes the units to walk past enemies, even if they rae attackig it. i think it dosnt show in tests ebcause both ai

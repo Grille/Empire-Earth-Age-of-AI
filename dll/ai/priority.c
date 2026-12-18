@@ -41,17 +41,17 @@ internal int g_sv_order = -1;   // the type being ordered now (econ.c train_budg
 // buildings waited for the farms while the town was bombed, "27 buildings held back ... type 145 for the farms"): while
 // its air threat is real (aircraft seen over its towns, or an enemy airport it knows) the AA it still wants is the first
 // row - its cost held from every other spender -, and its AA (S_AIR) waits for no row.
-internal int g_aa_urgent[16];      // the threat is real now
-internal int g_aa_hold[16][7];     // what its AA still wants (a block's buildings, a round of units)
-internal int g_aa_maker[16];       // the building it asks for to make its AA units (0 none)
+internal int g_aa_urgent[PLAYER_SLOTS];      // the threat is real now
+internal int g_aa_hold[PLAYER_SLOTS][7];     // what its AA still wants (a block's buildings, a round of units)
+internal int g_aa_maker[PLAYER_SLOTS];       // the building it asks for to make its AA units (0 none)
 // ... and the shelter (bunker.c, [ai_base] shelter_first (gone 2026-11-27: always on); the player 2026-11-12: "the fortresses are a good protection
 // against bombers, why is that off again?" - on, but under the massed raids it laid one in 3 of 32 games: its 350 wood
 // waited behind the farms' 525): while its citizens are being hurt and it still wants a fortress, the fortress is of
 // this row too - its wood held from every other spender, and it waits for no row
-internal int g_shelter_urgent[16];  // the fortress it wants now
-internal int g_shelter_wood[16];    // the wood it still lacks for it
+internal int g_shelter_urgent[PLAYER_SLOTS];  // the fortress it wants now
+internal int g_shelter_wood[PLAYER_SLOTS];    // the wood it still lacks for it
 internal int prio_air_type(unsigned idx, int type) {
-    idx &= 15;
+    idx = pslot(idx);
     if (type <= 0) return 0;
     if (g_shelter_urgent[idx] && type == UT(B_FORTRESS)) return 1;
     if (!g_aa_urgent[idx]) return 0;
@@ -65,49 +65,49 @@ internal int prio_air_type(unsigned idx, int type) {
 // the line upgrades of the units it fields - and the research building build.c wants next (a University, a Hospital, a Temple).
 // Above the epoch, as his ranks have it; the food base and the research buildings pass - a Settlement or a tower waits
 // (the first look: the University laid at 0.3 min came 8 minutes later, its wood gone into Settlements meanwhile).
-internal int g_rs_hold[16][7];      // research.c: the price of what ranks 1 and 2 could not buy at its last look
-internal int g_rs_want[16];         // build.c: the research building - or its first production building - it wants now and can't pay (its type + 1, 0 none)
-internal int g_rs_econ_first[16];   // research.c: fewer citizens than min_workforce - no epoch is due or saved for (econ.c follow_held)
+internal int g_rs_hold[PLAYER_SLOTS][7];      // research.c: the price of what ranks 1 and 2 could not buy at its last look
+internal int g_rs_want[PLAYER_SLOTS];         // build.c: the research building - or its first production building - it wants now and can't pay (its type + 1, 0 none)
+internal int g_rs_econ_first[PLAYER_SLOTS];   // research.c: fewer citizens than min_workforce - no epoch is due or saved for (econ.c follow_held)
 // THE ROW "laid" (build.c LAID, NOT PAID): the price of the buildings its own building code has laid whose foundation
 // has not shown yet - taken when the builder gets there; nobody spends it meanwhile.
-internal int g_bd_com[16][7];
+internal int g_bd_com[PLAYER_SLOTS][7];
 // THE ROW "towers" (defence.c THE TOWERS DUE, the game's computer player off): the stone a tower of its defence layout,
 // its coast or a fort's corner waits for while one is due and short of it - the towers by the mines and the borders
 // spent it as it came (2026-11-30: one diagnostic game, 40 min, stone at 50-155 all game, one such tower an AI).
 // Only that tower's own order (S_DEF) and the economy's buildings may use it; work.c gathers for it.
-internal int g_tw_hold[16][7];
-internal uint32_t g_tw_hold_t[16];    // when it was last asked for: held 60 s from then
+internal int g_tw_hold[PLAYER_SLOTS][7];
+internal uint32_t g_tw_hold_t[PLAYER_SLOTS];    // when it was last asked for: held 60 s from then
 internal int g_def_ordering;          // set by defence.c around its own order: the spender is S_DEF
 internal int g_claim_ordering;        // set by build.c around a claim's lay: the spender is S_CLAIM
 internal int g_mines_ordering;        // set by build.c around a lay that opens a mine while its mines are short: the spender is S_MINES
-internal unsigned g_tw_asked[16];     // the log's: asks (econ.c place_log)
+internal unsigned g_tw_asked[PLAYER_SLOTS];     // the log's: asks (econ.c place_log)
 // THE ROW "ring" (ringfit.c COMMITTED): the price of the town ring's open pieces (and 100 stone
 // it keeps back) - none is ordered before all of it is there, so a line is laid at once and not overtaken by the town
 // half built. Above the towers: the economy's buildings and training may use it; work.c gathers for it.
-internal int g_rg_hold[16][7];
-internal uint32_t g_rg_hold_t[16];    // when defence.c last asked for it: held 60 s from then
-internal int g_rs_epoch[16];        // research.c: the epoch it would buy now (due, its requirements there), 0 none - work.c's needs
-internal int g_farm_hold[16];       // the wood the next silo and its fields still need (econ.c farm_plan)
+internal int g_rg_hold[PLAYER_SLOTS][7];
+internal uint32_t g_rg_hold_t[PLAYER_SLOTS];    // when defence.c last asked for it: held 60 s from then
+internal int g_rs_epoch[PLAYER_SLOTS];        // research.c: the epoch it would buy now (due, its requirements there), 0 none - work.c's needs
+internal int g_farm_hold[PLAYER_SLOTS];       // the wood the next silo and its fields still need (econ.c farm_plan)
 // THE ROW "temples" (build.c TEMPLES OVER ITS BUILDINGS; the player 2026-11-29: "the ai still looses lots of buildings
 // to earthquakes ... the issue is that temple covargae is still shit"): a Temple its buildings want that the bank can't
 // pay - its price held from the soldiers and the buildings but the economy's own; the Temple itself (S_RESEARCH) passes
 // (and a Hospital where the fighting is, build.c HOSPITALS WHERE THE FIGHTING IS)
-internal int g_bd_temple_want[16], g_bd_hosp_want[16];
+internal int g_bd_temple_want[PLAYER_SLOTS], g_bd_hosp_want[PLAYER_SLOTS];
 // THE ROW "hero" (heroes.c WITH AN ARMY; the player 2026-11-30: the strategist "can make existing units way more effective
 // and durable"): its one hero's price while it has an army and no hero - held from the soldiers and the buildings but the
 // economy's own; the hero's own order (S_ORDER) passes
-internal int g_hr_want[16][7];
+internal int g_hr_want[PLAYER_SLOTS][7];
 // THE ROW "wonder" (wonder_build.c; the player 2026-12-16: "start on the ai building its own wonders"): the price of the
 // Wonders it builds now until it is paid - held from the soldiers, the warships, the towers, the walls and the claims:
 // with the towers passing, the 270 stone a minute that came in went into them and a Wonder waited for 37 minutes. The
 // economy's buildings, the research's and one that opens a mine pass
-internal int g_wb_hold[16][7], g_wb_want[16][7];   // ... what is held from the spenders now, the whole price (the gatherers', the trades')
+internal int g_wb_hold[PLAYER_SLOTS][7], g_wb_want[PLAYER_SLOTS][7];   // ... what is held from the spenders now, the whole price (the gatherers', the trades')
 #define PRIO_WANTS 12
 #define PRIO_WAIT 360000           // an entry without progress for this long (no room, no builders): the next one's turn
-internal struct { int type, n; } g_prio_want[16][PRIO_WANTS];
-internal int g_prio_nwant[16];
-internal int g_prio_cur[16];        // the entry whose turn it is: its type + 1, 0 none
-internal unsigned g_prio_off[16];   // the rows this AI's personality has off for now
+internal struct { int type, n; } g_prio_want[PLAYER_SLOTS][PRIO_WANTS];
+internal int g_prio_nwant[PLAYER_SLOTS];
+internal int g_prio_cur[PLAYER_SLOTS];        // the entry whose turn it is: its type + 1, 0 none
+internal unsigned g_prio_off[PLAYER_SLOTS];   // the rows this AI's personality has off for now
 internal void (*g_prio_refresh)(ee_player *pl, unsigned idx);   // voice/persona.c: the file's values, now
 
 internal void spend_reserve(ee_player *pl, unsigned idx, int reserve[7], float *horizon);   // econ.c, its parts below
@@ -123,7 +123,7 @@ internal void bunker_reserve(ee_player *pl, int *reserve);      // bunker.c
 internal void wood_reserve(ee_player *pl, int reserve[7]);      // mines.c
 internal void navy_hold(ee_player *pl, unsigned idx, int reserve[7]);   // navy.c
 
-#define PRIO_IDX ((unsigned)player_get_index(pl) & 15)
+#define PRIO_IDX (pslot(player_get_index(pl)))
 internal void prio_air(ee_player *pl, unsigned s, int r[7]) {
     (void)s;
     if (g_aa_urgent[PRIO_IDX]) for (int k = 2; k < 7; k++) r[k] += g_aa_hold[PRIO_IDX][k];
@@ -274,11 +274,11 @@ internal int prio_first_town(ee_player *pl, int type, int *first) {
     *first = 0;
     if (!ut_has(UT(B_SETTLEMENT)) || cz_producers(pl) > 0) return 0;
     *first = 1;
-    if (found_hold((unsigned)player_get_index(pl) & 15)) return 1;   // THE FOUNDING (founding.c): no town before it settles on a place
+    if (found_hold(pslot(player_get_index(pl)))) return 1;   // THE FOUNDING (founding.c): no town before it settles on a place
     if (type == UT(B_SETTLEMENT) || type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) return 0;
     if (towns_laid(pl, 1) > 0) return 0;   // one stands or is laid
     ivec2 at;
-    if (found_spot((unsigned)player_get_index(pl) & 15, &at)) return 1;
+    if (found_spot(pslot(player_get_index(pl)), &at)) return 1;
     for (int r = 2; r < 7; r++) {
         int c = unit_cost(pl, type, r), need = unit_cost(pl, UT(B_SETTLEMENT), r);
         if (c > 0 && need > 0 && player_get_stock(pl, r) - c < need) return 1;
@@ -286,8 +286,8 @@ internal int prio_first_town(ee_player *pl, int type, int *first) {
     return 0;
 }
 internal int prio_refuses(ee_player *pl, int type) {
-    static unsigned refused[16];
-    static uint32_t log_t[16];
+    static unsigned refused[PLAYER_SLOTS];
+    static uint32_t log_t[PLAYER_SLOTS];
     unsigned idx = PRIO_IDX, s = S_BUILD;
     int first = 0;
     if (prio_first_town(pl, type, &first)) return 1;
@@ -362,7 +362,7 @@ internal void air_wants(ee_player *pl, unsigned idx);   // landing.c
 internal int mod_order(ee_player *pl, ee_build_mgr *bm, int e, int type, int x, int y);   // econ.c THE OWN ORDER
 internal int own_orders(unsigned idx);
 internal void prio_wants_tick(ee_player *pl, unsigned idx, uint32_t now) {
-    static struct { uint32_t next, asked; int cur; struct { int have, type; uint32_t since; } w[PRIO_WANTS]; } st[16];
+    static struct { uint32_t next, asked; int cur; struct { int have, type; uint32_t since; } w[PRIO_WANTS]; } st[PLAYER_SLOTS];
     if (now < st[idx].next && st[idx].next - now <= 10000) return;
     if (now + 10000 < st[idx].next) memset(&st[idx], 0, sizeof st[idx]);   // a new game
     st[idx].next = now + 10000;

@@ -85,7 +85,7 @@ from 0.3 s to 17 s; `seqcmp.py` / `dumpcmp.py` compare those.
   games at once, not the picture drawn during the steps, not turbo (normal pace parts the same way: 1 of 6).
 - **The branches are few and the same each time**: a few distinct first differences (19.1 min stone 30 / 15; 27.0,
   29.1, 30.6 min a list count), not noise.
-- **The mod's AI is not needed.** `vanilla_players=2345` (the game's own AI for all four, the mod's engine changes on)
+- **The mod's AI is not needed.** `vanilla_players=2+3+4+5` (the game's own AI for all four, the mod's engine changes on)
   parts at 0.7 min (player 5's demands), with `improved_unit_movement=disabled` as well. `enabled=0` can't be compared:
   it switches the test harness off too, no rows.
 - **The first difference** (vanilla, `sync_trace`): at 14.86 s of game time the synchronised random generator's seed

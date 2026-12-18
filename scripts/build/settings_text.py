@@ -105,7 +105,7 @@ TEXT = {
         '          whole percents: setting_pct(g_set_ai[1].navy_share) -> 25)',
         '  CHOICE  one of the names in lo ("auto,d3d,gdi"), kept as its index (auto 0, d3d 1 ...); the default by name',
         "  STR     a text, shorter than lo characters (the buffer's size)",
-        '  STR_P   a text per player slot: the keys key0 .. key15 (personality_P2)',
+        '  STR_P   a text per player slot: the keys key0 .. key16 (personality_P2)',
         '  FACTOR  a multiplier, a float (friendly_collision=75% -> 0.75), lo% .. hi%; its 1 the game\'s own',
         '  FLAGS   named fields in one key, lo their list (OVERLAY_FIELDS below): field_bool(name) on or off,',
         '          field_enum(name, "a/b/c") one of its names, kept as its index (a 0); the code reads',

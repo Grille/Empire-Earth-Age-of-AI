@@ -57,7 +57,7 @@ internal void mp_ask(DWORD now) {
     // the seats named (see mp_seat_name) in the setup the action makes the lobby's, every slot its own colour (the
     // Start button refuses players of one colour)
     if (g_net.mode == 1)
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < PLAYERS_MAX; i++) {
             char n[32];
             ee_setup_slot *s = setup_slot_at(setup_lobby_source_at(), i);
             setup_slot_set_color(s, i);
@@ -112,12 +112,12 @@ internal void mp_lobby(DWORD now) {
     os_atomic_xchg(&g_net.started, 1);
     // every slot its own colour for the Start button's check (the game starts from the setup randmap_rewrite makes on
     // every PC) and every human ready (+0x35, the flags' second byte: the lobby's Ready box a joiner ticks)
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYERS_MAX; i++) {
         ee_setup_slot *s = setup_slot_at(lobby, i);
         setup_slot_set_color(s, i);
         if (setup_slot_get_type(s) == 1) setup_slot_set_flags(s, setup_slot_get_flags(s) | 0x100);
     }
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYERS_MAX; i++) {
         ee_setup_slot *s = setup_slot_at(lobby, i);
         if (setup_slot_get_type(s) == 4 || i > 3) continue;
         const char *pn = wstring_text(setup_slot_name_at(s));
@@ -140,7 +140,7 @@ internal void *g_net_vt[4];
 // it (ui loading_bar) - neither the host's named seats nor the records the server sends say which is whose, and a
 // bar left unset names a garbage player in this PC's loading percentage, which the other PCs' screens index with
 internal void mp_local_seat(void) {
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYERS_MAX; i++) {
         ee_setup_slot *s = setup_slot_at(setup_lobby_at(), i);
         setup_slot_set_flags(s, (setup_slot_get_flags(s) & ~0xFFu) | (i == g_net.seat));
     }

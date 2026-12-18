@@ -41,7 +41,7 @@ internal struct cg_st {
     uint32_t sum_t;           // the log's last "disposable now" line
     struct cg_want w[CG_WANTS];
     unsigned cleared, taken, extreme_n;   // so far: clearings, buildings taken down, clearings in the extreme
-} g_cg[16];
+} g_cg[PLAYER_SLOTS];
 internal int pr_kind(int type);   // produce.c
 // build.c, each look: its production buildings' training, its fields' farmers (CG_IDLE)
 internal void cg_note(unsigned idx, ee_unit *u, int busy, uint32_t now) {
@@ -99,7 +99,7 @@ internal int cg_worth(ee_player *pl, unsigned idx, ee_unit *u, const int *kinds,
     if (is_tower_type(t) || is_wall(t) || unit_type_get_class_id(td) == CLS_GATE || unit_type_get_family(td) == KIND_AA_BUILDING) return 2;
     if (k < 0) return -1;
     unsigned r = ter_near(unit_get_x(u), unit_get_y(u));
-    int held = r < (unsigned)g_ter.n && p > 0 && p < 16 ? g_ter.t[r].hold[p] : 0, more = kinds[k] >= 2;
+    int held = r < (unsigned)g_ter.n && p > 0 && p < PLAYER_SLOTS ? g_ter.t[r].hold[p] : 0, more = kinds[k] >= 2;
     if (cg_idle(idx, u, now)) return more && held >= 2 ? 0 : 1;
     return more ? 1 : -1;
 }

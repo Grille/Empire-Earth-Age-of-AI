@@ -87,7 +87,7 @@ internal void cmd_sightcount(char *out, const char *args) {
     ee_tile *t = map_tile_at(x, y);
     if (!t) return;
     uint16_t *s = tile_get_sight(t);
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < PLAYER_SLOTS; i++)
         if (p < 0 ? i < (int)game_player_count() : i == p) REPLY("  slot %d: %u (raw %04X)\n", i, sight_count(s[i]), s[i]);
     uint16_t *v = viewrow_count_at(map_view_row(map, (unsigned)y), (unsigned)x);
     if (v) REPLY("  view table (the viewed player's): %d\n", (int16_t)*v);

@@ -177,22 +177,22 @@ internal struct fit_plan {
     int hx, hy; uint8_t held_in[FIT_N / 8 + 1];   // the window it was made in and the tiles of it the line holds in, a bit each
     int nmine; int16_t mx[32], my[32];   // ONE PLAN (defence.c): the mines' tiles it holds in, at the last look - one a mine, about
     int st_runs, st_checks, st_price, st_bends[2], st_lone[2], st_no[6];   // STRAIGHT LINES at the last plan: stretches pulled straight, checks of the cut, the price added; bends and lone ones (posts) before and after
-} g_fit[16][RING_N];   // a town ring's slot each (defence.c TOWNS BY WORTH)
+} g_fit[PLAYER_SLOTS][RING_N];   // a town ring's slot each (defence.c TOWNS BY WORTH)
 internal void fit_ordered(unsigned idx, int slot, uint32_t now) {
-    struct fit_plan *fp = &g_fit[idx & 15][slot];
+    struct fit_plan *fp = &g_fit[pslot(idx)][slot];
     fp->run_t = now ? now : 1;
     if (!fp->begun_t) fp->begun_t = fp->run_t;
 }   // defence.c encl_lay: a run of the town ring
-internal int fit_begun(unsigned idx, int slot) { return g_fit[idx & 15][slot].run_t != 0; }
+internal int fit_begun(unsigned idx, int slot) { return g_fit[pslot(idx)][slot].run_t != 0; }
 internal int fit_mine_in(unsigned idx, int slot, int x, int y) {   // ONE PLAN: a mine by x, y (its middle) held in by the plan
-    const struct fit_plan *fp = &g_fit[idx & 15][slot];
+    const struct fit_plan *fp = &g_fit[pslot(idx)][slot];
     for (int i = 0; fp->n && i < fp->nmine; i++) if (abs(fp->mx[i] - x) <= 3 && abs(fp->my[i] - y) <= 3) return 1;
     return 0;
 }
-internal int fit_ungated(unsigned idx, int slot) { return g_fit[idx & 15][slot].ungated; }   // ITS GATES FROM THE START: ways without a gate - not laid
-internal int fit_chosen(unsigned idx, int slot) { return g_fit[idx & 15][slot].run_t || g_fit[idx & 15][slot].wait_t; }
-internal void fit_waits(unsigned idx, int slot, uint32_t now) { if (!g_fit[idx & 15][slot].wait_t) g_fit[idx & 15][slot].wait_t = now ? now : 1; }   // defence.c encl_walls: the ring that waits for its stone
-internal void fit_clear(unsigned idx, int slot) { memset(&g_fit[idx & 15][slot], 0, sizeof g_fit[0][0]); }   // its town gone: no plan
+internal int fit_ungated(unsigned idx, int slot) { return g_fit[pslot(idx)][slot].ungated; }   // ITS GATES FROM THE START: ways without a gate - not laid
+internal int fit_chosen(unsigned idx, int slot) { return g_fit[pslot(idx)][slot].run_t || g_fit[pslot(idx)][slot].wait_t; }
+internal void fit_waits(unsigned idx, int slot, uint32_t now) { if (!g_fit[pslot(idx)][slot].wait_t) g_fit[pslot(idx)][slot].wait_t = now ? now : 1; }   // defence.c encl_walls: the ring that waits for its stone
+internal void fit_clear(unsigned idx, int slot) { memset(&g_fit[pslot(idx)][slot], 0, sizeof g_fit[0][0]); }   // its town gone: no plan
 internal struct {
     int x0, y0, start, wade, wade_wall;   // wade: its open tiles under shallow water; those a wall may stand on
     uint8_t cls[FIT_N], dt[FIT_N], de[FIT_N], dm[FIT_N]; uint16_t f[FIT_N]; float hgt[FIT_N];   // dt, de, dm: tiles to the town's nearest building, to the nearest enemy building seen, to its nearest mine inside (255: none)
@@ -873,7 +873,7 @@ internal int fit_gate_near(const struct fit_plan *fp, int x, int y) {
     for (int g = 0; g < fp->ngate; g++) if (ivec2_dist2(iv2(fp->gate[g].x, fp->gate[g].y), iv2(x, y)) < a2) return 1;
     for (int p = 0; p < fp->npin; p++) if (ivec2_dist2(iv2(fp->pin[p].x, fp->pin[p].y), iv2(x, y)) < a2) return 1;
     for (int s = 0; fp->pl && s < RING_N; s++) {
-        const struct fit_plan *o = &g_fit[player_get_index(fp->pl) & 15][s];
+        const struct fit_plan *o = &g_fit[pslot(player_get_index(fp->pl))][s];
         if (o == fp || !o->n || o->pl != fp->pl) continue;
         for (int g = 0; g < o->ngate; g++) {
             int lx = o->gate[g].x - g_fitw.x0, ly = o->gate[g].y - g_fitw.y0;
@@ -902,7 +902,7 @@ internal int fit_gates(ee_player *pl, struct fit_plan *fp, struct encl_scan *s, 
     // GATES APART: a gate its other towns' plans have where this line runs too (its five tiles on the cut) is this
     // plan's as well - the ways go through it, and fit_gate_near keeps a second one from beside it
     for (int t = 0; fp->pl && t < RING_N; t++) {
-        const struct fit_plan *o = &g_fit[player_get_index(fp->pl) & 15][t];
+        const struct fit_plan *o = &g_fit[pslot(player_get_index(fp->pl))][t];
         if (o == fp || !o->n || o->pl != fp->pl) continue;
         for (int g = 0; g < o->ngate && fp->ngate < FIT_GATES; g++) {
             int ux = k_gate_step[o->gate[g].dir][0], uy = k_gate_step[o->gate[g].dir][1], on = 1, have = 0;
@@ -1119,7 +1119,7 @@ internal int fit_window(ee_player *pl, struct fit_plan *fp, struct encl *e, stru
     fit_spread(FF_MSRC, NULL, 0, g_fitw.dm);
     {   // the enemy's buildings: each line keeps halfway to them
         static ivec2 away[2560];
-        unsigned pi = (unsigned)player_get_index(pl) & 15;
+        unsigned pi = pslot(player_get_index(pl));
         int nf = 0;
         for (int i = 0; i < s->neb && nf < 2560; i++) away[nf++] = s->eb[i];
         fit_spread(0, away, nf, g_fitw.de);
@@ -1160,7 +1160,7 @@ internal int fit_window(ee_player *pl, struct fit_plan *fp, struct encl *e, stru
         }
     }
     for (int r = 0; r < RING_N; r++) {   // THE FIRST BEGUN OWNS ITS GROUND
-        const unsigned pi = (unsigned)player_get_index(pl) & 15;
+        const unsigned pi = pslot(player_get_index(pl));
         const struct fit_plan *o = &g_fit[pi][r];
         if (!fit_before(pi, e, r)) continue;
         for (int i = 0; i < FIT_N; i++) if (fit_holds(o, g_fitw.x0 + i % FIT_W, g_fitw.y0 + i / FIT_W)) g_fitw.oin[i] = 1;
@@ -1172,7 +1172,7 @@ internal int fit_window(ee_player *pl, struct fit_plan *fp, struct encl *e, stru
         if ((g_fitw.isl[i] & 15) == FI_SEA || ((g_fitw.isl[i] & FI_PSINK) && g_fitw.cls[i] != FC_NONE)) g_fitw.f[i] |= FF_SNK;
     {   // COMMITTED: in an enemy tower's reach outside too - no builder goes there (encl_lay
         // skips it: an AI's line under a neighbour's tower waited 510-690 looks a game for its last pieces, then gave up)
-        unsigned pi = (unsigned)player_get_index(pl) & 15;
+        unsigned pi = pslot(player_get_index(pl));
         threat_refresh(pl, now);
         for (int i = 0; g_threat[pi].n && i < FIT_N; i++)
             if (g_fitw.cls[i] != FC_NONE && !(g_fitw.f[i] & FF_SNK) && tower_covers(pi, (float)(g_fitw.x0 + i % FIT_W), (float)(g_fitw.y0 + i / FIT_W))) g_fitw.f[i] |= FF_SNK;
@@ -1245,7 +1245,7 @@ internal void fit_plan(ee_player *pl, unsigned idx, struct encl *e, struct encl_
         else fp->stalled++;
     }
     for (int r = 0; r < RING_N && !why && fp->n && !fp->run_t; r++)   // THE FIRST BEGUN OWNS ITS GROUND
-        if (fit_before(idx & 15, e, r) && g_fit[idx & 15][r].begun_t > fp->plan_t && abs(g_fit[idx & 15][r].hx - g_fitw.x0) < FIT_W && abs(g_fit[idx & 15][r].hy - g_fitw.y0) < FIT_W) why = 6;
+        if (fit_before(pslot(idx), e, r) && g_fit[pslot(idx)][r].begun_t > fp->plan_t && abs(g_fit[pslot(idx)][r].hx - g_fitw.x0) < FIT_W && abs(g_fit[pslot(idx)][r].hy - g_fitw.y0) < FIT_W) why = 6;
     if (why && fp->run_t && !fp->open) fp->closed++;
     int chosen = !why && (fp->run_t || fp->wait_t), planned = 0;   // kept being laid or waited for (else planned anew below)
     if (why || fp->margin < base) fp->margin = base;
@@ -1290,7 +1290,7 @@ internal void fit_plan(ee_player *pl, unsigned idx, struct encl *e, struct encl_
         int x = fp->x[j], y = fp->y[j];
         if (!fit_has(x, y)) continue;
         int i = fit_i(x, y), c = g_fitw.cls[i];
-        if (c != FC_OWN && fit_owned(idx & 15, e, x, y)) { owned++; continue; }   // THE FIRST BEGUN OWNS ITS GROUND: not laid
+        if (c != FC_OWN && fit_owned(pslot(idx), e, x, y)) { owned++; continue; }   // THE FIRST BEGUN OWNS ITS GROUND: not laid
         for (int dy = -1; dy <= 1; dy++)
             for (int dx = -1; dx <= 1; dx++) {
                 int bx = x + dx - e->box_x, by = y + dy - e->box_y;

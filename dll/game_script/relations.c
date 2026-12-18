@@ -26,7 +26,7 @@ internal void x_players(struct xctx *c) {   // who is who: the context's players
     if (c->found) return;
     c->found = 1;
     unsigned h = (unsigned)own_player();
-    if (!c->other && h < 16 && player_at((int)h) != c->pl) c->other = player_at((int)h);
+    if (!c->other && h < PLAYER_SLOTS && player_at((int)h) != c->pl) c->other = player_at((int)h);
 }
 internal int x_alive(int j) { return player_at(j) && !is_out(player_at(j)); }
 internal void *x_lord(void *p) { return p && g_lord[pidx(p)] ? player_at(g_lord[pidx(p)]) : NULL; }
@@ -472,7 +472,7 @@ internal PRINTF_LIKE(2, 3) void x_host_fail(struct xctx *c, const char *fmt, ...
 // for persona_new_game, which plans with them (voice/persona.c g_setup_persona, g_setup_color)
 internal ee_setup *g_x_setup;
 internal int x_slot_index(int number) {   // the setup slot of player number, -1 none
-    for (int s = 0, n = 0; g_x_setup && s < 16; s++) {
+    for (int s = 0, n = 0; g_x_setup && s < PLAYERS_MAX; s++) {
         int t = setup_slot_get_type(setup_slot_at(g_x_setup, s));
         if ((t == 0 || t == 1) && ++n == number) return s;
     }
@@ -508,7 +508,7 @@ internal int x_slot_member(struct xctx *c, const struct xval *o, const char *nam
 // next point between the simulation's steps (x_effects_flush, test/scripts.c script_triggers), where the game's own
 // resign runs: as the scenario's Victory / Defeat (docs/triggers.md "2 Player"); p.spawn's units are made there too
 // with the other effects on units (units.c SCRIPTS' EFFECTS ON UNITS)
-internal int g_x_outcome[16];   // [player]: 1 wins, 2 loses - to be carried out
+internal int g_x_outcome[PLAYER_SLOTS];   // [player]: 1 wins, 2 loses - to be carried out
 internal int x_did(struct xctx *c, const char *what) {   // 1: only told (or not a script's: a mistake, told)
     if (!c->script) { x_host_fail(c, "%s: a script's - a text changes nothing", what); return 1; }
     return g_x_hooks.did && g_x_hooks.did(what);
@@ -543,7 +543,7 @@ internal void x_player_do(struct xctx *c, int i, const char *name, const struct 
 internal void x_units_flush(void);   // units.c: the units' effects done (spawns too)
 internal void x_effects_flush(void) {
     x_units_flush();
-    for (int i = 1; i < 16; i++) {
+    for (int i = 1; i < PLAYER_SLOTS; i++) {
         int w = g_x_outcome[i];
         g_x_outcome[i] = 0;
         void *p = w ? player_at(i) : NULL;

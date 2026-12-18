@@ -20,8 +20,8 @@ internal const uint32_t k_chat_cooldown[CHAT_KINDS] = { 0, 0, 30000, 60000, 6000
 internal int g_chat;
 internal int chat_level(void) { return g_chat; }   // ageofai.ini [general] chat: 0 off, 1 debug lines, 2 the status too
 internal int g_chat_ms = 15000;
-internal uint32_t g_chat_last[16], g_chat_kind_last[16][CHAT_KINDS];
-internal unsigned g_chat_lines[16], g_chat_dropped[16];
+internal uint32_t g_chat_last[PLAYER_SLOTS], g_chat_kind_last[PLAYER_SLOTS][CHAT_KINDS];
+internal unsigned g_chat_lines[PLAYER_SLOTS], g_chat_dropped[PLAYER_SLOTS];
 
 internal const char *const k_epoch_names[15] = { "Prehistoric", "Stone", "Copper", "Bronze", "Dark", "Middle",
     "Renaissance", "Imperial", "Industrial", "Atomic - WWI", "Atomic - WWII", "Atomic - Modern", "Digital", "Nano",
@@ -40,12 +40,12 @@ internal const char *epoch_name(int e) { return e >= 0 && e < 15 ? k_epoch_names
 #define TALK_LEN 400
 enum { TALK_SYSTEM = 0xFF };   // a line's from: the mod's hint
 struct talk_line { uint8_t from, to; char text[TALK_LEN]; };   // to: the player spoken to (0: everyone)
-internal struct talk_log { volatile LONG n; struct talk_line line[TALK_LINES]; } g_talk_with[16];
+internal struct talk_log { volatile LONG n; struct talk_line line[TALK_LINES]; } g_talk_with[PLAYER_SLOTS];
 internal volatile LONG g_talk_seq;   // raised by every line: the screen reads again when it changed
 internal int g_talk_alone;            // the player his last chat line reached alone (a hint about it goes there)
 internal int g_talk_skip;            // set around a debug line: not part of the talk
 internal void talk_add(int with, int from, int to, const char *text) {
-    if (with < 1 || with > 15 || !text || !*text) return;
+    if (with < 1 || with > PLAYERS_MAX || !text || !*text) return;
     struct talk_log *t = &g_talk_with[with];
     struct talk_line *l = &t->line[t->n % TALK_LINES];
     l->from = (uint8_t)from, l->to = (uint8_t)to;
@@ -56,7 +56,7 @@ internal void talk_add(int with, int from, int to, const char *text) {
 }
 internal void talk_note(int with, const char *text) { talk_add(with, TALK_SYSTEM, own_player(), text); }
 internal void talk_new_game(void) {
-    for (int i = 0; i < 16; i++) g_talk_with[i].n = 0;
+    for (int i = 0; i < PLAYER_SLOTS; i++) g_talk_with[i].n = 0;
     g_talk_alone = 0;
     os_atomic_inc(&g_talk_seq);
 }
@@ -84,7 +84,7 @@ internal void talk_chat(int from, const char *text) {
 internal void chat_line(ee_player *pl, const char *text, int ms) {
     void *ui = game_get_ui();
     if (!pl || !ui || !*text) return;
-    if (!g_talk_skip) talk_add(player_get_index(pl) & 15, player_get_index(pl) & 15, 0, text);
+    if (!g_talk_skip) talk_add(pslot(player_get_index(pl)), pslot(player_get_index(pl)), 0, text);
     __attribute__((aligned(8))) uint8_t s[GAME_STRING_ROOM];
     wstring_init(s);
     wstring_set(s, text);
@@ -107,7 +107,7 @@ internal void chat_line_to(ee_player *pl, ee_player *to, const char *text, int m
     const char *a = pl ? player_get_name(pl) : NULL, *b = to ? player_get_name(to) : NULL;
     if (!a || !b || !*a || !*b || pl == to) { chat_line(pl, text, ms); return; }
     if (!ui || !*text) return;
-    int ia = player_get_index(pl) & 15, ib = player_get_index(to) & 15;
+    int ia = pslot(player_get_index(pl)), ib = pslot(player_get_index(to));
     talk_add(ia, ia, ib, text);
     if (ib != own_player()) talk_add(ib, ia, ib, text);
     char title[128];
@@ -374,7 +374,7 @@ internal void chat_stance_line(ee_player *pl, int stance) {
     resource_string(res, stance ? 0x734A : 0x7349, word);
     wstring_format(line, "%s %s %s", ((void *)player_get_name(pl)), (void *)string_text(verb), (void *)string_text(word));
     const char *shown = string_text(line);
-    if (shown) talk_add(player_get_index(pl) & 15, player_get_index(pl) & 15, 0, shown);
+    if (shown) talk_add(pslot(player_get_index(pl)), pslot(player_get_index(pl)), 0, shown);
     ui_show_line(ui, player_color_at(pl), player_name_at(pl), line, game_data_get_line_ms(opt));
     wstring_free(line);
     wstring_free(word);
@@ -384,7 +384,7 @@ internal void chat_stance_line(ee_player *pl, int stance) {
 // a line of kind `kind` if chat is on and the cooldowns allow it; returns 1 if it was shown
 internal int ai_say(ee_player *pl, enum chat_kind kind, const char *fmt, ...) {
     if (!pl || (!g_chat && kind != CHAT_SAY)) return 0;
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
     if (kind != CHAT_SAY) {
         uint32_t *kl = &g_chat_kind_last[idx][kind];
@@ -412,14 +412,14 @@ internal int ai_say(ee_player *pl, enum chat_kind kind, const char *fmt, ...) {
 // every AI update (econ_tick): epoch changes, the 5-minute status line (ai_debug_chat=status)
 internal int home_soldiers_now(ee_player *pl);
 internal int current_epoch(ee_player *pl);
-internal int g_chat_epoch[16] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
-internal uint32_t g_chat_status[16];
+internal int g_chat_epoch[PLAYER_SLOTS] = { [0 ... PLAYER_SLOTS - 1] = -1 };
+internal uint32_t g_chat_status[PLAYER_SLOTS];
 internal volatile int g_speed_steps = 1;   // the + and - keys above the game's own speeds: so many times the steps a second (hook_speed_msg)
 internal volatile int g_speed_fast;        // that was used in this session (not reset with a game: hook_speed_send)
 internal void chat_new_game(void) {
     g_speed_steps = 1;
     talk_new_game();
-    for (int i = 0; i < 16; i++) { g_chat_epoch[i] = -1; g_chat_status[i] = g_chat_last[i] = 0; }
+    for (int i = 0; i < PLAYER_SLOTS; i++) { g_chat_epoch[i] = -1; g_chat_status[i] = g_chat_last[i] = 0; }
     memset(g_chat_kind_last, 0, sizeof g_chat_kind_last);
     memset(g_chat_lines, 0, sizeof g_chat_lines);
     memset(g_chat_dropped, 0, sizeof g_chat_dropped);
@@ -447,7 +447,7 @@ internal void cmd_chat(char *out, const char *args) {
     sscanf(args, "%d", &lv);
     if (lv >= 0) g_chat = lv;
     REPLY("chat %d:", g_chat);
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < PLAYER_SLOTS; i++)
         if (g_chat_lines[i] || g_chat_dropped[i]) REPLY(" P%d %u lines (%u dropped)", i, g_chat_lines[i], g_chat_dropped[i]);
     REPLY("\n");
 }
@@ -462,7 +462,7 @@ internal void cmd_say(char *out, const char *args) {
     }
     n = 0;
     sscanf(args, "%d %n", &p, &n);
-    ee_player *pl = p >= 0 && p < 16 ? g_players[p] : NULL;
+    ee_player *pl = p >= 0 && p < PLAYER_SLOTS ? g_players[p] : NULL;
     if (!pl || !n) { REPLY("error: say P text (P = an AI player seen this game)\n"); return; }
     ai_say(pl, CHAT_SAY, "%s", args + n);
     REPLY("ok\n");

@@ -46,7 +46,7 @@ internal struct cy_st {
     struct { ee_unit *u; int id; uint32_t t; } done[4]; int di;   // put off by a lifeboat lately (convoy_beached)
     uint32_t t, log_t;
     unsigned lifeboats, saved, sunk_life, sunk_loaded, lost_aboard, escorts, sunk_esc;
-} g_cy[16];
+} g_cy[PLAYER_SLOTS];
 internal PRINTF_LIKE(3, 4) void cy_say(unsigned idx, uint32_t now, const char *fmt, ...) {
     if (!g_log) return;
     char buf[400];
@@ -57,12 +57,12 @@ internal PRINTF_LIKE(3, 4) void cy_say(unsigned idx, uint32_t now, const char *f
     log_locked("# convoy: P%u at %.1f min: %s\n", idx, now / 60000.0, buf);
 }
 internal int convoy_lifeboat(ee_player *pl, ee_unit *sh) {
-    struct cy_st *c = &g_cy[(unsigned)player_get_index(pl) & 15];
+    struct cy_st *c = &g_cy[pslot(player_get_index(pl))];
     for (int k = 0; sh && k < c->n; k++) if (c->s[k].u == sh && c->s[k].life) return c->s[k].id == unit_get_serial(sh);
     return 0;
 }
 internal int convoy_beached(unsigned idx, ee_unit *sh, uint32_t since) {   // once, for a lifeboat since then (the trip's start)
-    struct cy_st *c = &g_cy[idx & 15];
+    struct cy_st *c = &g_cy[pslot(idx)];
     uint32_t now = game_time();
     for (int k = 0; sh && k < 4; k++)
         if (c->done[k].u == sh && c->done[k].id == unit_get_serial(sh) && c->done[k].t >= since && now >= c->done[k].t && now - c->done[k].t < CY_LIFE) {
@@ -72,7 +72,7 @@ internal int convoy_beached(unsigned idx, ee_unit *sh, uint32_t since) {   // on
     return 0;
 }
 internal int convoy_escort(unsigned idx, ee_unit *sh, ivec2 from, ivec2 dest, int sea, uint32_t now) {
-    struct cy_st *c = &g_cy[idx & 15];
+    struct cy_st *c = &g_cy[pslot(idx)];
     if (!sh) return 0;
     int id = unit_get_serial(sh), k = 0;
     while (k < c->nw && !(c->w[k].u == sh && c->w[k].id == id)) k++;

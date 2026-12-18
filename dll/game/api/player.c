@@ -1,5 +1,10 @@
 // A PLAYER (ee_player: EEPlayer, EEComputerPlayer), the players' list and statistics: fields, functions, hooks.
 
+// THE GAME'S TABLES BY PLAYER hold 17 entries, nature's and 16 players' (spec player.cs stance, damage_by,
+// chat_to_player; attack.cs terrain_ok): the mod reads them over its own PLAYER_SLOTS (base/players.h). More players
+// than the game's 16 need those patched first.
+_Static_assert(PLAYER_SLOTS <= 17, "the game's tables by player hold 17: more players need them patched");
+
 // A PLAYER'S UNITS, walked: FOR_PLAYER_UNITS(u, pl) { ... } - its list from player_get_units, at most PLAYER_UNITS_MAX
 // of them (a guard against a list run in a circle; buildings and wall pieces count, and walks that stopped at 8,192 of
 // a player's units counted fewer than others at 16,384 - scripts/build/dup_check.py: the one walk). pl may be NULL: no
@@ -27,9 +32,9 @@ internal inline const char *player_get_name(const ee_player *pl) { return wstrin
 // A gate its owner's AI locked itself (g_gate_lock, ai/gatelock.c) is asked as if it were not: it opens it when it wants
 // to go through.
 #define GATE_LOCKS 64
-internal int g_gate_lock[16][GATE_LOCKS];   // per player: the serials of the gates (their middle pieces) its AI locked, 0 none
+internal int g_gate_lock[PLAYER_SLOTS][GATE_LOCKS];   // per player: the serials of the gates (their middle pieces) its AI locked, 0 none
 internal int gate_lock_find(unsigned idx, int serial) {   // g_gate_lock's place, -1 not there
-    for (int k = 0; k < GATE_LOCKS; k++) if (serial && g_gate_lock[idx & 15][k] == serial) return k;
+    for (int k = 0; k < GATE_LOCKS; k++) if (serial && g_gate_lock[pslot((int)idx)][k] == serial) return k;
     return -1;
 }
 internal int gate_lock_own(ee_unit *g, ee_player *pl) {   // g a piece of a gate pl's AI locked

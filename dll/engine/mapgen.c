@@ -155,7 +155,7 @@ internal const struct mg_biome {
 // (map_layout: mg_layout) lie apart west and east, along v, and stretch along u - or north and south, the two swapped: what
 // is the land's is said along and across them (mg_along, mg_across), the weather's by u (mg_temp: the north cold).
 enum { MG_GOLD, MG_IRON, MG_STONE, MG_FORAGE, MG_FISH, MG_TREE, MG_ANIMAL, MG_AMBIENT, MG_KINDS };
-#define MG_PLAYERS 16
+#define MG_PLAYERS PLAYERS_MAX   // the starts a map has room for: every player's
 #define MG_SPOTS 1024
 #define MG_FORDS 256
 #define MG_BLOBS 16
@@ -527,7 +527,7 @@ internal void mg_layout(struct mg *g) {
 }
 internal int mg_humans(const ee_setup *setup) {   // the humans' slots (1 this PC's or a seated player's, 2 a network one's)
     int humans = 0;
-    for (int k = 0; setup && k < 16; k++) { int t = setup_slot_get_type(setup_slot_at(setup, k)); humans += t == 1 || t == 2; }
+    for (int k = 0; setup && k < (int)setup_slots(); k++) { int t = setup_slot_get_type(setup_slot_at(setup, k)); humans += t == 1 || t == 2; }
     return humans;
 }
 // THE FORESTS AND THE RAIN ([random_map] map_forest_rain; the player 2026-11-28: "we should go back on dry having
@@ -2034,12 +2034,13 @@ internal float mg_start_worth(const struct mg *g, const struct mg_fields *f, int
 // evenly round the ellipse at 0.6 of the way from its middle to its shore (the shore its shape's: mg_ring_place) - the first across it (two players: on either
 // side, in one climate), the rest turned on by a table (no sine at run time: every PC's map the same) -, their shares
 // of that ring's length; a single player in the middle.
-internal const float k_mg_turn[MG_PLAYERS][2] = {   // cos, sin of a full turn / (i + 1)
+internal const float k_mg_turn[][2] = {   // cos, sin of a full turn / (i + 1)
     { 1.00000000f, 0 }, { -1.00000000f, 0 }, { -0.50000000f, 0.86602540f }, { 0, 1.00000000f }, { 0.30901699f, 0.95105652f },
     { 0.50000000f, 0.86602540f }, { 0.62348980f, 0.78183148f }, { 0.70710678f, 0.70710678f }, { 0.76604444f, 0.64278761f },
     { 0.80901699f, 0.58778525f }, { 0.84125353f, 0.54064082f }, { 0.86602540f, 0.50000000f }, { 0.88545603f, 0.46472317f },
     { 0.90096887f, 0.43388374f }, { 0.91354546f, 0.40673664f }, { 0.92387953f, 0.38268343f },
 };
+_Static_assert(sizeof k_mg_turn / sizeof *k_mg_turn == MG_PLAYERS, "a turn for every player count: cos, sin of 2 pi / n");
 // the longest run of continent k's land (f over 0) on a line from (u0, v0) the way (du, dv), t from lo to hi
 // (u/v units, a step of 1) -> its ends a, b; 0: none
 internal int mg_land_run(const struct mg *g, int k, float u0, float v0, float du, float dv, float lo, float hi, float *a, float *b) {
@@ -5309,10 +5310,10 @@ internal int mg_start_aboard(struct mg *g, ee_player *pl, int x, int y, int want
 // from there): Art of Conquest's Expansionism, a power chosen as the game begins, opens the Town Center in the
 // Settlement's place - closed there as the Settlement is (its vf49 and vf8 do; the 2017 update leaves the Town Center's
 // at 1 throughout). Only the panel reads it (can_build doesn't), so nothing here is the simulation's
-internal unsigned g_mg_townless;   // the players (a bit each, by index) begun with no town, none laid yet
+internal player_set g_mg_townless;   // the players (a bit each, by index) begun with no town, none laid yet
 internal void mg_first_capitol(void) {
     if (!ut_has(UT(B_CAPITOL)) || !ut_has(UT(B_SETTLEMENT)) || !ut_has(UT(B_TOWN_CENTER))) { g_mg_townless = 0; return; }
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
         if (!(g_mg_townless >> i & 1)) continue;
         ee_player *pl = game_player(i);
         ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
@@ -5528,7 +5529,7 @@ internal void mg_seats(const struct mg *g, const ee_setup *setup, int *seat, int
     if (!r) r = 1;
     for (int i = 0; i < np; i++) {   // the players' teams: the i-th slot of a computer, a human or an observer is player i
         int t = 0;
-        while (setup && k < 16) {
+        while (setup && k < (int)setup_slots()) {
             const ee_setup_slot *sl = setup_slot_at(setup, k++);
             int type = setup_slot_get_type(sl);
             if (type == 0 || type == 1 || type == 2) { t = type == 2 ? 0 : setup_slot_get_team(sl); break; }
@@ -5658,7 +5659,7 @@ internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32
             units += mg_start_capitol(g, pl, g->sx[seat[i]], g->sy[seat[i]], want - working, took);
         }
         g->started[how]++;
-        if (how >= MG_START_NOMADS && !editor) g_mg_townless |= 1u << (player_get_index(pl) & 15);   // THE FIRST CAPITOL
+        if (how >= MG_START_NOMADS && !editor) g_mg_townless |= 1u << (pslot(player_get_index(pl)));   // THE FIRST CAPITOL
         if (i + 1 == human) { start[0] = vx; start[1] = vy; }
     }
     free(took);

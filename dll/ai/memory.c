@@ -64,16 +64,16 @@ internal const char *const k_op_key[OP_KINDS] = {
 // saved with the game (a save from before it, or of another set of kinds: its opinions go on as "earlier",
 // mem_loaded)
 internal struct {
-    float part[16][16][OP_KINDS];   // [ai][j]: the points of each kind left in g_opinion[ai][j] (their sum, clamped)
-    float earlier[16][16];          // ... and of a save's opinion no kind holds (mem_loaded; fades as a first impression)
+    float part[PLAYER_SLOTS][PLAYER_SLOTS][OP_KINDS];   // [ai][j]: the points of each kind left in g_opinion[ai][j] (their sum, clamped)
+    float earlier[PLAYER_SLOTS][PLAYER_SLOTS];          // ... and of a save's opinion no kind holds (mem_loaded; fades as a first impression)
     struct { uint32_t t; float pts; int32_t n; uint8_t kind, ai, j, pad; } e[MEM_N];   // the log (a ring)
     uint32_t next;
-    uint32_t kseen[16][16][16];     // [ai][j][e]: j's kills of e's (units, a building 3) at ai's last minute (help, losses)
+    uint32_t kseen[PLAYER_SLOTS][PLAYER_SLOTS][PLAYER_SLOTS];     // [ai][j][e]: j's kills of e's (units, a building 3) at ai's last minute (help, losses)
 } g_mem;
-internal float g_opinion[16][16];
+internal float g_opinion[PLAYER_SLOTS][PLAYER_SLOTS];
 // [ai]: its memory record worked out - each kind's weight and what is left of it after a minute (not saved: again at
 // the next use, then once a minute)
-internal struct { uint32_t t; float w[OP_KINDS], keep[OP_KINDS], cap[OP_KINDS]; } g_mem_par[16];
+internal struct { uint32_t t; float w[OP_KINDS], keep[OP_KINDS], cap[OP_KINDS]; } g_mem_par[PLAYER_SLOTS];
 
 internal void mem_reset(void) {
     memset(&g_mem, 0, sizeof g_mem);
@@ -128,8 +128,8 @@ internal void op_sum(int ai, int j) {
 // A SAVE'S STATE IS IN (persist.c): an opinion its totals don't make - a save from before the memory, or of another
 // set of kinds (its g_mem not read) - goes on as "earlier", so a game played on keeps what its AIs thought
 internal void mem_loaded(void) {
-    for (int ai = 1; ai < 16; ai++)
-        for (int j = 1; j < 16; j++) {
+    for (int ai = 1; ai < PLAYER_SLOTS; ai++)
+        for (int j = 1; j < PLAYER_SLOTS; j++) {
             float s = g_mem.earlier[ai][j];
             for (int k = 0; k < OP_KINDS; k++) s += g_mem.part[ai][j][k];
             s = s < -100 ? -100 : s > 100 ? 100 : s;
@@ -147,7 +147,7 @@ internal void mem_log(int kind, int ai, int j, float pts, int n) {
 // opinion of j changes by d times the kind's weight, as far as the kind's cap leaves room; in the log only as it
 // begins (first), one entry as an event's - with the points it did add
 internal void op_lasting(int kind, int ai, int j, float d, int n, int first) {
-    if (ai < 1 || ai > 15 || j < 0 || j > 15) return;
+    if (ai < 1 || ai > PLAYERS_MAX || j < 0 || j > PLAYERS_MAX) return;
     if (!have_met(ai, j)) return;   // FIRST CONTACT (ai/contact.c): nothing is held against, or for, one never met
     mem_params(ai);
     float *p = &g_mem.part[ai][j][kind], was = *p;
@@ -187,7 +187,7 @@ internal void op_minute(int ai, int j, float help, float loss, int help_n, int l
 // "" none. numbers 0: how much each weighs in signs, "Alliance +++, refused -" (16 points, 6, under it)
 internal void mem_why(char *out, int cap, int ai, int j, int max, int numbers) {
     out[0] = 0;
-    if (ai < 1 || ai > 15 || j < 1 || j > 15) return;
+    if (ai < 1 || ai > PLAYERS_MAX || j < 1 || j > PLAYERS_MAX) return;
     const float *p = g_mem.part[ai][j];
     float rest = g_mem.earlier[ai][j];
     int used[OP_KINDS + 1] = { 0 }, o = 0;

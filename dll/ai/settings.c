@@ -44,12 +44,12 @@ internal struct ai_cfg g_cfg[3];
 internal const char *const k_diff_sections[3] = { "easy", "medium", "hard" };
 
 // Per player: the difficulty's settings with a personality's style on top (persona.c, only with ai_style=1).
-internal struct ai_cfg g_cfg_pl[16];
-internal uint8_t g_cfg_pl_on[16];
+internal struct ai_cfg g_cfg_pl[PLAYER_SLOTS];
+internal uint8_t g_cfg_pl_on[PLAYER_SLOTS];
 
 internal const struct ai_cfg *cfg_of(ee_player *pl) {
     if (pl) {
-        unsigned i = (unsigned)player_get_index(pl) & 15;
+        unsigned i = pslot(player_get_index(pl));
         if (g_cfg_pl_on[i]) return &g_cfg_pl[i];
     }
     int d = pl ? player_get_difficulty(pl) : 1;
@@ -107,9 +107,9 @@ internal void cfg_style_fix(struct ai_cfg *c) {   // a max below its min follows
 // the plans off.
 enum { LN_AIR, LN_NAVY, LN_ANTI_AIR, LN_PRESSURE, LN_DEF, LN_SPREAD, LN_N };
 internal const char *const k_lean_keys[LN_N] = { "air_force", "navy", "early_anti_air", "pressure", "defences", "spread" };
-internal float g_lean[16][LN_N];   // by player, 0 to 1, while g_lean_on (persona.c persona_apply); else 0.5 each
-internal uint8_t g_lean_on[16];
-internal float lean_of(unsigned idx, int t) { idx &= 15; return g_lean_on[idx] ? g_lean[idx][t] : 0.5f; }
+internal float g_lean[PLAYER_SLOTS][LN_N];   // by player, 0 to 1, while g_lean_on (persona.c persona_apply); else 0.5 each
+internal uint8_t g_lean_on[PLAYER_SLOTS];
+internal float lean_of(unsigned idx, int t) { idx = pslot(idx); return g_lean_on[idx] ? g_lean[idx][t] : 0.5f; }
 internal float plan_f(unsigned idx, int lever);   // ai/plans.c
 
 // g_cfg from the rows (dll/settings/: g_set_ai, each difficulty's own), logged

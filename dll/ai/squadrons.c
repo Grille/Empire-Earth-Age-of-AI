@@ -183,7 +183,7 @@ internal struct sq_st {
     unsigned repairs, moved, flees, drops, behind, shore_drops;   // flees: ships out of a danger zone; drops: a target in one given up; shore_drops: THE SHORE's, a land target out of reach
     unsigned lost_kind[SQK_N], lost_state[SQS_N], lost_repair, lost_landing, lost_none;   // its warships sunk: by squadron kind, by what it did then, sent to repair, a landing's escort, in none
     int free_nosea, free_nofit, docked;   // the last look: ships in no squadron - on no sea, none that takes them; at the dock
-} g_sq[16];
+} g_sq[PLAYER_SLOTS];
 internal struct fleet g_sqf;   // a squadron as fleet.c's fight estimate reads one (its ships only)
 
 internal unsigned sq_ocean_of(int r) { return area_id(g_ter.t[r].c, 1); }
@@ -515,7 +515,7 @@ internal void sq_assign(unsigned idx, struct fleet *f, uint32_t now) {
 }
 // a scout group with ships on the sea (explore.c: its boats don't explore that one)
 internal int sq_scouts_on(unsigned idx, unsigned sea) {
-    for (int i = 0; i < SQ_MAX; i++) { struct sq *q = &g_sq[idx & 15].s[i]; if (q->on && q->n && q->kind == SQK_SCOUT && (unsigned)q->ocean == sea) return 1; }
+    for (int i = 0; i < SQ_MAX; i++) { struct sq *q = &g_sq[pslot(idx)].s[i]; if (q->on && q->n && q->kind == SQK_SCOUT && (unsigned)q->ocean == sea) return 1; }
     return 0;
 }
 // hurt ships to the dock (fleet.c's list: the repair counted there); back with 80%. To the water beside the dock the old
@@ -602,15 +602,15 @@ internal void sq_care(unsigned idx, struct fleet *f) {
 // Out of the coast's guns as every move (sq_safe): the beach lies out of every tower's reach it knows (stations.c
 // sn_beach), and what stands on it is the soldiers' to take.
 #define SQ_SUP_FRESH 10000
-internal struct { ivec2 at; int oc, state; uint32_t t; } g_sq_sup[16][SN_PUSHES];
+internal struct { ivec2 at; int oc, state; uint32_t t; } g_sq_sup[PLAYER_SLOTS][SN_PUSHES];
 internal void squadrons_support(unsigned idx, int k, ivec2 at, int oc, uint32_t now) {
     if (k < 0 || k >= SN_PUSHES) return;
-    g_sq_sup[idx & 15][k].at = at; g_sq_sup[idx & 15][k].oc = oc; g_sq_sup[idx & 15][k].t = now ? now : 1;
+    g_sq_sup[pslot(idx)][k].at = at; g_sq_sup[pslot(idx)][k].oc = oc; g_sq_sup[pslot(idx)][k].t = now ? now : 1;
 }
 internal int squadrons_support_state(unsigned idx, int k) {   // 0 none to be had, 1 on its way, 2 there
     uint32_t now = game_time();
-    if (k < 0 || k >= SN_PUSHES || !g_sq_sup[idx & 15][k].t || now - g_sq_sup[idx & 15][k].t >= SQ_SUP_FRESH) return 0;
-    return g_sq_sup[idx & 15][k].state;
+    if (k < 0 || k >= SN_PUSHES || !g_sq_sup[pslot(idx)][k].t || now - g_sq_sup[pslot(idx)][k].t >= SQ_SUP_FRESH) return 0;
+    return g_sq_sup[pslot(idx)][k].state;
 }
 internal void sq_supports(unsigned idx, uint32_t now) {
     struct sq_st *z = &g_sq[idx];
@@ -1034,7 +1034,7 @@ internal void sq_scout(ee_player *pl, unsigned idx, int i, uint32_t now) {
         if (!seen && !stuck && now - q->look_t >= 8000)
             for (int k = 0; k < q->n && !stuck; k++) stuck = ivec2_dist2(unit_get_tile(q->u[k]), q->look) <= 9 && !unit_get_goal(q->u[k]);
         if (seen) q->scouted++;
-        else if (stuck) xp_bad(&g_xp[idx & 15], q->look, now);
+        else if (stuck) xp_bad(&g_xp[pslot(idx)], q->look, now);
         if (seen || stuck) q->look_on = 0;
     } else if (now - q->look_t < SQ_LOOK_AGAIN && q->look_t) goto none;
     if (!q->look_on) {
@@ -1143,8 +1143,8 @@ internal void sq_lost(unsigned idx, ee_unit *dead) {   // diplo.c's kill hook, e
     ee_unit_type *td = unit_get_type_data(dead);
     int k = td ? navy_kind(td) : NV_NONE;
     if (k != NV_WAR && k != NV_SUB) return;
-    struct sq_st *z = &g_sq[idx & 15];
-    struct fleet *f = &g_fl[idx & 15];
+    struct sq_st *z = &g_sq[pslot(idx)];
+    struct fleet *f = &g_fl[pslot(idx)];
     if (fl_docked(f, dead) < f->ndocked) {
         z->lost_repair++;
         return;

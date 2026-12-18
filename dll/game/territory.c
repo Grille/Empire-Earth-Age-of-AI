@@ -71,8 +71,8 @@ struct ter_terr {
     int nb0, nbn;                 // its neighbours: g_ter.nb[nb0 .. nb0 + nbn)
     // the facts (ter_facts)
     short res[7]; int amount[7];  // resource sites with something left by resource (2 food .. 6 iron), what they hold
-    short bld[16], units[16];     // per player: buildings, other units
-    short hold[16];               // by player: its finished buildings there that hold ground (ter_holds)
+    short bld[PLAYER_SLOTS], units[PLAYER_SLOTS];   // per player: buildings, other units
+    short hold[PLAYER_SLOTS];     // by player: its finished buildings there that hold ground (ter_holds)
     int8_t owner, contested;      // the player with the most buildings that hold ground (0 none); the enemy of it with the most
                                   // such there too (0 none: not contested)
 };
@@ -818,16 +818,16 @@ internal void ter_facts(void) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
         int p = o ? player_get_index(o) : 0;
-        if (p <= 0 || p > 15 || !unit_alive(u) || !unit_on_map(u) || foundation_unseen(u, it.td, NULL)) continue;   // a foundation: its owner's only (grid.c)
+        if (p <= 0 || p > PLAYERS_MAX || !unit_alive(u) || !unit_on_map(u) || foundation_unseen(u, it.td, NULL)) continue;   // a foundation: its owner's only (grid.c)
         unsigned r = ter_near(unit_get_x(u), unit_get_y(u));
         if (r == TER_NONE) continue;
         if (ter_is_building(it.td)) { g_ter.t[r].bld[p]++; if (ter_holds(u, it.td) && g_ter.t[r].hold[p] < 0x7FFF) g_ter.t[r].hold[p]++; } else g_ter.t[r].units[p]++;
     }
     for (int r = 0; r < g_ter.n; r++) {
         struct ter_terr *t = &g_ter.t[r];
-        for (int p = 1; p < 16; p++) if (t->hold[p] > (t->owner ? t->hold[t->owner] : 0)) t->owner = (int8_t)p;
+        for (int p = 1; p < PLAYER_SLOTS; p++) if (t->hold[p] > (t->owner ? t->hold[t->owner] : 0)) t->owner = (int8_t)p;
         ee_player *own = t->owner ? player_at(t->owner) : NULL;
-        for (int p = 1; p < 16 && own; p++)
+        for (int p = 1; p < PLAYER_SLOTS && own; p++)
             if (p != t->owner && t->hold[p] && player_at(p) && is_enemy(own, player_at(p)) && (!t->contested || t->hold[p] > t->hold[t->contested])) t->contested = (int8_t)p;
     }
 }
@@ -844,7 +844,7 @@ internal void ter_line(char *out, size_t cap, int r, int full) {
     out_printf(out, cap, "%s %d at %d,%d: %d tiles (+%d under trees), widest %d, border %d, coast %d, neighbours", t->water ? "water" : "land", r, t->c.x, t->c.y, t->area, t->trees, t->wide, t->border, t->coast);
     for (int k = 0; k < t->nbn; k++) out_printf(out, cap, " %d:%d", g_ter.nb[t->nb0 + k].to, g_ter.nb[t->nb0 + k].len);
     for (int k = 2; k < 7; k++) if (t->res[k]) out_printf(out, cap, ", %s %d (%d)", k_res[k], t->res[k], t->amount[k]);
-    for (int p = 1; p < 16; p++) if (t->bld[p] || t->units[p]) out_printf(out, cap, ", P%d %d buildings %d units", p, t->bld[p], t->units[p]);
+    for (int p = 1; p < PLAYER_SLOTS; p++) if (t->bld[p] || t->units[p]) out_printf(out, cap, ", P%d %d buildings %d units", p, t->bld[p], t->units[p]);
     if (t->owner) out_printf(out, cap, ", held by P%d%s", t->owner, t->contested ? " (contested)" : "");
 }
 // a sum over the territories' holders: the borders drawn again when one changes hands

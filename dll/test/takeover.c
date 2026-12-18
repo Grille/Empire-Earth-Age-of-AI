@@ -62,7 +62,7 @@ internal void takeover_tick(ee_player *pl) {
     // at minute 63: "the handed over player itself still follows tme and will never age up"), and the game limit
     const struct ai_cfg *c = cfg_of(pl);
     if (c->pacing == PACE_FOLLOW || c->pop_follow) {
-        unsigned i = (unsigned)g_ho_ai & 15;
+        unsigned i = pslot(g_ho_ai);
         struct ai_cfg k = *c;
         if (k.pacing == PACE_FOLLOW) k.pacing = PACE_RUSH;
         k.pop_follow = 0;
@@ -93,7 +93,7 @@ internal void cmd_handover(char *out, const char *args) {
     ee_player *h = hi < n ? game_players()[hi] : NULL;
     ee_map *map = game_map();
     if (!h || !map || player_get_out(h) || g_ho_human >= 0) { REPLY("error: no human player to hand over (or done already)\n"); return; }
-    if (n >= 16) { REPLY("error: no free player slot\n"); return; }
+    if (n >= PLAYER_SLOTS) { REPLY("error: no free player slot\n"); return; }
     int pick = who[0] ? persona_find(who) : -1;
     if (who[0] && pick < 0) { REPLY("error: no personality '%s'\n", who); return; }
     // ITS PERSONALITY first (the one named, else one as at a game start: the least used so far), then ITS COLOUR as the
@@ -218,12 +218,12 @@ internal void cmd_handover(char *out, const char *args) {
     ai_turns_refresh();
     // THE HUMAN: an observer, kept in
     g_ho_human = (int)hi; g_ho_ai = (int)n;
-    for (int j = 1; j < 16; j++) {   // who had capitulated to the human is its stand-in's vassal - an enemy of it: nobody's
+    for (int j = 1; j < PLAYER_SLOTS; j++) {   // who had capitulated to the human is its stand-in's vassal - an enemy of it: nobody's
         if (g_lord[j] == (int)hi) { g_lord[j] = allied_with((int)n, j) ? (int)n : 0; if (g_log) log_locked("# takeover: P%d, the human's vassal, is now P%d's\n", j, g_lord[j]); }
     }
     player_set_explore_all(h, 1);
     player_set_civ_chosen(h, 1);   // the skirmish's civ dialog no more: the observer has no civ to choose (the player 2026-11-16: "mark it checked with the handover")
-    if (pick >= 0) { g_persona_assigned[n & 15] = 1; persona_apply(p, n, pick); }   // marked: its first turn assigns none
+    if (pick >= 0) { g_persona_assigned[pslot((int)n)] = 1; persona_apply(p, n, pick); }   // marked: its first turn assigns none
     takeover_tick(p);   // its pacing before its first turn (that turn's epoch plan had it held by follow)
     char gm[REPLY_CAP];
     gm[0] = 0;

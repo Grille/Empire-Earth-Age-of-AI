@@ -31,19 +31,19 @@ internal int navy_kind(ee_unit_type *td) {
 // pointer only), or to its last gatherer; a fish gone (eaten up) gives its last amount to its last gatherer.
 #define NV_FISH_MAX 1024
 internal struct { ee_unit *u; int id, amount, owner; } g_nv_fish[NV_FISH_MAX];
-internal int g_nv_nfish, g_nv_fish_food[16], g_nv_fish_left;
+internal int g_nv_nfish, g_nv_fish_food[PLAYER_SLOTS], g_nv_fish_left;
 internal uint32_t g_nv_fish_t, g_nv_log_t;
-internal int g_fish_last[16];   // the fishing boat last picked per player (hook_fish_type, its log line)
+internal int g_fish_last[PLAYER_SLOTS];   // the fishing boat last picked per player (hook_fish_type, its log line)
 struct nv_map { uint32_t t; uint8_t done, kind; float strength, water; int across, enemies; unsigned home; };   // navy_detect (home: its continent)
-internal struct nv_map g_nv_map[16];
+internal struct nv_map g_nv_map[PLAYER_SLOTS];
 // the navy account (navy_income) per AI and resource; saved with the game (persist.c)
-internal float g_nv_acc[16][7];
+internal float g_nv_acc[PLAYER_SLOTS][7];
 // what the account paid and refused (the budget line): ship orders by type
 struct nv_orders { unsigned paid, refused, spent[7], held_room, docks_asked; int want, last, nt; uint32_t want_t, dock_t; struct { int type; unsigned paid, refused; } t[8]; };
-internal struct nv_orders g_nv_ord[16];
+internal struct nv_orders g_nv_ord[PLAYER_SLOTS];
 // own ships and docks, counted for every player every 10 s (navy_count)
 struct nv_own { int war, docks, docks_built, fish, role[8], pocket; };   // role: warships by the fleet mix's roles (NR_*); pocket: those in a pocket (below)
-internal struct nv_own g_nv_own[16];
+internal struct nv_own g_nv_own[PLAYER_SLOTS];
 // SHIPS IN A POCKET (the player 2026-11-30, zz_stuck_fleet.ees: six Copper battleships of an AI trained at the docks of
 // a bay whose deep water reaches the sea only across a tile's corner stood on that corner 53 minutes, the fleet counting
 // them as afloat): each warship of an AI with the fleet is looked at when it is first counted (navy_count), one found in
@@ -60,15 +60,15 @@ internal struct nv_own g_nv_own[16];
 #define NV_POCKET_DOCK 12        // tiles: the dock a ship in a pocket came from - the nearest within this
 #define NV_LOOKED 4096           // ships looked at, by serial (a slot taken by another: looked at again)
 internal struct { uint32_t serial, at; uint8_t pocket; } g_nv_looked[NV_LOOKED];
-internal struct { uint32_t dock, at; int type; } g_nv_pocket[16][16];
+internal struct { uint32_t dock, at; int type; } g_nv_pocket[PLAYER_SLOTS][16];
 internal unsigned g_nv_pocket_found;
 internal unsigned nv_looked_slot(uint32_t serial) { return (serial * 2654435761u) >> 20 & (NV_LOOKED - 1); }
 // a pocket dock of player pi for type (a mark renewed within NV_POCKET_KEEP)
 internal int nv_pocket_dock(unsigned pi, ee_unit *dock, int type, uint32_t now) {
     uint32_t ds = (uint32_t)unit_get_serial(dock);
     for (int k = 0; k < 16; k++) {
-        if (g_nv_pocket[pi & 15][k].dock != ds || g_nv_pocket[pi & 15][k].type != type) continue;
-        return now >= g_nv_pocket[pi & 15][k].at && now - g_nv_pocket[pi & 15][k].at < NV_POCKET_KEEP;
+        if (g_nv_pocket[pslot(pi)][k].dock != ds || g_nv_pocket[pslot(pi)][k].type != type) continue;
+        return now >= g_nv_pocket[pslot(pi)][k].at && now - g_nv_pocket[pslot(pi)][k].at < NV_POCKET_KEEP;
     }
     return 0;
 }
@@ -85,12 +85,12 @@ internal void nv_pocket_mark(unsigned pi, ee_unit *u, ee_unit_type *td, uint32_t
     uint32_t ds = (uint32_t)unit_get_serial(dock);
     int slot = -1, old = 0;
     for (int k = 0; k < 16; k++) {
-        if (g_nv_pocket[pi & 15][k].dock == ds && g_nv_pocket[pi & 15][k].type == type) { slot = k; break; }
-        if (g_nv_pocket[pi & 15][k].at < g_nv_pocket[pi & 15][old].at) old = k;   // (an empty slot: at 0, the oldest)
+        if (g_nv_pocket[pslot(pi)][k].dock == ds && g_nv_pocket[pslot(pi)][k].type == type) { slot = k; break; }
+        if (g_nv_pocket[pslot(pi)][k].at < g_nv_pocket[pslot(pi)][old].at) old = k;   // (an empty slot: at 0, the oldest)
     }
-    int fresh = slot < 0 || now < g_nv_pocket[pi & 15][slot].at || now - g_nv_pocket[pi & 15][slot].at >= NV_POCKET_KEEP;
+    int fresh = slot < 0 || now < g_nv_pocket[pslot(pi)][slot].at || now - g_nv_pocket[pslot(pi)][slot].at >= NV_POCKET_KEEP;
     if (slot < 0) slot = old;
-    g_nv_pocket[pi & 15][slot].dock = ds; g_nv_pocket[pi & 15][slot].type = type; g_nv_pocket[pi & 15][slot].at = now ? now : 1;
+    g_nv_pocket[pslot(pi)][slot].dock = ds; g_nv_pocket[pslot(pi)][slot].type = type; g_nv_pocket[pslot(pi)][slot].at = now ? now : 1;
     if (fresh) {
         g_nv_pocket_found++;
         ivec2 dp = unit_get_tile(dock);
@@ -128,16 +128,16 @@ internal int fleet_need(unsigned idx);     // the enemy warships it knows in its
 // limit and more with higher ones - navy_fleet_pop % (15) of the AI's population cap x the map strength (cap 176 in
 // the 2-AI island tests: 26; cap 135: 20). Below it the account's share grows toward navy_share_max (50) with what is
 // missing, the room held for the fleet and the docks wanted follow it, and fleet.c trains the missing warships itself.
-internal int g_nv_target[16], g_navy_fleet_pop = 15, g_navy_share_max = 50;
+internal int g_nv_target[PLAYER_SLOTS], g_navy_fleet_pop = 15, g_navy_share_max = 50;
 // THE SEAS (territories.c): fishing and the fleet's size by the AI's waters instead of by the map's kind
 internal int g_sea_fleet = 0, g_v_sea_fleet = -1;
 #define SEA_FLEET(idx) PV(idx, g_v_sea_fleet, g_sea_fleet)
 internal int fleet_sea_need(unsigned idx);   // fleet.c: the warships the fleet's sea wants (territories.c THE SEAS)
 // the resource nodes the AI knows (navy_nodes, below)
 struct nv_nodes { int n[7], worked[7], g[7], slots[7], near_slots[7], remote[7], other[7]; int fx[7], fy[7]; ee_unit *free_far[7]; uint32_t t; };
-internal struct nv_nodes g_nv_nodes[16];
+internal struct nv_nodes g_nv_nodes[PLAYER_SLOTS];
 struct nv_mine { int pull, want[7], given; uint32_t t; };   // navy_mines (below)
-internal struct nv_mine g_nv_mine[16];
+internal struct nv_mine g_nv_mine[PLAYER_SLOTS];
 
 internal void navy_new_game(void) {
     memset(g_nv_fish, 0, sizeof g_nv_fish);
@@ -168,7 +168,7 @@ internal void navy_fish(void) {
         ee_player *o = unit_get_owner(it.u);
         ee_goal *goal = unit_get_goal(it.u);
         if (!o || !goal || !unit_alive(it.u) || navy_kind(it.td) != NV_FISH || ng >= 512 || strcmp(rtti_name(goal), "EEUGGather@@")) continue;
-        gath[ng].site = goal_get_site(goal); gath[ng++].owner = player_get_index(o) & 15;
+        gath[ng].site = goal_get_site(goal); gath[ng++].owner = pslot(player_get_index(o));
     }
     memset(seen, 0, sizeof seen);
     int left = 0;
@@ -207,7 +207,7 @@ internal int navy_waters(int x, int y) {
         ee_player *o = unit_get_owner(it.u);
         if ((!class_is_building(fam)) || !o || !unit_alive(it.u)) continue;
         int pi = player_get_index(o), d = ivec2_dist2(unit_get_tile(it.u), iv2(x, y));
-        if (pi <= 0 || pi >= 16 || d >= bd) continue;
+        if (pi <= 0 || pi >= PLAYER_SLOTS || d >= bd) continue;
         bd = d; best = pi;
     }
     return best;
@@ -218,14 +218,14 @@ struct nv_count {
     int nt; struct { int type, n; } wt[24];   // warships, submarines and carriers by type
 };
 internal void navy_log_all(uint32_t now) {
-    static struct nv_count c[16];
+    static struct nv_count c[PLAYER_SLOTS];
     memset(c, 0, sizeof c);
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         ee_player *o = unit_get_owner(it.u);
         int x = unit_get_x(it.u), y = unit_get_y(it.u), t = unit_type_get_id(it.td);
         if (!o || !unit_alive(it.u)) continue;
         int pi = player_get_index(o);
-        if (pi <= 0 || pi >= 16) continue;
+        if (pi <= 0 || pi >= PLAYER_SLOTS) continue;
         struct nv_count *m = &c[pi];
         if (t == UT(B_DOCK)) { m->docks++; continue; }
         if (t == UT(B_NAVY_YARD)) { m->yards++; continue; }
@@ -251,7 +251,7 @@ internal void navy_log_all(uint32_t now) {
         if (!pl || is_out(pl) || !g_players[p]) continue;   // the AIs only
         struct nv_count *m = &c[p];
         uint32_t lost = 0, sunk = 0, blost = 0, bsunk = 0;
-        for (int j = 0; j < 16; j++) {
+        for (int j = 0; j < PLAYER_SLOTS; j++) {
             lost += g_kills[j][p][K_NAVY]; sunk += g_kills[p][j][K_NAVY];
             blost += g_nv_boat_kills[j][p]; bsunk += g_nv_boat_kills[p][j];
         }
@@ -289,7 +289,7 @@ internal void navy_log_all(uint32_t now) {
 #define NV_LAND 0
 #define NV_MIXED 1
 #define NV_ISLANDS 2
-struct nv_bld { int x[16][64], y[16][64], n[16]; };
+struct nv_bld { int x[PLAYER_SLOTS][64], y[PLAYER_SLOTS][64], n[PLAYER_SLOTS]; };
 internal void navy_detect(ee_player *pl, unsigned idx, uint32_t now) {
     static struct nv_bld b;
     void *cm = player_get_civ_mgr(pl);
@@ -303,7 +303,7 @@ internal void navy_detect(ee_player *pl, unsigned idx, uint32_t now) {
         ee_player *o = unit_get_owner(it.u);
         if ((!class_is_building(fam)) || !o || !unit_alive(it.u)) continue;
         int pi = player_get_index(o);
-        if (pi <= 0 || pi >= 16 || b.n[pi] >= 64) continue;
+        if (pi <= 0 || pi >= PLAYER_SLOTS || b.n[pi] >= 64) continue;
         b.x[pi][b.n[pi]] = unit_get_x(it.u); b.y[pi][b.n[pi]++] = unit_get_y(it.u);
     }
     int enemies = 0, across = 0, none = 0;
@@ -351,16 +351,16 @@ internal int g_navy_share = 25;
 // sea_fleet, the warships its waters want (territories.c THE SEAS) against a whole fleet's navy_fleet_pop of the
 // limit: no map kinds, a pond gives a little, the sea round an island all
 internal float navy_strength(unsigned idx) {
-    idx &= 15;
+    idx = pslot(idx);
     if (!SEA_FLEET(idx)) return g_nv_map[idx].strength;
     ee_player *pl = player_at((int)idx);
     int full = pl ? unit_limit(pl) * g_navy_fleet_pop / 100 : 0, need = fleet_sea_need(idx);
     return full <= 0 || need <= 0 ? 0.0f : need >= full ? 1.0f : (float)need / (float)full;
 }
 internal float navy_share(unsigned idx) {
-    if (!g_nv_map[idx & 15].done) return 0.0f;
+    if (!g_nv_map[pslot(idx)].done) return 0.0f;
     float sh = (float)g_navy_share;
-    int t = g_nv_target[idx & 15], miss = t - g_nv_own[idx & 15].war;
+    int t = g_nv_target[pslot(idx)], miss = t - g_nv_own[pslot(idx)].war;
     if (t > 0 && miss > 0 && g_navy_share_max > g_navy_share && fleet_builds(idx) && !fleet_sheltering(idx)) sh += (float)(g_navy_share_max - g_navy_share) * (float)miss / (float)t;
     sh *= plan_f(idx, LN_NAVY);   // plans.c: its plan's navy
     return (sh > 80.0f ? 80.0f : sh) / 100.0f * navy_strength(idx);
@@ -368,14 +368,14 @@ internal float navy_share(unsigned idx) {
 // stage 4: the account is the navy's own money - a warship spends it even where the reserve (epochs, landing ...)
 // would hold the stock (econ.c train_budget); the others never saw it (navy_hold): Large Islands e9, 524 frigate
 // orders refused in an hour with the account full (W600 G600 I546) - the stock above the reserve was short of iron
-internal int navy_earmarked(unsigned idx) { return fleet_builds(idx) && g_nv_target[idx & 15] > 0; }
+internal int navy_earmarked(unsigned idx) { return fleet_builds(idx) && g_nv_target[pslot(idx)] > 0; }
 // army.c: the map is known (navy_detect) and an enemy stands on this AI's continent (land or mixed)
-internal int navy_land(unsigned idx) { return g_nv_map[idx & 15].done && g_nv_map[idx & 15].kind != NV_ISLANDS; }
-internal int navy_islands(unsigned idx) { return g_nv_map[idx & 15].done && g_nv_map[idx & 15].kind == NV_ISLANDS; }
+internal int navy_land(unsigned idx) { return g_nv_map[pslot(idx)].done && g_nv_map[pslot(idx)].kind != NV_ISLANDS; }
+internal int navy_islands(unsigned idx) { return g_nv_map[pslot(idx)].done && g_nv_map[pslot(idx)].kind == NV_ISLANDS; }
 internal void navy_income(unsigned idx, int type, int amount) {
     float sh = navy_share(idx);
     if (sh <= 0 || (type != 3 && type != 5 && type != 6)) return;
-    float *a = &g_nv_acc[idx & 15][type];
+    float *a = &g_nv_acc[pslot(idx)][type];
     *a += (float)amount * sh;
     if (*a > NV_ACC_CAP) *a = NV_ACC_CAP;
 }
@@ -411,14 +411,14 @@ internal int navy_economy(int type, int landing_order) {
 // account held 44 of it (Small Islands e9: 400-500 frigate orders refused in 25 minutes, the account at 800)
 internal int navy_account(unsigned idx, int r);
 internal void navy_hold(ee_player *pl, unsigned idx, int reserve[7]) {
-    struct nv_orders *o = &g_nv_ord[idx & 15];
+    struct nv_orders *o = &g_nv_ord[pslot(idx)];
     uint32_t now = game_time();
     int want = o->want && now >= o->want_t && now - o->want_t < 120000 ? o->want : 0, total = 0;
     for (int r = 3; r < 7 && want; r++) if (r != 4) total += unit_cost(pl, want, r);
     if (want && navy_account(idx, 3) < total) want = 0;
     for (int r = 3; r < 7; r++) {
         if (r == 4) continue;
-        int h = (int)g_nv_acc[idx & 15][r], c = want ? unit_cost(pl, want, r) : 0;
+        int h = (int)g_nv_acc[pslot(idx)][r], c = want ? unit_cost(pl, want, r) : 0;
         reserve[r] += h > c ? h : c;
     }
 }
@@ -427,15 +427,15 @@ internal void navy_hold(ee_player *pl, unsigned idx, int reserve[7]) {
 // resources up to the whole account; what it took beyond that resource's part is charged to the account's others
 // (navy_paid), which the army gets instead
 internal int navy_account(unsigned idx, int r) {
-    const float *a = g_nv_acc[idx & 15];
+    const float *a = g_nv_acc[pslot(idx)];
     return r == 3 || r == 5 || r == 6 ? (int)(a[3] + a[5] + a[6]) : 0;
 }
 internal void navy_paid(unsigned idx, int type, const int *spent, int got) {   // after a warship order
-    struct nv_orders *o = &g_nv_ord[idx & 15];
+    struct nv_orders *o = &g_nv_ord[pslot(idx)];
     for (int r = 2; r < 7; r++) {
         if (spent[r] <= 0) continue;
         o->spent[r] += (unsigned)spent[r];
-        float *a = g_nv_acc[idx & 15], over = (float)spent[r];
+        float *a = g_nv_acc[pslot(idx)], over = (float)spent[r];
         if (r != 3 && r != 5 && r != 6) continue;
         for (int pass = 0; pass < 3 && over > 0; pass++) {   // its own part first, then the others, the largest first
             int q = r;
@@ -458,8 +458,8 @@ internal void navy_paid(unsigned idx, int type, const int *spent, int got) {   /
 // how many lie far (13+ tiles) from a drop site (Town Center, Capitol, Settlement: the walk decides a mine's income).
 // The playtester: "exploit all resource nodes on its island quite quickly, then expand to other islands".
 internal void navy_nodes(ee_player *pl, unsigned idx, uint32_t now) {
-    struct nv_nodes *c = &g_nv_nodes[idx & 15];
-    unsigned hc = g_nv_map[idx & 15].home;
+    struct nv_nodes *c = &g_nv_nodes[pslot(idx)];
+    unsigned hc = g_nv_map[pslot(idx)].home;
     memset(c, 0, sizeof *c);
     c->t = now ? now : 1;
     if (!hc) return;
@@ -468,7 +468,7 @@ internal void navy_nodes(ee_player *pl, unsigned idx, uint32_t now) {
     for (int r = 0; r < 7; r++) bd[r] = 0x7FFFFFFF;
     unsigned cap = table_value(0x16);
     drops_cached(pl);
-    unsigned pi = idx & 15;
+    unsigned pi = pslot(idx);
     ee_zone **tb = player_get_zones_begin(pl); ee_zone **te = player_get_zones_end(pl);
     for (int t = 0; tb && tb + t < te && t < 256; t++) {
         ee_zone *town = tb[t];
@@ -511,7 +511,7 @@ internal void navy_nodes(ee_player *pl, unsigned idx, uint32_t now) {
 // - taken from wood first while it piles up (down to half its target, 4 at least), then food (down to 60% of it).
 internal int workforce(ee_player *pl);   // econ.c
 internal void navy_mines(ee_player *pl, unsigned idx, ee_resource_mgr *rm, uint32_t *target, const int *stock, const int *reserve, const int *demand) {
-    idx &= 15;
+    idx = pslot(idx);
     struct nv_nodes *c = &g_nv_nodes[idx];
     struct nv_mine *m = &g_nv_mine[idx];
     uint32_t now = game_time();
@@ -548,17 +548,17 @@ internal void navy_mines(ee_player *pl, unsigned idx, ee_resource_mgr *rm, uint3
     m->given = taken;
 }
 internal void navy_nodes_log(unsigned idx, uint32_t now) {
-    struct nv_nodes *c = &g_nv_nodes[idx & 15];
-    struct nv_mine *m = &g_nv_mine[idx & 15];
+    struct nv_nodes *c = &g_nv_nodes[pslot(idx)];
+    struct nv_mine *m = &g_nv_mine[pslot(idx)];
     static const char rn[7] = { '-', '-', 'F', 'W', 'S', 'G', 'I' };
     fprintf(g_log, "# nodes: P%u at %u min: home island", idx, now / 60000);
     for (int r = 4; r < 7; r++) fprintf(g_log, " %c %d/%d worked (%d of %d slots, %d near, %d far)", rn[r], c->worked[r], c->n[r], c->g[r], c->slots[r], c->near_slots[r], c->remote[r]);
     fprintf(g_log, " | elsewhere S%d G%d I%d | drop sites %d | mines pull %d (wanted G%d I%d)\n", c->other[4], c->other[5], c->other[6],
-            g_drops[idx & 15].n, m->given, m->want[5], m->want[6]);
+            g_drops[pslot(idx)].n, m->given, m->want[5], m->want[6]);
 }
 internal void navy_mix_log(ee_player *pl, unsigned idx, uint32_t now);
 internal void navy_budget_log(ee_player *pl, unsigned idx, uint32_t now) {
-    static uint32_t last[16];
+    static uint32_t last[PLAYER_SLOTS];
     if (!g_log || navy_share(idx) <= 0 || (now >= last[idx] && now - last[idx] < 300000)) return;
     last[idx] = now;
     struct nv_orders *o = &g_nv_ord[idx];
@@ -582,7 +582,7 @@ internal void navy_count(void) {
         ee_player *o = unit_get_owner(it.u);
         if (!o || !unit_alive(it.u)) continue;
         int pi = player_get_index(o);
-        if (pi <= 0 || pi >= 16) continue;
+        if (pi <= 0 || pi >= PLAYER_SLOTS) continue;
         if (unit_type_get_id(it.td) == UT(B_DOCK) || unit_type_get_id(it.td) == UT(B_SPACE_DOCK)) {   // SPACE FLEETS: a Space Dock too
             g_nv_own[pi].docks++;
             g_nv_own[pi].docks_built += unit_is_built(it.u);
@@ -600,7 +600,7 @@ internal void navy_count(void) {
 // finished dock, the room for the fleet's missing warships is held from the army's orders (econ.c train_call): up to
 // 4 x the map strength warships, no more than the account pays for of the type the game last asked for.
 internal int navy_room_reserve(ee_player *pl) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct nv_orders *o = &g_nv_ord[idx];
     float sh = navy_share(idx);
     int t = o->want ? o->want : o->last, total = 0;
@@ -667,7 +667,7 @@ internal const char *const k_nr[NR_N] = { "-", "F", "L", "A", "S", "AA", "M", "C
 // more carriers if the current ones are filled up, a bunch of half empty ones are a waste of resources"): the room
 // left on the own carriers by layer (1 water, 2 space) - carriers.c ca_free: the deck's room less its planes in the
 // air (the room counts only those aboard: a Space Carrier with 6 planes, 3 aboard, had room 12); [0] both; 0 none
-internal int g_nv_carr_free[16][3];
+internal int g_nv_carr_free[PLAYER_SLOTS][3];
 // the plane a carrier of type ct makes that this player may train now, the strongest (attack x hit points); 0 none.
 // The data's: a plane whose tech names ct among its makers (the Aircraft Carriers' F-14, Corsair, Avenger, Dauntless,
 // Zero; the Space Carrier's Space Fighter)
@@ -778,7 +778,7 @@ struct nv_pick {
     int wait_type, skip_type, bad_type[4]; uint32_t wait_since, skip_until, bad_until[4]; int bad_i;
     unsigned asked[NR_N], trained[NR_N], changed, skipped, bad, cheaper;
 };
-internal struct nv_pick g_nv_pk[16];
+internal struct nv_pick g_nv_pk[PLAYER_SLOTS];
 internal void nv_mix_reset(void) { memset(g_nv_pk, 0, sizeof g_nv_pk); }
 internal void nv_cands(ee_player *pl, struct nv_pick *pk, uint32_t now) {
     if (pk->pl == pl && now >= pk->cand_t && now - pk->cand_t < 30000) return;
@@ -812,7 +812,7 @@ internal void nv_seen(ee_player *pl, unsigned idx, struct nv_pick *pk, uint32_t 
     pk->seen_t = now ? now : 1;
     memset(pk->e, 0, sizeof pk->e); pk->air = pk->carriers = pk->coast = 0;
     if (g_honest_vision) {
-        struct intel *in = &g_intel[idx & 15];
+        struct intel *in = &g_intel[pslot(idx)];
         for (int k = 0; k < in->n; k++) {
             struct intel_rec *e = &in->r[k];
             if (e->kind != 0 && in->now - e->t > 600000) continue;
@@ -862,7 +862,7 @@ internal void nv_roles(ee_player *pl, unsigned idx, struct nv_pick *pk, uint32_t
     // enemy aircraft
     int carr_paid = 0;
     for (int q = 0; q < 8; q++) carr_paid |= pk->ring_role[q] == NR_CARR && pk->ring_t[q] && now >= pk->ring_t[q] && now - pk->ring_t[q] < 60000;
-    if (!CARRIERS(idx) || have[NR_CARR] >= (others - have[NR_CARR]) / NV_CARRIER_PER || carr_paid || g_nv_carr_free[idx & 15][g_nv_layer == 1 || g_nv_layer == 2 ? g_nv_layer : 0] > 0) w[NR_CARR] = 0;
+    if (!CARRIERS(idx) || have[NR_CARR] >= (others - have[NR_CARR]) / NV_CARRIER_PER || carr_paid || g_nv_carr_free[pslot(idx)][g_nv_layer == 1 || g_nv_layer == 2 ? g_nv_layer : 0] > 0) w[NR_CARR] = 0;
     if (g_nv_layer == 2 && CARRIERS(idx)) w[NR_FRIG] += 0.25f * (float)(pk->air < 8 ? pk->air : 8);
     if ((sv_type(idx, SV_NAVY) != best[NR_MSUB] && have[NR_MSUB] >= (others >= 2 * NV_MSUB_FLEET ? 2 : others >= NV_MSUB_FLEET ? 1 : 0) * NV_MSUB_GROUP)) w[NR_MSUB] = 0;   // [ai_base] missile_subs (gone 2026-11-27: always on); one saved for stays wanted (THE SAVINGS: a ship sunk dropped a saving at 97%)
 }
@@ -873,7 +873,7 @@ internal int nv_mix_pick(ee_player *pl, unsigned idx, int asked) {
     int k = navy_type_kind(asked);
     if (k != NV_WAR && k != NV_SUB) return 0;
     uint32_t now = game_time();
-    struct nv_pick *pk = &g_nv_pk[idx & 15];
+    struct nv_pick *pk = &g_nv_pk[pslot(idx)];
     nv_cands(pl, pk, now);
     if (!pk->seen_t || now < pk->seen_t || now - pk->seen_t >= 30000) nv_seen(pl, idx, pk, now);
     int best[NR_N], have[NR_N], all = 0, br = 0;
@@ -927,7 +927,7 @@ internal int navy_pick(ee_player *pl, unsigned idx, int asked) {
     if (!mix) return 0;
     if (nv_role(type_data(mix)) == NR_CARR) return mix;   // THE CARRIERS: the mix's alone (the need knows warships)
     uint32_t now = game_time();
-    struct nv_pick *pk = &g_nv_pk[idx & 15];
+    struct nv_pick *pk = &g_nv_pk[pslot(idx)];
     static int cand[24];
     int nc = 0;
     for (int k = 0; k < pk->nc; k++) {   // the mix's candidates but those it waits out (refused, not trained)
@@ -948,14 +948,14 @@ internal int navy_pick(ee_player *pl, unsigned idx, int asked) {
 }
 // stage 4 (fleet.c fl_build): the type of the mod's own warship order - the mix's choice, asked as its first ship type
 internal int navy_fleet_type(ee_player *pl, unsigned idx) {
-    struct nv_pick *pk = &g_nv_pk[idx & 15];
+    struct nv_pick *pk = &g_nv_pk[pslot(idx)];
     nv_cands(pl, pk, game_time());
     for (int k = 0; k < pk->nc; k++) if (pk->crole[k] != NR_AA && pk->crole[k] != NR_MSUB && pk->crole[k] != NR_CARR && nv_layer_ok(pk->ctype[k])) return navy_pick(pl, idx, pk->ctype[k]);
     return 0;
 }
 // after the order: counts, the wait for a refused type, a type the game can't train
 internal void navy_pick_done(ee_player *pl, unsigned idx, int pick, int asked, const int *before, const int *stock, int blocked) {
-    struct nv_pick *pk = &g_nv_pk[idx & 15];
+    struct nv_pick *pk = &g_nv_pk[pslot(idx)];
     uint32_t now = game_time();
     int paid = 0, payable = 1, r = nv_role(type_data(pick));
     for (int q = 2; q < 7; q++) { paid |= stock && before[q] > stock[q]; payable &= !stock || unit_cost(pl, pick, q) <= stock[q]; }
@@ -974,7 +974,7 @@ internal void navy_pick_done(ee_player *pl, unsigned idx, int pick, int asked, c
     }
 }
 internal void navy_mix_log(ee_player *pl, unsigned idx, uint32_t now) {
-    struct nv_pick *pk = &g_nv_pk[idx & 15];
+    struct nv_pick *pk = &g_nv_pk[pslot(idx)];
     if (!g_log || !fleet_builds(idx) || navy_share(idx) <= 0) return;
     nv_cands(pl, pk, now);
     nv_seen(pl, idx, pk, now);
@@ -985,7 +985,7 @@ internal void navy_mix_log(ee_player *pl, unsigned idx, uint32_t now) {
     fprintf(g_log, "# navy: P%u mix at %u min: want", idx, now / 60000);
     for (int r = 1; r < NR_N; r++) fprintf(g_log, " %s%.0f%%", k_nr[r], wsum > 0 ? 100.0f * w[r] / wsum : 0.0f);
     fprintf(g_log, " | have");
-    for (int r = 1; r < NR_N; r++) fprintf(g_log, " %s%d", k_nr[r], g_nv_own[idx & 15].role[r]);
+    for (int r = 1; r < NR_N; r++) fprintf(g_log, " %s%d", k_nr[r], g_nv_own[pslot(idx)].role[r]);
     fprintf(g_log, " | types");
     for (int r = 1; r < NR_N; r++) fprintf(g_log, " %s%d", k_nr[r], best[r]);
     fprintf(g_log, " | enemy seen");
@@ -1041,7 +1041,7 @@ internal int __thiscall hook_fish_type(ee_civ_mgr *o) {
         if (!is_fishing_boat(b) || !ld_type_avail(pl, b)) continue;
         if (unit_type_get_tech(type_data(b)) > bt) { bt = unit_type_get_tech(type_data(b)); best = b; }
     }
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     if (best && best != g_fish_last[idx] && g_log)
         fprintf(g_log, "# fishing: P%u at %.1f min: epoch %d - the game asks for boat %d, trains %d\n", idx, game_time() / 60000.0,
                 current_epoch(pl) + 1, t, best);
@@ -1065,7 +1065,7 @@ internal void navy_install(const char *autotest_ini) {
 
 internal int mt_fleet_target(ee_player *pl, unsigned idx, int t);   // metal.c metal_plan FLEET: at most what the sea needs
 internal void navy_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct nv_map *m = &g_nv_map[idx];
     if (now < m->t) memset(m, 0, sizeof *m);
     if (!m->done && now >= 10000 && now - m->t >= 10000) { m->t = now; navy_detect(pl, idx, now); }

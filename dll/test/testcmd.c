@@ -57,7 +57,7 @@ internal void cmd_lineup(char *out, const char *args) {
 internal void cmd_tech(char *out, const char *args) {
     int p = 0, n = 0, id;
     sscanf(args, "%d%n", &p, &n);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
     if (!tt) { REPLY("error: no player %d\n", p); return; }
     args += n;
@@ -89,9 +89,9 @@ internal void cmd_tech(char *out, const char *args) {
 // techs P: the techs player P has researched (tech record +4), and which are new since the last call - with their
 // tech epoch (record +0x14) and cost; tests: what an AI gets at an epoch advance
 internal void cmd_techs(char *out, const char *args) {
-    static uint8_t seen[16][16384];
+    static uint8_t seen[PLAYER_SLOTS][16384];
     int p = atoi(args), total = 0;
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
     if (!tt) { REPLY("error: no player %d\n", p); return; }
     REPLY("P%d epoch %d, new:", p, tech_tree_get_epoch(tt));
@@ -115,7 +115,7 @@ internal void watch_set(uintptr_t addr, int len);
 internal void cmd_watchtech(char *out, const char *args) {
     int p = 0, id = 0;
     sscanf(args, "%d %d", &p, &id);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
     ee_tech *t = tt ? tech_tree_lookup(tt, id) : NULL;
     if (!t) { REPLY("error: no tech %d for P%d\n", id, p); return; }
@@ -127,7 +127,7 @@ internal void cmd_watchtech(char *out, const char *args) {
 // +0x114 current epoch); * = researched (tech +4)
 internal void cmd_rlist(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     ee_research_mgr *rs = cm ? civ_mgr_get_research_mgr(cm) : NULL; ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
     if (!rs || !tt) { REPLY("error: no AI player %d\n", p); return; }
@@ -151,7 +151,7 @@ internal void cmd_rlist(char *out, const char *args) {
 internal void cmd_tinfo(char *out, const char *args) {
     int p = 0, n = 0, t;
     sscanf(args, "%d%n", &p, &n);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no player %d\n", p); return; }
     args += n;
     while (sscanf(args, "%d%n", &t, &n) == 1) {
@@ -181,7 +181,7 @@ internal void cmd_tinfo(char *out, const char *args) {
 internal void cmd_placemap(char *out, const char *args) {
     int p = 0, t = 0, x = 0, y = 0, r = 12;
     if (sscanf(args, "%d %d %d %d %d", &p, &t, &x, &y, &r) < 4) { REPLY("error: placemap P T x y [r]\n"); return; }
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     ee_map *map = game_map();
     if (!pl || !map || !type_data(t)) { REPLY("error: no player, map or type\n"); return; }
     if (r < 1) r = 1;
@@ -220,7 +220,7 @@ internal void cmd_placemap(char *out, const char *args) {
 internal void cmd_huntcheck(char *out, const char *args) {
     int p = -1, x = 0, y = 0, r = 6;
     if (sscanf(args, "%d %d %d %d", &p, &x, &y, &r) < 3) { REPLY("error: usage: huntcheck P x y [r]\n"); return; }
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no AI player %d\n", p); return; }
     ee_civ_mgr *cm = player_get_civ_mgr(pl);
     void *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
@@ -245,7 +245,7 @@ internal void cmd_huntcheck(char *out, const char *args) {
 }
 internal void cmd_drops(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no AI player %d\n", p); return; }
     static struct drop d[64];
     int nd = drop_sites(pl, d, 64);
@@ -259,7 +259,7 @@ internal void cmd_drops(char *out, const char *args) {
 // look, if it has a target
 internal void cmd_attacknow(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p > 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p > 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no AI player %d\n", p); return; }
     uint32_t was = player_get_next_attack(pl);
     player_set_next_attack(pl, game_time());
@@ -271,7 +271,7 @@ internal void cmd_attacknow(char *out, const char *args) {
 // = 0) - the state the engine guards (hook_group_stat, asg_purge) are for
 internal void cmd_nullmember(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p > 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p > 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     ee_combat_mgr *cbm = pl ? player_get_combat_mgr(pl) : NULL; ee_attack_cmd *cmd = cbm ? combat_mgr_get_commander(cbm) : NULL;
     if (!cmd) { REPLY("error: no AI player %d with an attack commander\n", p); return; }
     uint8_t *dq = attack_cmd_groups_at(cmd);
@@ -304,7 +304,7 @@ internal void cmd_nullmember(char *out, const char *args) {
 // Enemy buildings of AI player P (all, seen or not): owner, type, tile, seen by P, known threat on them.
 internal void cmd_targets(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no AI player %d\n", p); return; }
     threat_refresh(pl, 0);
     ee_map *map = game_map();
@@ -334,7 +334,7 @@ internal void cmd_targets(char *out, const char *args) {
 // script: resource.gold, resource.all)
 internal void cmd_give(char *out, const char *args) {
     int p = 0, amount = 0, r = -1;
-    ee_player *pl = sscanf(args, "%d %d %d", &p, &amount, &r) == 3 && p >= 0 && p < 16 ? game_player(p) : NULL;   // (a human too: a trade's other side)
+    ee_player *pl = sscanf(args, "%d %d %d", &p, &amount, &r) == 3 && p >= 0 && p < PLAYER_SLOTS ? game_player(p) : NULL;   // (a human too: a trade's other side)
     if (!pl || r < 0 || r > 5) { REPLY("error: give P amount R (R: 0 all, 1 food .. 5 iron - resource.all, resource.gold ...)\n"); return; }
     for (int k = 2; k < 7; k++) if (!r || k == r + 1) player_set_stock(pl, k, player_get_stock(pl, k) + amount);
     REPLY("P%d: stock %d/%d/%d/%d/%d\n", p, player_get_stock(pl, 2), player_get_stock(pl, 3), player_get_stock(pl, 4),
@@ -348,7 +348,7 @@ internal void cmd_give(char *out, const char *args) {
 internal void cmd_enqueue(char *out, const char *args) {
     int p = 0, b = 0, t = 0;
     sscanf(args, "%d %d %d", &p, &b, &t);
-    ee_player *pl = (p > 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p > 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     ee_unit_type *td = type_data(t);
     if (!pl || !td || b <= 0) { REPLY("error: enqueue P B T\n"); return; }
     ee_unit *u = NULL;
@@ -372,7 +372,7 @@ internal void cmd_enqueue(char *out, const char *args) {
 internal void cmd_train(char *out, const char *args) {
     int p = 0, type = 0, count = 1;
     sscanf(args, "%d %d %d", &p, &type, &count);
-    ee_player *pl = (p > 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p > 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL, *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
     if (!um || type <= 0) { REPLY("error: train P type [count] (AI player)\n"); return; }
     int req[4] = { type, count, 0, 0 };
@@ -436,7 +436,7 @@ internal void cmd_cast(char *out, const char *args) {
 
 internal void cmd_spawn(char *out, const char *args) {
     int p, type, x, y, n = 1, off = 0;
-    if (sscanf(args, "%d %d %d %d %d", &p, &type, &x, &y, &n) < 4 || p < 0 || p > 15 || type < 0 || !type_data(type) || n < 1 || n > 100) {
+    if (sscanf(args, "%d %d %d %d %d", &p, &type, &x, &y, &n) < 4 || p < 0 || p > PLAYERS_MAX || type < 0 || !type_data(type) || n < 1 || n > 100) {
         REPLY("error: usage: spawn <player> <type> <x> <y> [count]\n");
         return;
     }
@@ -519,10 +519,10 @@ internal int airraid_spot(ee_player *pl, int ax, int ay, int *tx, int *ty, float
         }
     return best > 0;
 }
-internal struct { int phase; uint32_t t, made_t; unsigned runs, sent, refills, filled; } g_raid[16];
+internal struct { int phase; uint32_t t, made_t; unsigned runs, sent, refills, filled; } g_raid[PLAYER_SLOTS];
 internal void cmd_airraid(char *out, const char *args) {
     int p, ax, ay, tx, ty, tt, w, every = 0;
-    if (sscanf(args, "%d %d %d %d %d %d %d %d", &p, &ax, &ay, &tx, &ty, &tt, &w, &every) < 7 || p <= 0 || p > 15 || w < 1 || every < 0 || !type_data(tt)) {
+    if (sscanf(args, "%d %d %d %d %d %d %d %d", &p, &ax, &ay, &tx, &ty, &tt, &w, &every) < 7 || p <= 0 || p > PLAYERS_MAX || w < 1 || every < 0 || !type_data(tt)) {
         REPLY("error: usage: airraid P ax ay tx ty T W [S] (tx ty -1 -1: the weakest spot)\n"); return;
     }
     ee_player *pl = player_at(p);
@@ -620,7 +620,7 @@ internal void cmd_airraid(char *out, const char *args) {
 // e.g. a wall. Same spawner as spawn.
 internal void cmd_spawnline(char *out, const char *args) {
     int p, type, x0, y0, x1, y1, step = 1;
-    if (sscanf(args, "%d %d %d %d %d %d %d", &p, &type, &x0, &y0, &x1, &y1, &step) < 6 || p < 0 || p > 15 || type < 0 ||
+    if (sscanf(args, "%d %d %d %d %d %d %d", &p, &type, &x0, &y0, &x1, &y1, &step) < 6 || p < 0 || p > PLAYERS_MAX || type < 0 ||
         !type_data(type) || step < 1) {
         REPLY("error: usage: spawnline <player> <type> <x0> <y0> <x1> <y1> [step]\n");
         return;
@@ -646,7 +646,7 @@ internal void cmd_spawnline(char *out, const char *args) {
 // check: available in this epoch, affordable, a builder)
 internal void cmd_bqueue(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!bm) { REPLY("error: no AI player %d\n", p); return; }
@@ -666,7 +666,7 @@ internal void cmd_bqueue(char *out, const char *args) {
 internal void cmd_bqadd(char *out, const char *args) {
     int p, t, x, y;
     if (sscanf(args, "%d %d %d %d", &p, &t, &x, &y) < 4) { REPLY("error: usage: bqadd P T x y\n"); return; }
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     void *cm = pl ? player_get_civ_mgr(pl) : NULL;
     ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     int e = pl ? current_epoch(pl) : -1;
@@ -680,7 +680,7 @@ internal void cmd_bqadd(char *out, const char *args) {
 // a builder) - which types of a family or class the data really offers (the Missile Base, campaign units)
 internal void cmd_canbuild(char *out, const char *args) {
     int p = atoi(args);
-    ee_player *pl = (p >= 0 && p < 16) ? g_players[p] : NULL;
+    ee_player *pl = (p >= 0 && p < PLAYER_SLOTS) ? g_players[p] : NULL;
     if (!pl) { REPLY("error: no player %d\n", p); return; }
     REPLY("P%d can build:", p);
     for (int t = 0; t < G_TYPES_N && strlen(out) < 15000; t++)
@@ -1053,7 +1053,7 @@ internal void units_of(int p, int want, struct w_scan *o) {   // want: 0 soldier
 }
 internal void cmd_wave(char *out, const char *args) {
     int a, d, pct, x = -1, y = -1;
-    if (sscanf(args, "%d %d %d %d %d", &a, &d, &pct, &x, &y) < 3 || a < 0 || a > 15 || d < 0 || d > 15 || pct < 1) {
+    if (sscanf(args, "%d %d %d %d %d", &a, &d, &pct, &x, &y) < 3 || a < 0 || a > PLAYERS_MAX || d < 0 || d > PLAYERS_MAX || pct < 1) {
         REPLY("error: usage: wave A D pct [x y]\n");
         return;
     }
@@ -1064,7 +1064,7 @@ internal void cmd_wave(char *out, const char *args) {
     if (player_get_stance(pls[d], a) != 1) set_diplomacy(pls[d], pls[a], 1, 0);
     // the spot: A's Town Center (or Capitol, or any building) at the first wave, kept for the later ones (D razes A's
     // base once they are at war). Beside A's buildings on a 2-tile grid, part of each wave stood in a pocket for good.
-    static struct { uint32_t t; int x, y; } spot[16];
+    static struct { uint32_t t; int x, y; } spot[PLAYER_SLOTS];
     if (game_time() < spot[a].t) spot[a].t = 0, spot[a].x = -1;   // a new game
     if (x < 0 && spot[a].t && spot[a].x >= 0) x = spot[a].x, y = spot[a].y;
     if (x < 0) {
@@ -1079,7 +1079,7 @@ internal void cmd_wave(char *out, const char *args) {
     spot[a].t = game_time() ? game_time() : 1; spot[a].x = x; spot[a].y = y;
     units_of(d, 0, &sc);
     // the mix: per type the most D has had at a wave (new game: game time went back)
-    static struct { uint32_t t; int nt, type[64], cnt[64], fam[64]; } mix[16];
+    static struct { uint32_t t; int nt, type[64], cnt[64], fam[64]; } mix[PLAYER_SLOTS];
     uint32_t now = game_time();
     if (now < mix[d].t) mix[d].nt = 0;
     mix[d].t = now;
@@ -1171,7 +1171,7 @@ internal void charge_pass(char *out, int a, int d) {
 internal void cmd_charge(char *out, const char *args) {
     int a, d;
     if (!strncmp(args, "off", 3)) { g_charge.a = g_charge.d = -1; REPLY("charge: off\n"); return; }
-    if (sscanf(args, "%d %d", &a, &d) < 2 || a < 0 || a > 15 || d < 0 || d > 15) { REPLY("error: usage: charge A D | off\n"); return; }
+    if (sscanf(args, "%d %d", &a, &d) < 2 || a < 0 || a > PLAYERS_MAX || d < 0 || d > PLAYERS_MAX) { REPLY("error: usage: charge A D | off\n"); return; }
     g_charge.a = a; g_charge.d = d; g_charge.t = g_charge.logged = game_time();
     charge_pass(out, a, d);
 }
@@ -1333,7 +1333,7 @@ internal void hunter_pass(uint32_t now) {
         }
         if (!best) continue;
         g->t = best; g->tid = unit_get_serial(best); g->state = 1; g->since = now ? now : 1; g->contact = 0;
-        g->held = cv_held(&g_cv[g_hn.d & 15], best) ? 1 : 0;
+        g->held = cv_held(&g_cv[pslot(g_hn.d)], best) ? 1 : 0;
         g_hn.strikes++;
         for (int i = 0; i < g->n; i++) { ee_unit *u = hn_member(g, i); unit_goal(u, goal_attack(u, best), 0, 0x1F40); }
     }
@@ -1351,7 +1351,7 @@ internal void hunter_pass(uint32_t now) {
 internal void cmd_hunter(char *out, const char *args) {
     int a, d, x, y, t, n, every = 0;
     if (!strncmp(args, "off", 3)) { g_hn.a = g_hn.d = -1; REPLY("hunter: off\n"); return; }
-    if (sscanf(args, "%d %d %d %d %d %d %d", &a, &d, &x, &y, &t, &n, &every) < 6 || a < 0 || a > 15 || d < 0 || d > 15 || a == d ||
+    if (sscanf(args, "%d %d %d %d %d %d %d", &a, &d, &x, &y, &t, &n, &every) < 6 || a < 0 || a > PLAYERS_MAX || d < 0 || d > PLAYERS_MAX || a == d ||
         n < 1 || n > HN_GROUPS || every < 0 || !type_data(t)) {
         REPLY("error: usage: hunter A D x y T N [S] | off (N groups of %d, at most %d)\n", HN_G, HN_GROUPS); return;
     }
@@ -1517,7 +1517,7 @@ internal void cmd_aigroup(char *out, const char *args) {
     int p = 0, x = -1, y = -1;
     if (sscanf(args, "%d %d %d", &p, &x, &y) < 3) x = y = -1;
     int nodef = strstr(args, "nodef") != NULL;   // aigroup P [x y] [nodef]: not a defence
-    ee_player *pl = p > 0 && p < 16 ? g_players[p] : NULL;
+    ee_player *pl = p > 0 && p < PLAYER_SLOTS ? g_players[p] : NULL;
     ee_combat_mgr *cm = pl ? player_get_combat_mgr(pl) : NULL; ee_attack_cmd *cmd = cm ? combat_mgr_get_commander(cm) : NULL;
     if (!cmd) { REPLY("error: aigroup P [x y] - no AI player %d\n", p); return; }
     static struct ag_scan s;
@@ -1541,7 +1541,7 @@ internal void cmd_aigroup(char *out, const char *args) {
 // calloff P T (test): AI P calls off its attack on T (the game's call-off at the next safe point, as fall_back's END)
 internal void cmd_calloff(char *out, const char *args) {
     int p = 0, t = 0;
-    if (sscanf(args, "%d %d", &p, &t) != 2 || p <= 0 || p >= 16 || t <= 0 || t >= 16) { REPLY("error: calloff P T\n"); return; }
+    if (sscanf(args, "%d %d", &p, &t) != 2 || p <= 0 || p >= PLAYER_SLOTS || t <= 0 || t >= PLAYER_SLOTS) { REPLY("error: calloff P T\n"); return; }
     g_cancel_why[p][t] = "test";
     cancel_citizen_attack(p, t);
     REPLY("P%d calls off its attack on P%d at the next safe point\n", p, t);
@@ -1552,7 +1552,7 @@ internal void cmd_calloff(char *out, const char *args) {
 internal void cmd_aitoggle(char *out, const char *args) {
     static const char *const nm[8] = { "active", "cheat", "attack", "defend", "build_repair", "explore", "ignore", "gather" };
     int p = 0, t = -1, on = 0, n = sscanf(args, "%d %d %d", &p, &t, &on);
-    ee_player *pl = n >= 1 && p > 0 && p < 16 ? player_at(p) : NULL;
+    ee_player *pl = n >= 1 && p > 0 && p < PLAYER_SLOTS ? player_at(p) : NULL;
     if (!pl || (n != 1 && n != 3)) { REPLY("error: aitoggle P [T 0|1]\n"); return; }
     if (n == 3 && !player_set_ai_toggle(pl, t, on)) { REPLY("error: toggle %d can't be set here (0 active: the trigger's own way)\n", t); return; }
     REPLY("P%d:", p);
@@ -1653,7 +1653,7 @@ internal void cmd_selected(char *out, const char *args) {
               tg ? (float)unit_get_x(tg) : g ? goal_get_dest_x(g) : -1.0f, tg ? (float)unit_get_y(tg) : g ? goal_get_dest_y(g) : -1.0f);
         int gate = unit_type_get_class_id(td) == CLS_GATE;
         if (!gate && !is_wall(type)) continue;
-        unsigned idx = pi > 0 ? (unsigned)pi & 15 : 0;
+        unsigned idx = pslot(pi);
         if (gate) {
             ee_unit *m = u;
             for (int k = 0; k < 8 && unit_get_chain(m); k++) m = unit_get_chain(m);

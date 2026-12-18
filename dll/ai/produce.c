@@ -64,10 +64,10 @@ internal struct pr_st {
     ivec2 at;                // ... by this building of its there
     const char *why;
     int hubs, buildings, force, attack, over, shortn, claims, fed, nonstop, rate;   // fed: FED; its citizen producers' food a minute (for the citizens still wanted), the food coming in a minute   // the last look: territories with production, production buildings; its land soldiers; the share an attack takes, what the attacks ask beyond the whole force, the share missing where no neighbour gives (thousandths); territories whose claim reaches PR_LOCAL
-} g_pr[16];
+} g_pr[PLAYER_SLOTS];
 // the shares of the last look, by territory (thousandths of the force): what it should have, what stands there
-internal uint16_t g_pr_share[16][PR_T], g_pr_has[16][PR_T];
-internal uint16_t g_pr_foe[16][PR_T]; internal uint32_t g_pr_foe_t[16][PR_T];   // the attack's size that holds: enemy soldiers, seen when
+internal uint16_t g_pr_share[PLAYER_SLOTS][PR_T], g_pr_has[PLAYER_SLOTS][PR_T];
+internal uint16_t g_pr_foe[PLAYER_SLOTS][PR_T]; internal uint32_t g_pr_foe_t[PLAYER_SLOTS][PR_T];   // the attack's size that holds: enemy soldiers, seen when
 internal int pr_kind(int type) {
     for (int k = 0; k < PR_NK; k++) if (g_ut[PR_KINDS[k]] >= 0 && g_ut[PR_KINDS[k]] == type) return k;
     return -1;

@@ -29,7 +29,7 @@ struct exits_st {
     uint32_t t, log_t;
     unsigned fails, moved, nowhere, stuck_now;
 };
-internal struct exits_st g_exits[16];
+internal struct exits_st g_exits[PLAYER_SLOTS];
 internal struct exits_bld *exits_slot(struct exits_st *s, int id, int make) {
     int old = 0;
     for (int k = 0; k < s->n; k++) {
@@ -45,7 +45,7 @@ internal struct exits_bld *exits_slot(struct exits_st *s, int id, int make) {
 // b failed to place what it made within the last EXITS_STUCK_T (research.c: no research handed to it)
 internal int exits_stuck(ee_unit *b) {
     unsigned idx = b ? unit_owner_index(b) : 0;
-    struct exits_bld *e = b ? exits_slot(&g_exits[idx & 15], unit_get_serial(b), 0) : NULL;
+    struct exits_bld *e = b ? exits_slot(&g_exits[pslot(idx)], unit_get_serial(b), 0) : NULL;
     uint32_t now = game_time();
     return e && e->stuck_t && now >= e->stuck_t && now - e->stuck_t < EXITS_STUCK_T;
 }
@@ -96,7 +96,7 @@ internal int exits_clear(ee_player *pl, struct exits_st *s, ee_unit *b, ee_unit_
     return sent;
 }
 internal void exits_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = (unsigned)player_get_index(pl) & 15;
+    unsigned idx = pslot(player_get_index(pl));
     struct exits_st *s = &g_exits[idx];
     if (now < s->t) memset(s, 0, sizeof *s);   // a new game
     if (s->t && now - s->t < EXITS_EVERY) return;

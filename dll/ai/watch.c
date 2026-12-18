@@ -38,7 +38,7 @@ internal struct wt_st {
     int np, ntp; struct wt_patch p[WT_PATCHES], tp[WT_PATCHES];   // the dark patches, the dim ones (tower places), largest first
     int ground, dark, dim;                   // the last look's cells
     unsigned taken, looked, gave_up, towers; // patrols taken, patches seen by them, given up; watch towers laid
-} g_wt[16];
+} g_wt[PLAYER_SLOTS];
 internal int g_v_fog_patrols = -1, g_v_watch_towers = -1;
 #define FOG_PATROLS(idx) PV(idx, g_v_fog_patrols, 1)
 #define WATCH_TOWERS(idx) PV(idx, g_v_watch_towers, 1)
@@ -93,8 +93,8 @@ internal int wt_patches(struct wt_st *w, uint8_t *mark, int *q, int min, struct 
 internal void watch_tick(ee_player *pl, unsigned idx, uint32_t now) {
     static uint8_t *mark;
     static int *q, qcap;
-    struct wt_st *w = &g_wt[idx & 15];
-    struct tv_st *s = &g_tv[idx & 15];
+    struct wt_st *w = &g_wt[pslot(idx)];
+    struct tv_st *s = &g_tv[pslot(idx)];
     if (now < w->t) { w->t = w->start_t = w->log_t = 0; w->np = w->ntp = 0; if (w->cn) { memset(w->last, 0, (size_t)w->cn * w->cn * sizeof *w->last); memset(w->share, 0, (size_t)w->cn * w->cn); } }
     if (w->t && now - w->t < WT_EVERY) return;
     w->t = now ? now : 1;
@@ -167,7 +167,7 @@ internal void watch_tick(ee_player *pl, unsigned idx, uint32_t now) {
 }
 // the patrols it wants: by the main force's size, no more than there are patches (0 with too few soldiers)
 internal int watch_patrols_wanted(unsigned idx, int army) {
-    struct wt_st *w = &g_wt[idx & 15];
+    struct wt_st *w = &g_wt[pslot(idx)];
     if (!FOG_PATROLS(idx) || army < WT_PATROL_FORCE) return 0;
     int want = 1 + army / WT_PATROL_ARMY;
     if (want > WT_PATROLS) want = WT_PATROLS;
@@ -175,7 +175,7 @@ internal int watch_patrols_wanted(unsigned idx, int army) {
 }
 // the patch for a patrol at `from` on land `land` (0 any): the nearest, none within WT_TAKEN tiles of another's (taken)
 internal int watch_patrol_target(unsigned idx, ivec2 from, unsigned land, const ivec2 *taken, int ntaken, ivec2 *at) {
-    struct wt_st *w = &g_wt[idx & 15];
+    struct wt_st *w = &g_wt[pslot(idx)];
     int b = -1, bd = 0;
     for (int k = 0; k < w->np; k++) {
         int near_ = 0, d = ivec2_dist2(w->p[k].at, from);
@@ -189,7 +189,7 @@ internal int watch_patrol_target(unsigned idx, ivec2 from, unsigned land, const 
 }
 // a patch a patrol could not get a look at: its cells within 2 of p count as seen now (dark again after WT_AGE)
 internal void watch_skip(unsigned idx, ivec2 p, uint32_t now) {
-    struct wt_st *w = &g_wt[idx & 15];
+    struct wt_st *w = &g_wt[pslot(idx)];
     int cn = w->cn, cx = p.x / WT_CELL, cy = p.y / WT_CELL;
     for (int y = cy - 2; y <= cy + 2; y++)
         for (int x = cx - 2; x <= cx + 2; x++) if (cn && x >= 0 && y >= 0 && x < cn && y < cn) w->last[y * cn + x] = now ? now : 1;
@@ -197,13 +197,13 @@ internal void watch_skip(unsigned idx, ivec2 p, uint32_t now) {
 }
 // the k-th place for a watch tower (largest dim patch first): 0 none
 internal int watch_tower_spot(unsigned idx, int k, ivec2 *at) {
-    struct wt_st *w = &g_wt[idx & 15];
+    struct wt_st *w = &g_wt[pslot(idx)];
     if (!WATCH_TOWERS(idx) || k < 0 || k >= w->ntp) return 0;
     *at = w->tp[k].at;
     return 1;
 }
 internal void watch_count(unsigned idx, int what) {   // 0 a patrol taken, 1 a patch seen, 2 given up, 3 a watch tower laid
-    struct wt_st *w = &g_wt[idx & 15];
+    struct wt_st *w = &g_wt[pslot(idx)];
     if (what == 0) w->taken++; else if (what == 1) w->looked++; else if (what == 2) w->gave_up++; else w->towers++;
 }
 // fogwatch P: AI P's ground as the last look saw it - the dark patches (largest first: the middle, cells, territory), the
@@ -213,7 +213,7 @@ internal void cmd_fogwatch(char *out, const char *args) {
     int p = -1, x = -1, y = -1;
     char what[16] = "";
     sscanf(args, "%d %15s %d %d", &p, what, &x, &y);
-    if (p < 1 || p > 15) { REPLY("error usage: fogwatch P [x | y | seen x y]\n"); return; }
+    if (p < 1 || p > PLAYERS_MAX) { REPLY("error usage: fogwatch P [x | y | seen x y]\n"); return; }
     struct wt_st *w = &g_wt[p];
     struct tv_st *s = &g_tv[p];
     if (!strcmp(what, "seen")) { ee_player **pls = game_players(); REPLY("%d\n", p < (int)game_player_count() && wt_in_sight(pls[p], iv2(x, y))); return; }
@@ -233,5 +233,5 @@ internal void watch_install(const char *autotest_ini) {
     if (autotest_ini) g_v_watch_towers = ini_int("autotest", "v_watch_towers", -1, autotest_ini);
 }
 internal void watch_new_game(void) {
-    for (int i = 0; i < 16; i++) { free(g_wt[i].last); free(g_wt[i].share); memset(&g_wt[i], 0, sizeof g_wt[i]); }
+    for (int i = 0; i < PLAYER_SLOTS; i++) { free(g_wt[i].last); free(g_wt[i].share); memset(&g_wt[i], 0, sizeof g_wt[i]); }
 }

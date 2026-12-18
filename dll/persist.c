@@ -20,6 +20,8 @@
 // bytes became other values. Each block carries a hash of its variable's definition, the structs it names and the
 // macros of its sizes (scripts/build/persist_layout.py -> persist_layout.h, run by build.sh). Files of format 1 (no
 // layout word: the saves made before it) are read as they always were, blocks matched by tag and size only.
+// A block of an earlier era of the players' number (its tables by player PLAYER_SLOTS long then: 16 before
+// 2026-12-18) is copied into the tables now through its type of then (persist_layout.py ERAS -> k_layout_era).
 // On OpenEE64 the same bytes go into the saved game itself, the game's place for a module's own state (below,
 // "OPENEE64: THE STATE IN THE SAVE ITSELF"): no file beside it.
 internal int g_persist = 1;   // ageofai.ini [general] save_state
@@ -74,6 +76,13 @@ struct persist_head { char magic[8]; uint32_t version, game_time; uint64_t ees_s
 internal uint32_t block_layout(const char *tag) {   // 0: no hash (k_var_blocks: their own format, checked as they are read)
     for (size_t i = 0; i < sizeof k_layout / sizeof *k_layout; i++) if (!strcmp(k_layout[i].tag, tag)) return k_layout[i].hash;
     return 0;
+}
+// a block saved while the tables by player had another size (base/players.h: a save of before 16 players, its
+// tables 16 long - player 16 none): its entry of k_layout_era, by its size and layout (format 1: its size) -> -1 none
+internal int block_era(const char *tag, uint32_t n, uint32_t lay, int v1) {
+    for (size_t i = 0; i < sizeof k_layout_era / sizeof *k_layout_era; i++)
+        if (k_layout_era[i].load && !strcmp(k_layout_era[i].tag, tag) && k_layout_era[i].size == n && (v1 || k_layout_era[i].hash == lay)) return (int)i;
+    return -1;
 }
 
 internal int ees_stamp(const char *ees, uint64_t *size, FILETIME *t) {
@@ -225,12 +234,17 @@ internal void persist_blocks(const uint8_t *p, size_t len, int v1, const char *w
         len -= head;
         if (n > PERSIST_MAX_BLOCK || n > len) { broken = 1; break; }
         size_t i = 0, j = 0;
+        int e;
         while (i < sizeof k_blocks / sizeof *k_blocks && strcmp(k_blocks[i].tag, tag)) i++;
         while (j < sizeof k_var_blocks / sizeof *k_var_blocks && strcmp(k_var_blocks[j].tag, tag)) j++;
         if (j < sizeof k_var_blocks / sizeof *k_var_blocks) { k_var_blocks[j].load(p, n); got++; }
         else if (i < sizeof k_blocks / sizeof *k_blocks && k_blocks[i].n == n && (v1 || lay == block_layout(tag))) {
             memcpy(k_blocks[i].p, p, n);
             got++;
+        } else if (i < sizeof k_blocks / sizeof *k_blocks && (e = block_era(tag, n, lay, v1)) >= 0) {
+            k_layout_era[e].load(p);   // AN EARLIER ERA'S: its tables by player the size they had then, copied over
+            got++;
+            if (g_log) fprintf(g_log, "# persist: block %s of %d player slots taken into %d\n", tag, k_layout_era[e].slots, PLAYER_SLOTS);
         } else {
             skipped++;
             if (g_log) fprintf(g_log, "# persist: block %s skipped (%s)\n", tag, i == sizeof k_blocks / sizeof *k_blocks ?

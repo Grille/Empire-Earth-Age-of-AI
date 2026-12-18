@@ -92,6 +92,9 @@ internal inline uint8_t *setup_site_editor_scales_end_at(void) { return (uint8_t
 // the imm32 of cmp [ebp + 8], 0x7409 / jbe ending the setup screen's loop of the size list's names (0x5CE77D:
 // map_scale_text up to the last size's)
 internal inline uint8_t *setup_site_setup_scales_end_at(void) { return (uint8_t *)(uintptr_t)data_setup_site_setup_scales_end; }
+// the setup's player slots (ee_setup's layout: slot i is player i + 1, nature has none) and the setup screen's rows
+// of controls (form 26 in the UI database): as many as the game's players (its tables by player hold 17, nature's
+// first)
 // the setup screen's rows: it has controls for 16 players, the code that brings a row up to date (0x5CC14A, 0x5CCCA7)
 // hides those of the rows from this one on. Each the imm8 of a cmp eax, 8 (sbb, neg: the control shown when the
 // row is below it), one per control of a row (engine/setup_rows.c)
@@ -219,6 +222,7 @@ internal int spec_setup_select(int build) {
         data_setup_site_editor_scales = 0x00592BAB;
         data_setup_site_editor_scales_end = 0x00592BEA;
         data_setup_site_setup_scales_end = 0x005CE87B;
+        value_setup_slots = 16;
         value_setup_rows = 8;
         data_setup_site_row_ready_box = 0x005CC21B;
         data_setup_site_row_ready_text = 0x005CC284;
@@ -279,6 +283,7 @@ internal int spec_setup_select(int build) {
         data_setup_site_editor_scales = 0x005A2E05;
         data_setup_site_editor_scales_end = 0x005A2E44;
         data_setup_site_setup_scales_end = 0x005DF58A;
+        value_setup_slots = 16;
         value_setup_rows = 8;
         data_setup_site_row_ready_box = 0x005DCF2A;
         data_setup_site_row_ready_text = 0x005DCF93;

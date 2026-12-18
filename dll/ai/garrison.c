@@ -37,7 +37,7 @@ internal int wk_pool(unsigned idx, int sp[7]);     // work.c THE POOL
 // should alsdo be prefered"): build.c, about to lay another granary while one of its has room inside, asks here
 // instead (g_gu_gran: when) - the fullest granary with room where its citizens may work gets up to GU_BATCH citizens
 // from its territory or one beside it: idle ones and wood cutters (those wanted on food that found no field cut wood).
-internal uint32_t g_gu_gran[16];
+internal uint32_t g_gu_gran[PLAYER_SLOTS];
 #define GU_GRAN_MS 60000
 internal int gu_granary(ee_unit_type *td) { int t = unit_type_get_id(td); return t == UT(B_GRANARY) || t == UT(B_GRANARY_IMPROVED); }
 #define GU_HOLD (2 * GU_EVERY)     // how far ahead the game's rounds are kept: beyond the next pass here
@@ -48,7 +48,7 @@ internal struct gu_st {
     uint32_t t, log_t, np_t, np_wait;                    // NO PRODUCER: its last "none sent" line, since when a laid Town Center is waited for
     struct { int id; uint32_t t; } sent[32]; int nsent;   // holders ordered lately (gu_key: their tile - a building's id is no key here, and the upgrade is a new unit on it), when
     unsigned rounds, citizens, idle, wood;               // orders, citizens sent (of them idle, from wood)
-} g_gu[16];
+} g_gu[PLAYER_SLOTS];
 internal int expand_has(ee_player *pl, ee_unit *u);   // expand.c
 internal int tn_has_cit(unsigned idx, ee_unit *u);    // towns.c
 internal int gu_town(ee_unit_type *td) {   // 1 a Settlement, 2 a Town Center, 3 a Capitol, else 0
@@ -218,7 +218,7 @@ internal int gu_no_producer(ee_player *pl, unsigned idx, struct gu_st *g, uint32
     return 1;
 }
 internal void garrison_tick(ee_player *pl, uint32_t now) {
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct gu_st *g = &g_gu[idx];
     if (now < g->t) memset(g, 0, sizeof *g);   // a new game
     if (!pl || (g->t && now - g->t < GU_EVERY)) return;

@@ -138,12 +138,12 @@ internal struct ag_st {
     unsigned sw_cells, sw_seen, sw_hurt, sw_far, sw_risky, sw_lfar, sw_lrisky, sw_lnone;
     // its fighters at the last look, for the loss lines (tests): where, hit points, flight time left, goal
     struct { int id, hp, fl; ivec2 at; const char *goal; } fl[AG_FIGHTERS]; int nfl; unsigned fl_logged;   // why none went: cells of targets seen (at the last look), tried out of reach, too much anti-air; looks the same, no ground to look at
-} g_ag[16];
+} g_ag[PLAYER_SLOTS];
 internal int g_afs_pct = 0, g_v_afs_pct = -1;   // [ai_base] air_force_share (percent)
 #define AFS_SHARE(idx) PV(idx, g_v_afs_pct, g_afs_pct)
 #define SWEEPS(idx) (AFS_SHARE(idx) > 0)
 internal float rt_worth(unsigned idx, int bombers);   // returns.c: what its fighters (bombers) bring back for what they lose
-internal int afs_owns_fighters(unsigned idx) { return AFS_SHARE(idx & 15) > 0; }   // counterfire.c: none of its fighters are soldiers to send
+internal int afs_owns_fighters(unsigned idx) { return AFS_SHARE(pslot(idx)) > 0; }   // counterfire.c: none of its fighters are soldiers to send
 internal void airguard_install(const char *autotest_ini) {
     g_afs_pct = setting_pct(g_set_ai[1].air_force_share);
     if (autotest_ini) {
@@ -199,7 +199,7 @@ internal struct ab_st {
     uint32_t t, log_t;
     struct { int id, home; uint32_t launch_t; } p[AB_PLANES]; int n;   // its aircraft: the Airport each was last seen in (its serial, 0 none), sent to fly when
     unsigned rebased, launched;
-} g_ab[16];
+} g_ab[PLAYER_SLOTS];
 internal void airbase_tick(ee_player *pl, unsigned idx, uint32_t now) {
     static ee_unit *ap[AB_PORTS], *air[AB_PLANES];
     static int based[AB_PORTS];
@@ -349,7 +349,7 @@ internal void sw_launch_role(ee_player *pl, unsigned idx, struct ag_st *g, ee_un
     for (int o = 1; o < nplayers(); o++) {
         ee_player *op = player_at(o);
         if (!op || !is_enemy(pl, op)) continue;
-        int oi = player_get_index(op) & 15;
+        int oi = pslot(player_get_index(op));
         FOR_PLAYER_UNITS(u, op) {
             ee_unit_type *td = unit_get_type_data(u);
             int fam = td ? unit_type_get_class_id(td) : -1;
@@ -375,7 +375,7 @@ internal void sw_launch_role(ee_player *pl, unsigned idx, struct ag_st *g, ee_un
             if (cw[x][y] > 0) {
                 ee_player *o = unit_get_owner(cu[x][y]);
                 tg[nt].u = cu[x][y]; tg[nt].at = unit_get_tile(cu[x][y]); tg[nt].v = cw[x][y];
-                tg[nt].type = (short)unit_type_id(cu[x][y]); tg[nt].owner = (uint8_t)(o ? player_get_index(o) & 15 : 0); nt++;
+                tg[nt].type = (short)unit_type_id(cu[x][y]); tg[nt].owner = (uint8_t)(o ? pslot(player_get_index(o)) : 0); nt++;
             }
     g->sw_cells = (unsigned)nt;
     memset(taken, 0, (size_t)nt);
@@ -443,7 +443,7 @@ internal void sw_launch_role(ee_player *pl, unsigned idx, struct ag_st *g, ee_un
         none = 1;
         if (looked) continue;
         int br = -1, any = 0, brf = 0; float bv = 0;
-        struct tv_st *tv = &g_tv[idx & 15];
+        struct tv_st *tv = &g_tv[pslot(idx)];
         int tvn = tv->version == g_ter.version ? tv->n : 0;
         for (int r = 0; r < g_ter.n; r++) {
             if (g_ter.t[r].water) continue;
@@ -460,7 +460,7 @@ internal void sw_launch_role(ee_player *pl, unsigned idx, struct ag_st *g, ee_un
             float dmg = dct_sortie(d, from, c, from, SW_OVER_S) * scale;
             if (foe && !ah_looked(pl, c)) {   // a gun where it hasn't looked: the worst of its enemies' with anti-air
                 float gun = 0;
-                for (int p = 1; p < 16; p++) {
+                for (int p = 1; p < PLAYER_SLOTS; p++) {
                     ee_player *op = d->has_aa[p] ? player_at(p) : NULL;
                     float gp = op && is_enemy(pl, op) ? d->aadps[p] * (2.0f * d->aar[p] / fsp + SW_OVER_S) : 0;
                     if (gp > gun) gun = gp;
@@ -529,7 +529,7 @@ internal void airguard_tick(ee_player *pl, uint32_t now) {
     static ee_unit *mine[AG_FIGHTERS], *foe[AG_FOES];
     static ivec2 bld[512];
     static ee_unit *ports[64]; int nports = 0;
-    unsigned idx = pl ? (unsigned)player_get_index(pl) & 15 : 0;
+    unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct ag_st *g = &g_ag[idx];
     if (now < g->t) memset(g, 0, sizeof *g);   // a new game
     if (!pl || is_vanilla(pl) || GAME_AI(idx) || (g->t && now - g->t < AG_EVERY)) return;
@@ -640,7 +640,7 @@ internal void airguard_tick(ee_player *pl, uint32_t now) {
         }
         sz = (int)(base + 0.5f);
         float known = 0;   // the enemy's fighters known or assumed (THE PICTURE), its aircraft near the towns
-        for (int o = 0; o < 16; o++) known += g_dct[idx].nf[o];
+        for (int o = 0; o < PLAYER_SLOTS; o++) known += g_dct[idx].nf[o];
         int foes = (int)(known + 0.5f) > air ? (int)(known + 0.5f) : air;
         if (WINGMEN(idx)) esc_f = (int)(known + 0.5f);   // wingmen.c: a wing's escort is as many as the enemy's fighters
         sz_f = foes ? foes + AG_SPARE : 0;
