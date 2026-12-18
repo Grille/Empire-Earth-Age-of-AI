@@ -122,6 +122,12 @@ internal void mo_stale(const float *src, uint32_t n) {
         if (r->src && r->src >= src && r->src < src + (size_t)n * 8) ((uint32_t *)r->first)[0] ^= 1;
     }
 }
+// one run put in again when next drawn (a vertex in its middle may be all that changed: mo_run_of looks at its ends)
+internal void mo_stale_run(const float *src, uint32_t n) {
+    uint32_t h = (uint32_t)(((uintptr_t)src >> 5) * 2654435761u ^ n * 40503u) & (MO_SLOTS - 1);
+    for (; g_mo.run[h].src; h = (h + 1) & (MO_SLOTS - 1))
+        if (g_mo.run[h].src == src && g_mo.run[h].n == n) { ((uint32_t *)g_mo.run[h].first)[0] ^= 1; return; }
+}
 // the noted copy done after all
 internal void mo_copy_now(void) {
     if (!g_mo_note.dst) return;

@@ -335,6 +335,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- Turning the camera over a large map no longer fills the game's memory until its picture stands still. Every plant in
+  view was fitted to the ground anew at each step of the turn and each of those copies kept; on a Titanic map seen from
+  far out that took all 4 GB a 32-bit program has within a minute or two. And when the memory is full for a moment, the
+  picture goes on with the next frame.
 - Hills' shadows follow the ground when a building levels it: a site cut into a slope was shaded as if the slope were
   still there.
 - A mine beside a newly placed building follows the levelled ground. The height under every mine, tree and remembered

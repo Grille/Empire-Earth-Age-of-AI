@@ -1202,6 +1202,10 @@ its 3D mode) with the detail bias by detail_mode; then the same for what its gfx
    The bend goes by the ground as it is drawn (map.c ground_drawn: the tile's triangle, as the engine's GetMeshZ) since
    2026-12-16, and the fills' kept heights (collect_ground.c) last until the ground changes: kept for the whole game,
    with the bend by the four corners' mix, a mine beside a levelled site floated, sank in or wasn't bent at all.
+   A card turned to the camera (a plant: unit_type faces_camera) is kept by its place, not its turn, and bent again in
+   place as the camera turns, its kept record likewise (2026-12-18): kept by the turn every step left a copy of each
+   plant in sight, 578 427 on a Titanic map, until the process' 4 GB were full and Present failed for good. The copies
+   hold at most 384 MB (UB_BYTES); `picture draw` tells how much they do.
 3. Done (2026-11-11, the player: "keep b in mind as a task after"): the trees' record draw ours (render_units.c ut_draw,
    with the records': draw_tree EE 0x50AE59 / AoC 0x515674 set the opacity, the texture, the frames, the sway as the
    fraction, the size and the place into its caller's turn on the shared model, then PrepareTransforms and Draw - here an

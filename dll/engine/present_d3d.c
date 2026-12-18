@@ -412,6 +412,20 @@ internal int d3d_draw_srv(ID3D11ShaderResourceView *srv, int sw, int sh, const R
     HRESULT hr = IDXGISwapChain1_Present(g_d3d.sc, sync ? 1 : 0, !sync && g_d3d.tearing ? DXGI_PRESENT_ALLOW_TEARING : 0);
     QueryPerformanceCounter(&t1);
     g_d3d_present_qpc += t1.QuadPart - t0.QuadPart;   // the own renderer's minute line (render_3d.c): the wait for the GPU shows here
+    // out of memory: this frame isn't shown, the next one tries again. Given up for good at once (as a removed device is),
+    // the picture stood still while the game went on (the player, 2026-12-18: "^game is hanging in editor") - the memory
+    // may be there again a moment later, and the notice says what it is
+    if (hr == E_OUTOFMEMORY && g_rd_on) {
+        static DWORD told;
+        DWORD tick = GetTickCount();
+        if (told && tick - told < 10000) return 1;
+        told = tick | 1;
+        MEMORYSTATUSEX ms = { .dwLength = sizeof ms };
+        GlobalMemoryStatusEx(&ms);
+        notice("a frame could not be shown, the memory is full", "Direct3D's Present: out of memory, %lu MB of the process's address space free (engine/present_d3d.c)",
+               (unsigned long)(ms.ullAvailVirtual >> 20));
+        return 1;
+    }
     if (FAILED(hr)) return d3d_fail_window("Present", hr);
     if (g_ct_left) {   // camera.c camtrace: this present's times, and the last one the screen showed
         DXGI_FRAME_STATISTICS st;

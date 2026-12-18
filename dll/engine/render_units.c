@@ -129,22 +129,34 @@ internal void ud_gate(ee_model *m, float open) {
 // icebergs, ice floes and rocks filled it, and every object past it went to the display DLL at every draw - 1650 a frame
 // zoomed out (the player, 2026-11-27, 8 fps in the editor over gigatestmap: "why arent the trees grouped"; the table full
 // 632 790 times in a test minute). The copies stay where they are when it grows (the kept parts point at them).
+// CARDS TURNED TO THE CAMERA (2026-12-18, the player: "^game is hanging in editor"): a plant drawn as a flat card is
+// turned to the camera where its record is filled, so each step of the camera's turn was a place not seen before - a new
+// copy of every one in sight, none ever let go: 578 427 copies on a Titanic map, the 4 GB of the process full, and
+// Direct3D's Present out of memory. A copy of such an object is found by where it stands (ub_card: its place, no turn) and
+// bent again in place when it is drawn turned another way; its kept record likewise (kr_find). What the copies may hold
+// in all is bounded too (UB_BYTES): past it an object is drawn as with the table full, by the game's draw
 #define UB_FIRST 8192
 #define UB_MAX (1u << 21)
-typedef struct { ee_model *m; uint32_t f; float t[12]; float *v; int decal; LONG gen; uint32_t nv; int ground; } ub_entry;   // v NULL: drawn as it is; gen: a wall's cuts' count; nv: v's vertices; ground: to be bent again
-internal struct { ub_entry *e; uint32_t cap; int n; void *map; LONG made, full, stale, starts, maps, remade, rebent, marks; gc_seen gc; } g_ub;
+#define UB_BYTES (384u << 20)
+typedef struct { ee_model *m; uint32_t f; float t[12]; float *v; int decal; LONG gen; uint32_t nv; int ground; float turn[3]; } ub_entry;   // v NULL: drawn as it is; gen: a wall's cuts' count; nv: v's vertices; ground: to be bent again; turn: a card's as bent
+internal struct { ub_entry *e; uint32_t cap; int n; void *map; LONG made, full, stale, starts, maps, remade, rebent, marks, turned; size_t bytes; gc_seen gc; } g_ub;   // turned: cards bent again for the camera's turn; bytes: the copies' memory
 internal void mo_forget(void);   // render_morph.c
 // A copy's memory: its vertices, and before them its materials cut along the ground's edges and laid on it (render_drape.c
 // - a debris' few large triangles, whose corners alone at the ground's height left most of it under a slope). The kept
 // parts know the vertices' address only, so what is drawn instead is found by it (ub_draped)
 typedef struct { const ee_material *mat; float *v; uint32_t n; } ub_piece;
-typedef struct { ub_piece *p; uint32_t n, pad[2]; } ub_head;
+typedef struct { ub_piece *p; uint32_t n, size, pad; } ub_head;   // size: the copy's bytes, this head's too
 internal ub_head *ub_head_of(const float *v) { return (ub_head *)((uintptr_t)v - sizeof(ub_head)); }
 internal float *ub_alloc(uint32_t nv) {
-    ub_head *h = nv ? calloc(1, sizeof *h + (size_t)nv * 8 * sizeof(float)) : NULL;
-    return h ? (float *)(h + 1) : NULL;
+    size_t size = sizeof(ub_head) + (size_t)nv * 8 * sizeof(float);
+    ub_head *h = nv && g_ub.bytes + size <= UB_BYTES ? calloc(1, size) : NULL;
+    if (!h) return NULL;
+    h->size = (uint32_t)size;
+    g_ub.bytes += size;
+    return (float *)(h + 1);
 }
 internal void mo_stale(const float *src, uint32_t n);   // render_morph.c
+internal void mo_stale_run(const float *src, uint32_t n);
 internal void ub_undrape(ub_head *h, int stale) {
     for (uint32_t i = 0; i < h->n; i++) {
         if (stale) mo_stale(h->p[i].v, h->p[i].n);   // (its address may hold other vertices next)
@@ -156,6 +168,7 @@ internal void ub_undrape(ub_head *h, int stale) {
 internal void ub_free(float *v, int stale) {
     if (!v) return;
     ub_undrape(ub_head_of(v), stale);
+    g_ub.bytes -= ub_head_of(v)->size;
     free(ub_head_of(v));
 }
 // a debris' copy: its materials draped anew (after each bend); a material that can't be is drawn from the bent copy
@@ -228,15 +241,48 @@ internal int ub_room(void) {
     g_ub.cap = cap;
     return 1;
 }
-// an object's bent frame f under the root's transformation t (its 3 x 4): kept, made now if new; NULL when the table is full
-internal const ub_entry *ub_get(ee_model *m, uint32_t f, const float *t) {
+// what the turn of a transformation is told by (its place and size the same: the yaw and the pitch)
+internal void ub_turn(const float *t, float *turn) { turn[0] = t[0]; turn[1] = t[4]; turn[2] = t[10]; }
+// the place a card turned to the camera is kept by (CARDS TURNED TO THE CAMERA): its record's, without the turn
+internal const float *ub_card(const float *outer, float *place) {
+    memset(place, 0, 12 * sizeof *place);
+    place[3] = outer[3]; place[7] = outer[7]; place[11] = outer[11];
+    return place;
+}
+// a card's copy bent for the turn it is drawn at now, in place; where nothing of it changed (level ground) left as it is,
+// else its runs go to the graphics card again
+internal void ub_turn_card(ub_entry *e, const float *t) {
+    static float *now;   // the bend tried, room for `room` vertices
+    static uint32_t room;
+    float turn[3];
+    ub_turn(t, turn);
+    if (!memcmp(turn, e->turn, sizeof turn)) return;
+    memcpy(e->turn, turn, sizeof turn);
+    if (!e->v || e->decal) return;
+    if (e->nv > room) {
+        float *q = realloc(now, (size_t)e->nv * 8 * sizeof(float));
+        if (!q) return;
+        now = q; room = e->nv;
+    }
+    if (!bl_bend_at(e->m, e->f, t, now) || !memcmp(now, e->v, (size_t)e->nv * 8 * sizeof(float))) return;
+    memcpy(e->v, now, (size_t)e->nv * 8 * sizeof(float));
+    for (uint32_t i = 0, nm = model_get_material_count(e->m); i < nm; i++) {
+        const ee_material *mat = model_get_materials(e->m)[i];
+        mo_stale_run(e->v + material_get_vertex_first(mat) * 8, material_get_vertex_count(mat));
+    }
+    g_ub.turned++;
+}
+// an object's bent frame f under the root's transformation t (its 3 x 4): kept by it - a card by its place (ub_card; NULL:
+// none) -, made now if new; NULL when the table is full
+internal const ub_entry *ub_get(ee_model *m, uint32_t f, const float *t, const float *card) {
+    const float *by = card ? card : t;
     ub_ground();
     if (!g_ub.e && !ub_room()) { InterlockedIncrement(&g_ub.full); return NULL; }
-    uint32_t h = ub_hash(m, f, t) & (g_ub.cap - 1);
+    uint32_t h = ub_hash(m, f, by) & (g_ub.cap - 1);
     for (;; h = (h + 1) & (g_ub.cap - 1)) {
         ub_entry *e = &g_ub.e[h];
         if (!e->m) break;
-        if (e->m != m || e->f != f || memcmp(e->t, t, sizeof e->t)) continue;
+        if (e->m != m || e->f != f || memcmp(e->t, by, sizeof e->t)) continue;
         uint32_t now = vertices_get_count(model_get_vertices(m)[f]);
         if (e->v && e->nv != now) {   // another model at this one's address (a game gone): its copy made anew, or none
             ub_free(e->v, 1);
@@ -256,6 +302,7 @@ internal const ub_entry *ub_get(ee_model *m, uint32_t f, const float *t) {
                 g_ub.rebent++;
             }
         }
+        if (card) ub_turn_card(e, t);
         LONG gen = ws_cut_gen();
         if (e->gen != gen && bl_noted_wall(m)) {   // (its copy in place: kept parts point at it)
             uint32_t nv = vertices_get_count(model_get_vertices(m)[f]);
@@ -270,16 +317,17 @@ internal const ub_entry *ub_get(ee_model *m, uint32_t f, const float *t) {
     }
     if (g_ub.n >= (int)(g_ub.cap / 4 * 3)) {   // grown: its place found again
         if (!ub_room()) { InterlockedIncrement(&g_ub.full); return NULL; }
-        for (h = ub_hash(m, f, t) & (g_ub.cap - 1); g_ub.e[h].m; h = (h + 1) & (g_ub.cap - 1)) {}
+        for (h = ub_hash(m, f, by) & (g_ub.cap - 1); g_ub.e[h].m; h = (h + 1) & (g_ub.cap - 1)) {}
     }
     ub_entry *e = &g_ub.e[h];
     int decal = bl_noted_decal(m);
     uint32_t nv = vertices_get_count(model_get_vertices(m)[f]);
     float *v = decal >= 0 ? ub_alloc(nv) : NULL;
+    if (!v && decal >= 0 && nv) { InterlockedIncrement(&g_ub.full); return NULL; }   // (UB_BYTES, or no memory)
     if (v && !bl_bend_at(m, f, t, v)) { ub_free(v, 0); v = NULL; }   // (not standing on the ground: drawn as it is)
     if (v && decal > 0) ub_drape(v, m, f, t);
     LONG gen = ws_cut_gen();
-    e->m = m; e->f = f; memcpy(e->t, t, sizeof e->t); e->v = v; e->nv = v ? nv : 0; e->decal = decal > 0; e->gen = gen;
+    e->m = m; e->f = f; memcpy(e->t, by, sizeof e->t); ub_turn(t, e->turn); e->v = v; e->nv = v ? nv : 0; e->decal = decal > 0; e->gen = gen;
     g_ub.n++;
     InterlockedIncrement(&g_ub.made);
     return e;
@@ -425,9 +473,11 @@ typedef struct {
     int decal, bent;       // a record's bent copy: a decal to the shadows (walls.c), its vertices in a part
     LONG gen;              // a wall's: walls.c's count of its end cuts' changes when it was made
     LONG ub_marks;         // a bent record's: g_ub.marks when its copy was last looked up (ud_draw_whole)
+    float turn[3];         // a card's (turned to the camera): its turn when its parts were taken (ub_turn)
     void *tex;             // the record's texture it was taken with (kt_retex)
     int state;
     uint32_t part, np;   // its parts in g_kt.part
+    uint32_t had;        // ... how many it has room for there (taken again: put there again)
     uint32_t follow;     // the tree drawn after it last (its number + 1; 0 none)
     float t[16];         // the root's transformation (its size on the screen is asked by it)
     uint32_t lod, lod_view;   // its detail, and the viewport's state it was chosen in (kt_lod; 0 none)
@@ -584,6 +634,7 @@ internal void kt_gfx_loads(ee_dmg_model *g) {
 }
 // a new tree's parts taken from the walk at fractions 0 and 1 (the states of its draw set by the caller)
 internal void kt_make(kt_tree *k, const in_rec *r0, float bias) {
+    uint32_t old = k->part, end = g_kt.nparts;
     k->state = KT_NOT;
     k->part = g_kt.nparts; k->np = 0;
     k->lod_view = 0;   // (taken again: a model loaded anew may have another size)
@@ -611,7 +662,11 @@ internal void kt_make(kt_tree *k, const in_rec *r0, float bias) {
     }
     if (!k->np) g_kt.bad |= 1 << KT_NONE;
     for (int i = 0; i < KT_REASONS; i++)
-        if (g_kt.bad & 1 << i) { InterlockedIncrement(&g_kt.reason[i]); g_kt.nparts = k->part; k->np = 0; return; }
+        if (g_kt.bad & 1 << i) { InterlockedIncrement(&g_kt.reason[i]); g_kt.nparts = k->part; k->np = 0; k->part = old; return; }
+    if (k->np <= k->had) {   // taken again: where its parts were, or a plant's, taken at each step of a turn, filled the table
+        memcpy(&g_kt.part[old], &g_kt.part[end], k->np * sizeof *g_kt.part);
+        k->part = old; g_kt.nparts = end;
+    } else k->had = k->np;
     k->state = KT_OK;
     InterlockedIncrement(k->rec ? &g_kt.rec_made : &g_kt.made);
 }
@@ -696,6 +751,11 @@ internal int kt_draw(float *at, void *rec) {
     InterlockedIncrement(&g_kt.drawn);
     return 1;
 }
+// a bent object turned to the camera where its record is filled (collect.c): CARDS TURNED TO THE CAMERA
+internal int ub_is_card(void *rec, const ee_dmg_model *g) {
+    ee_unit_type *ty = draw_record_get_type(rec);
+    return ty && unit_type_get_faces_camera(ty) && bl_noted(g);
+}
 // a record's entry kept (the THE RECORDS KEPT above): NULL when it isn't one to keep, or no room
 internal kt_tree *kr_find(void *rec, ee_dmg_model *g, ee_model *m, int anim, const in_rec *r) {
     if (!kt_on() || !shr_pass() || !g_in.mode3d || !g_in.cs_enter || !g_in.cs_leave) return NULL;
@@ -705,8 +765,14 @@ internal kt_tree *kr_find(void *rec, ee_dmg_model *g, ee_model *m, int anim, con
     if (r->pose.frac != 0 || draw_record_get_gated(rec) || draw_record_tints_model(rec)) return NULL;
     uint8_t *lists[3] = { draw_record_part_values_at(rec), draw_record_list_a_c_at(rec), draw_record_list_b_c_at(rec) };
     for (int l = 0; l < 3; l++) if (vector_first(lists[l]) != vector_end(lists[l])) return NULL;
-    kt_tree *k = kt_find(g, m, anim, r->pose.frame, r->pose.next, r->scale, r->outer, r->pose.frac, 1);
+    float place[12], turn[3];
+    int card = ub_is_card(rec, g);
+    kt_tree *k = kt_find(g, m, anim, r->pose.frame, r->pose.next, r->scale, card ? ub_card(r->outer, place) : r->outer, r->pose.frac, 1);
     kt_retex(k, r->tex);
+    if (k && card) {   // the camera turned since: taken again, in its place
+        ub_turn(r->outer, turn);
+        if (memcmp(k->turn, turn, sizeof turn)) { memcpy(k->turn, turn, sizeof turn); if (k->state == KT_OK) k->state = KT_NEW; }
+    }
     if (k && k->state == KT_OK) kt_hold(k, ty);
     if (k && k->state == KT_NOT) { InterlockedIncrement(&g_kt.rec_not); return NULL; }
     if (k && bl_noted_wall(m) && k->gen != ws_cut_gen()) { k->state = KT_NEW; k->gen = ws_cut_gen(); }   // (its cuts changed: made again)
@@ -1393,9 +1459,9 @@ internal int ud_draw_whole(void *rec) {
     kt_tree *k = m ? kr_find(rec, g, m, anim, &r) : NULL;   // kept: no test of its model, no lookup of its bent copy
     if (k && k->state == KT_OK) {
         if (bent && k->ub_marks != g_ub.marks) {   // the ground changed somewhere: its copy looked up, bent again if marked
-            float t[16];
+            float t[16], place[12];
             in_local(m, r.outer, r.scale, &r.pose, t);
-            ub_get(m, r.pose.frame, t);
+            ub_get(m, r.pose.frame, t, ub_is_card(rec, g) ? ub_card(r.outer, place) : NULL);
             k->ub_marks = g_ub.marks;
         }
         return ud_set(rec, g, m, anim, op, &bias) ? kr_parts(k, &r, bias) : ud_fell(UD_CANT);
@@ -1405,9 +1471,9 @@ internal int ud_draw_whole(void *rec) {
         return ud_fell(UD_MODEL_NOT);
     }
     if (bent) {   // its bent frame kept (the root's transformation as the walk makes it)
-        float t[16];
+        float t[16], place[12];
         in_local(m, r.outer, r.scale, &r.pose, t);
-        const ub_entry *e = ub_get(m, r.pose.frame, t);
+        const ub_entry *e = ub_get(m, r.pose.frame, t, ub_is_card(rec, g) ? ub_card(r.outer, place) : NULL);
         if (!e) return ud_fell(UD_BENT);
         r.pose.va = e->v;
         r.decal = e->decal;
@@ -1607,8 +1673,8 @@ internal int ud_pipe(char *out, const char *mode, const char *arg) {
     for (int k = 0; k < UD_REASONS; k++) REPLY("%s%s %ld", k ? ", " : "", k_ud_reason[k], (long)g_ud.reason[k]);
     REPLY("); compared %ld, differ %ld (", (long)g_ud.recs, (long)g_ud.differ);
     for (int k = 0; k < UD_KINDS; k++) REPLY("%s%s %ld", k ? ", " : "", k_ud_kind[k], (long)g_ud.kind[k]);
-    REPLY("), the places' largest difference %.2g; bent objects compared %ld, their kept copies %d (made %ld, the table full %ld times), stale %ld, made again for another model %ld, bent again where the ground changed %ld; the game's effects told of its own ground changes %ld times\n",
-          (double)g_ud.worst, (long)g_ud.bents, g_ub.n, (long)g_ub.made, (long)g_ub.full, (long)g_ub.stale, (long)g_ub.remade, (long)g_ub.rebent, (long)g_gc_fx_told);
+    REPLY("), the places' largest difference %.2g; bent objects compared %ld, their kept copies %d (made %ld, the table full %ld times), stale %ld, made again for another model %ld, bent again where the ground changed %ld, turned with the camera %ld, %.1f MB; the game's effects told of its own ground changes %ld times\n",
+          (double)g_ud.worst, (long)g_ud.bents, g_ub.n, (long)g_ub.made, (long)g_ub.full, (long)g_ub.stale, (long)g_ub.remade, (long)g_ub.rebent, (long)g_ub.turned, (double)g_ub.bytes / 1048576, (long)g_gc_fx_told);
     int bm, bg;
     long bleft;
     bl_counts(&bm, &bg, &bleft);
