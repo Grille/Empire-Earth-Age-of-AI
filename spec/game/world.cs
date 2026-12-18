@@ -1,3 +1,32 @@
+/// the game's one manager of the area effects - what a building or a unit gives those round it: healing, morale,
+/// immunity to calamities (a Temple's, kind 3) and to conversion, cloaking. Every 2 game seconds (0x663DBD, AoC
+/// 0x67B634) each unit's are applied anew and the list of all of them is made again
+[c_type("ee_area_effects")]
+unsafe struct EEAEManager
+{
+    /// every live area effect (a vector of references, EEAreaEffect*)
+    [offset(0x1C), found(c)]
+    void** effects_begin;
+
+    [offset(0x20), found(c)]
+    void** effects_end;
+
+    /// the list emptied - its references given back - and filled again from every player's units
+    [address((ee)0x00663CFF, (aoc)0x0067B576)]
+    [call_site("area_effects_rebuild", (ee)0x00663DE4, (aoc)0x0067B65B)]
+    extern void rebuild();
+
+    /// whether an effect of kind covers (x, y) for the player: any_side 1 asks the effect itself first (its vf8) and
+    /// takes the other test of whose it is, the list without's effects are passed over (0 none). The 2017 update says
+    /// so in al, AoC gives the effect (NULL none). Its two callers are every reader of the list: a tile's test (the
+    /// calamities' placement preview 0x5F436F, their targets, the AI's) and the marching icons' (AoC: that and a
+    /// tile's test behind one, 0x67B527 the other)
+    [address((ee)0x00663BC8, (aoc)0x0067B3D2)]
+    [call_site("area_effects_find", (ee)0x004DCF88, (aoc)0x0067B4BF)]
+    [call_site("area_effects_find", (ee)0x00663C97, (aoc)0x0067B543)]
+    extern uint32 find(int32 kind, float32 x, float32 y, int32 player, uint32 any_side, void* without);
+}
+
 /// a unit's graphics (EEGraphicObject, its stats' gfx and its vf21's; RTTI in a running game, every unit's)
 [c_type("ee_dmg_model")]
 unsafe struct EEGraphicObject

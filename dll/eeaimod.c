@@ -711,6 +711,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/hold_profile.c"
 #include "engine/playername.c"
 #include "engine/sound.c"
+#include "engine/area_effects.c"   // the area effects' list: looked through and made again in turns
 #include "engine/music_guard.c"   // the music thread's segment lookup checked: a freed segment state is left alone
 #include "engine/stat_graphs.c"
 #include "engine/select.c"
@@ -1132,6 +1133,7 @@ internal void install(HMODULE self) {
     quake_shake_install();
     sound_install();
     music_guard_install();
+    area_effects_install();
     stat_graphs_install();
     select_install();   // the selection message's packer (big_selection off: the game's) - with vanilla_compatible
                         // too: the game's own select and add messages, unpacked by an unmodded game without a limit

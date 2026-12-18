@@ -4060,6 +4060,10 @@ internal uint32_t value_unit_type_type_granary;
 internal uint32_t value_unit_type_type_granary_improved;
 
 // world.cs
+internal uint32_t of_area_effects_effects_begin;
+internal uint32_t of_area_effects_effects_end;
+internal uint32_t call_area_effects_rebuild;
+internal uint32_t calls_area_effects_find[2];
 internal uint32_t of_dmg_model_map;
 internal uint32_t of_dmg_model_anim_model;
 internal uint32_t of_dmg_model_anim_texture_names;

@@ -683,6 +683,7 @@ typedef struct ee_energy_wall ee_energy_wall;
 typedef struct ee_upgrade_table ee_upgrade_table;
 typedef struct ee_to_hit_table ee_to_hit_table;
 typedef struct ee_improvements ee_improvements;
+typedef struct ee_area_effects ee_area_effects;
 typedef struct ee_influence ee_influence;
 typedef struct ee_game_state ee_game_state;
 
