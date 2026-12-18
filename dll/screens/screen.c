@@ -54,6 +54,11 @@ internal float scr_whole(float v) { return floorf(v + 0.5f); }
 internal void scr_rect(float *rc, float left, float top, float right, float bottom) {
     rc[0] = scr_whole(bottom) - 1, rc[1] = scr_whole(left), rc[2] = scr_whole(right) - 1, rc[3] = scr_whole(top);
 }
+// a screen's form over its panel only (left, top, right, bottom as scr_put's): the screen behind keeps its texts
+// around it (ui_form_cover). The mouse goes to the top form only, wherever it is
+internal void scr_cover(ee_ui_form *f, float left, float top, float right, float bottom) {
+    ui_form_cover(f, scr_whole(left), scr_whole(top), scr_whole(right) - 1, scr_whole(bottom) - 1);
+}
 // THE PHASE: drawn larger, an interface pixel is a fraction of the picture's (1.25 in the editor at 1440 rows, 1.875 in
 // the menus), and a border 2 of its pixels is 2 or 3 of the picture's by where its control falls - the rows' borders
 // unequal, flickering as they scrolled (the player 2026-12-18). Every q of the interface's pixels the two fall together

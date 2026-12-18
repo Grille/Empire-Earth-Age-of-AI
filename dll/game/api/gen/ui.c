@@ -1275,6 +1275,13 @@ internal inline ee_bitmap **uim_check_box_on_at(const ee_uim *o) { return (ee_bi
 typedef ee_bitmap *(__thiscall *uim_create_bitmap_for_scaled_control_fn)(ee_uim *, ee_bitmap *, void *);
 internal uim_create_bitmap_for_scaled_control_fn fn_uim_create_bitmap_for_scaled_control;
 internal inline ee_bitmap *uim_create_bitmap_for_scaled_control(ee_uim *uim, ee_bitmap *bitmap, void *rect) { return fn_uim_create_bitmap_for_scaled_control(uim, bitmap, rect); }
+// each shown form's clip rectangles made anew (its vector at +0x7C): the rectangles (UIForm +0xC0) of the forms
+// shown above it, which UIForm::DrawClippedText leaves out of its texts - a text under a form above is not drawn,
+// its polygons are. Push, Pop, SwapForm and RelayoutAllForms call it; a form's rectangle changed meanwhile keeps
+// the old clipping until it is called. Private, exported (both builds' engines: 0x10078C07, AoC 0x1007B147)
+typedef void (__thiscall *uim_reset_clipped_forms_fn)(ee_uim *);
+internal uim_reset_clipped_forms_fn fn_uim_reset_clipped_forms;
+internal inline void uim_reset_clipped_forms(ee_uim *uim) { fn_uim_reset_clipped_forms(uim); }
 // the frames a change is drawn in (a control's draw_frames: one per buffer the screen flips through)
 internal inline uint32_t uim_get_draw_frames(const ee_uim *o) { return *(uint32_t *)((uint8_t *)o + of_uim_draw_frames); }
 internal inline void uim_set_draw_frames(ee_uim *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_uim_draw_frames) = v; }

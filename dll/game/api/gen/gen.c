@@ -868,6 +868,7 @@ internal int spec_imports(void) {
     bad += spec_export((void **)&fn_ui_button_set_focused_text_color, "Low-Level Engine.dll", "?SetFocusedTextColor@UIButton@@QAEXABVGEColor@@@Z", "UIButton.set_focused_text_color");
     bad += spec_export((void **)&fn_ui_dual_button_init, "Low-Level Engine.dll", "??0UIDualButton@@QAE@KPAVGEBitmap@@00ABVGERectangle@@PAVUIForm@@KK@Z", "UIDualButton.init");
     bad += spec_export((void **)&fn_uim_create_bitmap_for_scaled_control, "Low-Level Engine.dll", "?CreateBitmapForScaledControl@UIManager@@QAEPAVGEBitmap@@PAV2@ABVGERectangle@@@Z", "UIManager.create_bitmap_for_scaled_control");
+    bad += spec_export((void **)&fn_uim_reset_clipped_forms, "Low-Level Engine.dll", "?ResetClippedForms@UIManager@@AAEXXZ", "UIManager.reset_clipped_forms");
     bad += spec_import(&data_ui_iat_edit_get_text, "Low-Level Engine.dll", "?GetText@UIEditBox@@QBEPBDK@Z", "ui.iat_edit_get_text");
     bad += spec_import(&data_ui_iat_edit_ctor, "Low-Level Engine.dll", "??0UIEditBox@@QAE@KPAVGEFont@@K_NABVGERectangle@@PAVUIForm@@KK11@Z", "ui.iat_edit_ctor");
     bad += spec_import(&data_ui_iat_edit_keyboard, "Low-Level Engine.dll", "?UpdateKeyboard@UIEditBox@@UAEJXZ", "ui.iat_edit_keyboard");

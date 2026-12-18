@@ -452,6 +452,7 @@ internal void mop_place_all(void) {
     struct mop_place c = mop_layout();
     float bh = scr_px(SCR_BTN_H), pad = scr_px(SCR_PAD), m = scr_px(MOP_MARGIN);
     ui_panel_place(g_mop.panel, c.l, c.t, c.r, c.b);
+    scr_cover(g_mop.form, c.l, c.t, c.r, c.b);   // (the list's shade past it, see-through, still takes the clicks)
     scr_put(g_mop.title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), ui_font_title(scr_font_px(34)));
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
     scr_frame_put(p, c.o0, c.ft, c.o1, c.fb);
@@ -717,10 +718,10 @@ internal int mop_make(void) {
     if (g_mop.form) return 1;
     ee_ui_form *f = ui_form_new(0, MOP_CONTROLS, MOP_GROUPS);
     if (!f || !scr_pics_make(f)) return 0;
-    // not quite the whole window: a form the top one covers is closed, its controls freed (UIManager::RemoveClippedForms),
-    // and built anew after it without what the game sets in them once it has opened it - the setup screen had no lists,
-    // ticks and players left (the player 2026-12-17)
-    ui_form_place(f, 0, 0.9995f, 0, 1);
+    // its place the panel's (mop_place_all): never the whole window - a form the top one covers as it opens is closed,
+    // its controls freed (UIManager::RemoveClippedForms), and built anew after it without what the game sets in them
+    // once it has opened it (the setup screen had no lists, ticks and players left, the player 2026-12-17); nor do
+    // the texts of a form below get drawn where a form above lies
     int index = 0;
     for (unsigned g = MOP_G_MAIN; g < MOP_GROUPS; g++) ui_form_group_hide(f, g, g != MOP_G_MAIN);   // (a form made shows only its group 0)
     struct scr_pane *opts = &g_mop.pane[MOP_P_OPTS], *list = &g_mop.pane[MOP_P_LIST];

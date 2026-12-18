@@ -370,6 +370,27 @@ internal inline void ui_form_place(ee_ui_form *f, float left, float right, float
     l->v[0] = left, l->v[1] = right, l->v[2] = top, l->v[3] = bottom;
     for (int i = 0; i < 4; i++) l->kind[i] = 4;
 }
+// its place set to the window's pixels left, top, right, bottom (the right and bottom ones inclusive, as a control's):
+// its fractions for the next layout and, shown, its rectangle at once. A form's rectangle is what the forms below it
+// leave out of their texts (UIManager reset_clipped_forms; the game reckons that only as forms open and close): a form
+// of the whole window let no text of the screen behind it be drawn (the player 2026-12-18) - and one the form on top
+// covers whole as that opens is closed (UIManager::RemoveClippedForms)
+internal inline void ui_form_cover(ee_ui_form *f, float left, float top, float right, float bottom) {
+    ee_window *win = game_window();
+    float w = win ? (float)window_get_width(win) : 0, h = win ? (float)window_get_height(win) : 0;
+    if (!f || w <= 0 || h <= 0) return;
+    ui_form_place(f, left / w, (right + 1) / w, top / h, (bottom + 1) / h);
+    if (ui_form_get_left(f) == left && ui_form_get_top(f) == top && ui_form_get_right(f) == right && ui_form_get_bottom(f) == bottom)
+        return;
+    static ts_cs_fn enter, leave;
+    if (!enter) enter = ts_cs_import("?Enter@TSCriticalSection@@QAEXXZ"), leave = ts_cs_import("?Leave@TSCriticalSection@@QAEXXZ");
+    ee_uim *m = (ee_uim *)ui_manager();
+    void *lock = m && enter && leave ? uim_get_draw_lock(m) : NULL;   // (the drawing reads the clip rectangles: Push's)
+    if (lock) enter(lock);
+    ui_form_set_left(f, left), ui_form_set_top(f, top), ui_form_set_right(f, right), ui_form_set_bottom(f, bottom);
+    if (lock && ui_current_form(m) == f) uim_reset_clipped_forms(m);
+    if (lock) leave(lock);
+}
 // the size it is designed for: the window's own (its controls are in the window's pixels). A panel's open
 // (EEUIBGenericBackground 0x63EFEC, ui_panel_new) scales its frame by the window over it - 0, a form made in code's,
 // draws it black

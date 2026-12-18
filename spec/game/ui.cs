@@ -1140,6 +1140,13 @@ unsafe struct UIManager
     [export("Low-Level Engine.dll", "?CreateBitmapForScaledControl@UIManager@@QAEPAVGEBitmap@@PAV2@ABVGERectangle@@@Z")]
     extern GEBitmap* create_bitmap_for_scaled_control(GEBitmap* bitmap, void* rect);
 
+    /// each shown form's clip rectangles made anew (its vector at +0x7C): the rectangles (UIForm +0xC0) of the forms
+    /// shown above it, which UIForm::DrawClippedText leaves out of its texts - a text under a form above is not drawn,
+    /// its polygons are. Push, Pop, SwapForm and RelayoutAllForms call it; a form's rectangle changed meanwhile keeps
+    /// the old clipping until it is called. Private, exported (both builds' engines: 0x10078C07, AoC 0x1007B147)
+    [export("Low-Level Engine.dll", "?ResetClippedForms@UIManager@@AAEXXZ")]
+    extern void reset_clipped_forms();
+
     /// the frames a change is drawn in (a control's draw_frames: one per buffer the screen flips through)
     [offset(0x118), found(c)]
     uint32 draw_frames;
