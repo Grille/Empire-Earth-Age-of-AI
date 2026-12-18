@@ -155,6 +155,13 @@ internal uint32_t __thiscall hook_mb_sp(eeuiele_activate_single_player *ev, ee_u
     sr_open(1);   // (its 16 rows - setup_rows.c)
     uint32_t r = eeuiele_activate_single_player_execute(ev, form, arg);
     mb_update(form);
+    // the screen filled now: the player is seated already, but the game brings the screen up to date only when its
+    // server's lobby message says so, with the server's second communications tick - 600 ms of labels without their
+    // lists and rows (the player 2026-12-18: "it takes a second or two for the controls to appear"). Posted to the
+    // interface's thread as that message does it (a refresh right here, inside the click, hangs the game); the
+    // game's own still follows
+    ee_server *sv = game_server();
+    if (sv && net_hosting() && server_get_seated(sv)) ui_post_setup_refresh(game_get_ui());
     return r;
 }
 internal uint32_t __thiscall hook_mb_host(eeuiele_activate_multi_player_server *ev, ee_ui_form *form, uint32_t arg) {

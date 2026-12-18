@@ -58,6 +58,13 @@ unsafe struct EEUserInterface
     [address((ee)0x00661E03, (aoc)0x00679438)]
     extern void dialog_closed(UIForm* form, void* result);
 
+    /// thiscall(ui): posts 0x438 - its thread then brings the game setup screen up to date (setup_screen_refresh,
+    /// 0x661727). What the lobby's message 0x23 asks of every PC (EEServer's handler of a communications tick's
+    /// messages, 0x4C3F1A): a single-player setup's first one came with the server's second tick, 600 ms after the
+    /// click (the ticks 344 ms apart), the screen its labels only until then (measured 2026-12-18)
+    [address((ee)0x00662073, (aoc)0x00679630)]
+    extern void post_setup_refresh();
+
     /// its thread's message handler: 0x414 push, 0x419 pop (0) or pop_to (a form), 0x40D swap_form, 0x417 a dialog's
     /// end (dialog_closed) ... - the posts above (TSThread::Post through ui.thread) are how the game changes its forms
     [address((ee)0x00660C45, (aoc)0x0067828F)]

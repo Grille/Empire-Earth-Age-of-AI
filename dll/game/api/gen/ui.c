@@ -57,6 +57,13 @@ internal inline void ui_push(ee_ui *ui, ee_ui_form *form) { fn_ui_push(ui, form)
 typedef void (__thiscall *ui_dialog_closed_fn)(ee_ui *, ee_ui_form *, void *);
 internal ui_dialog_closed_fn fn_ui_dialog_closed;
 internal inline void ui_dialog_closed(ee_ui *ui, ee_ui_form *form, void *result) { fn_ui_dialog_closed(ui, form, result); }
+// thiscall(ui): posts 0x438 - its thread then brings the game setup screen up to date (setup_screen_refresh,
+// 0x661727). What the lobby's message 0x23 asks of every PC (EEServer's handler of a communications tick's
+// messages, 0x4C3F1A): a single-player setup's first one came with the server's second tick, 600 ms after the
+// click (the ticks 344 ms apart), the screen its labels only until then (measured 2026-12-18)
+typedef void (__thiscall *ui_post_setup_refresh_fn)(ee_ui *);
+internal ui_post_setup_refresh_fn fn_ui_post_setup_refresh;
+internal inline void ui_post_setup_refresh(ee_ui *ui) { fn_ui_post_setup_refresh(ui); }
 // its thread's message handler: 0x414 push, 0x419 pop (0) or pop_to (a form), 0x40D swap_form, 0x417 a dialog's
 // end (dialog_closed) ... - the posts above (TSThread::Post through ui.thread) are how the game changes its forms
 typedef void (__thiscall *ui_on_message_fn)(ee_ui *, uint32_t, void *, void *);
@@ -1620,6 +1627,7 @@ internal int spec_ui_select(int build) {
         call_save_done_pop = 0x00405038;
         fn_ui_push = (ui_push_fn)0x00661DCD;
         fn_ui_dialog_closed = (ui_dialog_closed_fn)0x00661E03;
+        fn_ui_post_setup_refresh = (ui_post_setup_refresh_fn)0x00662073;
         fn_ui_on_message = (ui_on_message_fn)0x00660C45;
         of_camera_last_x = 0x40;
         of_camera_last_y = 0x44;
@@ -1968,6 +1976,7 @@ internal int spec_ui_select(int build) {
         call_save_done_pop = 0x004046AA;
         fn_ui_push = (ui_push_fn)0x00679402;
         fn_ui_dialog_closed = (ui_dialog_closed_fn)0x00679438;
+        fn_ui_post_setup_refresh = (ui_post_setup_refresh_fn)0x00679630;
         fn_ui_on_message = (ui_on_message_fn)0x0067828F;
         of_camera_last_x = 0x40;
         of_camera_last_y = 0x44;
@@ -2318,6 +2327,7 @@ internal int spec_ui_check(void) {
     bad += spec_call(call_save_done_pop, (uintptr_t)fn_ui_pop, "EEUserInterface.pop [call_site save_done_pop]");
     bad += spec_code((uintptr_t)fn_ui_push, "EEUserInterface.push");
     bad += spec_code((uintptr_t)fn_ui_dialog_closed, "EEUserInterface.dialog_closed");
+    bad += spec_code((uintptr_t)fn_ui_post_setup_refresh, "EEUserInterface.post_setup_refresh");
     bad += spec_code((uintptr_t)fn_ui_on_message, "EEUserInterface.on_message");
     bad += spec_code((uintptr_t)fn_camera_follow, "EECameraControl.follow");
     bad += spec_code((uintptr_t)fn_camera_turn, "EECameraControl.turn");
