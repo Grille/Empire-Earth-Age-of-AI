@@ -12,11 +12,43 @@
 // height (the player 2026-12-10: at the window's own pixels "the windows and button borders are way to thin and small")
 // - but a screen over the scenario editor has the editor's own pixels (its panels are laid out unscaled at any window:
 // game/api/editor_layout.h), the player 2026-12-18: "scaled up instead of having the same scale as the other ui". Each
-// screen says which before it places its controls (scr_scale_with_window)
+// screen says which before it places its controls: its look's (THE LOOKS)
 #define SCR_DESIGN_H 768.0f
-internal int g_scr_unscaled;   // 1: the scale 1 (the editor's), else the window's
-internal void scr_scale_with_window(int on) { g_scr_unscaled = !on; }
-internal float scr_scale(void) { return g_scr_unscaled ? 1.0f : (float)window_get_height(game_window()) / SCR_DESIGN_H; }
+
+// THE LOOKS (the player 2026-12-18: "using the editors theme (parchment, yellow text) for the map dialog in the
+// editor", "to make it generaly themable"): everything of a screen that belongs to where it is shown, in one
+// record - its scale, its ground, its colours. The menus': the game's setup screens and dialogs, white on black under the
+// silver frame. The editor's: its parchment with a raised edge, yellow texts on it darkened as its labels' boxes are
+// (56 percent of it), black fields, black buttons with white text as its Create Map (the same colours as the Windows
+// dialogs': ui/theme.c theme_style_editor). A screen takes one before it places its controls - every time it is shown
+// and every frame, another one may have taken its own - and gives its parts their look as it places them (scr_look_...,
+// scr_panel_put): a screen that does has both
+struct scr_look {
+    int scaled;         // THE SCALE: the window's, else 1
+    int parchment;      // the panel's ground and edge (scr_panel_put)
+    unsigned title;     // the title's place: 0 at the left, 1 in the middle (the editor's headings)
+    float text[3], focus[3];      // a label's, a value's text, under the mouse
+    float idle[3], idle_value[3];   // ... of what does nothing now: on the ground, in a field
+    float button[3], button_focus[3];   // a button's, held down or tabbed to
+    float ground, frame;   // black under a label on the panel, under a column: its opacity
+    float field, edit;     // ... under a value, a box to type in
+    float button_ground, track;
+    float bar[3], bar_ground;   // a heading's bar
+    float chosen[3];    // a list's line chosen
+};
+internal const struct scr_look k_scr_menu = {
+    .scaled = 1, .text = { 1, 1, 1 }, .focus = { 1, 0.85f, 0.45f }, .idle = { 0.45f, 0.45f, 0.45f }, .idle_value = { 0.45f, 0.45f, 0.45f },
+    .button = { 1, 1, 1 }, .button_focus = { 1, 0.85f, 0.45f }, .frame = 0.35f, .edit = 0.4f, .track = 0.55f,
+    .bar = { 0.17f, 0.19f, 0.2f }, .bar_ground = 1, .chosen = { 0.3f, 0.34f, 0.36f },
+};
+internal const struct scr_look k_scr_editor = {
+    .parchment = 1, .title = 1, .text = { 1, 0.97f, 0.125f }, .focus = { 1, 1, 1 }, .idle = { 0.12f, 0.09f, 0.03f }, .idle_value = { 0.59f, 0.56f, 0.16f },
+    .button = { 1, 1, 1 }, .button_focus = { 1, 0.97f, 0.125f }, .ground = 0.44f, .frame = 0.44f, .field = 1, .edit = 1, .button_ground = 1, .track = 1,
+    .bar_ground = 0.45f, .chosen = { 0.32f, 0.26f, 0.08f },
+};
+internal const struct scr_look *g_scr_look = &k_scr_menu;
+internal void scr_use(const struct scr_look *look) { g_scr_look = look; }
+internal float scr_scale(void) { return g_scr_look->scaled ? (float)window_get_height(game_window()) / SCR_DESIGN_H : 1.0f; }
 internal float scr_px(float design) { return design * scr_scale(); }
 internal unsigned long scr_font_px(float design) { return (unsigned long)(scr_px(design) + 0.5f); }
 internal unsigned long scr_bevel(void) { return scr_font_px(2) ? scr_font_px(2) : 1; }   // the game's buttons' 2 at 1024 x 768
@@ -32,8 +64,8 @@ internal void scr_text_white(ee_ui_label_text *t) {
     ui_label_text_set_transparent(t, 1);
 }
 internal void scr_label_rgb(ee_ui_control *c, float r, float g, float b) { if (c) scr_rgb(ui_label_get_text((ee_ui_label *)c), r, g, b); }
+internal void scr_label_color(ee_ui_control *c, const float rgb[3]) { scr_label_rgb(c, rgb[0], rgb[1], rgb[2]); }
 internal void scr_button_rgb(ee_ui_control *c, float r, float g, float b) { if (c) scr_rgb(ui_button_get_text((ee_ui_button *)c), r, g, b); }
-internal float k_scr_focus[3] = { 1, 0.85f, 0.45f };   // a button's text under the mouse
 #define SCR_GREY 0.6f        // the mod's lines, an answer, what can't be
 #define SCR_BACKDROP 0.72f   // the backdrop's opacity (black)
 
@@ -103,6 +135,50 @@ internal void scr_put_edit(ee_ui_control *e, float left, float top, float right,
     edit_box_set_rectangle(e, rc);
     ui_control_change_font(e, scr_body_font());
     edit_box_center_text(e);   // its text in the middle, as the buttons' beside it
+}
+
+// A CONTROL IN THE LOOK of now (set as it is placed: a screen kept from one showing to the next may change it): a label
+// on the panel's own ground, a value's field (a label with its border), a box to type in, a button, a heading's bar
+internal void scr_look_label(ee_ui_control *c, int idle) {
+    if (!c) return;
+    scr_label_color(c, idle ? g_scr_look->idle : g_scr_look->text);
+    ui_control_set_bg_opacity(c, g_scr_look->ground);
+}
+internal void scr_look_title(ee_ui_control *c) {   // (before its place: its text goes where this says)
+    if (!c) return;
+    scr_look_label(c, 0);
+    ui_text_label_set_alignment((ui_text_label *)c, g_scr_look->title);
+}
+internal void scr_look_field(ee_ui_control *c) { if (c) ui_control_set_bg_opacity(c, g_scr_look->field); }
+internal void scr_look_edit(ee_ui_control *c) { if (c) ui_control_set_bg_opacity(c, g_scr_look->edit); }
+internal void scr_look_button(ee_ui_control *b) {
+    if (!b) return;
+    scr_button_rgb(b, g_scr_look->button[0], g_scr_look->button[1], g_scr_look->button[2]);
+    ui_button_set_focused_text_color((ee_ui_button *)b, (float *)g_scr_look->button_focus);
+    ui_control_set_bg_opacity(b, g_scr_look->button_ground);
+}
+internal void scr_look_bar(ee_ui_control *button, ee_ui_control *label) {
+    if (button) ui_control_set_bg_color(button, (float *)g_scr_look->bar), ui_control_set_bg_opacity(button, g_scr_look->bar_ground);
+    scr_label_color(label, g_scr_look->text);
+}
+// a box's text is drawn in the colour it has then, set earlier it is white again: the look's, set right before its draw
+// (a box in a column: the column's covered sets its own)
+internal void *g_scr_edit_vt[UI_VT_ROOM];
+internal ui_control_draw_text_fn g_scr_edit_text;
+internal int __thiscall scr_edit_draw_text(ee_ui_control *c) {
+    ee_text *t = ui_edit_box_get_text((const ui_edit_box *)c);
+    float rgb[3] = { g_scr_look->text[0], g_scr_look->text[1], g_scr_look->text[2] };
+    if (t) text_set_fg_color(t, rgb);
+    return g_scr_edit_text(c);
+}
+internal void scr_edit_tinted(ee_ui_control *c) {
+    if (!c) return;
+    if (!g_scr_edit_text) {
+        ui_control_vtable_copy(g_scr_edit_vt, c);
+        g_scr_edit_text = (ui_control_draw_text_fn)*ui_vt_draw_text(g_scr_edit_vt);
+        *ui_vt_draw_text(g_scr_edit_vt) = (void *)scr_edit_draw_text;
+    }
+    *(void ***)c = g_scr_edit_vt + 1;
 }
 
 // a label's text set when it changed (cache: its last, SCR_TEXT)
@@ -177,7 +253,7 @@ internal ee_ui_control *scr_button(ee_ui_form *f, int *index, const char *text, 
     button_set_text(b, w, font);
     wstring_free(w);
     scr_text_white(ui_button_get_text((ee_ui_button *)b));
-    ui_button_set_focused_text_color((ee_ui_button *)b, k_scr_focus);
+    ui_button_set_focused_text_color((ee_ui_button *)b, (float *)k_scr_menu.button_focus);
     ui_button_on_click(b, ev);
     if (click) *click = ev;   // (the button keeps the event)
     action_release(ev);
@@ -189,6 +265,73 @@ internal ee_ui_control *scr_button(ee_ui_form *f, int *index, const char *text, 
     ui_form_put_in(f, b, group);
     return b;
 }
+// A SCREEN'S PANEL, its ground in the look of now: the menus' the game's own (black under its silver frame), the
+// editor's the parchment, drawn by the same background in its place, under a raised edge (a label with nothing but its
+// border: a button would answer the mouse). Made the first of the form's controls: the backgrounds are drawn in the
+// order made
+struct scr_panel {
+    ee_dialog_back *back;
+    ee_ui_control *edge;
+    ee_ui_form *form;
+    ui_full_background *sheet;   // the parchment, made when it is first wanted; its pictures loaded while it is open
+    int parchment, loaded;
+};
+internal struct scr_panel *g_scr_panel[4];
+internal void *g_scr_panel_vt[UI_BACK_VT_ROOM];
+internal struct ui_panel_calls g_scr_panel_class;   // the class's own open, close, draw
+internal struct scr_panel *scr_panel_of(const ee_ui_background *b) {
+    for (int i = 0; i < (int)(sizeof g_scr_panel / sizeof *g_scr_panel); i++)
+        if (g_scr_panel[i] && (const ee_ui_background *)g_scr_panel[i]->back == b) return g_scr_panel[i];
+    return NULL;
+}
+internal void scr_panel_unload(struct scr_panel *p) {
+    if (p->loaded) ui_full_background_unload_background(p->sheet);
+    p->loaded = 0;
+}
+internal void __thiscall scr_panel_open(ee_ui_background *b) {
+    g_scr_panel_class.open(b);
+    struct scr_panel *p = scr_panel_of(b);
+    if (!p || !p->parchment || p->loaded) return;
+    if (!p->sheet && !(p->sheet = ui_parchment_new(p->form))) return;
+    ui_parchment_load(p->sheet, p->form);
+    p->loaded = 1;
+}
+internal void __thiscall scr_panel_close(ee_ui_background *b) {
+    g_scr_panel_class.close(b);
+    struct scr_panel *p = scr_panel_of(b);
+    if (p) scr_panel_unload(p);
+}
+internal int __thiscall scr_panel_draw(ee_ui_background *b, void *rect) {
+    struct scr_panel *p = scr_panel_of(b);
+    if (!p || !p->parchment || !p->loaded) return g_scr_panel_class.draw(b, rect);
+    const float *d = rect;   // (bottom, left, right, top: the dirty part, cut to the panel's)
+    float rc[4] = { fminf(d[0], ui_background_get_bottom(b)), fmaxf(d[1], ui_background_get_left(b)),
+                    fminf(d[2], ui_background_get_right(b)), fmaxf(d[3], ui_background_get_top(b)) };
+    return rc[0] < rc[3] || rc[2] < rc[1] ? 0 : ui_full_background_draw_background(p->sheet, rc);
+}
+internal int scr_panel_make(ee_ui_form *f, int *index, struct scr_panel *p, unsigned group) {   // 0 no memory
+    static const float black[3] = { 0, 0, 0 };
+    p->form = f;
+    if (!(p->back = ui_panel_new(f, "textures\\EEGenericBack", black, 1, 3))) return 0;
+    if (!(p->edge = scr_label(f, index, "", scr_body_font(), group))) return 0;
+    for (int i = 0; i < (int)(sizeof g_scr_panel / sizeof *g_scr_panel); i++) {
+        if (g_scr_panel[i]) continue;
+        static const struct ui_panel_calls own = { scr_panel_open, scr_panel_close, scr_panel_draw };
+        ui_panel_own(g_scr_panel_vt, p->back, &own, &g_scr_panel_class);
+        g_scr_panel[i] = p;
+        break;   // (no room: the menus' ground in every look)
+    }
+    return 1;
+}
+internal void scr_panel_put(struct scr_panel *p, float left, float top, float right, float bottom) {
+    p->parchment = g_scr_look->parchment;
+    ui_panel_place(p->back, left, top, right, bottom);
+    if (!p->parchment) { scr_hide(p->edge); ui_control_set_border(p->edge, 0); return; }
+    scr_put(p->edge, left, top, right + 1, bottom + 1, NULL);   // (the panel's right and bottom are its last pixel)
+    ui_control_set_border_type(p->edge, 1);
+    ui_control_set_border(p->edge, (unsigned long)scr_px(3));   // (the editor's small map's)
+}
+
 // a flat button without a text (a row's frame, a card's)
 internal ee_ui_control *scr_frame(ee_ui_form *f, int *index, unsigned group) {
     ee_ui_control *b = button_new((unsigned long)*index + 100, NULL, NULL, NULL, k_scr_none, f, (unsigned long)*index, 0);
@@ -205,7 +348,7 @@ internal ee_ui_control *scr_frame(ee_ui_form *f, int *index, unsigned group) {
 internal ee_ui_control *scr_edit(ee_ui_form *f, int *index, unsigned long chars, unsigned group) {
     ee_ui_control *box = edit_box_line_new((unsigned)*index + 100, chars, k_scr_none, f, index);
     if (!box) return NULL;
-    ui_control_set_bg_opacity(box, 0.4f);
+    ui_control_set_bg_opacity(box, k_scr_menu.edit);
     ui_form_put_in(f, box, group);
     return box;
 }
@@ -347,8 +490,13 @@ internal int scr_cut_in(ee_ui_control *c, struct scr_pane *p) {
 // made), placed (left, top, right, bottom in the window's pixels)
 internal int scr_pane_frame(ee_ui_form *f, int *index, struct scr_pane *p, unsigned group) {
     if (!(p->frame = scr_label(f, index, "", scr_body_font(), group))) return 0;
-    ui_control_set_bg_opacity(p->frame, 0.35f);
+    ui_control_set_bg_opacity(p->frame, k_scr_menu.frame);
     return 1;
+}
+// a column in the look of now: its ground - opaque: a list's, black over what it covers -, its bar's track
+internal void scr_look_pane(struct scr_pane *p, int opaque) {
+    if (p->frame) ui_control_set_bg_opacity(p->frame, opaque ? 1 : g_scr_look->frame);
+    if (p->track) ui_control_set_bg_opacity(p->track, g_scr_look->track);
 }
 internal void scr_frame_put(struct scr_pane *p, float left, float top, float right, float bottom) {
     if (!p->frame) return;
@@ -421,7 +569,7 @@ internal int scr_pics_make(ee_ui_form *f) {
 internal int scr_bar_make(ee_ui_form *f, int *index, struct scr_pane *p, unsigned group) {
     if (!scr_pics_make(f)) return 0;
     if (!(p->track = scr_label(f, index, "", scr_body_font(), group))) return 0;
-    ui_control_set_bg_opacity(p->track, 0.55f);
+    ui_control_set_bg_opacity(p->track, k_scr_menu.track);
     if (!(p->up = scr_pic_button(f, index, g_scr.pic[SCR_PIC_UP], g_scr.pic[SCR_PIC_UP_DOWN], group))) return 0;
     if (!(p->down = scr_pic_button(f, index, g_scr.pic[SCR_PIC_DOWN], g_scr.pic[SCR_PIC_DOWN_DOWN], group))) return 0;
     return (p->thumb = scr_pic_button(f, index, g_scr.pic[SCR_PIC_BALL], NULL, group)) != NULL;

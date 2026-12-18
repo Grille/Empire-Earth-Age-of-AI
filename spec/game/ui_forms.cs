@@ -1239,10 +1239,27 @@ unsafe struct UIEditBox
     GEText* text;
 }
 
-/// made in 0x58E400
+/// a picture of columns x rows tiles drawn over the whole window, Low-Level Engine.dll's UIFullBackground: the scenario
+/// editor's parchment ("textures\Scenfull", 4, 3, the editor, 800, 600 - made in 0x58E400), loaded as the editor opens
+/// (0x58F363), drawn under its full pages
 [size((ee)0x2C, (aoc)0x2C), vtable((ee)0x0082F808, (aoc)0x008450EC)]
 unsafe struct UIFullBackground
 {
+    /// name a UString* (copied; the tiles <name>_<row>_<column>, from 1), the size it is designed for: the tiles are
+    /// stretched by the window's over it. None loaded yet
+    [export("Low-Level Engine.dll", "??0UIFullBackground@@QAE@ABVUString@@KKPAVUIForm@@KK@Z")]
+    extern void* init(void* name, uint32 columns, uint32 rows, UIForm* form, uint32 designed_width, uint32 designed_height);
+
+    /// its tiles' textures loaded (desc a GETextureDescription), let go
+    [export("Low-Level Engine.dll", "?LoadBackground@UIFullBackground@@UAEJABUGETextureDescription@@@Z")]
+    extern int32 load_background(void* desc);
+
+    [export("Low-Level Engine.dll", "?UnloadBackground@UIFullBackground@@UAEJXZ")]
+    extern int32 unload_background();
+
+    /// its part in rect (a GERectangle, window pixels) - loaded only
+    [export("Low-Level Engine.dll", "?DrawBackground@UIFullBackground@@UAEJABVGERectangle@@@Z")]
+    extern int32 draw_background(void* rect);
 }
 
 /// made in 0x56B75E, 0x571B93

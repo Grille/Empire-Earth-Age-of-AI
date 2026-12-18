@@ -883,6 +883,10 @@ internal int spec_imports(void) {
     bad += spec_export((void **)&fn_ui_bitmap_init, "Low-Level Engine.dll", "??0UIBitmap@@QAE@KPAVGEBitmap@@ABVGERectangle@@PAVUIForm@@K@Z", "UIBitmap.init");
     bad += spec_export((void **)&fn_ui_bitmap_bitmap_copy_data, "Low-Level Engine.dll", "?CopyData@UIBitmap@@UAEJXZ", "UIBitmap.bitmap_copy_data");
     bad += spec_export((void **)&fn_ui_bitmap_bitmap_draw_polygons, "Low-Level Engine.dll", "?DrawPolygons@UIBitmap@@UAEJXZ", "UIBitmap.bitmap_draw_polygons");
+    bad += spec_export((void **)&fn_ui_full_background_init, "Low-Level Engine.dll", "??0UIFullBackground@@QAE@ABVUString@@KKPAVUIForm@@KK@Z", "UIFullBackground.init");
+    bad += spec_export((void **)&fn_ui_full_background_load_background, "Low-Level Engine.dll", "?LoadBackground@UIFullBackground@@UAEJABUGETextureDescription@@@Z", "UIFullBackground.load_background");
+    bad += spec_export((void **)&fn_ui_full_background_unload_background, "Low-Level Engine.dll", "?UnloadBackground@UIFullBackground@@UAEJXZ", "UIFullBackground.unload_background");
+    bad += spec_export((void **)&fn_ui_full_background_draw_background, "Low-Level Engine.dll", "?DrawBackground@UIFullBackground@@UAEJABVGERectangle@@@Z", "UIFullBackground.draw_background");
     bad += spec_export((void **)&fn_uilb_string_init, "Low-Level Engine.dll", "??0UILBString@@QAE@KAAV?$vector@VUWideString@@V?$allocator@VUWideString@@@std@@@std@@PAVGEFont@@_NABVGERectangle@@PAVUIForm@@KK@Z", "UILBString.init");
     bad += spec_import(&data_ui_imports_iat_b_full_draw_background, "Low-Level Engine.dll", "?DrawBackground@UIBFull@@UAEJABVGERectangle@@@Z", "ui_imports.iat_b_full_draw_background");
     bad += spec_import(&data_ui_imports_iat_b_full_set_bitmap_texture, "Low-Level Engine.dll", "?SetBitmapTexture@UIBFull@@UAEXPAVGETexture@@KK@Z", "ui_imports.iat_b_full_set_bitmap_texture");

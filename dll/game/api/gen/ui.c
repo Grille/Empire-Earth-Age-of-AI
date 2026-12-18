@@ -661,6 +661,11 @@ internal inline uint32_t *ui_control_id_at(const ee_ui_control *o) { return (uin
 internal inline uint32_t ui_control_get_border(const ee_ui_control *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_control_set_border(ee_ui_control *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_control_border_at(const ee_ui_control *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t ui_control_get_border_type(const ee_ui_control *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void ui_control_set_border_type(ee_ui_control *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *ui_control_border_type_at(const ee_ui_control *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t ui_control_get_kind(const ee_ui_control *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void ui_control_set_kind(ee_ui_control *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -822,6 +827,11 @@ internal inline uint32_t *ui_button_id_at(const ee_ui_button *o) { return (uint3
 internal inline uint32_t ui_button_get_border(const ee_ui_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_button_set_border(ee_ui_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_button_border_at(const ee_ui_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t ui_button_get_border_type(const ee_ui_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void ui_button_set_border_type(ee_ui_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *ui_button_border_type_at(const ee_ui_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t ui_button_get_kind(const ee_ui_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void ui_button_set_kind(ee_ui_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -936,6 +946,11 @@ internal inline uint32_t *ui_dual_button_id_at(const ui_dual_button *o) { return
 internal inline uint32_t ui_dual_button_get_border(const ui_dual_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_dual_button_set_border(ui_dual_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_dual_button_border_at(const ui_dual_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t ui_dual_button_get_border_type(const ui_dual_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void ui_dual_button_set_border_type(ui_dual_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *ui_dual_button_border_type_at(const ui_dual_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t ui_dual_button_get_kind(const ui_dual_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void ui_dual_button_set_kind(ui_dual_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1166,6 +1181,11 @@ internal inline uint32_t *ui_dialog_ok_id_at(const ee_ui_dialog_ok *o) { return 
 internal inline uint32_t ui_dialog_ok_get_border(const ee_ui_dialog_ok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void ui_dialog_ok_set_border(ee_ui_dialog_ok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *ui_dialog_ok_border_at(const ee_ui_dialog_ok *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t ui_dialog_ok_get_border_type(const ee_ui_dialog_ok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void ui_dialog_ok_set_border_type(ee_ui_dialog_ok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *ui_dialog_ok_border_type_at(const ee_ui_dialog_ok *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t ui_dialog_ok_get_kind(const ee_ui_dialog_ok *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void ui_dialog_ok_set_kind(ee_ui_dialog_ok *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1219,6 +1239,10 @@ typedef void (__thiscall *ui_background_open_fn)(ee_ui_background *);
 internal inline void ui_background_open(ee_ui_background *ui_background) { ((ui_background_open_fn)(*(void ***)ui_background)[slot_ui_background_open])(ui_background); }
 typedef void (__thiscall *ui_background_relayout_background_fn)(ee_ui_background *);
 internal inline void ui_background_relayout_background(ee_ui_background *ui_background) { ((ui_background_relayout_background_fn)(*(void ***)ui_background)[slot_ui_background_relayout_background])(ui_background); }
+// draws its part in rect (a GERectangle, a dirty rectangle of the form's: UIForm::DrawBackground gives it to every
+// visible background it meets, not cut to the background's own)
+typedef int (__thiscall *ui_background_draw_background_fn)(ee_ui_background *, void *);
+internal inline int ui_background_draw_background(ee_ui_background *ui_background, void *rect) { return ((ui_background_draw_background_fn)(*(void ***)ui_background)[slot_ui_background_draw_background])(ui_background, rect); }
 
 // class UIEvent (ee_ui_event)
 // what a control or a form does, Low-Level Engine.dll's UIEvent (a UReferenceCounter: vtable, refcount, 0): the
@@ -1788,6 +1812,7 @@ internal int spec_ui_select(int build) {
         of_ui_control_index = 0x7C;
         of_ui_control_id = 0x80;
         of_ui_control_border = 0x88;
+        of_ui_control_border_type = 0x74;
         of_ui_control_kind = 0x70;
         of_ui_control_help_string_id = 0x8C;
         of_ui_control_draw_frames = 0x84;
@@ -1852,6 +1877,7 @@ internal int spec_ui_select(int build) {
         slot_ui_background_close = 1;
         slot_ui_background_open = 2;
         slot_ui_background_relayout_background = 3;
+        slot_ui_background_draw_background = 5;
         size_ui_event = 0xC;
         slot_ui_event_execute = 1;
         slot_ui_event_initialize_event = 2;
@@ -2140,6 +2166,7 @@ internal int spec_ui_select(int build) {
         of_ui_control_index = 0x7C;
         of_ui_control_id = 0x80;
         of_ui_control_border = 0x88;
+        of_ui_control_border_type = 0x74;
         of_ui_control_kind = 0x70;
         of_ui_control_help_string_id = 0x8C;
         of_ui_control_draw_frames = 0x84;
@@ -2204,6 +2231,7 @@ internal int spec_ui_select(int build) {
         slot_ui_background_close = 1;
         slot_ui_background_open = 2;
         slot_ui_background_relayout_background = 3;
+        slot_ui_background_draw_background = 5;
         size_ui_event = 0xC;
         slot_ui_event_execute = 1;
         slot_ui_event_initialize_event = 2;

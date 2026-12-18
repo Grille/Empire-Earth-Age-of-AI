@@ -806,6 +806,11 @@ unsafe struct UIControl
     [offset(0x88), found(c)]
     uint32 border;
 
+    /// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+    /// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+    [offset(0x74), found(c)]
+    uint32 border_type;
+
     /// its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
     [offset(0x70), found(c)]
     uint32 kind;
@@ -1072,6 +1077,11 @@ unsafe struct UIBackground
 
     [slot(3)]
     extern void relayout_background();
+
+    /// draws its part in rect (a GERectangle, a dirty rectangle of the form's: UIForm::DrawBackground gives it to every
+    /// visible background it meets, not cut to the background's own)
+    [slot(5)]
+    extern int32 draw_background(void* rect);
 }
 
 /// what a control or a form does, Low-Level Engine.dll's UIEvent (a UReferenceCounter: vtable, refcount, 0): the

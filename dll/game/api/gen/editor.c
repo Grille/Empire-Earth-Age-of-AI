@@ -310,6 +310,11 @@ internal inline uint32_t *eeseb_select_id_at(const eeseb_select *o) { return (ui
 internal inline uint32_t eeseb_select_get_border(const eeseb_select *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseb_select_set_border(eeseb_select *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseb_select_border_at(const eeseb_select *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseb_select_get_border_type(const eeseb_select *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseb_select_set_border_type(eeseb_select *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseb_select_border_type_at(const eeseb_select *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseb_select_get_kind(const eeseb_select *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseb_select_set_kind(eeseb_select *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -400,6 +405,11 @@ internal inline uint32_t *eesecb_max_player_id_at(const eesecb_max_player *o) { 
 internal inline uint32_t eesecb_max_player_get_border(const eesecb_max_player *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesecb_max_player_set_border(eesecb_max_player *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesecb_max_player_border_at(const eesecb_max_player *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesecb_max_player_get_border_type(const eesecb_max_player *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesecb_max_player_set_border_type(eesecb_max_player *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesecb_max_player_border_type_at(const eesecb_max_player *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesecb_max_player_get_kind(const eesecb_max_player *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesecb_max_player_set_kind(eesecb_max_player *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -819,6 +829,11 @@ internal inline uint32_t *eeseps_set_players_id_at(const eeseps_set_players *o) 
 internal inline uint32_t eeseps_set_players_get_border(const eeseps_set_players *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseps_set_players_set_border(eeseps_set_players *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseps_set_players_border_at(const eeseps_set_players *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseps_set_players_get_border_type(const eeseps_set_players *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseps_set_players_set_border_type(eeseps_set_players *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseps_set_players_border_type_at(const eeseps_set_players *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseps_set_players_get_kind(const eeseps_set_players *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseps_set_players_set_kind(eeseps_set_players *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -917,6 +932,11 @@ internal inline uint32_t *eeserb_unit_types_id_at(const eeserb_unit_types *o) { 
 internal inline uint32_t eeserb_unit_types_get_border(const eeserb_unit_types *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeserb_unit_types_set_border(eeserb_unit_types *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeserb_unit_types_border_at(const eeserb_unit_types *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeserb_unit_types_get_border_type(const eeserb_unit_types *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeserb_unit_types_set_border_type(eeserb_unit_types *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeserb_unit_types_border_type_at(const eeserb_unit_types *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeserb_unit_types_get_kind(const eeserb_unit_types *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeserb_unit_types_set_kind(eeserb_unit_types *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1001,6 +1021,11 @@ internal inline uint32_t *eesetsa_combo_box_id_at(const eesetsa_combo_box *o) { 
 internal inline uint32_t eesetsa_combo_box_get_border(const eesetsa_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetsa_combo_box_set_border(eesetsa_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetsa_combo_box_border_at(const eesetsa_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetsa_combo_box_get_border_type(const eesetsa_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetsa_combo_box_set_border_type(eesetsa_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetsa_combo_box_border_type_at(const eesetsa_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetsa_combo_box_get_kind(const eesetsa_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetsa_combo_box_set_kind(eesetsa_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1092,6 +1117,11 @@ internal inline uint32_t *eesetsa_edit_box_id_at(const eesetsa_edit_box *o) { re
 internal inline uint32_t eesetsa_edit_box_get_border(const eesetsa_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetsa_edit_box_set_border(eesetsa_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetsa_edit_box_border_at(const eesetsa_edit_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetsa_edit_box_get_border_type(const eesetsa_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetsa_edit_box_set_border_type(eesetsa_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetsa_edit_box_border_type_at(const eesetsa_edit_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetsa_edit_box_get_kind(const eesetsa_edit_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetsa_edit_box_set_kind(eesetsa_edit_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1189,6 +1219,11 @@ internal inline uint32_t *eesetsc_combo_box_id_at(const eesetsc_combo_box *o) { 
 internal inline uint32_t eesetsc_combo_box_get_border(const eesetsc_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetsc_combo_box_set_border(eesetsc_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetsc_combo_box_border_at(const eesetsc_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetsc_combo_box_get_border_type(const eesetsc_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetsc_combo_box_set_border_type(eesetsc_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetsc_combo_box_border_type_at(const eesetsc_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetsc_combo_box_get_kind(const eesetsc_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetsc_combo_box_set_kind(eesetsc_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1325,6 +1360,11 @@ internal inline uint32_t *eesetse_combo_box_id_at(const eesetse_combo_box *o) { 
 internal inline uint32_t eesetse_combo_box_get_border(const eesetse_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetse_combo_box_set_border(eesetse_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetse_combo_box_border_at(const eesetse_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetse_combo_box_get_border_type(const eesetse_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetse_combo_box_set_border_type(eesetse_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetse_combo_box_border_type_at(const eesetse_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetse_combo_box_get_kind(const eesetse_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetse_combo_box_set_kind(eesetse_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1409,6 +1449,11 @@ internal inline uint32_t *eesetse_scenario_combo_box_id_at(const eesetse_scenari
 internal inline uint32_t eesetse_scenario_combo_box_get_border(const eesetse_scenario_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetse_scenario_combo_box_set_border(eesetse_scenario_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetse_scenario_combo_box_border_at(const eesetse_scenario_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetse_scenario_combo_box_get_border_type(const eesetse_scenario_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetse_scenario_combo_box_set_border_type(eesetse_scenario_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetse_scenario_combo_box_border_type_at(const eesetse_scenario_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetse_scenario_combo_box_get_kind(const eesetse_scenario_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetse_scenario_combo_box_set_kind(eesetse_scenario_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1774,6 +1819,11 @@ internal inline uint32_t *eesetso_unit_list_id_at(const eesetso_unit_list *o) { 
 internal inline uint32_t eesetso_unit_list_get_border(const eesetso_unit_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetso_unit_list_set_border(eesetso_unit_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetso_unit_list_border_at(const eesetso_unit_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetso_unit_list_get_border_type(const eesetso_unit_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetso_unit_list_set_border_type(eesetso_unit_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetso_unit_list_border_type_at(const eesetso_unit_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetso_unit_list_get_kind(const eesetso_unit_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetso_unit_list_set_kind(eesetso_unit_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1877,6 +1927,11 @@ internal inline uint32_t *eesets_show_i_ds_check_box_id_at(const eesets_show_i_d
 internal inline uint32_t eesets_show_i_ds_check_box_get_border(const eesets_show_i_ds_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesets_show_i_ds_check_box_set_border(eesets_show_i_ds_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesets_show_i_ds_check_box_border_at(const eesets_show_i_ds_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesets_show_i_ds_check_box_get_border_type(const eesets_show_i_ds_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesets_show_i_ds_check_box_set_border_type(eesets_show_i_ds_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesets_show_i_ds_check_box_border_type_at(const eesets_show_i_ds_check_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesets_show_i_ds_check_box_get_kind(const eesets_show_i_ds_check_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesets_show_i_ds_check_box_set_kind(eesets_show_i_ds_check_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -1968,6 +2023,11 @@ internal inline uint32_t *eesets_trigger_ui_combo_box_id_at(const eesets_trigger
 internal inline uint32_t eesets_trigger_ui_combo_box_get_border(const eesets_trigger_ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesets_trigger_ui_combo_box_set_border(eesets_trigger_ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesets_trigger_ui_combo_box_border_at(const eesets_trigger_ui_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesets_trigger_ui_combo_box_get_border_type(const eesets_trigger_ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesets_trigger_ui_combo_box_set_border_type(eesets_trigger_ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesets_trigger_ui_combo_box_border_type_at(const eesets_trigger_ui_combo_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesets_trigger_ui_combo_box_get_kind(const eesets_trigger_ui_combo_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesets_trigger_ui_combo_box_set_kind(eesets_trigger_ui_combo_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2055,6 +2115,11 @@ internal inline uint32_t *eesetsuicb_player_id_at(const eesetsuicb_player *o) { 
 internal inline uint32_t eesetsuicb_player_get_border(const eesetsuicb_player *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eesetsuicb_player_set_border(eesetsuicb_player *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eesetsuicb_player_border_at(const eesetsuicb_player *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eesetsuicb_player_get_border_type(const eesetsuicb_player *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eesetsuicb_player_set_border_type(eesetsuicb_player *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eesetsuicb_player_border_type_at(const eesetsuicb_player *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eesetsuicb_player_get_kind(const eesetsuicb_player *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eesetsuicb_player_set_kind(eesetsuicb_player *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2143,6 +2208,11 @@ internal inline uint32_t *eese_tab_id_at(const eese_tab *o) { return (uint32_t *
 internal inline uint32_t eese_tab_get_border(const eese_tab *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eese_tab_set_border(eese_tab *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eese_tab_border_at(const eese_tab *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eese_tab_get_border_type(const eese_tab *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eese_tab_set_border_type(eese_tab *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eese_tab_border_type_at(const eese_tab *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eese_tab_get_kind(const eese_tab *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eese_tab_set_kind(eese_tab *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2237,6 +2307,11 @@ internal inline uint32_t *eeseuib_diplomacy_id_at(const eeseuib_diplomacy *o) { 
 internal inline uint32_t eeseuib_diplomacy_get_border(const eeseuib_diplomacy *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseuib_diplomacy_set_border(eeseuib_diplomacy *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseuib_diplomacy_border_at(const eeseuib_diplomacy *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseuib_diplomacy_get_border_type(const eeseuib_diplomacy *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseuib_diplomacy_set_border_type(eeseuib_diplomacy *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseuib_diplomacy_border_type_at(const eeseuib_diplomacy *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseuib_diplomacy_get_kind(const eeseuib_diplomacy *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseuib_diplomacy_set_kind(eeseuib_diplomacy *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2336,6 +2411,11 @@ internal inline uint32_t *eeseuic_command_units_id_at(const eeseuic_command_unit
 internal inline uint32_t eeseuic_command_units_get_border(const eeseuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseuic_command_units_set_border(eeseuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseuic_command_units_border_at(const eeseuic_command_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseuic_command_units_get_border_type(const eeseuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseuic_command_units_set_border_type(eeseuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseuic_command_units_border_type_at(const eeseuic_command_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseuic_command_units_get_kind(const eeseuic_command_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseuic_command_units_set_kind(eeseuic_command_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2420,6 +2500,11 @@ internal inline uint32_t *eeseuic_trigger_select_units_id_at(const eeseuic_trigg
 internal inline uint32_t eeseuic_trigger_select_units_get_border(const eeseuic_trigger_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseuic_trigger_select_units_set_border(eeseuic_trigger_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseuic_trigger_select_units_border_at(const eeseuic_trigger_select_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseuic_trigger_select_units_get_border_type(const eeseuic_trigger_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseuic_trigger_select_units_set_border_type(eeseuic_trigger_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseuic_trigger_select_units_border_type_at(const eeseuic_trigger_select_units *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseuic_trigger_select_units_get_kind(const eeseuic_trigger_select_units *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseuic_trigger_select_units_set_kind(eeseuic_trigger_select_units *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2507,6 +2592,11 @@ internal inline uint32_t *eeseui_tech_list_box_id_at(const eeseui_tech_list_box 
 internal inline uint32_t eeseui_tech_list_box_get_border(const eeseui_tech_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseui_tech_list_box_set_border(eeseui_tech_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseui_tech_list_box_border_at(const eeseui_tech_list_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseui_tech_list_box_get_border_type(const eeseui_tech_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseui_tech_list_box_set_border_type(eeseui_tech_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseui_tech_list_box_border_type_at(const eeseui_tech_list_box *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseui_tech_list_box_get_kind(const eeseui_tech_list_box *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseui_tech_list_box_set_kind(eeseui_tech_list_box *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2585,6 +2675,11 @@ internal inline uint32_t *se_color_list_id_at(const ee_se_color_list *o) { retur
 internal inline uint32_t se_color_list_get_border(const ee_se_color_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void se_color_list_set_border(ee_se_color_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *se_color_list_border_at(const ee_se_color_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t se_color_list_get_border_type(const ee_se_color_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void se_color_list_set_border_type(ee_se_color_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *se_color_list_border_type_at(const ee_se_color_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t se_color_list_get_kind(const ee_se_color_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void se_color_list_set_kind(ee_se_color_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2719,6 +2814,11 @@ internal inline uint32_t *eeseui_terrain_type_lb_id_at(const eeseui_terrain_type
 internal inline uint32_t eeseui_terrain_type_lb_get_border(const eeseui_terrain_type_lb *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeseui_terrain_type_lb_set_border(eeseui_terrain_type_lb *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeseui_terrain_type_lb_border_at(const eeseui_terrain_type_lb *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeseui_terrain_type_lb_get_border_type(const eeseui_terrain_type_lb *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeseui_terrain_type_lb_set_border_type(eeseui_terrain_type_lb *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeseui_terrain_type_lb_border_type_at(const eeseui_terrain_type_lb *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeseui_terrain_type_lb_get_kind(const eeseui_terrain_type_lb *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeseui_terrain_type_lb_set_kind(eeseui_terrain_type_lb *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2909,6 +3009,11 @@ internal inline uint32_t *eeuifseb_remove_cargo_id_at(const eeuifseb_remove_carg
 internal inline uint32_t eeuifseb_remove_cargo_get_border(const eeuifseb_remove_cargo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifseb_remove_cargo_set_border(eeuifseb_remove_cargo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifseb_remove_cargo_border_at(const eeuifseb_remove_cargo *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifseb_remove_cargo_get_border_type(const eeuifseb_remove_cargo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifseb_remove_cargo_set_border_type(eeuifseb_remove_cargo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifseb_remove_cargo_border_type_at(const eeuifseb_remove_cargo *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifseb_remove_cargo_get_kind(const eeuifseb_remove_cargo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifseb_remove_cargo_set_kind(eeuifseb_remove_cargo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -2999,6 +3104,11 @@ internal inline uint32_t *eeuifseb_rotation_id_at(const eeuifseb_rotation *o) { 
 internal inline uint32_t eeuifseb_rotation_get_border(const eeuifseb_rotation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifseb_rotation_set_border(eeuifseb_rotation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifseb_rotation_border_at(const eeuifseb_rotation *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifseb_rotation_get_border_type(const eeuifseb_rotation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifseb_rotation_set_border_type(eeuifseb_rotation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifseb_rotation_border_type_at(const eeuifseb_rotation *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifseb_rotation_get_kind(const eeuifseb_rotation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifseb_rotation_set_kind(eeuifseb_rotation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3099,6 +3209,11 @@ internal inline uint32_t *eeuifseb_unit_type_id_at(const eeuifseb_unit_type *o) 
 internal inline uint32_t eeuifseb_unit_type_get_border(const eeuifseb_unit_type *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifseb_unit_type_set_border(eeuifseb_unit_type *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifseb_unit_type_border_at(const eeuifseb_unit_type *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifseb_unit_type_get_border_type(const eeuifseb_unit_type *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifseb_unit_type_set_border_type(eeuifseb_unit_type *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifseb_unit_type_border_type_at(const eeuifseb_unit_type *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifseb_unit_type_get_kind(const eeuifseb_unit_type *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifseb_unit_type_set_kind(eeuifseb_unit_type *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3177,6 +3292,11 @@ internal inline uint32_t *eeuifsees_elevation_id_at(const eeuifsees_elevation *o
 internal inline uint32_t eeuifsees_elevation_get_border(const eeuifsees_elevation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifsees_elevation_set_border(eeuifsees_elevation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifsees_elevation_border_at(const eeuifsees_elevation *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifsees_elevation_get_border_type(const eeuifsees_elevation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifsees_elevation_set_border_type(eeuifsees_elevation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifsees_elevation_border_type_at(const eeuifsees_elevation *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifsees_elevation_get_kind(const eeuifsees_elevation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifsees_elevation_set_kind(eeuifsees_elevation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3277,6 +3397,11 @@ internal inline uint32_t *eeuifselb_cargo_list_id_at(const eeuifselb_cargo_list 
 internal inline uint32_t eeuifselb_cargo_list_get_border(const eeuifselb_cargo_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifselb_cargo_list_set_border(eeuifselb_cargo_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifselb_cargo_list_border_at(const eeuifselb_cargo_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifselb_cargo_list_get_border_type(const eeuifselb_cargo_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifselb_cargo_list_set_border_type(eeuifselb_cargo_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifselb_cargo_list_border_type_at(const eeuifselb_cargo_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifselb_cargo_list_get_kind(const eeuifselb_cargo_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifselb_cargo_list_set_kind(eeuifselb_cargo_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3353,6 +3478,11 @@ internal inline uint32_t *se_unit_list_id_at(const ee_se_unit_list *o) { return 
 internal inline uint32_t se_unit_list_get_border(const ee_se_unit_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void se_unit_list_set_border(ee_se_unit_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *se_unit_list_border_at(const ee_se_unit_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t se_unit_list_get_border_type(const ee_se_unit_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void se_unit_list_set_border_type(ee_se_unit_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *se_unit_list_border_type_at(const ee_se_unit_list *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t se_unit_list_get_kind(const ee_se_unit_list *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void se_unit_list_set_kind(ee_se_unit_list *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3450,6 +3580,11 @@ internal inline uint32_t *eeuifse_main_button_id_at(const eeuifse_main_button *o
 internal inline uint32_t eeuifse_main_button_get_border(const eeuifse_main_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifse_main_button_set_border(eeuifse_main_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifse_main_button_border_at(const eeuifse_main_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifse_main_button_get_border_type(const eeuifse_main_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifse_main_button_set_border_type(eeuifse_main_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifse_main_button_border_type_at(const eeuifse_main_button *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifse_main_button_get_kind(const eeuifse_main_button *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifse_main_button_set_kind(eeuifse_main_button *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3529,6 +3664,11 @@ internal inline uint32_t *eeuifse_paint_id_at(const eeuifse_paint *o) { return (
 internal inline uint32_t eeuifse_paint_get_border(const eeuifse_paint *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifse_paint_set_border(eeuifse_paint *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifse_paint_border_at(const eeuifse_paint *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifse_paint_get_border_type(const eeuifse_paint *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifse_paint_set_border_type(eeuifse_paint *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifse_paint_border_type_at(const eeuifse_paint *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifse_paint_get_kind(const eeuifse_paint *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifse_paint_set_kind(eeuifse_paint *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3627,6 +3767,11 @@ internal inline uint32_t *eeuifse_paint_elevation_id_at(const eeuifse_paint_elev
 internal inline uint32_t eeuifse_paint_elevation_get_border(const eeuifse_paint_elevation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifse_paint_elevation_set_border(eeuifse_paint_elevation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifse_paint_elevation_border_at(const eeuifse_paint_elevation *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifse_paint_elevation_get_border_type(const eeuifse_paint_elevation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifse_paint_elevation_set_border_type(eeuifse_paint_elevation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifse_paint_elevation_border_type_at(const eeuifse_paint_elevation *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifse_paint_elevation_get_kind(const eeuifse_paint_elevation *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifse_paint_elevation_set_kind(eeuifse_paint_elevation *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3727,6 +3872,11 @@ internal inline uint32_t *eeuifserb_brush_id_at(const eeuifserb_brush *o) { retu
 internal inline uint32_t eeuifserb_brush_get_border(const eeuifserb_brush *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifserb_brush_set_border(eeuifserb_brush *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifserb_brush_border_at(const eeuifserb_brush *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifserb_brush_get_border_type(const eeuifserb_brush *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifserb_brush_set_border_type(eeuifserb_brush *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifserb_brush_border_type_at(const eeuifserb_brush *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifserb_brush_get_kind(const eeuifserb_brush *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifserb_brush_set_kind(eeuifserb_brush *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3814,6 +3964,11 @@ internal inline uint32_t *eeuifse_redo_id_at(const eeuifse_redo *o) { return (ui
 internal inline uint32_t eeuifse_redo_get_border(const eeuifse_redo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifse_redo_set_border(eeuifse_redo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifse_redo_border_at(const eeuifse_redo *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifse_redo_get_border_type(const eeuifse_redo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifse_redo_set_border_type(eeuifse_redo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifse_redo_border_type_at(const eeuifse_redo *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifse_redo_get_kind(const eeuifse_redo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifse_redo_set_kind(eeuifse_redo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -3905,6 +4060,11 @@ internal inline uint32_t *eeuifsetrb_paint_type_id_at(const eeuifsetrb_paint_typ
 internal inline uint32_t eeuifsetrb_paint_type_get_border(const eeuifsetrb_paint_type *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifsetrb_paint_type_set_border(eeuifsetrb_paint_type *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifsetrb_paint_type_border_at(const eeuifsetrb_paint_type *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifsetrb_paint_type_get_border_type(const eeuifsetrb_paint_type *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifsetrb_paint_type_set_border_type(eeuifsetrb_paint_type *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifsetrb_paint_type_border_type_at(const eeuifsetrb_paint_type *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifsetrb_paint_type_get_kind(const eeuifsetrb_paint_type *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifsetrb_paint_type_set_kind(eeuifsetrb_paint_type *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -4009,6 +4169,11 @@ internal inline uint32_t *eeuifse_terrain_paint_id_at(const eeuifse_terrain_pain
 internal inline uint32_t eeuifse_terrain_paint_get_border(const eeuifse_terrain_paint *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifse_terrain_paint_set_border(eeuifse_terrain_paint *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifse_terrain_paint_border_at(const eeuifse_terrain_paint *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifse_terrain_paint_get_border_type(const eeuifse_terrain_paint *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifse_terrain_paint_set_border_type(eeuifse_terrain_paint *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifse_terrain_paint_border_type_at(const eeuifse_terrain_paint *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifse_terrain_paint_get_kind(const eeuifse_terrain_paint *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifse_terrain_paint_set_kind(eeuifse_terrain_paint *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }
@@ -4092,6 +4257,11 @@ internal inline uint32_t *eeuifse_undo_id_at(const eeuifse_undo *o) { return (ui
 internal inline uint32_t eeuifse_undo_get_border(const eeuifse_undo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border); }
 internal inline void eeuifse_undo_set_border(eeuifse_undo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border) = v; }
 internal inline uint32_t *eeuifse_undo_border_at(const eeuifse_undo *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border); }
+// its bevel's way: 0 sunken (dark at the top and left - the constructor's, a label's, an edit box's), 1 raised (a
+// button's until it is held down); CopyData copies it to +0x78, which DrawBorder reads
+internal inline uint32_t eeuifse_undo_get_border_type(const eeuifse_undo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
+internal inline void eeuifse_undo_set_border_type(eeuifse_undo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_border_type) = v; }
+internal inline uint32_t *eeuifse_undo_border_type_at(const eeuifse_undo *o) { return (uint32_t *)((uint8_t *)o + of_ui_control_border_type); }
 // its kind, the constructor's first argument (UIBitmap 10, UIListBox 5)
 internal inline uint32_t eeuifse_undo_get_kind(const eeuifse_undo *o) { return *(uint32_t *)((uint8_t *)o + of_ui_control_kind); }
 internal inline void eeuifse_undo_set_kind(eeuifse_undo *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_ui_control_kind) = v; }

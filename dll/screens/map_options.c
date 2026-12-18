@@ -46,7 +46,7 @@ struct mop_job {
 };
 internal struct {
     ee_ui_form *form;
-    ee_dialog_back *panel;   // the backdrop: black under the game's frame (the setup screen's options have it)
+    struct scr_panel panel;   // the backdrop: black under the game's frame (the setup screen's options have it), over the editor its parchment
     ee_ui_control *title, *measure;
     struct {
         ee_ui_control *label, *field, *text, *box, *down;   // a choice's field with its text, a number's box to type in, the arrow
@@ -93,7 +93,10 @@ internal struct {
 } g_mop = { .list = -1 };
 internal void *g_mop_btn_vt[UI_EVENT_SLOTS], *g_mop_update_vt[UI_EVENT_SLOTS], *g_mop_escape_vt[UI_EVENT_SLOTS];
 internal float k_mop_bad[3] = { 1, 0.38f, 0.32f };   // a choice that can't be
-internal float k_mop_idle[3] = { 0.45f, 0.45f, 0.45f };   // one that does nothing for the others
+// its look: the setup screen's, as a menu; the editor's (screen.c THE LOOKS)
+internal void mop_look(void) { scr_use(g_mop.setup ? &k_scr_menu : &k_scr_editor); }
+// a row's value in its colour: one that can't be red, one that does nothing for the others grey
+internal const float *mop_value_color(int row) { return g_mop.row[row].bad ? k_mop_bad : g_mop.row[row].idle ? g_scr_look->idle_value : g_scr_look->text; }
 
 // THE GROUPS (the player 2026-11-28: "maybe time for some grouping ... elements of the same section should have no
 // margin to each other"): a heading over the group's rows, its word map_group_<name>; a click folds the group to its
@@ -285,13 +288,10 @@ internal void mop_rows(void) {
             continue;
         }
         char s[SCR_TEXT];
-        float grey = idle ? k_mop_idle[0] : 1;
         scr_fit(g_mop.measure, s, word(mop_setting(i)->key), fx - x0 - 2 * pad);
         scr_set(g_mop.row[i].label, g_mop.row[i].label_text, s);
         scr_put(g_mop.row[i].label, x0 + pad, t, fx - pad, t + bh, body);
-        scr_label_rgb(g_mop.row[i].label, grey, grey, grey);
-        float red[3] = { grey, grey, grey };
-        if (g_mop.row[i].bad) memcpy(red, k_mop_bad, sizeof red);
+        scr_label_color(g_mop.row[i].label, idle ? g_scr_look->idle : g_scr_look->text);
         // the field (a label's or a box's border: sunken) up to its arrow, an idle one without an arrow; over them, not
         // seen, the button that opens the list - a number's over its arrow alone
         float ft = mop_field_top(t), ax = scr_whole(x1) - h, fr = idle ? scr_whole(x1) : ax;
@@ -304,7 +304,7 @@ internal void mop_rows(void) {
             scr_set(g_mop.row[i].text, g_mop.row[i].value_text, s);
             ui_control_set_border(g_mop.row[i].text, scr_bevel());   // (before its place: its text goes inside the border)
             scr_put(g_mop.row[i].text, fx, ft, fr, ft + h, body);
-            scr_label_rgb(g_mop.row[i].text, red[0], red[1], red[2]);
+            scr_label_color(g_mop.row[i].text, mop_value_color(i));
         }
         scr_put(g_mop.row[i].down, ax, ft, ax + h, ft + h, NULL);
     }
@@ -331,9 +331,9 @@ internal void mop_list_place(void) {   // its lines where it is scrolled to
         scr_set(g_mop.item[s].label, g_mop.item[s].text, fit);
         scr_put(g_mop.item[s].button, p->x0, t, p->x1, t + ih, NULL);
         scr_put(g_mop.item[s].label, p->x0 + scr_px(4), t, p->x1 - scr_px(4), t + ih, scr_body_font());
-        float chosen[3] = { 0.3f, 0.34f, 0.36f }, other[3] = { 0, 0, 0 };
-        ui_control_set_bg_color(g_mop.item[s].button, v == g_mop.v[row] && !g_mop.row[row].bad ? chosen : other);
-        scr_label_rgb(g_mop.item[s].label, 1, 1, 1);
+        float other[3] = { 0, 0, 0 };
+        ui_control_set_bg_color(g_mop.item[s].button, v == g_mop.v[row] && !g_mop.row[row].bad ? (float *)g_scr_look->chosen : other);
+        scr_label_color(g_mop.item[s].label, g_scr_look->text);
     }
     for (int s = 0; s < MOP_ITEMS; s++)
         if (g_mop.item[s].k < 0) { scr_hide(g_mop.item[s].button); scr_hide(g_mop.item[s].label); }
@@ -379,9 +379,8 @@ internal void mop_list_open(int row) {
 internal int mop_drawing(const ee_ui_control *c) {   // (the column's covered: called right before c is drawn)
     for (int i = 0; i < MOP_ROWS; i++) {   // a box's text in its colour: set earlier it was white again by its drawing
         if (g_mop.row[i].box != c) continue;
-        float rgb[3] = { 1, 1, 1 };
         ee_text *t = ui_edit_box_get_text((const ui_edit_box *)c);
-        if (t) text_set_fg_color(t, g_mop.row[i].bad ? k_mop_bad : g_mop.row[i].idle ? k_mop_idle : rgb);
+        if (t) text_set_fg_color(t, (float *)mop_value_color(i));
     }
     const float *rc = g_mop.rc;
     if (g_mop.list < 0) return 0;
@@ -445,15 +444,27 @@ internal void mop_tick_show(void) {
     int shown = g_mop.setup == 2 ? 2 : g_mop.keep;
     for (int k = 0; k < 3; k++) scr_pic_show(g_mop.tick_pic[k], g_mop.setup && k == shown);
 }
+// every part in the look of now
+internal void mop_look_all(void) {
+    scr_look_pane(&g_mop.pane[MOP_P_OPTS], 0);
+    scr_look_pane(&g_mop.pane[MOP_P_LIST], 1);
+    scr_look_title(g_mop.title);
+    for (int k = 0; k < mop_groups(); k++) scr_look_bar(g_mop.head[k].button, g_mop.head[k].label);
+    for (int i = 0; i < MOP_ROWS; i++) scr_look_field(g_mop.row[i].text), scr_look_edit(g_mop.row[i].box);
+    scr_look_button(g_mop.reseed), scr_look_button(g_mop.ok), scr_look_button(g_mop.cancel);
+    scr_look_edit(g_mop.seed);
+    scr_look_label(g_mop.tick_label, g_mop.setup == 2);
+}
 internal void mop_place_all(void) {
     ee_window *win = game_window();
     g_mop.w = window_get_width(win), g_mop.h = window_get_height(win);
     ui_form_set_design_size(g_mop.form, g_mop.w, g_mop.h);
     scr_pics_scale();
     mop_list_close();
+    mop_look_all();
     struct mop_place c = mop_layout();
     float bh = scr_px(SCR_BTN_H), pad = scr_px(SCR_PAD), m = scr_px(MOP_MARGIN);
-    ui_panel_place(g_mop.panel, c.l, c.t, c.r, c.b);
+    scr_panel_put(&g_mop.panel, c.l, c.t, c.r, c.b);
     scr_cover(g_mop.form, c.l, c.t, c.r, c.b);   // (the list's shade past it, see-through, still takes the clicks)
     scr_put(g_mop.title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), ui_font_title(scr_font_px(34)));
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
@@ -637,25 +648,25 @@ internal void mop_hover(void) {
         for (int s = 0; s < MOP_ITEMS; s++) {
             if (g_mop.item[s].k < 0) continue;
             int on = in && ui_control_under_mouse(g_mop.item[s].button, f);
-            scr_label_rgb(g_mop.item[s].label, 1, on ? k_scr_focus[1] : 1, on ? k_scr_focus[2] : 1);
+            scr_label_color(g_mop.item[s].label, on ? g_scr_look->focus : g_scr_look->text);
         }
         return;
     }
     for (int i = 0; i < MOP_ROWS; i++) {
         if (g_mop.row[i].y < 0 || !g_mop.row[i].text || g_mop.row[i].idle || g_mop.row[i].bad) continue;
         int on = in && ui_control_under_mouse(g_mop.row[i].field, f);
-        scr_label_rgb(g_mop.row[i].text, 1, on ? k_scr_focus[1] : 1, on ? k_scr_focus[2] : 1);
+        scr_label_color(g_mop.row[i].text, on ? g_scr_look->focus : g_scr_look->text);
     }
     for (int k = 0; k < mop_groups(); k++) {
         int on = in && ui_control_under_mouse(g_mop.head[k].button, f);
-        scr_label_rgb(g_mop.head[k].label, 1, on ? k_scr_focus[1] : 1, on ? k_scr_focus[2] : 1);
+        scr_label_color(g_mop.head[k].label, on ? g_scr_look->focus : g_scr_look->text);
     }
 }
 // the whole screen drawn anew: the menus draw only what changed, over the last picture - a row scrolled away stayed
 // under the next, and a backdrop that can be seen through would show it (in a game the world is drawn under the
 // interface each frame). The backdrop is a background, drawn before the controls: the frame's corners lie under them
 internal void mop_redraw(void) {
-    ui_panel_redraw(g_mop.panel, g_mop.form, scr_scale());
+    ui_panel_redraw(g_mop.panel.back, g_mop.form, scr_scale());
     for (unsigned i = 0, n = ui_form_control_count(g_mop.form); i < n; i++) {
         ee_ui_control *c = ui_form_control_at(g_mop.form, i);
         if (c) ui_control_set_dirty(c, 1);
@@ -665,7 +676,7 @@ internal void mop_redraw(void) {
 internal uint32_t __thiscall mop_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
     if (!g_mop.answer) return 0;
-    scr_scale_with_window(g_mop.setup != 0);
+    mop_look();
     ee_window *win = game_window();
     if ((int)window_get_width(win) != g_mop.w || (int)window_get_height(win) != g_mop.h) mop_place_all();
     mop_typed();
@@ -696,8 +707,6 @@ internal int mop_make_rows(ee_ui_form *f, int *index) {
     for (int k = 0; k < mop_groups(); k++) {   // (a button before the label over it: the mouse finds the first made)
         if (!(g_mop.head[k].button = mop_flat(f, index, MOP_G_MAIN, &g_mop.head[k].click, 1))) return 0;
         if (!(g_mop.head[k].label = scr_label(f, index, "", scr_head_font(), MOP_G_MAIN))) return 0;
-        float ground[3] = { 0.17f, 0.19f, 0.2f };   // (a bar that stands out from the panel's black)
-        ui_control_set_bg_color(g_mop.head[k].button, ground);
         cut &= scr_cut_in(g_mop.head[k].button, p) & scr_cut_in(g_mop.head[k].label, p);
     }
     for (int i = 0; i < MOP_ROWS; i++) {
@@ -727,8 +736,7 @@ internal int mop_make(void) {
     int index = 0;
     for (unsigned g = MOP_G_MAIN; g < MOP_GROUPS; g++) ui_form_group_hide(f, g, g != MOP_G_MAIN);   // (a form made shows only its group 0)
     struct scr_pane *opts = &g_mop.pane[MOP_P_OPTS], *list = &g_mop.pane[MOP_P_LIST];
-    static const float black[3] = { 0, 0, 0 };
-    if (!(g_mop.panel = ui_panel_new(f, "textures\\EEGenericBack", black, 1, 3))) return 0;   // (opaque: mop_redraw)
+    if (!scr_panel_make(f, &index, &g_mop.panel, MOP_G_FRAMES)) return 0;   // (opaque: mop_redraw)
     if (!scr_pane_frame(f, &index, opts, MOP_G_FRAMES)) return 0;
     if (!(g_mop.pic_frame = scr_label(f, &index, "", scr_body_font(), MOP_G_FRAMES))) return 0;
     ui_control_set_bg_opacity(g_mop.pic_frame, 1);
@@ -740,6 +748,7 @@ internal int mop_make(void) {
     if (!mop_make_rows(f, &index) || !scr_bar_make(f, &index, opts, MOP_G_MAIN)) return 0;
     if (!(g_mop.reseed = mop_button(f, &index, word("map_new_seed"), MOP_G_MAIN, &g_mop.reseed_click))) return 0;
     if (!(g_mop.seed = scr_edit(f, &index, 10, MOP_G_MAIN))) return 0;
+    scr_edit_tinted(g_mop.seed);
     if (!(g_mop.tick = mop_flat(f, &index, MOP_G_MAIN, &g_mop.tick_click, 0))) return 0;
     for (int k = 0; k < 3; k++)
         if (!(g_mop.tick_pic[k] = scr_pic_button(f, &index, g_scr.pic[SCR_PIC_TICK_OFF + k], NULL, MOP_G_MAIN))) return 0;
@@ -749,7 +758,6 @@ internal int mop_make(void) {
     // the list, after all it lies over: the backgrounds are drawn in the order made
     if (!(g_mop.shade = mop_flat(f, &index, MOP_G_SHADE, &g_mop.shade_click, 0))) return 0;
     if (!scr_pane_frame(f, &index, list, MOP_G_PANEL)) return 0;
-    ui_control_set_bg_opacity(list->frame, 1);
     for (int s = 0; s < MOP_ITEMS; s++) {
         if (!(g_mop.item[s].button = mop_flat(f, &index, MOP_G_LIST, &g_mop.item[s].click, 0.5f))) return 0;
         if (!(g_mop.item[s].label = scr_label(f, &index, "", scr_body_font(), MOP_G_LIST))) return 0;
@@ -790,12 +798,10 @@ internal int mop_open(int n, int np, uint32_t seed, int setup, mapgen_options_do
     mop_seed_set(seed);
     g_mop.pictured = 0, g_mop.side = 0;   // (its place renders the first)
     scr_pic_show(g_mop.pic, 0);
-    float grey = setup == 2 ? 0.45f : 1;
-    scr_label_rgb(g_mop.tick_label, grey, grey, grey);
     scr_pane_set(&g_mop.pane[MOP_P_OPTS], 0);
     mop_judge();
     mop_flow();
-    scr_scale_with_window(setup != 0);   // the setup screen's, as a menu; the editor's own pixels
+    mop_look();
     mop_place_all();
     g_mop.enter_was = 1;   // (an Enter still down isn't OK's)
     g_mop.opened++;

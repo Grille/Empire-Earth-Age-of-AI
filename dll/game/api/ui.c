@@ -398,6 +398,11 @@ internal inline void ui_form_set_design_size(ee_ui_form *f, int w, int h) {
     ui_form_set_designed_width(f, (uint32_t)w);
     ui_form_set_designed_height(f, (uint32_t)h);
 }
+// a GETextureDescription as the interface's own pictures are loaded with (UIManager::LoadTexture's, the editor's)
+struct ui_texture_desc { uint32_t kind, zero, value, zero2; uint8_t flag[4]; };
+internal inline struct ui_texture_desc ui_texture_desc_of(ee_ui_form *f) {
+    return (struct ui_texture_desc){ 1, 0, uim_get_texture_desc_value(ui_form_get_manager(f)), 0, { 0, 0, 1, 1 } };
+}
 // A PANEL OF THE GAME'S behind a form's controls (EEUIBGenericBackground, as the message boxes and the setup screen's
 // options have it): rgb at opacity over its rectangle, then parts of its texture's frame (1 the edges, 2 the corner
 // ornaments: 3 theirs) - textures\EEGenericBack the setup screen's, textures\EEGenericBack_Gold the message boxes'
@@ -406,7 +411,7 @@ internal inline void ui_form_set_design_size(ee_ui_form *f, int w, int h) {
 internal inline ee_dialog_back *ui_panel_new(ee_ui_form *f, const char *texture, const float *rgb, float opacity, uint32_t parts) {
     ee_dialog_back *b = game_new(size_eeuib_generic_background);
     if (!b) return NULL;
-    struct { uint32_t kind, zero, value, zero2; uint8_t flag[4]; } desc = { 1, 0, uim_get_texture_desc_value(ui_form_get_manager(f)), 0, { 0, 0, 1, 1 } };
+    struct ui_texture_desc desc = ui_texture_desc_of(f);
     __attribute__((aligned(8))) uint8_t name[GAME_STRING_ROOM] = { 0 };
     float rgb3[3] = { rgb[0], rgb[1], rgb[2] };
     uint32_t op, one;
@@ -425,6 +430,35 @@ internal inline void ui_panel_place(ee_dialog_back *b, float left, float top, fl
     l->v[0] = left, l->v[1] = right, l->v[2] = top, l->v[3] = bottom;
     for (int i = 0; i < 4; i++) l->kind[i] = 0;
     ui_background_relayout_background((ee_ui_background *)b);
+}
+// THE SCENARIO EDITOR'S PARCHMENT for a form of the mod's: the picture as the editor has it, over the whole window - a
+// part of it drawn lies on the editor's own without a seam. Nothing loaded yet. NULL: no memory
+internal inline ui_full_background *ui_parchment_new(ee_ui_form *f) {
+    ui_full_background *b = game_new(size_ui_full_background);
+    if (!b) return NULL;
+    __attribute__((aligned(8))) uint8_t name[GAME_STRING_ROOM] = { 0 };
+    ustring_init(name);
+    ustring_set(name, "textures\\Scenfull");
+    ui_full_background_init(b, name, 4, 3, f, 800, 600);
+    ustring_free(name);
+    return b;
+}
+internal inline void ui_parchment_load(ui_full_background *b, ee_ui_form *f) {
+    struct ui_texture_desc desc = ui_texture_desc_of(f);
+    ui_full_background_load_background(b, &desc);
+}
+// a panel's open, close and draw the mod's: its class's vtable copied (a background's has 7 slots), its RTTI pointer
+// before it, into vt - the first time, own's functions put in and the class's kept in orig - and made the panel's
+#define UI_BACK_VT_ROOM 12
+struct ui_panel_calls { ui_background_open_fn open; ui_background_close_fn close; ui_background_draw_background_fn draw; };
+internal inline void ui_panel_own(void **vt, ee_dialog_back *b, const struct ui_panel_calls *own, struct ui_panel_calls *orig) {
+    if (!orig->open) {
+        memcpy(vt, *(void ***)b - 1, UI_BACK_VT_ROOM * sizeof *vt);
+        void **open = &vt[1 + slot_ui_background_open], **close = &vt[1 + slot_ui_background_close], **draw = &vt[1 + slot_ui_background_draw_background];
+        *orig = (struct ui_panel_calls){ (ui_background_open_fn)*open, (ui_background_close_fn)*close, (ui_background_draw_background_fn)*draw };
+        *open = (void *)own->open, *close = (void *)own->close, *draw = (void *)own->draw;
+    }
+    *(void ***)b = vt + 1;
 }
 // drawn anew in the next frame - with what lies over it: a menu draws only where something changed (its form's dirty
 // rectangles: the backgrounds there, then its controls), over the last picture. The scale its frame is drawn at (open
