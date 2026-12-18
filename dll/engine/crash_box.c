@@ -14,8 +14,10 @@
 // game start, and called after the box it hung the game (a test game: killed at its time limit instead of ending). The
 // work is done on a thread of its own (a stack overflow leaves the crashing thread a few KB), the crashing one waits for
 // it; a second crash while the box is open waits for good. Ours is put in front again at each game start (Miles's set
-// since; the exe's import of SetUnhandledExceptionFilter, where a build has one, is hooked too). Never in test runs
-// (headless: nobody to close the box - the test server would take the stopped clock for a hang).
+// since) and at the crash itself, before Windows looks for a handler (base/watch.c g_crash_seen; the exe's import of
+// SetUnhandledExceptionFilter, where a build has one, is hooked too). A crash on the main thread reaches the filter
+// only with THE MAIN THREAD'S FRAME below. Never in test runs (headless: nobody to close the box - the test server
+// would take the stopped clock for a hang).
 #ifdef _WIN32
 #include <dbghelp.h>
 
@@ -308,19 +310,43 @@ internal LPTOP_LEVEL_EXCEPTION_FILTER WINAPI cb_hook_set(LPTOP_LEVEL_EXCEPTION_F
     g_cb_next = f == cb_filter ? NULL : f;
     return was;
 }
+// THE MAIN THREAD'S FRAME: the exe's start code runs the whole game inside a __try of its own, whose handler is msvcrt's
+// _except_handler3. Windows' msvcrt checks the frame first - its table has to be in memory the image marks read only -
+// and every section of Empire Earth.exe is marked writable. The check fails, the handler calls the stack invalid
+// (EXCEPTION_STACK_INVALID in the exception's flags) and Windows ends the process at once: no further handler, no
+// filter, no box, Windows' own error report alone - every crash on the main thread (the player's of 2026-12-16; the
+// simulation's steps and the frames have threads of their own). The exe's calls of it come through here and that flag is taken back: the search goes on to
+// the filter. The __try's own filter isn't run, as before (msvcrt's would only have said: search on).
+typedef EXCEPTION_DISPOSITION (__cdecl *except_handler3_fn)(EXCEPTION_RECORD *er, void *frame, CONTEXT *c, void *dispatcher);
+internal except_handler3_fn g_cb_handler3;
+internal EXCEPTION_DISPOSITION __cdecl cb_hook_handler3(EXCEPTION_RECORD *er, void *frame, CONTEXT *c, void *dispatcher) {
+    DWORD had = er->ExceptionFlags & EXCEPTION_STACK_INVALID;
+    EXCEPTION_DISPOSITION d = g_cb_handler3(er, frame, c, dispatcher);
+    if (!had) er->ExceptionFlags &= ~(DWORD)EXCEPTION_STACK_INVALID;
+    return d;
+}
+internal int cb_frame_install(void) {
+    HMODULE crt = GetModuleHandleA("msvcrt.dll");
+    g_cb_handler3 = crt ? (except_handler3_fn)(void *)GetProcAddress(crt, "_except_handler3") : NULL;
+    return g_cb_handler3 && patch_iat(GetModuleHandleA(NULL), "msvcrt.dll", "_except_handler3", (void *)cb_hook_handler3);
+}
 internal int g_cb_on;
+internal void crash_box_again(void);
 internal void crash_box_install(const char *log_path) {
     lstrcpynA(g_cb_log, log_path ? log_path : "", sizeof g_cb_log);
     if (!g_set.crash_dialog || g_autotest) return;
     g_cb_on = 1;
     LPTOP_LEVEL_EXCEPTION_FILTER was = SetUnhandledExceptionFilter(cb_filter);
     g_cb_next = was == cb_filter ? NULL : was;
+    g_crash_seen = crash_box_again;
+    int framed = cb_frame_install();
     g_crash_fatal = cb_filter;   // a call through a null pointer: the box at once, whoever would catch it (base/watch.c)
     int hooked = patch_iat(GetModuleHandleA(NULL), "KERNEL32.dll", "SetUnhandledExceptionFilter", (void *)cb_hook_set);
-    if (g_log) fprintf(g_log, "# crash box: on (the exe's import of the filter call %s, a filter before ours %s)\n", hooked ? "hooked" : "not there", was ? "replaced" : "none");
+    if (g_log) fprintf(g_log, "# crash box: on (the main thread's frame %s, the exe's import of the filter call %s, a filter before ours %s)\n",
+                       framed ? "hooked" : "not there", hooked ? "hooked" : "not there", was ? "replaced" : "none");
 }
-// at each game start ours in front again: a filter set since by a call the import hook doesn't see (the exe has no such
-// import in the 2017 update - found by name at run time, or another module's) goes behind it
+// at each game start and at a crash ours in front again: a filter set since by a call the import hook doesn't see (the
+// exe has no such import in the 2017 update - found by name at run time, or another module's) goes behind it
 internal void crash_box_again(void) {
     if (!g_cb_on) return;
     LPTOP_LEVEL_EXCEPTION_FILTER was = SetUnhandledExceptionFilter(cb_filter);

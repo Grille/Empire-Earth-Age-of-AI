@@ -367,6 +367,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   border with such a player is still guarded.
 - A crash in long games: a soldier, a vehicle or a submarine whose target was gone in the middle of its step took the game
   down with it (guarded for ships before). It now stands still for that step.
+- The crash dialog also comes up when the game crashes on its main thread: before, the game closed without a word.
 - A crash while placing a Prophet's volcano: its preview under the mouse asks which places a Temple protects, and now
   and then read the game's list of them at the moment the game made it anew. The two now wait for each other.
 - A crash when a treaty, a vassal's submission or anything else that shares sight took effect while trees or buildings

@@ -233,6 +233,8 @@ internal void crash_addr(char *buf, size_t cap, uintptr_t a) {
     if (!first) snprintf(buf + n, cap - n, ")");
 }
 
+internal void (*g_crash_seen)(void);   // crash_box.c: its filter in front again, before Windows looks for a handler
+
 internal char *crash_hex(char *p, uint32_t v) {   // 8 hex digits, no library call (stack overflow path)
     for (int s = 28; s >= 0; s -= 4) *p++ = "0123456789abcdef"[(v >> s) & 15];
     return p;
@@ -242,6 +244,7 @@ internal LONG CALLBACK crash_handler(EXCEPTION_POINTERS *ep) {
     DWORD code = ep->ExceptionRecord->ExceptionCode;
     if ((code & 0xF0000000) != 0xC0000000)   // errors only (an island run ended with 0xC0000002 and no log line)
         return EXCEPTION_CONTINUE_SEARCH;
+    if (g_crash_seen && code != 0xC00000FD) g_crash_seen();   // (a stack overflow leaves no room for its log line)
     if (!g_log) return EXCEPTION_CONTINUE_SEARCH;
     CONTEXT *c = ep->ContextRecord;
     int fatal = ((code == 0xC0000005 && c->Eip < 0x10000) || code == 0xC0000002) && g_crash_fatal;
@@ -309,6 +312,16 @@ internal LONG CALLBACK crash_handler(EXCEPTION_POINTERS *ep) {
         crash_addr(at, sizeof g_crash_at, words[k]);
         n += snprintf(line + n, sizeof g_crash_line - n, " [%u]%s", (unsigned)k, at);
         shown++;
+    }
+    // the handlers Windows asks before the crash box, the nearest first: a crash without the box ended at one of them
+    n += snprintf(line + n, sizeof g_crash_line - n, "; handlers:");
+    uintptr_t rec = (uintptr_t)((NT_TIB *)NtCurrentTeb())->ExceptionList;
+    for (int k = 0; k < 8 && rec && rec != (uintptr_t)-1 && n < (int)sizeof g_crash_line - 200; k++) {
+        uintptr_t pair[2];
+        if (!ReadProcessMemory(GetCurrentProcess(), (void *)rec, pair, sizeof pair, &got)) break;
+        crash_addr(at, sizeof g_crash_at, pair[1]);
+        n += snprintf(line + n, sizeof g_crash_line - n, " %s", at);
+        rec = pair[0];
     }
     unsigned used, free_max;   // a driver or the game out of address space faults on a null it didn't check
     mem_space(&used, &free_max);
