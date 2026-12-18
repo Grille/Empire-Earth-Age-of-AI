@@ -29,6 +29,9 @@ internal struct {
     int label;           // the button's text now: 0 the map options, 1 the host's settings (a joined PC's)
     void *font;          // its font (the lists')
 } g_mb;
+// a single-player setup just opened, its first refresh not yet asked for: hook_mb_options asks for it (the server's
+// thread), hook_mb_refresh ends the wait (the interface's)
+internal volatile LONG g_mb_early;
 internal void *g_mb_vt[UI_EVENT_SLOTS];
 
 // the setup screen's map type: the mod's chosen in its list
@@ -136,6 +139,7 @@ internal void mb_make(ee_ui_form *form, ee_ui_control *list) {
 // the screen brought up to date (setup_functions.setup_screen_refresh, after the game's own): the button made (the
 // first time: the list has its event only from there on, on the PC that serves the game) and set
 internal void __cdecl hook_mb_refresh(void) {
+    os_atomic_xchg(&g_mb_early, 0);
     setup_screen_refresh();
     sr_refreshed();   // (a single-player setup just opened: the last one's players - setup_rows.c)
     mps_lobby_tick();   // (a multiplayer lobby: this PC's fingerprint - mp_settings.c)
@@ -157,12 +161,19 @@ internal uint32_t __thiscall hook_mb_sp(eeuiele_activate_single_player *ev, ee_u
     mb_update(form);
     // the screen filled now: the player is seated already, but the game brings the screen up to date only when its
     // server's lobby message says so, with the server's second communications tick - 600 ms of labels without their
-    // lists and rows (the player 2026-12-18: "it takes a second or two for the controls to appear"). Posted to the
-    // interface's thread as that message does it (a refresh right here, inside the click, hangs the game); the
-    // game's own still follows
+    // lists and rows (the player 2026-12-18: "it takes a second or two for the controls to appear"). Asked for
+    // as soon as the game's options are there (hook_mb_options), the game's own refresh still follows
     ee_server *sv = game_server();
-    if (sv && net_hosting() && server_get_seated(sv)) ui_post_setup_refresh(game_get_ui());
+    if (sv && net_hosting() && server_get_seated(sv)) os_atomic_xchg(&g_mb_early, 1);
     return r;
+}
+// the game's options put into the setup screen's controls (posted to the interface's thread, the full options message
+// on the server's): a single-player setup's first refresh posted right behind them, as the lobby's message posts it
+// (a refresh posted at the click showed the screen before the options: the lists' texts filled in and checkboxes
+// hidden a quarter of a second later, the player 2026-12-18)
+internal void __thiscall hook_mb_options(ee_ui *ui) {
+    ui_post_setup_options(ui);
+    if (os_atomic_xchg(&g_mb_early, 0)) ui_post_setup_refresh(ui);
 }
 internal uint32_t __thiscall hook_mb_host(eeuiele_activate_multi_player_server *ev, ee_ui_form *form, uint32_t arg) {
     g_mb.joined = 0;
@@ -197,9 +208,9 @@ internal uint32_t __thiscall hook_mb_game_type(eeuiele_game_type *ev, ee_ui_form
 internal void mapgen_button_install(void) {
     int of = 0, calls = patch_setup_screen_refresh(hook_mb_refresh, &of);
     int n = patch_le_activate_sp(hook_mb_sp) + patch_le_activate_host(hook_mb_host) + patch_le_activate_client(hook_mb_client)
-            + patch_le_map_type(hook_mb_type) + patch_le_game_type(hook_mb_game_type);
-    if (g_log) fprintf(g_log, "# mapgen: the setup screen's options button - the screen's refresh %d/%d calls, %d of 5 events hooked%s\n", calls, of, n,
-                       n == 5 && calls == of && of ? "" : " - FAILED: the exe differs");
+            + patch_le_map_type(hook_mb_type) + patch_le_game_type(hook_mb_game_type) + patch_full_options_posted(hook_mb_options);
+    if (g_log) fprintf(g_log, "# mapgen: the setup screen's options button - the screen's refresh %d/%d calls, %d of 6 events hooked%s\n", calls, of, n,
+                       n == 6 && calls == of && of ? "" : " - FAILED: the exe differs");
 }
 
 // the setup screen's options button clicked (its event fired as a click fires it): the pipe's mapoptions without a word

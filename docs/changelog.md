@@ -262,8 +262,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   own). A multiplayer lobby keeps its 8. With more than 8 on a small island map the islands lie closer together.
   `personality_P1` .. `personality_P16` in ageofai.ini (ageofai_config.exe lists all 16). Saves made before load as
   they did: the AIs' memories of them are taken over.
-- **The game setup screen** shows its lists and players as it opens: they came 0.6 s or more after its labels, when
-  the game's own server got round to it.
+- **The game setup screen** shows its lists, options and players together a quarter of a second after the click: they
+  came 0.6 s or more after its labels, when the game's own server got round to it.
 - **The Age of AI map's options** are a screen of the game instead of a Windows dialog, in the game setup and the
   scenario editor, with a larger preview. A click on a value opens the list of them, a number can be typed, a heading
   folds its group; Escape closes the list, then the screen.

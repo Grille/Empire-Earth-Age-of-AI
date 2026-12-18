@@ -58,6 +58,14 @@ unsafe struct EEUserInterface
     [address((ee)0x00661E03, (aoc)0x00679438)]
     extern void dialog_closed(UIForm* form, void* result);
 
+    /// thiscall(ui): posts 0x437 - its thread then sets the game setup screen's controls by the game's options
+    /// (0x5CE1EC: the lists' texts, which checkboxes show). The full options message (EEMFullGameOptions::vf10,
+    /// 0x4B642F) calls it once it has put its options into the game's: a single-player setup's came with the server's
+    /// first communications tick, 250 ms after the click, before the lobby's refresh (measured 2026-12-18)
+    [address((ee)0x00662004, (aoc)0x006795C1)]
+    [call_site("full_options_posted", (ee)0x004B64E7, (aoc)0x004BE86F)]
+    extern void post_setup_options();
+
     /// thiscall(ui): posts 0x438 - its thread then brings the game setup screen up to date (setup_screen_refresh,
     /// 0x661727). What the lobby's message 0x23 asks of every PC (EEServer's handler of a communications tick's
     /// messages, 0x4C3F1A): a single-player setup's first one came with the server's second tick, 600 ms after the
