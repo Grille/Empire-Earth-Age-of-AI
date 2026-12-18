@@ -83,7 +83,8 @@ enum { DS_P_ROWS, DS_P_CHAT, DS_P_ITEMS, DS_PANES };
 
 internal struct {
     ee_ui_form *form;
-    ee_ui_control *backdrop, *title, *close;
+    ee_dialog_back *panel;   // the backdrop: dark, see-through, in the game's frame (the setup screen's options have it)
+    ee_ui_control *title, *close;
     struct {
         ee_ui_control *button, *cell[DS_COLS];
         void *click;                // its click's event: which row was clicked
@@ -235,7 +236,7 @@ internal uint32_t __thiscall ds_on_escape(void *ev, ee_ui_form *form, uint32_t a
 // noting looks aligned properly"): across the three a head (the title, the name selected and its line), the frames
 // from one top to one bottom, under them two rows of a button's height - the legend's two lines; Propose, What would
 // it take?, Clear over the line to write in and Send; Close
-#define DS_MARGIN 24
+#define DS_MARGIN 32   // the frame's corner ornaments 28 x 38 in it
 #define DS_GAP 16       // between the columns
 #define DS_HEAD_H 112   // the head: the frames' top under it (the name, its line, the opinion and the role with their reasons)
 #define DS_VGAP 10      // the frames to the rows under them, the rows apart
@@ -404,8 +405,7 @@ internal void ds_place(void) {
     ui_form_set_design_size(g_ds.form, (int)((float)w / scr_scale() + 0.5f), (int)SCR_DESIGN_H);
     struct ds_cols c = ds_columns();
     float fl = DS_LEFT * (float)w, fr = DS_RIGHT * (float)w, ft = DS_TOP * (float)h, fb = DS_BOTTOM * (float)h;
-    scr_put(g_ds.backdrop, fl, ft, fr, fb, NULL);
-    ui_control_set_border(g_ds.backdrop, scr_bevel());
+    ui_panel_place(g_ds.panel, fl, ft, fr, fb);
     scr_put(g_ds.title, c.l0, c.top, c.l1, c.top + scr_px(34), scr_name_font());   // the name's line: one font, one middle
     scr_put_button(g_ds.close, c.r0, c.row2, c.r1, c.row2 + scr_px(SCR_BTN_H), scr_btn_font());
     for (int i = 0; i < DS_LEGEND; i++) {   // two by two in the rows' lines, the dots under the players' dots
@@ -1621,6 +1621,7 @@ internal void ds_pane_moved(int k) {
 // once when asked (0); the timeline at once when the talk has a new line
 internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
+    if (g_ds.w) ui_panel_redraw(g_ds.panel, g_ds.form, scr_scale());   // (a background: drawn only where marked)
     ds_amt_update();
     g_ds.pane[DS_P_ITEMS].off = !g_ds.sel || g_ds.sel == own_player();   // (no items with you selected)
     if (!g_ds.amt.open && g_ds.w) scr_mouse(&g_ds.scroll);   // (the columns don't scroll under the box)
@@ -1777,11 +1778,11 @@ internal int ds_make(void) {
     if (!f) return 0;
     ui_form_place(f, DS_LEFT, DS_RIGHT, DS_TOP, DS_BOTTOM);
     int index = 0;
-    // the backdrop - a label without a text, its background black and see-through, its border the frame: the first of
-    // the form's controls, drawn under all the others, in the frames' group (the mouse's last)
+    // the backdrop - the game's panel, black and see-through in its frame: a background, drawn under all the controls
+    // and never under the mouse
     ui_form_group_hide(f, DS_G_ALWAYS, 0);   // (a form made shows only its group 0)
-    if (!(g_ds.backdrop = scr_label(f, &index, "", scr_body_font(), DS_G_FRAMES))) return 0;
-    ui_control_set_bg_opacity(g_ds.backdrop, SCR_BACKDROP);
+    static const float black[3] = { 0, 0, 0 };
+    if (!(g_ds.panel = ui_panel_new(f, "textures\\EEGenericBack", black, SCR_BACKDROP, 3))) return 0;
     // the columns' frames over it, under all else (made next: the backgrounds are drawn in the order made)
     for (int k = 0; k < DS_PANES; k++)
         if (!scr_pane_frame(f, &index, &g_ds.pane[k], DS_G_FRAMES)) return 0;
