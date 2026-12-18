@@ -662,6 +662,7 @@ internal void mop_redraw(void) {
 internal uint32_t __thiscall mop_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
     if (!g_mop.answer) return 0;
+    scr_scale_with_window(g_mop.setup != 0);
     ee_window *win = game_window();
     if ((int)window_get_width(win) != g_mop.w || (int)window_get_height(win) != g_mop.h) mop_place_all();
     mop_typed();
@@ -791,6 +792,7 @@ internal int mop_open(int n, int np, uint32_t seed, int setup, mapgen_options_do
     scr_pane_set(&g_mop.pane[MOP_P_OPTS], 0);
     mop_judge();
     mop_flow();
+    scr_scale_with_window(setup != 0);   // the setup screen's, as a menu; the editor's own pixels
     mop_place_all();
     g_mop.enter_was = 1;   // (an Enter still down isn't OK's)
     g_mop.opened++;

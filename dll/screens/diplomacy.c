@@ -398,6 +398,7 @@ internal void ds_place_items(void) {
 internal void ds_place(void) {
     ee_window *win = game_window();
     int w = (int)window_get_width(win), h = (int)window_get_height(win);
+    scr_scale_with_window(1);
     if (w == g_ds.w && h == g_ds.h) return;
     ds_amt_close();   // (placed for the window as it was)
     g_ds.w = w, g_ds.h = h;
@@ -1621,6 +1622,7 @@ internal void ds_pane_moved(int k) {
 // once when asked (0); the timeline at once when the talk has a new line
 internal uint32_t __thiscall ds_on_update(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)ev; (void)form; (void)arg;
+    scr_scale_with_window(1);   // (the player 2026-12-10)
     if (g_ds.w) ui_panel_redraw(g_ds.panel, g_ds.form, scr_scale());   // (a background: drawn only where marked)
     ds_amt_update();
     g_ds.pane[DS_P_ITEMS].off = !g_ds.sel || g_ds.sel == own_player();   // (no items with you selected)
@@ -1830,6 +1832,7 @@ internal int ds_make(void) {
 
 // shown (the button's, the pipe's): 0 not made (no memory - the caller opens the game's instead)
 internal int ds_open(void) {
+    scr_scale_with_window(1);   // (the map options in the editor have the scale 1)
     if (!ds_make()) {
         if (g_log) log_locked("# diplomacy screen: NOT made (no memory)\n");
         return 0;

@@ -10,8 +10,13 @@
 // THE SCALE, as the game's own screens have theirs: designed for 1024 x 768 (dbuiforms' size of the diplomacy screen
 // and the menus), everything - texts, margins, the buttons' bevels, the gold panel's frame - grown with the window's
 // height (the player 2026-12-10: at the window's own pixels "the windows and button borders are way to thin and small")
+// - but a screen over the scenario editor has the editor's own pixels (its panels are laid out unscaled at any window:
+// game/api/editor_layout.h), the player 2026-12-18: "scaled up instead of having the same scale as the other ui". Each
+// screen says which before it places its controls (scr_scale_with_window)
 #define SCR_DESIGN_H 768.0f
-internal float scr_scale(void) { return (float)window_get_height(game_window()) / SCR_DESIGN_H; }
+internal int g_scr_unscaled;   // 1: the scale 1 (the editor's), else the window's
+internal void scr_scale_with_window(int on) { g_scr_unscaled = !on; }
+internal float scr_scale(void) { return g_scr_unscaled ? 1.0f : (float)window_get_height(game_window()) / SCR_DESIGN_H; }
 internal float scr_px(float design) { return design * scr_scale(); }
 internal unsigned long scr_font_px(float design) { return (unsigned long)(scr_px(design) + 0.5f); }
 internal unsigned long scr_bevel(void) { return scr_font_px(2) ? scr_font_px(2) : 1; }   // the game's buttons' 2 at 1024 x 768
