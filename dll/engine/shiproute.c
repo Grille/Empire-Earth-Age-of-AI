@@ -73,7 +73,8 @@ internal struct {
     uint32_t *seen, *closed;            // stamps
     int32_t *g, *parent;
     uint32_t pgen;                      // the passable cache's stamp: gen's at the last sr_stamp (a formation's searches for wider ways share it)
-    uint8_t *pass;                      // 1 passable, 2 not (valid with seen_pass == pgen)
+    uint8_t *pass;                      // 1 passable, 2 not (valid with seen_pass == pgen and pass_kind == g_sr_kind)
+    uint8_t *pass_kind;                 // whose answer: g_sr_kind when it was given
     uint32_t *seen_pass;
     uint8_t *clr;                       // sr_width of the tile (valid with clr_at == cgen)
     uint32_t *clr_at, cgen;
@@ -133,12 +134,12 @@ internal int sr_wants(ee_unit *u) { return u && ((g_sr_on && sr_is_ship(u)) || (
 
 internal int sr_alloc(uint32_t n) {
     if (n <= g_sr.n) return 1;
-    free(g_sr.seen); free(g_sr.closed); free(g_sr.g); free(g_sr.parent); free(g_sr.pass); free(g_sr.seen_pass); free(g_sr.heap); free(g_sr.f);
+    free(g_sr.seen); free(g_sr.closed); free(g_sr.g); free(g_sr.parent); free(g_sr.pass); free(g_sr.pass_kind); free(g_sr.seen_pass); free(g_sr.heap); free(g_sr.f);
     free(g_sr.on_path); free(g_sr.path_mark); free(g_sr.clr); free(g_sr.clr_at);
     g_sr.seen = calloc(n, 4); g_sr.closed = calloc(n, 4); g_sr.g = calloc(n, 4); g_sr.parent = calloc(n, 4);
-    g_sr.pass = calloc(n, 1); g_sr.seen_pass = calloc(n, 4); g_sr.heap = calloc(n, 4); g_sr.f = calloc(n, 4);
+    g_sr.pass = calloc(n, 1); g_sr.pass_kind = calloc(n, 1); g_sr.seen_pass = calloc(n, 4); g_sr.heap = calloc(n, 4); g_sr.f = calloc(n, 4);
     g_sr.on_path = calloc(n, 4); g_sr.path_mark = calloc(n, 4); g_sr.clr = calloc(n, 1); g_sr.clr_at = calloc(n, 4);
-    g_sr.n = g_sr.seen && g_sr.closed && g_sr.g && g_sr.parent && g_sr.pass && g_sr.seen_pass && g_sr.heap && g_sr.f &&
+    g_sr.n = g_sr.seen && g_sr.closed && g_sr.g && g_sr.parent && g_sr.pass && g_sr.pass_kind && g_sr.seen_pass && g_sr.heap && g_sr.f &&
              g_sr.on_path && g_sr.path_mark && g_sr.clr && g_sr.clr_at ? n : 0;
     g_sr.gen = g_sr.pgen = g_sr.cgen = 0;
     g_sr.mark = 0;
@@ -155,10 +156,15 @@ internal void sr_stamp_search(void) {   // the search's stamps alone: what is pa
         g_sr.gen = g_sr.pgen = 1;
     }
 }
+// whose answers the tiles' cache gives and takes now: 0 a search's unit (sr_stamp: the cache its own), 1 .. a kind of
+// unit of this step's steering (st_stamp_step), ST_KIND_NONE one of more kinds than the step can number (never cached)
+#define ST_KIND_NONE 255
+internal uint8_t g_sr_kind;
 internal void sr_stamp(void) {
     sr_stamp_search();
     g_sr.pgen = g_sr.gen;
     g_sr_need = 0;
+    g_sr_kind = 0;
 }
 
 // the game's tile test for u (0x41D36A) with the naval movement's test of the water (EEPMNaval::vf21), but for the
@@ -166,8 +172,9 @@ internal void sr_stamp(void) {
 internal int sr_pass_tile(ee_map *map, ee_unit *u, ee_unit_type *td, int size, int x, int y) {
     if (x < 0 || y < 0 || x >= size || y >= size) return 0;
     uint32_t i = (uint32_t)(y * size + x);
-    if (g_sr.seen_pass[i] == g_sr.pgen) return g_sr.pass[i] == 1;
+    if (g_sr.seen_pass[i] == g_sr.pgen && g_sr.pass_kind[i] == g_sr_kind && g_sr_kind != ST_KIND_NONE) return g_sr.pass[i] == 1;
     g_sr.seen_pass[i] = g_sr.pgen;
+    g_sr.pass_kind[i] = g_sr_kind;
     g_sr.pass[i] = 2;
     if (x + y == map_get_edge_sum(map) || x + y == map_get_edge_sum_2(map) || y - x == map_get_edge_diff(map) || x - y == map_get_edge_diff(map)) return 0;
     ee_tile *tile = map_tile_of(map, x, y);
@@ -897,6 +904,7 @@ internal int st_circle_clear(ee_unit *u, float cx, float cy, float r) {
     int size = map ? (int)map_get_size(map) : 0;
     if (!td || size <= 0 || !sr_alloc((uint32_t)(size * size))) return 0;
     sr_stamp();
+    g_sr_ship = sr_is_ship(u);
     int x0 = (int)floorf(cx - r), x1 = (int)floorf(cx + r), y0 = (int)floorf(cy - r), y1 = (int)floorf(cy + r);
     for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++) {
@@ -933,13 +941,41 @@ internal ee_unit *g_st_aim_unit;         // this tick's unit steered at a point 
 internal int g_st_aim_id;                 // its serial: a unit freed since and another at its address isn't it
 internal float g_st_aim_dist, g_st_aim_x, g_st_aim_y;
 
-// the stamp of the tiles' cache once a step: the clear lines of all ships in a step share it (a route search takes
-// its own)
-internal void st_stamp_step(void) {
+// the stamp of the tiles' cache once a step: the clear lines of a step's steering share it (a route search takes its
+// own) - each KIND of unit its own answers. What a tile answers depends on who asks: the owner (a gate lets its own
+// through), the type's terrain, a ship's water (g_sr_ship, its sea mode). Until 2026-12-19 the cache knew the tile
+// alone, and whoever asked first in a step answered for all the units steered in it: where a soldier's clear line
+// had crossed the beach the water there was "not passable" for the ships of that step, the beach "passable" for a
+// ship whose place lay on it (its own route for a tick, or its place not drawn in off the land); the water's depth
+// was tested or not by what the last route search had been for (g_sr_ship was the search's, left as it was), and
+// the width a formation's leader had searched its wider way with (g_sr_need) held for every unit steered after it
+// in that step. A step's kinds are numbered as they come; more than ST_KINDS: the rest uncached
+#define ST_KINDS 64
+internal void st_stamp_step(ee_unit *u) {
     static unsigned last = ~0u;
+    static struct { ee_player *owner; int ship, mode; uint8_t kinds[SR_KINDS]; } kind[ST_KINDS];
+    static int kinds;
+    static ee_unit_type *last_td;   // the unit before's type and owner: the same kind again
+    static ee_player *last_owner;
+    static uint8_t last_kind;
     ee_physics *ph = game_physics();
     unsigned step = ph ? physics_get_steps(ph) : 0;
-    if (step != last || g_sr.gen == 0) { sr_stamp(); last = step; }
+    if (step != last || g_sr.gen == 0) { sr_stamp(); last = step; kinds = 0; last_td = NULL; }
+    ee_unit_type *td = unit_get_type_data(u);
+    ee_player *owner = unit_get_owner(u);
+    g_sr_need = 0;
+    g_sr_ship = sr_is_ship(u);
+    if (td && td == last_td && owner == last_owner) { g_sr_kind = last_kind; return; }
+    int ship = g_sr_ship, mode = ship ? unit_get_sea_mode(u) : 0, k = 0;
+    for (; td && k < kinds; k++)
+        if (kind[k].owner == owner && kind[k].ship == ship && kind[k].mode == mode && !memcmp(kind[k].kinds, unit_type_terrain_ok_at(td), SR_KINDS)) break;
+    if (td && k == kinds && kinds < ST_KINDS) {
+        kind[k].owner = owner; kind[k].ship = ship; kind[k].mode = mode;
+        memcpy(kind[k].kinds, unit_type_terrain_ok_at(td), SR_KINDS);
+        kinds++;
+    }
+    g_sr_kind = td && k < kinds ? (uint8_t)(k + 1) : ST_KIND_NONE;
+    last_td = td; last_owner = owner; last_kind = g_sr_kind;
 }
 
 // SETTLING (`ship_drift`, its second part; the player, 2026-11-23: "giving ships the ability to slowly move sideways
@@ -961,7 +997,7 @@ internal struct { uint32_t id, step; float fwd; vec2 push; } g_st_set[ST_SET_UNI
 internal unsigned g_st_settled;          // ticks a ship slid to its spot
 internal vec2 fo_dir(float a);           // groupmove.c
 internal ee_goal *st_pass_through(ee_unit *u, float *onward);
-internal void st_stamp_step(void);
+internal void st_stamp_step(ee_unit *u);
 // u settles this step: 1, *face the way it turns to - its speed along its bow and its push kept for the step's other hooks
 internal int st_settle(ee_unit *u, const float *pos, vec2 *face) {
     ee_goal *g = unit_get_goal(u);
@@ -985,7 +1021,7 @@ internal int st_settle(ee_unit *u, const float *pos, vec2 *face) {
     int size = map ? (int)map_get_size(map) : 0;
     if (pl > 0.001f) {   // the water it is pushed over: a tile it may enter
         if (!td || size <= 0 || !sr_alloc((uint32_t)(size * size))) return 0;
-        st_stamp_step();
+        st_stamp_step(u);
         float look = dist < 0.7f ? dist : 0.7f;
         float hull = unit_get_size(u) * 0.5f + 0.5f;   // and room for its hull that side
         if (!sr_pass(map, u, td, size, (int)floorf(pos[0] + push.x / pl * look), (int)floorf(pos[1] + push.y / pl * look)) || !sr_pass(map, u, td, size, (int)floorf(pos[0] + push.x / pl * hull), (int)floorf(pos[1] + push.y / pl * hull))) return 0;
@@ -1077,7 +1113,7 @@ internal ee_goal *st_pass_through(ee_unit *u, float *onward) {
     int size = map ? (int)map_get_size(map) : 0;
     float end[3];
     if (!td || size <= 0 || !sr_alloc((uint32_t)(size * size)) || unit_waypoint_at(u, 0, end)) return NULL;
-    st_stamp_step();
+    st_stamp_step(u);
     vec3 t = goal_target(next, u);
     if (!sr_clear(map, u, td, size, end[0], end[1], t.x, t.y)) return NULL;
     onward[0] = t.x; onward[1] = t.y; onward[2] = t.z;
@@ -1137,7 +1173,7 @@ internal void __thiscall hook_ship_turn_towards(void *model, ee_unit *u, float *
     int on = model_kind(model) == MODEL_LAND ? g_lt_on : g_st_on;
     ee_goal *next = on && u ? st_pass_through(u, onward) : NULL;
     if (on && !facing && td && size > 0 && w > 0 && (wps >= 2 || next) && sr_alloc((uint32_t)(size * size))) {
-        st_stamp_step();
+        st_stamp_step(u);
         float reach = ST_AHEAD * unit_max_speed(u) / w;
         st_drop_passed(u, map, td, size, pos[0], pos[1], reach / ST_AHEAD, model_kind(model) == MODEL_LAND ? ST_END_TURNS * reach / ST_AHEAD : 0);   // (a ship keeps the hull's margin to its end too)
         // the leg's end passed (or within a turning radius) on the way to the next order's target: it moves onto the

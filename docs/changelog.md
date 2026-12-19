@@ -427,6 +427,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   or behind the wall) moves to the nearest free ground beside the others. Before, such a unit was sent to a spot it
   could never reach and gave up somewhere on the way: of a fleet of 16 sent to a point off an island, 5 or 6 ships
   lay idle up to 10 tiles away.
+- Ships and land units near the same shore no longer disturb each other's steering. Whether a tile can be entered was
+  looked up once a step and the first unit's answer given to every unit steered in that step: where a soldier had
+  looked across a beach, the water there counted as blocked for the ships, and the beach as free for a ship. Ships
+  now also heed the water's depth while steering whatever moved before them (a fleet with deep ships goes round
+  shallows in a column instead of steering onto them), and a large formation's search for a wide way no longer
+  narrows what the units steered after it may enter.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the

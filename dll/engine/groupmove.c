@@ -1427,7 +1427,7 @@ internal void ff_narrow(struct ff_group *gr, ee_unit *l, vec2 q, int qi) {
     int size = map ? (int)map_get_size(map) : 0;
     if (gr->n < 2 || gr->sp <= 0 || !td || size <= 0 || !sr_alloc((uint32_t)(size * size))) return;
     if (gr->in_place == 2) return;   // a formation moved as it stands: it goes across its facing, the room across its way is no measure of it (form_turn's 104 turned 2.7 tiles away narrowed to a column and drained for 54 s)
-    st_stamp_step();
+    st_stamp_step(l);
     int full = (int)(gr->fw / gr->sp);   // abreast as laid out (about)
     float back = gr->rear;   // its rear: the laid out one's, or the narrowed one's
     if (gr->cols && gr->col_rear < back) back = gr->col_rear;
@@ -1501,7 +1501,7 @@ internal float ff_side(struct ff_group *gr, ee_unit *l, vec2 q, int qi, int rout
     float s = 0, hw = (gr->cols ? gr->col_w : gr->fw) * 0.5f;
     float de = vec2_len(vec2_sub(gr->end, gr->anchor));
     if (route && !gr->naval && gr->n >= 2 && hw > 0.5f && td && size > 0 && de > gr->reach + FF_LOOK * 2 && sr_alloc((uint32_t)(size * size))) {
-        st_stamp_step();
+        st_stamp_step(l);
         float lim = hw * 2, rooms[FF_ROOM_TILES + 1][2];
         vec2 pts[FF_ROOM_TILES + 1], dirs[FF_ROOM_TILES + 1];
         int n = ff_line(gr, l, q, qi, 0, gr->front + FF_NARROW_LOOK, pts, dirs, NULL, FF_ROOM_TILES + 1);   // ahead: the body behind is where it is
@@ -2218,7 +2218,7 @@ internal void ff_linger_tick(void) {
         ee_map *map = game_map();
         int size = map ? (int)map_get_size(map) : 0;
         if (size <= 0 || !sr_alloc((uint32_t)(size * size))) return;
-        st_stamp_step();
+        st_stamp_step(u);
         if (!sr_pass(map, u, td, size, (int)floorf(e->home.x), (int)floorf(e->home.y)) || (d <= FF_HOME_FAR && !sr_clear(map, u, td, size, p.x, p.y, e->home.x, e->home.y))) { if (marching) e->resent = FF_HOME_TRIES; else e->tries = FF_HOME_TRIES; continue; }
         if (marching) { g_ff_resent++; e->resent++; }
         else if (d > FF_HOME_FAR) g_ff_walks_lost++;
@@ -2382,7 +2382,7 @@ internal int fo_follow_aim(ee_unit *u, const float *pos, float *aim) {
     // its point on ground it may not enter (a formation wider than the channel it passes): drawn in across towards the
     // formation's line, its rank kept - the formation narrows there (the outer ships went their own way, away from it)
     if (td && size > 0 && sr_alloc((uint32_t)(size * size))) {
-        st_stamp_step();
+        st_stamp_step(u);
         for (int k = 3; k >= 0 && !sr_pass(map, u, td, size, (int)floorf(pt.x), (int)floorf(pt.y)); k--)
             pt = ff_point(gr, anchor, way, face, off, (float)k * 0.25f, &dir);
     }
@@ -2473,7 +2473,7 @@ internal int fo_follow_aim(ee_unit *u, const float *pos, float *aim) {
     int ok = 0, why = 1;
     vec2 at = vec2_add(base, vec2_scale(fd, ahead));
     if (away <= FF_FAR && td && size > 0 && sr_alloc((uint32_t)(size * size))) {
-        st_stamp_step();
+        st_stamp_step(u);
         for (float ah = ahead; !ok; ah *= 0.5f) {
             if (ah < FF_AHEAD) ah = FF_AHEAD;
             vec2 c = vec2_add(base, vec2_scale(fd, ah));
@@ -2514,7 +2514,7 @@ internal int fo_follow_aim(ee_unit *u, const float *pos, float *aim) {
             v *= fade;
             vec2 ld = vec2_scale(beside, 1.0f / bl), dest = vec2_add(v2(pos[0], pos[1]), vec2_scale(ld, bl < 1 ? bl : 1));
             if (td && size > 0 && sr_alloc((uint32_t)(size * size))) {
-                st_stamp_step();
+                st_stamp_step(u);
                 vec2 on = vec2_sub(at, vec2_scale(beside, fade));   // and steers the formation's way from where it is: the drift closes what is left
                 vec2 hull = vec2_add(v2(pos[0], pos[1]), vec2_scale(ld, unit_get_size(u) * 0.5f + 1.0f));   // room for its hull that side: drifted to the shore's edge it lost its clear line, took its own route and was given up on there
                 if (sr_pass(map, u, td, size, (int)floorf(dest.x), (int)floorf(dest.y)) && sr_pass(map, u, td, size, (int)floorf(hull.x), (int)floorf(hull.y)) && sr_pass(map, u, td, size, (int)floorf(on.x), (int)floorf(on.y)) && sr_clear(map, u, td, size, pos[0], pos[1], on.x, on.y)) {
