@@ -274,9 +274,10 @@ internal const uint8_t *sm_groups(const sm_ship *e, const ee_material *mat) {
 }
 
 // THE FALLEN MASTS' PLACES, by the walk's record (as ud_clip_tag's): each mast's turn and shift in the model's units, 3 x 4
-// by row
+// by row. A tank's turret off its hull too (collect_remains_machines.c ITS TURRET; ship NULL): the part's model and the
+// pose of a hull it would sit on
 #define SM_TAGS 1024
-typedef struct { const void *rec; uint32_t gen; const sm_ship *ship; float m[SM_MASTS][12]; } sm_tag;
+typedef struct { const void *rec; uint32_t gen; const sm_ship *ship; float m[SM_MASTS][12]; const ee_model *part; float seat[16]; } sm_tag;
 internal sm_tag g_sm_tag[SM_TAGS];
 internal uint32_t sm_hash(const void *rec) { return ((uint32_t)(uintptr_t)rec >> 3) * 2654435761u & (SM_TAGS - 1); }
 // the record's tag to fill in, NULL when its place in the table is taken

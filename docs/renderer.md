@@ -1029,6 +1029,26 @@ the same); one whose 4 and 5 don't name the death texture is drawn burnt too (SI
 kept), its player's colour kept as the game's own wrecks keep theirs (a soot colour for a day; the player: "the player
 color is intended"). Checked headless on Continental: the Hercules, Thor, Cargo Truck burnt, turned
 and dug in; the Panzer and Sherman turned and dug in, burnt by the game as before.
+Not still any more (2026-12-19, the player: "next the tanks, they are still very static, what do you think of making their
+turret fly off on death?"; dll/engine/collect_remains_machines.c A MACHINE'S WRECK): the turn and the sinking come as a
+spring's over half a second, with a small jump (UC_JOLT) of what blows up (tanks, anti-tank guns, machines, mobile AA);
+one killed driving rolls on until it has slowed down (UC_COAST 0.35 tiles/s2; logged: 38 that drove
+rolled 0.1 - 0.9 tiles), slewing a little, and stops before another tile with a building, a tree or a mine on it, the water or a
+step in the ground (asked of the walk's copy of the world); the wreck lies as the ground does where it ends. The game's
+corpse stays where it died; its unit has the wreck's pose for its matrix during the effects' step, as the ships' have, so
+its explosion goes with it. The turret is the model the game turns as the record's first part; the A7V's is a single
+triangle (none), the Sherman's and the Mk V's is in the hull's mesh (none), the Skywatcher plays a death of its own (left
+alone). By the wreck's id 35 % are blown off, 30 % come off their ring and lie crooked in it, the rest stay. One blown off
+is a body of its own (ut_step): up to 16 outermost points of its mesh, its middle and turning mass by its faces' areas (the
+gun weighs little), 1 - 1.9 tiles up, spinning, to any side, against the ground and the hull's box up to its ring; two of
+three go at the tank's own explosion, the rest up to 2.5 s later with a small blast of their own. The walk tags the record
+(ship_masts.c sm_tag, no ship) with the part's model and the pose of a hull it would sit on, and the record draw places
+that part by it (render_instance.c in_loose). Turrets have no bottom: lying on its side one showed only its edges, like a
+wire, so a loose part's triangles are drawn from both sides (in_both_sides). Without the mod's record draw they stay on.
+A machine met later than a second after its death (it died out of sight) is drawn as it ended. The pipe: `wreck turrets
+all | crooked | none | random`. Checked headless in both games (Continental seed 5), standing and driving tanks: of
+144 wrecks logged in seven runs 45 lost their turret, 53 had it crooked, 46 kept it; those blown off lay at rest after
+3.6 - 8.2 s with their lowest point on the ground (within 0.001 tiles), 0.3 - 2.6 tiles from their hulls, any way up.
 A fifth point is its ballast (the player, the same day: "a thried point in the middle that a bit lower than the others
 with a heigher wieght, to simulate a real ships balance better"): under the hull's middle at 0.6 of the keel's depth
 (US_LOW), three times a float's weight (US_BALLAST), no buoyancy of its own - the floats carry it, their lift times all the

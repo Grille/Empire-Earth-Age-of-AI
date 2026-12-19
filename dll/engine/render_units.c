@@ -1540,9 +1540,10 @@ internal int ud_draw(void *rec) {
     const ud_clip *cl = ud_clip_of(rec);
     g_smd = sm_tag_of(rec, g_sil_gen);
     if (!cl) {
+        if (g_smd && !g_smd->ship) g_in_loose = g_smd->part, g_in_seat = g_smd->seat, g_smd = NULL;
         g_smd_on = g_smd != NULL;
         int drawn = ud_draw_whole(rec);
-        g_smd_on = 0, g_smd = NULL;
+        g_smd_on = 0, g_smd = NULL, g_in_loose = NULL;
         return drawn;
     }
     ee_dmg_model *g = draw_record_get_gfx(rec);

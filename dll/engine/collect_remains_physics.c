@@ -501,6 +501,7 @@ internal void us_wings(uc_corpse *k, int32_t serial) {
 // [<break tiles/s> [<damage tiles/s>]]: the speeds down over which an aircraft's float breaks on the ground (ITS FLOATS ON THE
 // GROUND TOO) and is damaged (A DAMAGED FLOAT)
 internal int g_um_fall;   // collect_remains_masts.c
+internal int g_ut_mode;   // collect_remains_machines.c
 internal void cmd_wreck(char *out, const char *args) {
     char mode[16] = "", word[16] = "";
     float v[4];
@@ -537,6 +538,15 @@ internal void cmd_wreck(char *out, const char *args) {
         REPLY("ok: the masts of ships sunk from now on break: %s\n", g_um_fall > 0 ? "all" : g_um_fall < 0 ? "none" : "most, drawn by the ships' ids");
         return;
     }
+    if (!strcmp(mode, "turrets")) {
+        static const char *const k_word[4] = { "none", "random", "all", "crooked" };
+        int got = sscanf(args, "%*s %15s", word) == 1, at = 0;
+        while (got && at < 4 && strcmp(word, k_word[at])) at++;
+        if (at == 4) { REPLY("error: usage: wreck turrets [all | crooked | none | random]\n"); return; }
+        if (got) g_ut_mode = at - 1;
+        REPLY("ok: the turrets of tanks destroyed from now on: %s\n", g_ut_mode == 1 ? "all blown off" : g_ut_mode == 2 ? "all crooked" : g_ut_mode ? "all stay" : "some blown off, some crooked, drawn by the tanks' ids");
+        return;
+    }
     if (!strcmp(mode, "ground")) {
         if (n > 3) { REPLY("error: usage: wreck ground [<break tiles/s> [<damage tiles/s>]]\n"); return; }
         if (n >= 2) {
@@ -547,7 +557,7 @@ internal void cmd_wreck(char *out, const char *args) {
         REPLY("ok: an aircraft's float on the ground breaks when it comes down faster than %.2f tiles/s, is damaged faster than %.2f\n", g_us_gnd_v, g_us_hurt_v);
         return;
     }
-    if (n < 1 || strcmp(mode, "plane")) { REPLY("error: usage: wreck plane [<base> <roll> <pitch> <yaw> | random [<base>]] (degrees) | wreck snap [all | none | random] | wreck floor [all | none | random] | wreck masts [all | none | random] | wreck ground [<tiles/s>]\n"); return; }
+    if (n < 1 || strcmp(mode, "plane")) { REPLY("error: usage: wreck plane [<base> <roll> <pitch> <yaw> | random [<base>]] (degrees) | wreck snap [all | none | random] | wreck floor [all | none | random] | wreck masts [all | none | random] | wreck turrets [all | crooked | none | random] | wreck ground [<tiles/s>]\n"); return; }
     int drawn = n == 1 && sscanf(args, "%*s %15s", word) == 1 && !strcmp(word, "random");
     if (drawn) nb = sscanf(args, "%*s %*s %f", &v[0]);
     else if (n != 1 && n != 5) { REPLY("error: usage: wreck plane [<base> <roll> <pitch> <yaw> | random [<base>]] (degrees)\n"); return; }

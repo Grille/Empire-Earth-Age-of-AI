@@ -34,14 +34,14 @@ internal int uc_game_sinks(const ee_unit_type *ty) {
     int k = unit_type_get_class_id(ty);
     return class_is_ship(k) || k == CLS_SUBMERGED_NAVAL || k == CLS_SPACESHIP || k == CLS_SPACE_BUILDING || k == CLS_SPACE_TRANSPORT || k == CLS_PLANET_SPACESHIP;
 }
-// a corpse's pose t lowered as far as its age has taken it
-internal void uc_sink_at(float *t, ee_dmg_model *gfx, int32_t anim, int32_t frame, float scale, double d) {
+// how far down a corpse's age has taken it, and its pose t lowered by it
+internal float uc_sunk(ee_dmg_model *gfx, int32_t anim, int32_t frame, float scale, double d) {
     double q = (d - uc_lie_ms()) / (g_set.remains_sink_seconds * 1000.0);
-    if (q <= 0.0 || !gfx) return;
-    ee_model *m = ((ee_model **)dmg_model_anim_model_at(gfx))[anim];
-    if (!m) return;
-    if (q > 1.0) q = 1.0;
-    t[11] = (float)(t[11] - UC_SINK_DEPTH * model_get_radii(m)[frame] * scale * q);
+    ee_model *m = q > 0.0 && gfx ? ((ee_model **)dmg_model_anim_model_at(gfx))[anim] : NULL;
+    return m ? (float)(UC_SINK_DEPTH * model_get_radii(m)[frame] * scale * (q > 1.0 ? 1.0 : q)) : 0.0f;
+}
+internal void uc_sink_at(float *t, ee_dmg_model *gfx, int32_t anim, int32_t frame, float scale, double d) {
+    t[11] -= uc_sunk(gfx, anim, frame, scale, d);
 }
 // THE CORPSES KEPT: one the game removes before its time is up (most: a Clubman's after 40 s) is kept here - its last
 // record's pose, graphics, animation and parts - and drawn by the walk on the explored tiles, the way the remembered
@@ -72,6 +72,28 @@ typedef struct {
     float still;             // how long it has hardly moved (s)
     float down;              // how stiff its hinge has got since it came down (0 .. 1)
 } uc_mast;
+// a machine's wreck (collect_remains_machines.c A MACHINE'S WRECK)
+#define UT_PTS 16
+enum { UT_STAYS, UT_LEANS, UT_FLIES };      // what its turret does
+enum { UT_SITS, UT_IN_AIR, UT_LIES };       // ... one blown off
+typedef struct {
+    double born;             // the game time its wreck starts (ms)
+    float lean[3], sink;     // how it comes to lie: turned about the world's axes (radians), down (tiles)
+    float jolt;              // its jump (tiles/s)
+    float dir[2], v0, slow, slew;   // rolling on: which way, how fast at first, how much slower each s, its turn by the end
+    uint8_t mode, state;     // its turret: UT_STAYS ..., UT_SITS ...
+    uint8_t down, done;      // ... it has touched down; the whole wreck lies still
+    uint8_t np;
+    ee_model *turret;        // ... its model (a part of its graphics')
+    float at, s;             // ... when it goes (s), how far it is simulated
+    float pt[UT_PTS][3], mid[3], round;   // ... its outermost points and its middle on the record's axes (tiles), its turning mass over its mass
+    float box[2][3];         // the hull's box there, up to the turret's ring
+    float from[16];          // the hull's pose as it went
+    float c[3], v[3], w[3], r[12];   // its middle, its way and spin, its turn since (3 x 4 by row; a crooked one: v which
+                             // way and its jump, w its tilt and turn)
+    float still;             // how long it has hardly moved (s)
+    float died_at[16], pose[16], seat[16];   // the pose the hull died in, its pose now, the turret's: of a hull it would sit on
+} uc_machine_wreck;
 typedef struct {
     ee_unit *u;              // the object as it was (only compared)
     ee_dmg_model *gfx;       // its graphics: a user of ours
@@ -150,14 +172,13 @@ typedef struct {
     uint8_t floor_snap;      // ... one that breaks on the seabed instead (US_SNAP_FLOOR), once it hit it (floor_hit)
     uint8_t floor_hit;       // ... and the steps since (it breaks US_FLOOR_STEPS on)
     float hit_v;             // ... how fast it went down then (tiles/s)
-    uint8_t settled;         // a machine that dies still (uc_settle): its turn and sink drawn (1), and burnt too (2);
-                             // 0 none, looked at once (settle_seen)
+    uint8_t settled;         // a machine's wreck (mw): 1, one drawn burnt too 2; 0 none, looked at once (settle_seen)
     uint8_t settle_seen;
     const sm_ship *ship_masts;   // a sail ship's masts in its model (NULL: none that fall)
     uc_mast mast[SM_MASTS];
     float masts_s;           // ... its model's scale
     uint8_t masts_on;        // ... any still to break or moving
-    float settle_r[9], settle_z;   // ... the turn (world, about its place) and how far down (tiles)
+    uc_machine_wreck mw;
 } uc_corpse;
 internal uc_corpse g_kc[UC_CORPSES];
 internal uint32_t g_kc_n, g_kc_full, g_kc_drawn;
@@ -166,74 +187,7 @@ internal int g_kc_cs_ok;
 internal int32_t uc_kc_n(uint32_t n) { return (int32_t)(n < UC_KC_PARTS ? n : UC_KC_PARTS); }
 #include "collect_remains_physics.c"   // the wrecks' floats: a ship's sinking, an aircraft's fall
 #include "collect_remains_masts.c"   // a sunk sail ship's masts fall
-// A MACHINE THAT DIES STILL (the player, 2026-11-15: "there a certain units like hercules PA that just frezze on death,
-// they need a burnt death texture model. also tanks even with death texture just frezze, maybe a small random rotation
-// and sink into ground (both instant) could make it look better?"). A graphics names per animation its frames and its
-// texture: 4 the dying, 5 the dead (logged over the retail types: a Howitzer's 6 - 9 and 9, an Ares' dead 0 - 15). A
-// tank's dying has no frames and its dead is the standing model in textures\gen_deathT (a Panzer, a Sherman, the AA
-// tank, the Colossus); the Hercules and Thor AT guns, the Cargo Truck and the Staff Car have neither frames nor that
-// texture - they stood as they lived. A machine whose dying and dead have no frames is turned a little and let down
-// into the ground at its death (UC_SETTLE_*: a yaw, a lean each way, sunk by a share of its radius, by its id so a look
-// again gives the same), one with no texture of its own for its death drawn burnt too (SIL_BURNT, render_units.c: the
-// death texture, its parts kept - a helicopter's wreck has its rotors shrunk, SIL_WRECK). The machines: by family.
-#define UC_SETTLE_YAW 0.14f     // radians either way (8 degrees)
-#define UC_SETTLE_LEAN 0.03f    // ... the least lean each way, and up to
-#define UC_SETTLE_LEAN_RND 0.07f   //  this more (2 - 6 degrees), either side
-#define UC_SETTLE_SINK 0.04f    // its radius' share down, and up to
-#define UC_SETTLE_SINK_RND 0.05f   //  this more
-internal int uc_machine(int f) {
-    return f == KIND_TANK || f == KIND_TANK_STRONG || f == KIND_ANTI_TANK || f == KIND_MACHINES || f == KIND_LAND_AA ||
-           f == KIND_SIEGE || f == KIND_ARTILLERY || f == KIND_RAM || f == KIND_MEDIEVAL_FIELD_WEAPON ||
-           f == KIND_MECH_MINOTAUR || f == KIND_MECH_MEDIUM || f == KIND_MECH_ZEUS || f == KIND_MECH_CYCLOPS ||
-           f == KIND_MECH_APOLLO;
-}
-internal float uc_settle_rnd(uint32_t *h) {   // 0 .. 1
-    *h = *h * 1664525u + 1013904223u;
-    return (float)(*h >> 8) * (1.0f / 16777216.0f);
-}
-// a texture's name is the game's death texture's (its file textures\gen_death*; the rest name the type's own or are empty)
-internal int uc_death_named(ee_ustring *n) {
-    const char *s = n ? ustring_get_text(n) : NULL, *f = s ? strrchr(s, '\\') : NULL;
-    f = f ? f + 1 : s;
-    return f && !os_strnicmp(f, "gen_death", 9);
-}
-internal void uc_settle_look(uc_corpse *k) {
-    k->settle_seen = 1;
-    if (!k->ty || !k->gfx || !uc_machine(unit_type_get_family(k->ty)) || uc_game_sinks(k->ty)) return;
-    const int32_t *fa = (const int32_t *)dmg_model_anim_first_at(k->gfx), *la = (const int32_t *)dmg_model_anim_last_at(k->gfx);
-    if (fa[4] != la[4] || fa[5] != la[5]) return;   // it plays a death
-    ee_ustring *const *names = (ee_ustring *const *)dmg_model_anim_texture_names_at(k->gfx);
-    ee_model *m = ((ee_model **)dmg_model_anim_model_at(k->gfx))[k->anim];
-    uint32_t h = (uint32_t)k->serial * 2654435761u + 0x9E3779B9u;
-    float yaw = (2.0f * uc_settle_rnd(&h) - 1.0f) * UC_SETTLE_YAW, lean[2];
-    for (int i = 0; i < 2; i++) lean[i] = (UC_SETTLE_LEAN + UC_SETTLE_LEAN_RND * uc_settle_rnd(&h)) * (uc_settle_rnd(&h) < 0.5f ? -1.0f : 1.0f);
-    float cy = cosf(yaw), sy = sinf(yaw), ca = cosf(lean[0]), sa = sinf(lean[0]), cb = cosf(lean[1]), sb = sinf(lean[1]);
-    // the turn: about z by the yaw, then about x and y by the leans (world): Rx(a) Ry(b) Rz(yaw)
-    float rz[9] = { cy, -sy, 0, sy, cy, 0, 0, 0, 1 }, rx[9] = { 1, 0, 0, 0, ca, -sa, 0, sa, ca },
-          ry[9] = { cb, 0, sb, 0, 1, 0, -sb, 0, cb }, q[9];
-    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-        q[i * 3 + j] = 0.0f;
-        for (int n = 0; n < 3; n++) q[i * 3 + j] += ry[i * 3 + n] * rz[n * 3 + j];
-    }
-    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-        k->settle_r[i * 3 + j] = 0.0f;
-        for (int n = 0; n < 3; n++) k->settle_r[i * 3 + j] += rx[i * 3 + n] * q[n * 3 + j];
-    }
-    float r = m ? model_get_radii(m)[k->frame] * k->scale : 0.0f;
-    k->settle_z = r * (UC_SETTLE_SINK + UC_SETTLE_SINK_RND * uc_settle_rnd(&h));
-    k->settled = uc_death_named(names[4]) || uc_death_named(names[5]) ? 1 : 2;
-}
-// its pose t turned and let down
-internal void uc_settle(const uc_corpse *k, float *t) {
-    if (!k->settled) return;
-    float r[9];
-    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-        r[i * 3 + j] = 0.0f;
-        for (int n = 0; n < 3; n++) r[i * 3 + j] += k->settle_r[i * 3 + n] * t[n * 4 + j];
-    }
-    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) t[i * 4 + j] = r[i * 3 + j];
-    t[11] -= k->settle_z;
-}
+#include "collect_remains_machines.c"   // a tank, gun or truck: how it comes to lie, its turret blown off
 // its record's tag: a wreck burnt out, a still machine burnt
 internal int us_burnt(const uc_corpse *k);
 internal int uc_burn_tag(const uc_corpse *k) {
@@ -261,8 +215,6 @@ internal void uc_corpse_saw(const uc_copy *c, const uc_obj *o, uint8_t *rec, flo
         k->ty = o->ty, k->owner = o->owner;
         memcpy(k->t, t, sizeof k->t);
         k->scale = o->cu_height, k->anim = o->anim, k->frame = o->anim_frame, k->rot = o->rot_ms;
-        if (!k->settle_seen && !ship) uc_settle_look(k);
-        uc_settle(k, t);
         int32_t np = o->foundation ? 0 : uc_kc_n(o->n_parts), na = o->foundation ? 0 : uc_kc_n(o->n_a),
                 nb = o->foundation ? 0 : uc_kc_n(o->n_b);
         if (!k->held || k->n_parts != np || k->n_la != na || k->n_lb != nb) {
@@ -283,7 +235,11 @@ internal void uc_corpse_saw(const uc_copy *c, const uc_obj *o, uint8_t *rec, flo
         for (int32_t i = 0; i < na; i++) ((uint32_t *)vector_first(draw_record_list_a_c_at(rec)))[i] = us_turn(k, 1, i, k->la[i][0]);
         for (int32_t i = 0; i < nb; i++) ((uint32_t *)vector_first(draw_record_list_b_c_at(rec)))[i] = us_turn(k, 2, i, k->lb[i][0]);
         if (ship && !k->ship) k->died = g_uc_now, us_start(k, o, t);   // a ship's age from its first sight dead (its rot is its last 2 s)
-        else if (!k->ship) k->died = g_uc_now - d;
+        else if (!k->ship) {
+            k->died = g_uc_now - d;
+            if (!k->settle_seen) uc_machine_look(k, c, o, d);
+            uc_machine_pose(k, t), uc_machine_tag(rec, k, d);
+        }
         if (k->ship) {   // its floats' pose; never fainter than its own age has it - the game fades a helicopter it is
             // taking off to nothing in its last steps (opacity 0 for three frames before the walk no longer met it, then
             // whole again as a kept one: the player, 2026-11-12, "when an helicopter is falling there is a single fram when
@@ -368,7 +324,7 @@ internal int uc_fill_corpse(uc_corpse *k, uint8_t *rec, uint8_t *maps, double d,
     memcpy(pose, k->t, sizeof pose);
     if (k->ship) us_run(k), us_pose(k, pose);
     if (k->blown) return 0;   // (blown up, or drifted off the map, in this run: let go at the walk's end)
-    uc_settle(k, pose);
+    uc_machine_pose(k, pose);
     int32_t anim = k->anim, frame = k->frame, next = k->frame;
     float fraction = 0.0f;
     us_shatter(k, pose, &anim, &frame, &next, &fraction);
@@ -389,7 +345,7 @@ internal int uc_fill_corpse(uc_corpse *k, uint8_t *rec, uint8_t *maps, double d,
     ee_unit_type *ty = k->ty;
     float op = uc_dead_opacity(d), pos[3], ground[3] = { 0, 0, 0 };
     sil_tag(rec, g_uc_walk_gen, uc_burn_tag(k));
-    us_clip_tag(rec, k, pose), um_tag(rec, k);
+    us_clip_tag(rec, k, pose), um_tag(rec, k), uc_machine_tag(rec, k, d);
     draw_record_set_type(rec, ty);
     draw_record_set_size(rec, unit_type_get_size(ty));
     memcpy(draw_record_color_at(rec), player_color_at(k->owner), 12);
@@ -550,14 +506,15 @@ internal void __thiscall us_hook_effects_step(ee_effect_mgr *m) {
         os_lock_enter(&g_kc_cs);
         for (uint32_t i = 0; i < g_kc_n && n < UC_CORPSES; i++) {
             uc_corpse *k = &g_kc[i];
-            if (!k->ship) continue;
+            if (!k->ship && !k->settled) continue;   // (a machine's unit too: its explosion goes with it)
             ee_unit *cu = k->gone ? NULL : unit_by_id((unsigned)k->serial);
             k->in_game = cu != NULL;
             if (cu) {
                 float *mt = unit_matrix_at(cu), pose[16];
                 memcpy(g_us_kept[n], mt, sizeof g_us_kept[n]);
                 memcpy(pose, mt, sizeof g_us_kept[n]);
-                us_pose(k, pose);
+                if (k->ship) us_pose(k, pose);
+                else memcpy(pose, k->mw.pose, sizeof g_us_kept[n]);
                 memcpy(mt, pose, sizeof g_us_kept[n]);
                 g_us_put[n++] = mt;
             }
