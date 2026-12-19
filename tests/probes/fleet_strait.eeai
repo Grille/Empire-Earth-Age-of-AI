@@ -1,0 +1,23 @@
+// A fleet through a winding strait (the player's scenario stuckships.scn, 2026-11-23 and 2026-12-19: "sending all
+// ships to the balloon in shipstuck still feels very messy and sluggish"; `-Scenario stuckships`, the file in the
+// player's Data\Scenarios): P1's 25 ships of the Bronze Age - frigates (0.8 tiles/s) and battleships (0.5) - in the
+// bay in the north-east sent to the balloon at 33,73 in the south-west, through a strait 5-7 tiles wide that turns
+// south at 55,45 and west at 57,59; at 4 min back north from the packed formation. `fmove watch`: every ship every
+// step (# fmwatch) and its place in the column (# ffcol) - scripts/results/fleet_strait.py for the numbers of each
+// leg: when the ships are in, the ship-seconds below half the march's speed and standing, how far each turned, the
+// ship-seconds two were nearer than 1.5 and 0.8 tiles (a scenario plays the same game every run).
+// Found 2026-12-19: the fleet marches at its slowest ship's 0.5 tiles/s in a column 37 tiles deep. To the balloon the
+// last ship in at 181.5 s, 287 ship-seconds standing, 899 degrees turned a ship, 438 ship-seconds two within 0.8 tiles
+// (about ten ships in one heap at the strait's mouth); back 176.1 s, 346, 1204, 803. The column on the anchor's trail,
+// the drain, the places traded and the facing kept to the way, as a land march's (groupmove.c THE TRAIL): 181.0 s, 144
+// standing, 809 degrees, 373; back 176.3 s, 296, 1032, 612. The heap at the mouth stays: the merge brings each ship to
+// the mouth as its place gets there, a fleet 14 tiles deep into a few tiles before it.
+wait_until(0.05min)
+cmd("fmove watch 1")
+cmd("fmove go 1 69 35 18 33 73")
+wait_until(4.0min)
+cmd("fmove sum")
+cmd("fmove go 1 35 71 12 69 35")
+wait_until(8.0min)
+cmd("fmove sum")
+cmd("fmove watch 0")

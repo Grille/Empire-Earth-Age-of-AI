@@ -1017,16 +1017,23 @@ internal vec2 ff_anchor_now(const struct ff_group *gr, vec2 *way, vec2 *face, fl
 }
 
 // THE TRAIL (the player's "siphon", 2026-11-03: 71 units through a channel 3 tiles wide and 20 long, "the chokepoint
-// handling is very bad, many units get stuck / are separated from the main formation"): a land march's units behind the
+// handling is very bad, many units get stuck / are separated from the main formation"): a march's units behind the
 // anchor take their points on the anchor's trail - the path it came, at their offset back along it, their offset across
 // from the path's heading there - so a column snakes along the route and a corner is turned by each rank where the
-// anchor turned it. Every unit's point a fixed offset from the anchor turned with the facing (as a fleet's still are,
-// and a formation moved as it stands), the body swung round the anchor at a corner, its depth too: the anchor turned
+// anchor turned it. Every unit's point a fixed offset from the anchor turned with the facing (as a formation's moved
+// as it stands still is), the body swung round the anchor at a corner, its depth too: the anchor turned
 // into the channel on the formation's turning circle of 7 tiles, 2-3 tiles outside it inside the wall, and the rear
 // ranks swept through the wall - a quarter of the followers' steps on their own routes, the last unit at 135 s. With
 // the rear on the trail the anchor turns on the formation's half-width (narrowed: the column's) plus FF_INNER instead
 // of its reach. The trail holds the anchor's place at each leader step (ff_trail_push); before it began, straight back
-// along its oldest piece (the way, from rest). A queued march takes the march before's trail on with its anchor
+// along its oldest piece (the way, from rest). A queued march takes the march before's trail on with its anchor.
+// A fleet's too (the player, 2026-12-19, stuckships.scn: "still feels very messy and sluggish" - and: "we probably
+// should have a unified movement system ... so improvements affect everything"): its column, 37 tiles deep for 25
+// ships, was a straight line behind the anchor that swung across the land at each bend of the strait - the ships
+// behind stood for places they couldn't reach (one 15 s inside the strait) - and the march ended as the anchor
+// arrived, 14 of the 25 still in the strait and each on its own from there. With the trail, the drain, the places
+// traded and the facing kept to the way, as on land: 145 ship-seconds standing on the way instead of 287 (296 for
+// 346 back north), the last ship in as before (181 s); in open water no different (tests/probes/fleet_move.eeai)
 internal void ff_trail_push(struct ff_group *gr) {
     if (gr->trail_n) {
         vec2 last = gr->trail[(gr->trail_at - 1 + FF_TRAIL) % FF_TRAIL];
@@ -1052,9 +1059,9 @@ internal vec2 ff_trail_at(const struct ff_group *gr, vec2 anchor, vec2 way, floa
     return vec2_sub(p, vec2_scale(d, back));
 }
 // e's point (its offset off, the across part scaled by `across`: drawn in), *dir the heading of the formation there: a
-// land march's rear on the trail, the rest its offset from the anchor turned with the facing
+// march's rear on the trail, the rest its offset from the anchor turned with the facing
 internal vec2 ff_point(const struct ff_group *gr, vec2 anchor, vec2 way, vec2 face, vec2 off, float across, vec2 *dir) {
-    if (!gr->naval && gr->in_place != 2 && off.y < 0) {
+    if (gr->in_place != 2 && off.y < 0) {
         vec2 p = ff_trail_at(gr, anchor, way, -off.y, dir);
         return vec2_add(p, vec2_scale(v2(dir->y, -dir->x), off.x * across));
     }
@@ -1334,7 +1341,7 @@ internal void ff_trade(struct ff_group *gr) {
     static float prog[FF_UNITS], side[FF_UNITS];
     static struct { vec2 off, home; uint32_t yaw; int order; float w; } was[FF_UNITS];
     int gi = (int)(gr - g_ff), n = 0;
-    if (gr->naval || gr->in_place) return;
+    if (gr->in_place) return;
     for (int i = 0; i < FF_UNITS; i++) {
         struct ff_unit *e = &g_ff_u[i];
         if (!e->id || e->g != gi || e->out || e->rel) continue;
@@ -1496,8 +1503,8 @@ internal float ff_side(struct ff_group *gr, ee_unit *l, vec2 q, int qi, int rout
 // the channel then: on the game's routes they went single file along the wall, each blocked by the one ahead, and the
 // game's detour round a blocker (RepathAroundObstacle keeps a few waypoints and drops the rest) left eight of them at
 // a last waypoint in the channel, their orders done, standing for good (the test's "done" counted them: no orders
-// left). Now a narrowed land formation's anchor stands at its end and the march goes on - the queue drains the column
-// through the narrow - and each unit is let go to its spot on its own route once it is FF_REL_PAST tiles past the
+// left). Now a narrowed formation's anchor (a fleet's too: THE TRAIL) stands at its end and the march goes on - the
+// queue drains the column through the narrow - and each unit is let go to its spot on its own route once it is FF_REL_PAST tiles past the
 // narrow's end (ff_narrow: the last point of the line with too little room for the whole formation, as measured at
 // the last leader step; the units behind still queue up behind it, its progress measured on); the march ends when
 // none is held any more, or after FF_DRAIN_MAX
@@ -1963,8 +1970,8 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
     // anchor over)
     float de = vec2_len(vec2_sub(gr->end, vec2_add(gr->anchor, vec2_scale(fo_half(way0, gr->way), (vn + v) * 0.5f * dt)))), end_r = gr->in_place == 2 ? FF_END_PLACE : FF_END;
     if (de < end_r && !gr->through) {
-        if (gr->cols && !gr->naval) ff_narrow(gr, l, q, qi);   // the narrow as it lies from the anchor where it stands now (as measured a step before it lay a step's travel back)
-        if (gr->cols && !gr->naval && gr->col_w < gr->fw * FF_TIGHT_AT && ff_held(gr)) {   // narrowed to a tight column: the anchor stands here, the column drains (above); a loose one's units find their spots as an unnarrowed formation's do
+        if (gr->cols) ff_narrow(gr, l, q, qi);   // the narrow as it lies from the anchor where it stands now (as measured a step before it lay a step's travel back)
+        if (gr->cols && gr->col_w < gr->fw * FF_TIGHT_AT && ff_held(gr)) {   // narrowed to a tight column: the anchor stands here, the column drains (above); a loose one's units find their spots as an unnarrowed formation's do
             gr->drain = gr->rel_at = step ? step : 1;
             ff_trade(gr);
             if (g_log) fprintf(g_log, "# formation: %d units at %.1f,%.1f: at its end narrowed, the column drains past the narrow %.1f tiles back\n", gr->n, gr->anchor.x, gr->anchor.y, -gr->narrow_to);
@@ -1986,10 +1993,10 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
     float span = gr->reach * vec2_len(vec2_sub(gr->fwd, gr->way)) * 1.5708f / spd;
     span = span < FF_SETTLE ? FF_SETTLE : span > FF_SETTLE_MAX ? FF_SETTLE_MAX : span;
     vec2 want = gr->in_place == 2 ? gr->fwd : left >= span || gr->through || gr->reform ? gr->way : fo_turn(gr->way, gr->fwd, 1 - left / span);
-    if (!gr->naval && gr->in_place != 2) want = gr->way;   // a land march faces its way to the end: its rear is on the trail, a wheel into the final facing would swing the front alone - each unit turns on its spot
+    if (gr->in_place != 2) want = gr->way;   // a march faces its way to the end: its rear is on the trail, a wheel into the final facing would swing the front alone - each unit turns on its spot
     float swing = FF_SWING * spd / (gr->reach > 1 ? gr->reach : 1) * dt;
     ch = vec2_len(vec2_sub(want, gr->face));
-    gr->face = ch <= swing || gr->naval ? want : fo_turn(gr->face, want, swing / ch);
+    gr->face = ch <= swing ? want : fo_turn(gr->face, want, swing / ch);
     ff_narrow(gr, l, q, qi);
     gr->way_from = way0;
     gr->face_from = face0;
@@ -2361,7 +2368,7 @@ internal int fo_follow_aim(ee_unit *u, const float *pos, float *aim) {
     // (fd: the way at its point - the trail's heading for a point on the trail, else the way the formation moves: a
     // formation moved as it stands moves across its facing, and along the facing a unit beside its point counted as
     // ahead of it, form_turn's drag 35.8 s instead of 24.5)
-    vec2 fd = !gr->naval && gr->in_place != 2 && off.y < 0 ? dir : way;
+    vec2 fd = gr->in_place != 2 && off.y < 0 ? dir : way;
     vec2 base = pt, rel = vec2_sub(v2(pos[0], pos[1]), pt);
     float lon = vec2_dot(rel, fd), away = vec2_len(d);
     if (lon > 0) {
@@ -2485,7 +2492,7 @@ internal int fo_follow_aim(ee_unit *u, const float *pos, float *aim) {
     // wheeling fleet go faster, the inner slower - else the outer ones fell behind in every arc)
     float spin = gr->dt > 0 ? gr->face_rot.y / gr->dt : 0;
     vec2 r = vec2_sub(pt, anchor), vp = vec2_add(vec2_scale(way, vel), vec2_scale(v2(-r.y, r.x), spin));
-    if (!gr->naval && gr->in_place != 2 && off.y < 0) vp = vec2_scale(dir, vel);   // on the trail: along it
+    if (gr->in_place != 2 && off.y < 0) vp = vec2_scale(dir, vel);   // on the trail: along it
     e->with = vec2_dot(vp, a);
     if (e->merge) {   // to the mouth as its place gets there; past it (or none ahead), slower the further ahead of its place it is
         // (its way aside counts half: it walks in at an angle; and no slower than a unit in the narrow that far ahead

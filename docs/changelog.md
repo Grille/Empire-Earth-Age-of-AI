@@ -402,6 +402,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   formation, a unit shoved aside or standing off it taken in, instead of each keeping where it stood.
 - With Formation keep facing, a right-button drag always turns the formation to the drag's direction: a drag pointing
   nearly the way the formation would walk was taken for a click and the formation kept its old facing.
+- A fleet through a winding strait follows its lead ship's wake, as a land column follows its head, and stays one
+  march until its last ship is through: its ships stood about half as long on the way. Before, the ships behind
+  waited for places that lay across the land after each bend, and those still in the strait when the lead arrived
+  went on each by itself.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
