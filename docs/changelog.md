@@ -268,7 +268,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   scenario editor, with a larger preview. A click on a value opens the list of them, a number can be typed, a heading
   folds its group; Escape closes the list, then the screen. "Play this map" has the game's red X where it can't be
   ticked (the setup's map not revealed). Over the scenario editor the screen has the editor's look: its
-  parchment, yellow texts, black fields.
+  parchment, its font, yellow texts, black fields.
 - "Play this map" in the Age of AI map's options plays the map of the preview: the continents could lie otherwise in
   the game than in the preview (in multiplayer the host's choice too).
 - A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a

@@ -2472,6 +2472,8 @@ internal uint32_t value_ui_trigger_button_up;
 internal uint32_t value_ui_trigger_right_button_up;
 internal uint32_t data_ui_font_label;
 internal uint32_t data_ui_font_edit;
+internal uint32_t data_ui_font_page;
+internal uint32_t data_ui_font_page_heading;
 internal uint32_t value_ui_edit_box_slots;
 internal uint32_t value_ui_font_numbers;
 internal uint32_t value_ui_font_title;

@@ -1603,6 +1603,15 @@ internal inline void **ui_font_label_at(void) { return (void **)(uint8_t *)(uint
 internal inline void *ui_get_font_edit(void) { return *(void **)(uint8_t *)(uintptr_t)data_ui_font_edit; }
 internal inline void ui_set_font_edit(void *v) { *(void **)(uint8_t *)(uintptr_t)data_ui_font_edit = v; }
 internal inline void **ui_font_edit_at(void) { return (void **)(uint8_t *)(uintptr_t)data_ui_font_edit; }
+// the font of the scenario editor's pages (Arial 14: the instructions' captions, lists and buttons; made at the
+// game's start with 8, 9, 10, 12, 16, 18 ..., 0x53792F)
+internal inline void *ui_get_font_page(void) { return *(void **)(uint8_t *)(uintptr_t)data_ui_font_page; }
+internal inline void ui_set_font_page(void *v) { *(void **)(uint8_t *)(uintptr_t)data_ui_font_page = v; }
+internal inline void **ui_font_page_at(void) { return (void **)(uint8_t *)(uintptr_t)data_ui_font_page; }
+// ... and of their headings (Arial 18: the player page's two columns', 0x567346)
+internal inline void *ui_get_font_page_heading(void) { return *(void **)(uint8_t *)(uintptr_t)data_ui_font_page_heading; }
+internal inline void ui_set_font_page_heading(void *v) { *(void **)(uint8_t *)(uintptr_t)data_ui_font_page_heading = v; }
+internal inline void **ui_font_page_heading_at(void) { return (void **)(uint8_t *)(uintptr_t)data_ui_font_page_heading; }
 // UIEditBox's vtable (the exe's): its slots, 0..35
 // the font kind of the main group's numbers: UIFontTable::CreateClosestFont's first argument there (0x64AB39,
 // AoC 0x66107D); the unit cards' numbers take it too (engine/cards.c)
@@ -1961,6 +1970,8 @@ internal int spec_ui_select(int build) {
         value_ui_trigger_right_button_up = 1014;
         data_ui_font_label = 0x009197B8;
         data_ui_font_edit = 0x009197B4;
+        data_ui_font_page = 0x009197BC;
+        data_ui_font_page_heading = 0x009197C4;
         value_ui_edit_box_slots = 36;
         value_ui_font_numbers = 28;
         value_ui_font_title = 18;
@@ -2315,6 +2326,8 @@ internal int spec_ui_select(int build) {
         value_ui_trigger_right_button_up = 1014;
         data_ui_font_label = 0x00931934;
         data_ui_font_edit = 0x00931930;
+        data_ui_font_page = 0x00931938;
+        data_ui_font_page_heading = 0x00931940;
         value_ui_edit_box_slots = 36;
         value_ui_font_numbers = 28;
         value_ui_font_title = 18;
@@ -2475,6 +2488,8 @@ internal int spec_ui_check(void) {
     bad += spec_data(data_ui_iat_button_ctor, "ui.iat_button_ctor");
     bad += spec_data(data_ui_font_label, "ui.font_label");
     bad += spec_data(data_ui_font_edit, "ui.font_edit");
+    bad += spec_data(data_ui_font_page, "ui.font_page");
+    bad += spec_data(data_ui_font_page_heading, "ui.font_page_heading");
     bad += spec_data(data_ui_iat_uiform_add_hotkey, "ui.iat_uiform_add_hotkey");
     bad += spec_data(data_ui_iat_uim_form, "ui.iat_uim_form");
     bad += spec_code(data_ui_site_scroll_timer, "ui.site_scroll_timer");

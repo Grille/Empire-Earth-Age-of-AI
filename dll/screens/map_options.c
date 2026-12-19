@@ -466,7 +466,7 @@ internal void mop_place_all(void) {
     float bh = scr_px(SCR_BTN_H), pad = scr_px(SCR_PAD), m = scr_px(MOP_MARGIN);
     scr_panel_put(&g_mop.panel, c.l, c.t, c.r, c.b);
     scr_cover(g_mop.form, c.l, c.t, c.r, c.b);   // (the list's shade past it, see-through, still takes the clicks)
-    scr_put(g_mop.title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), ui_font_title(scr_font_px(34)));
+    scr_put(g_mop.title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), scr_title_font());
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
     scr_frame_put(p, c.o0, c.ft, c.o1, c.fb);
     p->x0 = c.o0 + pad, p->x1 = c.o1 - pad - scr_px(SCR_BAR_W + 4), p->top = c.ft + pad, p->bottom = c.fb - pad;
@@ -741,7 +741,7 @@ internal int mop_make(void) {
     if (!(g_mop.pic_frame = scr_label(f, &index, "", scr_body_font(), MOP_G_FRAMES))) return 0;
     ui_control_set_bg_opacity(g_mop.pic_frame, 1);
     if (!(g_mop.measure = scr_label(f, &index, "", scr_body_font(), MOP_G_FRAMES))) return 0;
-    if (!(g_mop.title = scr_label(f, &index, word("map_options"), ui_font_title(scr_font_px(34)), MOP_G_MAIN))) return 0;
+    if (!(g_mop.title = scr_label(f, &index, word("map_options"), scr_title_font(), MOP_G_MAIN))) return 0;
     g_mop.bitmap = ui_picture_new(f, MOP_PIC, &g_mop.texture);
     if (!g_mop.bitmap && g_log) log_locked("# map options: no texture for the preview\n");
     if (g_mop.bitmap && !(g_mop.pic = scr_pic_button(f, &index, g_mop.bitmap, NULL, MOP_G_FRAMES))) return 0;

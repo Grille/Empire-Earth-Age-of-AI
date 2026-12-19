@@ -1473,6 +1473,15 @@ static unsafe class ui
     [address((ee)0x009197B4, (aoc)0x00931930)]
     static void* font_edit;
 
+    /// the font of the scenario editor's pages (Arial 14: the instructions' captions, lists and buttons; made at the
+    /// game's start with 8, 9, 10, 12, 16, 18 ..., 0x53792F)
+    [address((ee)0x009197BC, (aoc)0x00931938)]
+    static void* font_page;
+
+    /// ... and of their headings (Arial 18: the player page's two columns', 0x567346)
+    [address((ee)0x009197C4, (aoc)0x00931940)]
+    static void* font_page_heading;
+
     /// UIEditBox's vtable (the exe's): its slots, 0..35
     [value(36)]
     static uint32 edit_box_slots;

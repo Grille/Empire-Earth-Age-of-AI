@@ -17,13 +17,18 @@
 
 // THE LOOKS (the player 2026-12-18: "using the editors theme (parchment, yellow text) for the map dialog in the
 // editor", "to make it generaly themable"): everything of a screen that belongs to where it is shown, in one
-// record - its scale, its ground, its colours. The menus': the game's setup screens and dialogs, white on black under the
+// record - its scale, its ground, its colours, its fonts. The menus': the game's setup screens and dialogs, white on black under the
 // silver frame. The editor's: its parchment with a raised edge, yellow texts on it darkened as its labels' boxes are
 // (56 percent of it), black fields, black buttons with white text as its Create Map (the same colours as the Windows
-// dialogs': ui/theme.c theme_style_editor). A screen takes one before it places its controls - every time it is shown
+// dialogs': ui/theme.c theme_style_editor), one plain Arial (the player 2026-12-19: "still a difreent font than the
+// editors"). A screen takes one before it places its controls - every time it is shown
 // and every frame, another one may have taken its own - and gives its parts their look as it places them (scr_look_...,
 // scr_panel_put): a screen that does has both
+enum scr_text { SCR_T_BODY, SCR_T_SMALL, SCR_T_HEAD, SCR_T_NAME, SCR_T_TITLE };   // what a text is: its font (scr_font)
+internal ee_font *scr_font_menu(enum scr_text what);
+internal ee_font *scr_font_editor(enum scr_text what);
 struct scr_look {
+    ee_font *(*font)(enum scr_text what);
     int scaled;         // THE SCALE: the window's, else 1
     int parchment;      // the panel's ground and edge (scr_panel_put)
     unsigned title;     // the title's place: 0 at the left, 1 in the middle (the editor's headings)
@@ -37,12 +42,12 @@ struct scr_look {
     float chosen[3];    // a list's line chosen
 };
 internal const struct scr_look k_scr_menu = {
-    .scaled = 1, .text = { 1, 1, 1 }, .focus = { 1, 0.85f, 0.45f }, .idle = { 0.45f, 0.45f, 0.45f }, .idle_value = { 0.45f, 0.45f, 0.45f },
+    .font = scr_font_menu, .scaled = 1, .text = { 1, 1, 1 }, .focus = { 1, 0.85f, 0.45f }, .idle = { 0.45f, 0.45f, 0.45f }, .idle_value = { 0.45f, 0.45f, 0.45f },
     .button = { 1, 1, 1 }, .button_focus = { 1, 0.85f, 0.45f }, .frame = 0.35f, .edit = 0.4f, .track = 0.55f,
     .bar = { 0.17f, 0.19f, 0.2f }, .bar_ground = 1, .chosen = { 0.3f, 0.34f, 0.36f },
 };
 internal const struct scr_look k_scr_editor = {
-    .parchment = 1, .title = 1, .text = { 1, 0.97f, 0.125f }, .focus = { 1, 1, 1 }, .idle = { 0.12f, 0.09f, 0.03f }, .idle_value = { 0.59f, 0.56f, 0.16f },
+    .font = scr_font_editor, .parchment = 1, .title = 1, .text = { 1, 0.97f, 0.125f }, .focus = { 1, 1, 1 }, .idle = { 0.12f, 0.09f, 0.03f }, .idle_value = { 0.59f, 0.56f, 0.16f },
     .button = { 1, 1, 1 }, .button_focus = { 1, 0.97f, 0.125f }, .ground = 0.44f, .frame = 0.44f, .field = 1, .edit = 1, .button_ground = 1, .track = 1,
     .bar_ground = 0.45f, .chosen = { 0.32f, 0.26f, 0.08f },
 };
@@ -107,10 +112,31 @@ internal float scr_phase(void) {
 internal const float k_scr_none[4] = { 1, 0, 1, 0 };   // a control not in use: shrunk to the corner's pixel
 internal void scr_hide(ee_ui_control *c) { if (c) ui_control_set_rectangle(c, (float *)k_scr_none); }
 
-internal ee_font *scr_body_font(void) { return ui_font_numbers(scr_font_px(18)); }
-internal ee_font *scr_small_font(void) { return ui_font_numbers(scr_font_px(16)); }
-internal ee_font *scr_head_font(void) { return ui_font_title(scr_font_px(18)); }
-internal ee_font *scr_name_font(void) { return ui_font_title(scr_font_px(26)); }
+// the menus': Tahoma, the titles and headings in the game's bold Times New Roman, scaled with the window
+internal ee_font *scr_font_menu(enum scr_text what) {
+    switch (what) {
+    case SCR_T_SMALL: return ui_font_numbers(scr_font_px(16));
+    case SCR_T_HEAD: return ui_font_title(scr_font_px(18));
+    case SCR_T_NAME: return ui_font_title(scr_font_px(26));
+    case SCR_T_TITLE: return ui_font_title(scr_font_px(34));
+    default: return ui_font_numbers(scr_font_px(18));
+    }
+}
+// the editor's: the very fonts it has, at their sizes - a text its labels', a heading its pages' (drawn 1.25 times as
+// large, the editor at 1440 rows, that one's strokes are 2 pixels wide: a page full of it looked bold)
+internal ee_font *scr_font_editor(enum scr_text what) {
+    switch (what) {
+    case SCR_T_SMALL: return ui_get_font_edit();
+    case SCR_T_HEAD: return ui_get_font_page();
+    case SCR_T_NAME: case SCR_T_TITLE: return ui_get_font_page_heading();
+    default: return ui_get_font_label();
+    }
+}
+internal ee_font *scr_body_font(void) { return g_scr_look->font(SCR_T_BODY); }
+internal ee_font *scr_small_font(void) { return g_scr_look->font(SCR_T_SMALL); }
+internal ee_font *scr_head_font(void) { return g_scr_look->font(SCR_T_HEAD); }
+internal ee_font *scr_name_font(void) { return g_scr_look->font(SCR_T_NAME); }
+internal ee_font *scr_title_font(void) { return g_scr_look->font(SCR_T_TITLE); }
 // a button's: the names' and the lines' (the player 2026-12-13: "make the butttons use the same font as the text and
 // names")
 internal ee_font *scr_btn_font(void) { return scr_body_font(); }

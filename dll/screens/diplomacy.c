@@ -1788,7 +1788,7 @@ internal int ds_make(void) {
     // the columns' frames over it, under all else (made next: the backgrounds are drawn in the order made)
     for (int k = 0; k < DS_PANES; k++)
         if (!scr_pane_frame(f, &index, &g_ds.pane[k], DS_G_FRAMES)) return 0;
-    ee_ui_control *title = scr_label(f, &index, word("diplomacy"), ui_font_title(scr_font_px(34)), DS_G_ALWAYS);
+    ee_ui_control *title = scr_label(f, &index, word("diplomacy"), scr_title_font(), DS_G_ALWAYS);
     ee_ui_control *close = scr_button(f, &index, word("close"), scr_btn_font(), DS_G_ALWAYS, g_ds_close_vt, (void *)ds_on_close, NULL, NULL);
     if (!title || !close) return 0;
     void *esc = ui_event_own(g_ds_escape_vt, (void *)ds_on_escape);
