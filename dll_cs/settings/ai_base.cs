@@ -634,9 +634,10 @@ class ai_base
         int aa_ahead_buildings = 3;
         /// Strong anti-air, in place of the counts above: the threat weighed (a bomber counts as 2-3 fighters, an atomic
         /// bomber as 6) from the aircraft seen, the air force it expects of its enemies and, before any are seen, an enemy
-        /// in World War I or with an airport; blocks of AA buildings - 2, or 4 in a 2x2 when the threat is real - at its
-        /// Town Centers first, then its drop sites, one more place per 6 of the threat; AA units 2 + the threat, up to a
-        /// quarter of its unit limit (default off until measured; with the game's computer player off always - the counts
+        /// in World War I or with an airport; AA buildings, 2 a place and out of one bomb's reach of each other, at its
+        /// Town Centers and Airports first, then its drop sites, one more place per 6 of the threat; the rest AA units in
+        /// groups that go where aircraft attack, up to an eighth of its unit limit - more AA buildings where it can't
+        /// have the units (default off until measured; with the game's computer player off always - the counts
         /// above build through the game's build list, which nobody works then)
         [advanced]
         bool aa_strong = false;

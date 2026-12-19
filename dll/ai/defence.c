@@ -30,6 +30,7 @@ internal int g_aa_ahead_b = 3;   // [ai_base] anti_air (gone 2026-11-27: always 
 #define AAS_SCALE 50   // STRONG, THE SIZE FOR A THREAT: percent
 internal int g_aa_strong = 0, g_v_aa_strong = -1;           // [ai_base] aa_strong, [autotest] v_aa_strong (ANTI-AIR, STRONG)
 internal int g_v_aa_bound = -1;                             // [autotest] v_aa_bound (STRONG: WHAT IT HAS SEEN BOUNDS WHAT IT EXPECTS)
+internal int g_aa_mobile = 3, g_v_aa_mobile = -1;           // [autotest] aa_mobile, v_aa_mobile (STRONG: APART AND ON WHEELS; 1 apart, 2 on wheels, 3 both; 0 the blocks of before)
 internal int g_aa_scale = AAS_SCALE, g_v_aa_scale = -1;           // [autotest] aa_scale, v_aa_scale (STRONG: THE SIZE FOR A THREAT, percent)
 internal uint8_t g_def_off[PLAYER_SLOTS];   // per player, pipe "defence P 0|1" (A/B scenarios)
 internal unsigned g_def_towers[PLAYER_SLOTS];
@@ -2898,6 +2899,7 @@ internal void defence_install(const char *autotest_ini) {
     g_aa_strong = g_set_ai[1].aa_strong;
     if (autotest_ini) g_v_aa_bound = ini_int("autotest", "v_aa_bound", -1, autotest_ini);   // WHAT IT HAS SEEN BOUNDS WHAT IT EXPECTS
     if (autotest_ini) { g_aa_scale = ini_int("autotest", "aa_scale", AAS_SCALE, autotest_ini); g_v_aa_scale = ini_int("autotest", "v_aa_scale", -1, autotest_ini); }   // THE SIZE FOR A THREAT
+    if (autotest_ini) { g_aa_mobile = ini_int("autotest", "aa_mobile", g_aa_mobile, autotest_ini); g_v_aa_mobile = ini_int("autotest", "v_aa_mobile", -1, autotest_ini); }   // APART AND ON WHEELS
     g_aa_ahead_b = g_set_ai[1].aa_ahead_buildings;
     BOOL guard = patch_damage_points(damage_points_thunk);
     if (g_log) fprintf(g_log, "# engine guard: damage points %s\n", guard ? "ok" : "FAILED");
@@ -2933,7 +2935,9 @@ internal float aa_weight(ee_unit_type *td) {
 }
 internal int aa_named_unit(int t) { for (size_t k = 0; k < sizeof k_aa_units / sizeof *k_aa_units; k++) if (t == g_ut[k_aa_units[k].type]) return 1; return 0; }
 internal int aa_named_bldg(int t) { for (size_t k = 0; k < sizeof k_aa_bldgs / sizeof *k_aa_bldgs; k++) if (t == g_ut[k_aa_bldgs[k].type]) return 1; return 0; }
-struct aa_scan { ee_player *pl; int nair, have_u, have_b, nall, nbx, bxy[256][2]; float axs, ays, wair, wall; };
+struct aa_raid { ivec2 p; float w; int n; uint32_t t; };   // aircraft over its ground: the drop site nearest them, their weight, how many, last seen
+#define AA_RAIDS 8
+struct aa_scan { ee_player *pl; int nair, have_u, have_b, nall, nbx, bxy[256][2]; float axs, ays, wair, wall; struct aa_raid rd[AA_RAIDS]; int nrd; };
 internal void aa_scan_unit(ee_unit *u, void *ctx) {   // anti_air: own AA, enemy aircraft
     struct aa_scan *a = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -2963,6 +2967,10 @@ internal void aa_scan_unit(ee_unit *u, void *ctx) {   // anti_air: own AA, enemy
     ivec2 d;
     if (!nearest_drop(pl, iv2(x, y), 0, &d) || ivec2_dist2(d, iv2(x, y)) > 625) return;
     a->nair++; a->wair += aa_weight(td); a->axs += (float)x; a->ays += (float)y;
+    int k = 0;   // APART AND ON WHEELS: which of its places they are over
+    while (k < a->nrd && ivec2_dist2(a->rd[k].p, d) > 8 * 8) k++;
+    if (k == a->nrd && k < AA_RAIDS) { a->rd[k].p = d; a->rd[k].w = 0; a->rd[k].n = 0; a->nrd++; }
+    if (k < a->nrd) { a->rd[k].w += aa_weight(td); a->rd[k].n++; }
 }
 
 // STRONG ANTI-AIR ([ai_base] aa_strong, off until measured; [autotest] v_aa_strong; the player, 2026-11-11: "anti aa in
@@ -3037,6 +3045,46 @@ internal void aa_scan_unit(ee_unit *u, void *ctx) {   // anti_air: own AA, enemy
 // the epoch +0.25 (se 0.08), soldiers, kills and losses level; under the massed raid (air_raid.eeai) no difference -
 // its 2 AA buildings and 2 AA units of minute 14 stop no wave of 30 either way.
 #define AA_SCALE(idx) PV(idx, g_v_aa_scale, g_aa_scale)
+// APART AND ON WHEELS (the player 2026-12-19, of the two kinds' numbers - the same damage, 160 and no population against
+// 200 and one: "i wonder if the ai should go for mobile units for its devences than? keeping the static one mostly as a
+// fallback when the poplimit is low?", then, of 2 static ones at every town: "i would go away from the blocks, it makes
+// them a easy target for bombers to take out, they should spread more i think").
+// - APART (bit 1): a bomb hurts everything within 1.5 tiles of where it falls, an atomic one within 3.5 (the data's area
+//   of effect): the 2x2 was one bomb's. Its guns stand AAS_APART tiles from each other - out of one bomb's reach, in
+//   each other's cover (their range 7 and more) -, AAS_APART_MIN where there is no room. A place without any room no
+//   longer keeps the next ones from theirs. Airports are places too, like the towns: a player's raid begins there.
+// - ON WHEELS (bit 2): 2 guns a place whatever the threat; what a threat of AAS_BIG asked for beyond that is AA units,
+//   up to an eighth of its unit limit. What it can't have as units - beyond that eighth, or, with aircraft seen, no
+//   building that makes them, no room in its population, food or iron short with wood and gold to spare, or more than
+//   those buildings make in about two minutes (AAS_SOON; the first raid games: 38 wanted, one Tank Factory, one unit each
+//   45 s) - it lays as guns. The units stand and move in groups: stations.c THE ANTI-AIR'S GROUPS.
+// - Guns enough in all, only a place without any gets another (his save zz_air: 29 guns grew to 40 with the threat met).
+// MEASURED 2026-12-19 (tests/scenarios/air_raid_weak.eeai: from minute 30 a wave of 30 B-17s at P3's weakest spot, again
+// and again; 70 min, 30 games each; before / apart / on wheels / both, the last with whole escorts and steady stations):
+// citizens killed from the air 97 (se 5) / 89 / 89 / 75 (6), citizens at minute 45 62 (6) / 64 / 72 / 87 (7), at 68 83 /
+// 89 / 80 / 91, buildings and citizens lost worth 8790 / 8350 / 8200 / 7900, towns dead 4 / 2 / 5 / 4; its AA units lost
+// worth 1470 / 2040 / 2350 / 2590 - they go where the bombs fall. No raids (air_rich, Continental from World War I, 60
+// min, 10 mirrored games, against the same seats with the blocks): soldiers +4.6, losses +7, level. zz_air, 6 games each:
+// P2's soldiers killed by aircraft 35 / 33. ON.
+#define AAS_APART 5
+#define AAS_APART_MIN 3
+#define AAS_SOON 3   // ON WHEELS: units one building makes in about two minutes (45 s each)
+#define AA_APART(idx) (PV(idx, g_v_aa_mobile, g_aa_mobile) & 1)
+#define AA_WHEELS(idx) (PV(idx, g_v_aa_mobile, g_aa_mobile) & 2)
+#define AA_RAID_KEEP 45000u   // ... aircraft over a place count this long after the last was seen there
+internal struct { struct aa_raid rd[AA_RAIDS]; int n; } g_aa_rd[PLAYER_SLOTS];
+internal void aa_raids(unsigned idx, const struct aa_scan *a, uint32_t now) {
+    __typeof__(g_aa_rd[0]) *r = &g_aa_rd[idx];
+    int n = 0;
+    for (int k = 0; k < r->n; k++) if (now >= r->rd[k].t && now - r->rd[k].t <= AA_RAID_KEEP) r->rd[n++] = r->rd[k];
+    r->n = n;
+    for (int k = 0; k < a->nrd; k++) {
+        int j = 0;
+        while (j < r->n && ivec2_dist2(r->rd[j].p, a->rd[k].p) > 8 * 8) j++;
+        if (j == r->n) { if (j == AA_RAIDS) continue; r->n++; }
+        r->rd[j] = a->rd[k]; r->rd[j].t = now;
+    }
+}
 internal float aa_threat_expected(ee_player *pl, unsigned idx, uint32_t now, int *port, float *counters);   // army_view.c
 internal struct { float w_near, w_all; int seen_x, seen_y; uint32_t seen_t, near_t, all_t, block_t, train_t, log_t, prod_t, pf_t, pf_b_t; unsigned prods; ee_unit *pf_u; int pf_id; struct { ee_unit *u; int id; uint32_t t, b_t; } fnd[AAS_FOUNDS]; int nf; unsigned blocks, queued, trained, done, gave_up; } g_aas[PLAYER_SLOTS];
 // the newest type of family fam the game offers pl now (the strongest of those: hit points x attack); 0 none
@@ -3078,6 +3126,27 @@ internal int aa_block_at(ee_player *pl, int bt, ivec2 p, int n, ivec2 *out, int 
                     if (ok) return n;
                 }
     return 0;
+}
+// APART: the spot within rmax of p for a gun of type bt farthest from the ng at g (10 tiles are as good as more), the
+// nearest to p of those; 0: none AAS_APART_MIN from them
+internal int aa_apart_at(ee_player *pl, int bt, ivec2 p, const ivec2 *g, int ng, int rmax, ivec2 *out) {
+    if (raiders_near(pl, p, 8)) return 0;
+    float best = 0;
+    int far_ = 0;
+    for (int r = 3; r <= rmax; r++)
+        for (int ax = -r; ax <= r; ax++)
+            for (int ay = -r; ay <= r; ay++) {
+                if (abs(ax) != r && abs(ay) != r) continue;
+                ivec2 q = iv2(p.x + ax, p.y + ay);
+                int d2 = 100;
+                for (int k = 0; k < ng; k++) { int dd = ivec2_dist2(g[k], q); if (dd < d2) d2 = dd; }
+                if (d2 < AAS_APART_MIN * AAS_APART_MIN) continue;
+                int apart = d2 >= AAS_APART * AAS_APART;
+                float sc = sqrtf((float)d2) - 0.5f * (float)r + 20.0f;
+                if (apart < far_ || (apart == far_ && sc <= best) || !can_place(pl, bt, q)) continue;
+                far_ = apart; best = sc; *out = q;
+            }
+    return best > 0;
 }
 internal void am_bld(void *um, int type, int *have, int *busy);   // army.c
 internal int bk_builders(ee_player *pl, ee_unit *b, int n);            // bunker.c: n builders for b, the nearest gathering citizens
@@ -3141,25 +3210,65 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
     ivec2 base = bm ? build_mgr_get_base(bm) : iv2(0, 0);
     drops_cached(pl);
     int used[64] = { 0 }, covered = 0, want_site = -1, chosen[64], nch = 0, cnt[64] = { 0 };
+    struct { ivec2 p; int town; } cand[64];   // its drop sites, with guns APART its Airports too
+    int ncand = 0;
+    for (int i = 0; i < g_drops[pi].n && i < 64; i++) {
+        const struct drop *d = &g_drops[pi].d[i];
+        if (d->food) continue;
+        ee_unit *du = drop_unit(d);   // the cache's unit only if it still stands (sites.c): not a reused address
+        cand[ncand].p = d->p; cand[ncand++].town = du ? aa_is_town(du) : 0;
+    }
+    if (AA_APART(idx)) {
+        FOR_PLAYER_UNITS(u, pl) if (ncand < 64 && unit_type_id(u) == UT(B_AIRPORT) && unit_alive(u) && unit_is_built(u)) { cand[ncand].p = unit_get_tile(u); cand[ncand++].town = 1; }
+    }
+    // AA units
+    int lim = (int)game_unit_limit(pl) / 4, want_u = 2 + (int)(sized + 0.5f);
+    if (lim < 4) lim = 4;
+    if (want_u > lim) want_u = lim;
+    void *um = cm0 ? civ_mgr_get_unit_mgr(cm0) : NULL;
+    int ut = aa_type_of(pl, KIND_LAND_AA, 1), prod = ut ? aa_producer(pl, ut) : 0, prod_have = 0, prod_busy = 0;
+    if (um && prod) am_bld(um, prod, &prod_have, &prod_busy);
+    int bt = aa_type_of(pl, KIND_AA_BUILDING, 0), want_m = want_u, want_b = 0;   // want_m: the units its maker is laid for
+    const char *as_guns = NULL;
+    if (AA_WHEELS(idx)) {   // ON WHEELS: total = what both kinds came to before, the guns 2 a place, the rest units
+        int base_b = 2 * sites, all = base_b + 2 + (int)(sized + 0.5f) + (block - 2) * sites, have_b = a->have_b;   // (its foundations are among them)
+        lim = (int)game_unit_limit(pl) / 8;
+        if (lim < 4) lim = 4;
+        want_u = all - (have_b > base_b ? have_b : base_b);
+        if (want_u < 2 + (int)(sized / 2 + 0.5f)) want_u = 2 + (int)(sized / 2 + 0.5f);
+        if (want_u > lim) want_u = lim;
+        want_m = want_u;
+        if (threat > 0 && (z->w_near > 0 || z->w_all > 0) && want_u > a->have_u) {
+            int cap = player_get_pop_cap(pl), food_iron = 0, wood_gold = 1;
+            if (ut) for (int r = 2; r < 7; r++) if (r != 3 && r != 5) food_iron |= player_get_stock(pl, r) < unit_cost(pl, ut, r);
+            for (int r = 2; bt && r < 7; r++) wood_gold &= player_get_stock(pl, r) >= 4 * unit_cost(pl, bt, r);
+            as_guns = !ut ? "no unit for it yet" : !prod_have ? "no building that makes them" : cap > 0 && player_population(pl, 1, 0) >= cap - 1 ? "no room in its population" : food_iron && wood_gold ? "food or iron short" : NULL;
+            if (as_guns) want_u = a->have_u;
+            else if (want_u > a->have_u + AAS_SOON * prod_have) { want_u = a->have_u + AAS_SOON * prod_have; as_guns = "its factories too slow"; }
+        }
+        want_b = all - want_u;
+        if (want_b < base_b) want_b = base_b;
+        block = 2;
+        if ((want_b + 1) / 2 > sites) sites = (want_b + 1) / 2;
+    }
     while (nch < sites && nch < 64) {
         int bi = -1, bd = 0x7FFFFFFF, btown = 0;
-        for (int i = 0; i < g_drops[pi].n && i < 64; i++) {
-            const struct drop *d = &g_drops[pi].d[i];
-            if (used[i] || d->food) continue;
-            ee_unit *du = drop_unit(d);   // the cache's unit only if it still stands (sites.c): not a reused address
-            int town = du ? aa_is_town(du) : 0, dd = ivec2_dist2(d->p, base);
+        for (int i = 0; i < ncand; i++) {
+            if (used[i]) continue;
+            int town = cand[i].town, dd = ivec2_dist2(cand[i].p, base);
             if (bi < 0 || town > btown || (town == btown && dd < bd)) { bi = i; bd = dd; btown = town; }
         }
         if (bi < 0) break;
         used[bi] = 1;
         int near_one = 0;
-        for (int c = 0; c < nch && !near_one; c++) near_one = ivec2_dist2(g_drops[pi].d[chosen[c]].p, g_drops[pi].d[bi].p) <= AAS_R * AAS_R;
+        for (int c = 0; c < nch && !near_one; c++) near_one = ivec2_dist2(cand[chosen[c]].p, cand[bi].p) <= AAS_R * AAS_R;
         if (!near_one) chosen[nch++] = bi;
     }
+    if (AA_WHEELS(idx) && nch > 0 && 2 * nch < want_b) { block = (want_b + nch - 1) / nch; if (block > 4) block = 4; }   // fewer places than guns: more at each
     for (int k = 0; k < a->nbx; k++) {   // each AA building for the place nearest it
         int bc = -1, bd = (AAS_R + 3) * (AAS_R + 3) + 1;
         for (int c = 0; c < nch; c++) {
-            int dd = ivec2_dist2(g_drops[pi].d[chosen[c]].p, iv2(a->bxy[k][0], a->bxy[k][1]));
+            int dd = ivec2_dist2(cand[chosen[c]].p, iv2(a->bxy[k][0], a->bxy[k][1]));
             if (dd < bd) { bd = dd; bc = c; }
         }
         if (bc >= 0) cnt[bc]++;
@@ -3174,27 +3283,21 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
         if (!z->fnd[k].b_t || now - z->fnd[k].b_t >= 15000) { z->fnd[k].b_t = now ? now : 1; bk_builders(pl, f, AAS_BUILDERS); }
         int bc = -1, bd = (AAS_R + 3) * (AAS_R + 3) + 1;
         for (int c = 0; c < nch; c++) {
-            int dd = ivec2_dist2(g_drops[pi].d[chosen[c]].p, unit_get_tile(f));
+            int dd = ivec2_dist2(cand[chosen[c]].p, unit_get_tile(f));
             if (dd < bd) { bd = dd; bc = c; }
         }
-        if (bc >= 0) cnt[bc]++;
+        if (bc >= 0 && !AA_APART(idx)) cnt[bc]++;   // (APART: once - the scan has the foundations too)
         going++;
         z->fnd[nf++] = z->fnd[k];
     }
     z->nf = nf;
+    if (AA_WHEELS(idx) && a->have_b >= want_b) block = 1;   // ON WHEELS: guns enough in all - only a place without any gets one
     for (int c = 0; c < nch; c++) {
         int have = cnt[c];
         if (have >= block) covered++;
         else if (want_site < 0) want_site = chosen[c];
     }
     sites = nch;
-    // AA units
-    int lim = (int)game_unit_limit(pl) / 4, want_u = 2 + (int)(sized + 0.5f);
-    if (lim < 4) lim = 4;
-    if (want_u > lim) want_u = lim;
-    void *um = cm0 ? civ_mgr_get_unit_mgr(cm0) : NULL;
-    int ut = aa_type_of(pl, KIND_LAND_AA, 1), prod = ut ? aa_producer(pl, ut) : 0, prod_have = 0, prod_busy = 0;
-    if (um && prod) am_bld(um, prod, &prod_have, &prod_busy);
     if (prod && !prod_have) g_aa_maker[idx] = prod;
     if (g_aa_urgent[idx]) {   // the row "air" holds a round of units and the block still missing
         int nu = want_u - a->have_u > AAS_TRAIN ? AAS_TRAIN : want_u - a->have_u, bt0 = aa_type_of(pl, KIND_AA_BUILDING, 0);
@@ -3213,7 +3316,7 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
     if (pf && now - z->pf_t > AAS_FOUND_MS) pf = NULL, z->pf_u = NULL, z->gave_up++;
     if (pf && (!z->pf_b_t || now - z->pf_b_t >= 15000)) { z->pf_b_t = now ? now : 1; bk_builders(pl, pf, AAS_BUILDERS + 1); }
     if (!pf) z->pf_u = NULL;
-    if (bm && prod && !prod_have && !pf && a->have_u < want_u && prio_buildable(pl, prod) && (!z->prod_t || now - z->prod_t >= AAS_EVERY)) {
+    if (bm && prod && !prod_have && !pf && a->have_u < want_m && prio_buildable(pl, prod) && (!z->prod_t || now - z->prod_t >= AAS_EVERY)) {
         z->prod_t = now ? now : 1;
         int pay = 1;
         for (int r = 2; r < 7; r++) pay &= unit_cost(pl, prod, r) <= player_get_stock(pl, r);
@@ -3240,10 +3343,32 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
         z->trained += got;
     }
     // a block at the first place not covered
-    int bt = aa_type_of(pl, KIND_AA_BUILDING, 0), e = current_epoch(pl);
-    if (bm && bt && want_site >= 0 && e >= 0 && e < 14 && (!z->block_t || now - z->block_t >= AAS_EVERY)) {
+    int e = current_epoch(pl);
+    if (AA_APART(idx) && bm && bt && want_site >= 0 && e >= 0 && e < 14 && (!z->block_t || now - z->block_t >= AAS_EVERY)) {   // APART: as many as a block would be, each where it stands alone
         z->block_t = now ? now : 1;
-        ivec2 p = g_drops[pi].d[want_site].p, spot[4];
+        static ivec2 g[256 + AAS_FOUNDS];
+        int ng = 0, laid = 0, pay = 1;
+        for (int k = 0; k < a->nbx; k++) g[ng++] = iv2(a->bxy[k][0], a->bxy[k][1]);
+        for (int c = 0; c < nch && laid < block && pay; c++) {
+            ivec2 p = cand[chosen[c]].p, q;
+            for (int k = cnt[c]; k < block && laid < block && z->nf < AAS_FOUNDS && ng < (int)(sizeof g / sizeof *g); k++) {
+                for (int r = 2; r < 7; r++) pay &= unit_cost(pl, bt, r) <= player_get_stock(pl, r);
+                if (!pay || prio_refuses(pl, bt)) { pay = 0; break; }
+                if (!aa_apart_at(pl, bt, p, g, ng, AAS_R, &q)) break;
+                g[ng++] = q;
+                ee_unit *f = lay_foundation(pl, bt, q.x, q.y);
+                if (!f) break;
+                z->fnd[z->nf].u = f; z->fnd[z->nf].id = unit_get_serial(f); z->fnd[z->nf].t = now ? now : 1; z->fnd[z->nf].b_t = now ? now : 1;
+                z->nf++; laid++; z->queued++;
+                bk_builders(pl, f, AAS_BUILDERS);
+                if (g_log) fprintf(g_log, "# anti-air: P%u at %.1f min strong: a type %d laid out at %d,%d for the place at %d,%d (threat %.1f%s%s)\n",
+                                   idx, now / 60000.0, bt, q.x, q.y, p.x, p.y, threat, as_guns ? ", in place of units: " : "", as_guns ? as_guns : "");
+            }
+        }
+        z->blocks += laid > 0;
+    } else if (!AA_APART(idx) && bm && bt && want_site >= 0 && e >= 0 && e < 14 && (!z->block_t || now - z->block_t >= AAS_EVERY)) {
+        z->block_t = now ? now : 1;
+        ivec2 p = cand[want_site].p, spot[4];
         int n = aa_block_at(pl, bt, p, block, spot, AAS_R), laid = 0;
         if (!n && block == 4) n = aa_block_at(pl, bt, p, block = 2, spot, AAS_R);
         for (int k = 0; k < n && z->nf < AAS_FOUNDS; k++) {
@@ -3265,6 +3390,17 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
     }
     if (g_log && g_autotest && (!z->log_t || now - z->log_t >= 60000)) {
         z->log_t = now ? now : 1;
+        if (AA_APART(idx) && a->nbx > 1) {   // APART: do they stand so
+            int close = 0, built = 0, far2 = 1 << 30;
+            for (int i = 0; i < a->nbx; i++)
+                for (int j = 0; j < i; j++) {
+                    int dd = ivec2_dist2(iv2(a->bxy[i][0], a->bxy[i][1]), iv2(a->bxy[j][0], a->bxy[j][1]));
+                    close += dd < AAS_APART * AAS_APART; if (dd < far2) far2 = dd;
+                }
+            for (int k = 0; k < z->nf; k++) built += unit_is_built(z->fnd[k].u);
+            fprintf(g_log, "# anti-air: P%u at %.1f min apart: %d guns (foundations with them, %d going up, %d of those built), the closest two %.1f tiles apart, pairs under %d: %d\n",
+                    idx, now / 60000.0, a->nbx, z->nf, built, sqrtf((float)far2), AAS_APART, close);
+        }
         fprintf(g_log, "# anti-air: P%u at %.1f min strong: threat %.1f (seen near its towns %.1f, anywhere %.1f, expected %.1f - unbounded %.1f, %.1f of that the aircraft among its enemies' counters -, floor %.0f%s), places covered %d of %d (blocks of %d), AA buildings %d, AA units %d of %d (type %d, made in %d: %d of them); blocks %u (%u foundations: done %u, going up %d, given up %u), units trained %u, makers asked for %u\n",
                 idx, now / 60000.0, threat, z->w_near, z->w_all, ex, ex_all, ex_cn, least, port ? ", an enemy airport known" : "", covered, sites, block, a->have_b, a->have_u, want_u, ut, prod, prod_have,
                 z->blocks, z->queued, z->done, going, z->gave_up, z->trained, z->prods);
@@ -3296,7 +3432,7 @@ internal void anti_air(ee_player *pl, unsigned idx, uint32_t now) {
     // the game's computer player off: the counts below queue their AA buildings in the game's build list, which nobody
     // works then (the player's game of 2026-11-19: an 88mm gun queued ahead at minute 70 by both AIs, none ever built, and
     // the entry still there kept every other from being queued) - the strong one lays its own foundations
-    if (AA_STRONG(idx) || !GAME_AI(idx)) { aa_strong(pl, idx, now, &a, epoch); return; }
+    if (AA_STRONG(idx) || !GAME_AI(idx)) { aa_raids(pslot(idx), &a, now); aa_strong(pl, idx, now, &a, epoch); return; }
     int nair = a.nair, have_u = a.have_u, have_b = a.have_b, nall = a.nall, nbx = a.nbx;
     int (*bxy)[2] = a.bxy;
     float axs = a.axs, ays = a.ays;

@@ -187,6 +187,7 @@ internal struct sn_st {
     unsigned regroups, guarded, nbjoins;   // REGROUP: so far; ON GUARD: set to guard so far; THE NEIGHBOURS JOIN: of the joins those
     float bu_own[SN_BU_N], bu_foe[SN_BU_N], bar, bu_room, bu_grow, bu_bal; uint32_t bu_t, bu_look, bu_wait; int bu_n; unsigned bu_holds;   // BUILD-UP: the samples (0 the newest), the last bar and what made it; sampled last at bu_t; PATIENCE: the last look, the time the bar held pushes back since the last one started; bu_holds: looks a territory was so held, so far
     unsigned wc_holds, wc_on, wc_vain, wc_called;   // HOLD AND CALL so far: pushes held back, gone on, over all the same; soldiers called
+    uint8_t agw[PR_T];   // THE ANTI-AIR'S GROUPS: the units each territory is to have, as of the last look
     unsigned aa_sent;   // WITH THE PUSH'S SKY so far: orders to anti-air units to go with a push
     unsigned pk_lost, pk_air, air_lost;   // ... its pushes' soldiers killed, by aircraft; all its soldiers killed by aircraft
     int aa_fr;   // ... this look: its anti-air given to the territories gathering for a push or pushing
@@ -1051,6 +1052,107 @@ internal int sn_order(struct sn_st *z, struct sn_unit *m, int k, ivec2 d, int fi
     m->order_t = now ? now : 1; m->to = d;
     z->orders++;
     return 1;
+}
+// THE ANTI-AIR'S GROUPS (defence.c APART AND ON WHEELS, bit 2; the player 2026-12-19). What no push takes stood by ones
+// and twos in every territory it has buildings in, at the soldiers' rally, whatever was bombed. Now it stands in groups
+// of SN_AG_N, each where the most buildings within SN_AG_REACH of it have no group yet, round the town's middle, its
+// units apart as the guns are (a bomb's reach 1.5 tiles, an atomic one's 3.5). Aircraft over one of its places (its drop
+// sites: defence.c aa_raids, up to 45 s after the last was seen) call the nearest units within SN_AG_REACH on that land,
+// by how much flies there - SN_AG_N and one for each 2 fighters' worth -, round that place; then back to their stations.
+// Not into a territory being lost. A bomber is faster than they are: the raid's first run meets the guns and the group
+// that stands there, the next ones the groups called.
+#define SN_AG_N 4
+#define SN_AG_REACH 45
+#define SN_AG_MAX 256
+internal ivec2 sn_ag_spot(ivec2 c, int k) {   // the k-th place round c: a sunflower's, 4 tiles and more apart, the first 5 from it
+    float a = (float)k * 2.39996f, r = 5.0f + 2.4f * sqrtf((float)k);
+    return iv2(c.x + (int)lroundf(r * cosf(a)), c.y + (int)lroundf(r * sinf(a)));
+}
+internal int sn_ag_go(struct sn_st *z, struct sn_unit *m, ivec2 c, int k, int call, uint32_t now) {   // to its place there, if it isn't on its way or standing by it
+    ivec2 raw = sn_ag_spot(c, k), p = unit_get_tile(m->u);
+    if (m->order_t && ivec2_dist2(m->to, raw) <= 4 * 4) {
+        if (ivec2_dist2(p, m->to) <= 4 * 4) return 0;
+        if (now - m->order_t <= SN_REORDER || !sn_idle(z, m, now)) return 0;
+    } else if (call && m->order_t && now - m->order_t < 3000) return 0;
+    unsigned land = area_id(p, 2);
+    ivec2 to = c;
+    int ok = 0;
+    for (int r = 0; r <= 3 && !ok; r++)
+        for (int x = -r; x <= r && !ok; x++)
+            for (int y = -r; y <= r && !ok; y++) {
+                ivec2 q = iv2(raw.x + x, raw.y + y);
+                if ((abs(x) != r && abs(y) != r) || area_id(q, 2) != land || !ld_tile_free(q)) continue;
+                to = q; ok = 1;
+            }
+    if (!sn_order(z, m, AR_JIT / 2 * AR_JIT + AR_JIT / 2, to, 1, now)) return 0;
+    m->to = ok ? to : raw;   // (no free tile by it: not asked again for this place)
+    return 1;
+}
+internal unsigned g_sn_agc[PLAYER_SLOTS], g_sn_ago[PLAYER_SLOTS];   // so far: units called, orders
+// the groups' stations: tca for free units
+internal void sn_ag_share(const struct sn_st *z, const struct tv_st *s, int n, int nfree, const ivec2 *rally, int *tca) {
+    static short h[PR_T]; static float w[PR_T]; static unsigned land[PR_T]; static int have[PR_T];
+    int nh = 0, ng = (nfree + SN_AG_N / 2) / SN_AG_N;
+    if (ng < 1) ng = 1;
+    memset(tca, 0, (size_t)n * sizeof *tca);
+    memset(have, 0, (size_t)n * sizeof *have);
+    for (int i = 0; i < z->n; i++) if (z->m[i].pool == SNP_AA && !z->m[i].scout && z->m[i].ter >= 0 && z->m[i].ter < n) have[z->m[i].ter]++;
+    for (int r = 0; r < n; r++) {
+        if (g_ter.t[r].water || s->t[r].role == TVR_NONE || s->t[r].state == TV_UNSAFE || !s->t[r].bld) continue;
+        h[nh] = (short)r; land[nh] = area_id(rally[r], 2); w[nh++] = (float)(s->t[r].bld < SN_AA_BLD ? s->t[r].bld : SN_AA_BLD);
+    }
+    if (!nh) return;
+    for (int g = 0; g < ng; g++) {
+        int b = -1; float bs = 0;
+        for (int i = 0; i < nh; i++) {
+            float sc = 0;
+            for (int j = 0; j < nh; j++) {
+                if (land[i] != land[j]) continue;
+                float d = sqrtf((float)ivec2_dist2(rally[h[i]], rally[h[j]]));
+                if (d < SN_AG_REACH) sc += w[j] * (1.0f - d / SN_AG_REACH);
+            }
+            if (have[h[i]] >= SN_AG_N / 2) sc *= 1.8f;   // a group stands there: it stays but for a place much better
+            if (b < 0 || sc > bs) { b = i; bs = sc; }
+        }
+        int k = nfree / ng + (g < nfree % ng);
+        tca[h[b]] += k;
+        for (int j = 0; j < nh; j++) {
+            float d = sqrtf((float)ivec2_dist2(rally[h[b]], rally[h[j]]));
+            if (land[j] == land[b] && d < SN_AG_REACH) w[j] *= 0.3f + 0.7f * d / SN_AG_REACH;
+        }
+    }
+}
+// the calls: at[] the place round which the unit in[] (an index in z->m) goes, its number there; how many
+internal int sn_ag_calls(unsigned idx, struct sn_st *z, int n, short *in, ivec2 *at, short *no, uint32_t now) {
+    int nc = 0;
+    if (!AA_WHEELS(idx)) return 0;
+    static uint8_t took[SN_AG_MAX]; static int au[SN_AG_MAX];
+    int na = 0;
+    for (int i = 0; i < z->n && na < SN_AG_MAX; i++) {
+        const struct sn_unit *m = &z->m[i];
+        if (m->pool != SNP_AA || m->scout || m->ter < 0 || m->ter >= n) continue;
+        int pushing = 0;
+        for (int k = 0; k < SN_PUSHES; k++) pushing |= z->push[k].on && z->push[k].from == m->ter;
+        if (!pushing) { took[na] = 0; au[na++] = i; }
+    }
+    for (int q = 0; q < g_aa_rd[idx].n; q++) {
+        const struct aa_raid *r = &g_aa_rd[idx].rd[q];
+        if (now < r->t || now - r->t > AA_RAID_KEEP || tv_unsafe(idx, r->p.x, r->p.y)) continue;
+        int want = SN_AG_N + (int)(r->w / 2);
+        unsigned land = area_id(r->p, 2);
+        for (int k = 0; k < want && nc < SN_AG_MAX; k++) {
+            int b = -1, bd = SN_AG_REACH * SN_AG_REACH;
+            for (int j = 0; j < na; j++) {
+                if (took[j]) continue;
+                ivec2 p = unit_get_tile(z->m[au[j]].u);
+                int d = ivec2_dist2(p, r->p);
+                if (d < bd && area_id(p, 2) == land) { b = j; bd = d; }
+            }
+            if (b < 0) break;
+            took[b] = 1; in[nc] = (short)au[b]; at[nc] = r->p; no[nc++] = (short)k;
+        }
+    }
+    return nc;
 }
 // COAST BATTERIES ([ai_base] coast_siege until 2026-11-29, on since - a head-to-head on Small Islands level, the player's
 // call; the player 2026-11-20: "front
@@ -2602,6 +2704,13 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                 if (tw_r[r] < SN_AA_MIN) tw_r[r] = SN_AA_MIN;
                 tw += tw_r[r];
             }
+            while (AA_WHEELS(idx) && tw > left) {   // THE ANTI-AIR'S GROUPS: not one for each - the escorts whole, the largest first, while they last
+                int b = -1;
+                for (int r = 0; r < n; r++) if (tw_r[r] && (b < 0 || tw_r[r] > tw_r[b])) b = r;
+                if (b < 0 || left < SN_AA_MIN) { left = 0; break; }
+                aww[b] = tw_r[b] < left ? tw_r[b] : left;
+                left -= aww[b]; aw += aww[b]; tw_r[b] = 0;
+            }
             for (int r = 0; r < n && left > 0; r++)
                 if (tw_r[r]) { aww[r] = tw <= left ? tw_r[r] : tw_r[r] * left / tw; aw += aww[r]; }
         }
@@ -2626,8 +2735,10 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             tca[r] = w; asum += w;
         }
         if ((asum > 0 || aw > 0) && np[SNP_AA]) {
-            for (int r = 0; r < n; r++) tca[r] = asum > 0 ? (tca[r] * (np[SNP_AA] - aw) + asum / 2) / asum : 0;
+            if (AA_WHEELS(idx)) sn_ag_share(z, s, n, np[SNP_AA] - aw, rally, tca);   // THE ANTI-AIR'S GROUPS
+            else for (int r = 0; r < n; r++) tca[r] = asum > 0 ? (tca[r] * (np[SNP_AA] - aw) + asum / 2) / asum : 0;
             for (int r = 0; r < n; r++) tca[r] += aww[r];   // WITH THE PUSH'S SKY
+            for (int r = 0; r < n; r++) z->agw[r] = (uint8_t)(tca[r] > 255 ? 255 : tca[r]);
             sn_give(z, SNP_AA, n, tca, aca, s, &budget);
         } else memset(tca, 0, (size_t)n * sizeof *tca);
         sn_lands(idx, SNP_AA, n, tca, s, rally, now);   // THE FERRY SERVICE: its anti-air by land too
@@ -3451,6 +3562,9 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         sn_rams(pl, idx, z, nn, r, pu != NULL, pu && pu->into == wter ? wu : NULL, rammed, now);
     }
     for (int k = 0; k < SN_PUSHES; k++) z->push[k].aa_go = 0;   // WITH THE PUSH'S SKY: none sent with it yet this look
+    static short ag_in[SN_AG_MAX], ag_no[SN_AG_MAX], ag_k[PR_T]; static ivec2 ag_at[SN_AG_MAX];   // THE ANTI-AIR'S GROUPS: the called; a territory's units numbered
+    int nag = sn_ag_calls(idx, z, n, ag_in, ag_at, ag_no, now);
+    memset(ag_k, 0, (size_t)n * sizeof *ag_k);
     static struct { short r; uint8_t hold; int i; } fm[SN_FORM_MAX];   // A STANDING FORMATION: the idle at rest on their patch (hold: THE HOLD IN FORMATION's, r the territory held)
     int nf = 0;
     static struct { short r, cur; uint8_t fight, urgent, away; ivec2 d; int n; long sx, sy; uint32_t oldest; uint32_t ids[SN_GROUP_MAX]; int mi[SN_GROUP_MAX]; } grp[SN_GROUPS];
@@ -3472,6 +3586,12 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             if (ivec2_dist2(p, d) <= 4 * 4) { m->wait_t = 0; continue; }
             int moved = m->order_t && ivec2_dist2(m->to, d) > 6 * 6;
             if (!m->order_t || (moved && now - m->order_t >= 10000) || (now - m->order_t > SN_REORDER && sn_idle(z, m, now))) { sn_order(z, m, i, d, 1, now); z->aa_sent++; }
+            continue;
+        }
+        if (m->pool == SNP_AA && AA_WHEELS(idx)) {   // THE ANTI-AIR'S GROUPS
+            int c = 0, k = ag_k[r]++;
+            while (c < nag && ag_in[c] != i) c++;
+            if (sn_ag_go(z, m, c < nag ? ag_at[c] : d, c < nag ? ag_no[c] : k, c < nag, now)) { g_sn_ago[idx]++; g_sn_agc[idx] += c < nag; }
             continue;
         }
         if (m->pool == SNP_AA) {   // ANTI-AIR: at its station's place, whatever goes on
@@ -3694,6 +3814,25 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                    z->bu_wait / 60000.0, z->bu_holds);   // BUILD-UP
         log_locked("# stations: P%u at %.1f min: losing pushes held back for more so far %u (%u soldiers called), %u went on, %u over all the same%s\n",
                    idx, now / 60000.0, z->wc_holds, z->wc_called, z->wc_on, z->wc_vain, PUSH_WAIT_CALL(idx) ? "" : " (off: v_push_wait_call=0)");   // HOLD AND CALL
+        if (AA_WHEELS(idx) && np[SNP_AA]) {   // THE ANTI-AIR'S GROUPS
+            static ivec2 ap[SN_AG_MAX];
+            int na = 0, places = 0, close = 0, moving = 0;
+            for (int i = 0; i < nn && na < SN_AG_MAX; i++) if (z->m[i].pool == SNP_AA && !z->m[i].scout) { ap[na++] = unit_get_tile(z->m[i].u); moving += !ar_idle(z->m[i].u); }
+            for (int i = 0; i < na; i++) {
+                int one = 1, near_ = 0;
+                for (int j = 0; j < na; j++) if (j != i) { int dd = ivec2_dist2(ap[i], ap[j]); near_ |= dd < 3 * 3; one &= j > i || dd > 15 * 15; }
+                close += near_; places += one;
+            }
+            char st[240] = "";
+            int so = 0;
+            for (int r = 0; r < n && so < 200; r++) {
+                int h = 0;
+                for (int i = 0; i < nn; i++) h += z->m[i].pool == SNP_AA && !z->m[i].scout && z->m[i].ter == r;
+                if (h || z->agw[r]) so += snprintf(st + so, sizeof st - (size_t)so, " %d@%d,%d:%d/%d", r, rally[r].x, rally[r].y, h, z->agw[r]);
+            }
+            log_locked("# anti-air groups: P%u at %.1f min: %d units in %d places, %d under way, %d with another within 3 tiles; %d called now to %d places; so far %u orders, %u of them calls; stations (there / wanted)%s\n",
+                       idx, now / 60000.0, na, places, moving, close, nag, g_aa_rd[idx].n, g_sn_ago[idx], g_sn_agc[idx], st);
+        }
         {   // WITH THE PUSH'S SKY
             int want = 0, with = 0, by = 0;
             for (int k = 0; k < SN_PUSHES; k++) {

@@ -8,6 +8,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### The AI
 
+- **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
+  bomb took a whole block before - and at their Airports too. Two guns a town are the base; beyond that they rely on
+  mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns
+  fill in where units can't: no Tank Factory, little room in the population, no food or iron, or bombers already there
+  and the factory too slow. In tests against waves of 30 bombers they lost a quarter fewer citizens.
 - **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
   its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
   once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,
