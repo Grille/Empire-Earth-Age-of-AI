@@ -47,6 +47,16 @@
 // 4 AIs from epoch 5, 60 min, seeds 1-5 mirrored; v_unit_improvements=1 against 0; still with the citizens' and
 // without the towers'): about 50 bought an AI, its citizens' first (cheap: their own price); B - A soldiers -25 (se 12), kills +5 (10), losses -16 (16), razed -7.9
 // (4.4), workers -13 (8.6), alive -0.05 - better trades, fewer soldiers. On by the player's call.
+// AN IMPROVEMENT PAYS (the player 2026-12-19, "take a look why it dosnt build up army": 130 citizens and 9 soldiers at
+// minute 40): a level costs its price factor times the level in units of the type - an infantryman's first attack 1.5 to 2
+// soldiers, the second 3 to 4 - and gives every one of them a step (15% of one value). Bought for a type with one soldier,
+// the improvements took 4100 of an AI's resources by minute 45 and its soldiers 2500, most of it the gold and iron both
+// are short of. So a level is bought once the units of the type there times the step are worth its price, the range ones
+// (a frigate's speed) counted RS_IMP_FIRST times: a rifleman's first range from 5 of them, the second from 10, his attack
+// from 10 and 20, a tower's range from 4 towers. 2 AIs of 4 with it, large maps, seats swapped: Continental from epoch 8 (20 games)
+// 29 soldiers for 19 at minute 50, 66 for 45 at 99, 4.9 territories for 3.8 (se of the difference 0.7);
+// from epoch 4 (12) 81 soldiers for 31 and 4.7 for 3.0 (0.7); Small Islands (16) 34 for 24 at 50, the land the same. Half as many
+// improvements (the units counted half) the same within chance - the player wants them bought.
 // A hero's line upgrade (the "Hero 1/2 Upgrade" of each epoch, at a Town Center or Capitol: the next epoch's hero of
 // the line, the one there turned into it) as a soldiers' line: rank 2 with one of the line there, else rank 4 - his
 // list left them out while the AI used no heroes; heroes.c trains them since 2026-11-30.
@@ -59,6 +69,7 @@
 // A tech marked queued that no building holds at two looks running is set free again (econ.c LOST UPGRADES).
 #define RS_EVERY 5000
 #define RS_FIELDED 1
+#define RS_IMP_FIRST 2.0f   // AN IMPROVEMENT PAYS: the range ones count this many times
 #define RS_HOLD1 2
 #define RS_HOLD2 4
 #define RS_QUEUE 2
@@ -75,6 +86,7 @@ internal struct rsr_st {
     int ep;                  // its epoch at the last look, + 1 (0: no look yet)
     int left[5], next[5];    // by rank, the last look: techs still to buy; the first of them (-1 none)
     unsigned bought[5], refused, freed, improved;
+    unsigned imp_cost;       // what its units' improvements cost so far, all resources
     int due, miss;           // the epoch: due now; its requirements still missing
 } g_rsr[PLAYER_SLOTS];
 internal uint8_t g_rs_lost[PLAYER_SLOTS][RS_IDS / 8 + 1];   // marked queued, in no building at the last look
@@ -157,6 +169,7 @@ internal int rs_buy_imp(ee_player *pl, struct rsr_st *z, struct rs_cand *c, int 
     if (!player_can_buy_improvement(pl, c->ut - 1, c->attr, NULL)) { z->refused++; return 0; }
     player_queue_improvement(pl, c->ut - 1, c->attr, 0, 0);
     z->bought[rank]++; z->improved++;
+    for (int r = 2; r < 7; r++) z->imp_cost += (unsigned)c->cost[r];
     return 1;
 }
 // the improvements of the types it fields (THE UNITS' IMPROVEMENTS), as candidates
@@ -186,7 +199,8 @@ internal int rs_improvements(ee_player *pl, unsigned idx, ee_tech_tree *tt, cons
             int first = a == IMP_RANGE || (fast && a == IMP_SPEED);
             if (used + pts + (first ? range_left - pts : range_left) > cap) continue;   // the range ones' points kept
             struct rs_cand c = { .id = RS_IMP_IDS + t * 16 + a, .ut = (short)(t + 1), .attr = (short)a };
-            float f = upgrade_table_price(tab, a) * (float)lv[a];
+            float f = upgrade_table_price(tab, a) * (float)lv[a];   // in units of the type
+            if ((float)cnt[t] * upgrade_table_step(tab, a) * (first ? RS_IMP_FIRST : 1.0f) < f) continue;   // AN IMPROVEMENT PAYS
             for (int r = 2; r < 7; r++) { int base = tech_data_get_cost(ud, r); c.cost[r] = base > 0 ? (int)((float)base * f + 0.0001f) : 0; }
             if (first) { c.rank = RS_LINE; c.score = -cnt[t]; }
             else { c.rank = RS_REST; c.score = (int)(((idx * 7919u + (unsigned)t * 131u + (unsigned)a * 2654435761u) >> 8) & 0xFFFFFF); }
@@ -368,10 +382,10 @@ internal void research_tick(ee_player *pl, uint32_t now) {
     if (g_log && (!z->log_t || now - z->log_t >= 60000)) {
         z->log_t = now ? now : 1;
         log_locked("# research: P%u at %.1f min, epoch %d: to buy rank 1 %d (next %d), rank 2 %d (next %d), rank 4 %d (next %d) | epoch %d: %s, due at %.1f min, requirements missing %d | "
-                   "held back F%d W%d S%d G%d I%d | bought so far %u / %u / %u epochs and for them / %u (%u of them units' improvements), %u not taken, %u set free\n",
+                   "held back F%d W%d S%d G%d I%d | bought so far %u / %u / %u epochs and for them / %u (%u of them units' improvements), %u not taken, %u set free; the improvements cost %u\n",
                    idx, now / 60000.0, ep, z->left[1], z->next[1], z->left[2], z->next[2], z->left[4], z->next[4], next, !ed ? "none" : due ? "due" : "not due",
                    civ_mgr_get_timers(cm, 0) / 60000.0, miss, hold[2], hold[3], hold[4], hold[5], hold[6], z->bought[1],
-                   z->bought[2], z->bought[3], z->bought[4], z->improved, z->refused, z->freed);
+                   z->bought[2], z->bought[3], z->bought[4], z->improved, z->refused, z->freed, z->imp_cost);
     }
 }
 internal void research_install(void) {

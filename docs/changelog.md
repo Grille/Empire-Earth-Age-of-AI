@@ -278,8 +278,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   two keeps on each half the masts that stand on it.
 - **Destroyed tanks lose their turret.** About a third blow it off: it spins up out of the explosion - or a moment later,
   with a blast of its own - and comes to lie beside the wreck, any way up. On others it hangs crooked in its ring, the rest
-  keep it. A tank destroyed while driving rolls on a little instead of stopping dead (a very fast one a long way, or into what
-  stands there), and every wreck jolts and settles
+  keep it. A tank destroyed while driving rolls on a little instead of stopping dead, and every wreck jolts and settles
   onto the ground as it lies there. The Sherman, Mk V and A7V have no turret of their own and keep it.
 
 ### Interface
