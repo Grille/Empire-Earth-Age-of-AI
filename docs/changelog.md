@@ -25,6 +25,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Miners stay at the mines.** Each time a computer player's food ran low, it called most of its miners to its
   fields, and sent them back a minute later. Fields now only get the citizens the food needs, and none from a mine.
   Citizens change jobs half as often.
+- **Spare food becomes Capitols by the mines.** Citizens inside a Town Center or Capitol raise what its miners bring,
+  by up to double. A bug kept computer players from ever sending more than the first five into a Town Center; their
+  food piled up instead. They now fill the ones beside worked mines: 6 to 9 Capitols after two and a half hours on a
+  gigantic map, where they had one, and fewer citizens at work for the same or more gold and iron.
 - **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
   bomb took a whole block before - and at their Airports too. Two guns a town are the base; beyond that they rely on
   mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns

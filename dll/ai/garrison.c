@@ -54,20 +54,35 @@ internal int gu_town(ee_unit_type *td) {   // 1 a Settlement, 2 a Town Center, 3
     int t = unit_type_get_id(td);
     return t == UT(B_SETTLEMENT) ? 1 : t == UT(B_TOWN_CENTER) ? 2 : t == UT(B_CAPITOL) ? 3 : 0;
 }
-// the metal mines whose drops the holder would raise: each mine with stone, gold or iron left within the bonus's reach,
-// counted once and once more for each of its gatherers
-internal int gu_mines(ee_unit *h) {
-    vec3 hp = unit_get_pos(h);
+// the mine at the map's site k if it lies within the bonus's reach of the holder h: stone, gold or iron, something left -
+// *d2 its squared distance as the game measures it for the bonus (0x489D06: from the mine's own tile, it has no position
+// of its own). THE MINES LIE ON THE TILES, not in the unit grid (work.c wk_tile_site): looked for there until
+// 2026-12-19, the "mines" found were the citizens carrying stone, gold or iron past the holder, none of them with a
+// gatherer - so every holder with 5 inside was passed over as "by mines nobody works", however busy its mine, and no
+// Town Center got citizens on towards a Capitol (gigantic Continental, seed 812: 406 looks of 406). Measured: gigantic
+// maps, 4 AIs, seeds 811-816, 150 min: Capitols 1 to 9 on Continental, 1 to 6 on Plains, the army worth 12% and 3%
+// more, food in the bank 7000 to 2000 and 3600 to 2000; head-to-head (seeds 851-856, seats swapped, 12 games each):
+// soldiers +26 (se 9) and +5 (9), large Continental +15 (14), citizens at work -25 (7), -16 (13), -11 (21)
+internal ee_unit *wk_tile_site(ee_map *map, int size, int x, int y, int res);   // work.c
+internal ee_unit *gu_mine(int k, ee_unit *h, float *d2) {
+    int r = g_ter.site[k].res, x = g_ter.site[k].x, y = g_ter.site[k].y;
     ivec2 t = unit_get_tile(h);
+    if (r < 4 || r > 6 || abs(x - t.x) > GU_MINES_R + 1 || abs(y - t.y) > GU_MINES_R + 1) return NULL;
+    ee_map *map = game_map();
+    ee_unit *s = wk_tile_site(map, map ? (int)map_get_size(map) : 0, x, y, r);
+    if (!s) return NULL;
+    vec3 hp = unit_get_pos(h);
+    float dx = (float)unit_get_x(s) - hp.x, dy = (float)unit_get_y(s) - hp.y;
+    *d2 = dx * dx + dy * dy;
+    return *d2 <= GU_REACH2 ? s : NULL;
+}
+// the metal mines whose drops the holder would raise: each mine counted once and once more for each of its gatherers
+internal int gu_mines(ee_unit *h) {
     int score = 0;
-    for (struct grid_it it = grid_it_box(t.x, t.y, GU_MINES_R, 1); grid_it_next(&it); ) {
-        ee_unit *s = it.u;
-        int r = unit_get_resource(s);
-        if (r < 4 || r > 6 || unit_get_amount(s) <= 0) continue;
-        vec3 sp = unit_get_pos(s);
-        float dx = sp.x - hp.x, dy = sp.y - hp.y;
-        if (dx * dx + dy * dy > GU_REACH2) continue;
-        score += 1 + (int)site_gatherers(s);
+    float d2;
+    for (int k = 0; k < g_ter.nsite; k++) {
+        ee_unit *s = gu_mine(k, h, &d2);
+        if (s) score += 1 + (int)site_gatherers(s);
     }
     return score;
 }
@@ -83,29 +98,23 @@ internal int gu_mines(ee_unit *h) {
 // beside it (work.c ITS TERRITORY: nobody marches across the map to go inside).
 internal int wk_beside(ivec2 a, ivec2 b);   // work.c: the same territory, or two side by side
 internal int gu_gain(ee_unit *h) {
-    vec3 hp = unit_get_pos(h);
-    ivec2 t = unit_get_tile(h);
     int w = 0, in = unit_get_garrisoned(h), at = 0;
-    for (struct grid_it it = grid_it_box(t.x, t.y, GU_MINES_R, 1); grid_it_next(&it); ) {
-        ee_unit *s = it.u;
-        int r = unit_get_resource(s);
-        if (r < 4 || r > 6 || unit_get_amount(s) <= 0) continue;
-        vec3 sp = unit_get_pos(s);
-        float dx = sp.x - hp.x, dy = sp.y - hp.y;
-        float d2 = dx * dx + dy * dy;
-        if (d2 > GU_REACH2) continue;
+    for (int k = 0; k < g_ter.nsite; k++) {
+        float d2;
+        ee_unit *s = gu_mine(k, h, &d2);
+        if (!s) continue;
         // the mine's own holder only: the nearest of its Settlements, Town Centers and Capitols to it - that is where its
         // gatherers drop (the player 2026-11-15: "by near enough it picked the settlment behind the woodline here")
-        int nearer = 0;
+        int nearer = 0, n = (int)site_gatherers(s);
         ivec2 st = unit_get_tile(s);
         for (struct grid_it o = grid_it_box(st.x, st.y, GU_MINES_R + 1, 1); !nearer && grid_it_next(&o); ) {
             if (o.u == h || !gu_town(o.td) || unit_get_owner(o.u) != unit_get_owner(h) || !unit_alive(o.u)) continue;
             vec3 op = unit_get_pos(o.u);
-            float ox = sp.x - op.x, oy = sp.y - op.y;
+            float ox = (float)st.x - op.x, oy = (float)st.y - op.y;
             nearer = ox * ox + oy * oy < d2;
         }
         if (nearer) continue;
-        w += 1 + (int)site_gatherers(s) * (r == 4 ? 2 : 4); at += (int)site_gatherers(s);
+        w += 1 + n * (g_ter.site[k].res == 4 ? 2 : 4); at += n;
     }
     if (in >= 5 && !at) return 0;   // a Town Center or Capitol by mines nobody works: nothing to raise yet
     return w * (in < 5 ? 50 : in < 15 ? 25 : 15);
