@@ -888,10 +888,18 @@ internal void mt_paid(ee_player *pl, ee_tech *what, const int *before, const int
 internal void mt_income(ee_player *pl, int type, int amount);
 internal unsigned g_pays;   // the computer players' payments so far (train_call: the units a training really queued)
 internal int g_pay_hooked;  // hook_pay sees them
+internal int epoch_cost(ee_player *pl, int e, int r);
 internal void __thiscall hook_pay(ee_player *pl, void *what, int b, int c) {
     int stock[7], before[7];   // read by index: OpenEE64 keeps the stock as longs, which an int* can't walk there
     for (int r = 0; r < 7; r++) before[r] = player_get_stock(pl, r);
     player_pay(pl, what, b, c);
+    // THE EPOCHS ARE PAID (2026-12-19): the game's computer players get theirs for nothing - this function skips the techs
+    // 0 .. 13 (AoC 14), the check before it (vf32 0x431502) lets them through whatever the stock is, and only its timer
+    // holds them back. The mod's pay what a human does; research.c hands one over once the stock has its price. Not
+    // where the game's computer player buys them (scenarios): that one looks at no stock
+    int e = what ? tech_data_get_id(tech_get_data(what)) : -1;
+    if (e >= 0 && e < epoch_lists() && !is_vanilla(pl) && !GAME_AI(pslot(player_get_index(pl))))
+        for (int r = 2; r < 7; r++) { int p = epoch_cost(pl, e, r); player_stock_take(pl, r, p < before[r] ? p : before[r]); }
     for (int r = 0; r < 7; r++) stock[r] = player_get_stock(pl, r);
     g_pays++;
     uintptr_t site = (uintptr_t)__builtin_return_address(0);
@@ -925,7 +933,6 @@ internal int fleet_own_type(ee_player *pl, int type);   // fleet.c EVERY WARSHIP
 internal void navy_pick_done(ee_player *pl, unsigned idx, int pick, int asked, const int *before, const int *stock, int blocked);
 #define FARM_EPOCH 2   // farms and granaries come with epoch 2, the Copper Age
 internal int current_epoch(ee_player *pl);
-internal int epoch_cost(ee_player *pl, int e, int r);
 internal int share_taken(ee_player *pl, int res, int amount, const void *ret);   // treaty.c INCOME SHARES
 // a human's stock add (EEPlayer's own; the computer players': hook_add_resource): what it gathered less its income
 // shares
@@ -1080,9 +1087,10 @@ internal ee_tech_data *epoch_tech(ee_player *pl, int e) {
     if (!tt || e >= epoch_lists() || e > end_epoch()) return NULL;   // AoC: 15 epochs, its Space Age 14
     return tt_epoch_get_tech_data(tech_tree_epoch_rec_at(tt, e));
 }
+// what epoch e costs it: the price a human pays, with the game variant's factor and shares (until 2026-12-19 the data's
+// list price: in a Standard game 750 food were saved for the first epoch's 990, 1000 for a later one's 2640)
 internal int epoch_cost(ee_player *pl, int e, int r) {
-    ee_tech_data *d = epoch_tech(pl, e);
-    int c = d ? tech_data_get_cost(d, r) : 0;
+    int c = epoch_tech(pl, e) ? player_adjust_cost(pl, epoch_price(player_get_tech_tree(pl), e, r)) : 0;
     return c > 0 ? c : 0;
 }
 internal int current_epoch(ee_player *pl) {
@@ -2119,8 +2127,7 @@ internal void budget_reserve(ee_player *pl, int reserve[7]) {
         if (copper_mode(pl) && next <= FARM_EPOCH && !g_rs_econ_first[pslot(player_get_index(pl))]) reserve[2] = epoch_cost(pl, next, 2);
         return;
     }
-    ee_tech_data *data = tt_epoch_get_tech_data(tech_tree_epoch_rec_at(tt, next));
-    if (!data) return;
+    if (!epoch_tech(pl, next)) return;
     if (copper_mode(pl) && next <= FARM_EPOCH) {   // copper_plan=next_epoch: only the next epoch's
         for (int r = 2; r < 7; r++)
             for (int e = next; e <= (copper_mode(pl) == 2 ? next : FARM_EPOCH); e++) reserve[r] += epoch_cost(pl, e, r);
@@ -2130,8 +2137,7 @@ internal void budget_reserve(ee_player *pl, int reserve[7]) {
     float f = remaining <= 0 ? 1.0f : remaining >= g_reserve_window_ms ? 0.0f
             : 1.0f - (float)remaining / (float)g_reserve_window_ms;
     for (int r = 2; r < 7; r++) {
-        int c = tech_data_get_cost(data, r);
-        reserve[r] = c > 0 ? (int)(c * f) : 0;
+        reserve[r] = (int)((float)epoch_cost(pl, next, r) * f);
     }
 }
 

@@ -8,6 +8,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### The AI
 
+- **Computer players pay for their epochs.** They got every epoch for nothing: Empire Earth never charges a computer
+  player for one, and the mod had kept that without noticing. They now pay what you pay, save the true price - in a
+  Standard game they had counted on less than half of it - and the Age of AI variant's epoch cost counts for them too.
 - **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
   bomb took a whole block before - and at their Airports too. Two guns a town are the base; beyond that they rely on
   mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns

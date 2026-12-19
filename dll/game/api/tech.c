@@ -103,9 +103,16 @@ internal int space_buttons_apart(ee_tech_tree *tt) {
 }
 // a tech's price as the game's own function has it (a hook of it goes on with this: patch_tech_price)
 internal inline int tech_price_own(ee_tech *tech, int resource, int maker, float factor) { return fn_ee_tech_tree_node_price(tech, resource, maker, factor); }
-// what reaching epoch e costs tt's player of resource r now: the epoch's node's price (EETechTreeEpoch::vf3 - the
-// game variant's factor and, for the first two after the start's epoch, its shares); and as the data has it
-internal inline int epoch_price(ee_tech_tree *tt, int e, int r) { return tech_price((ee_tech *)tech_tree_epoch_rec_at(tt, e), r, 0, 1.0f); }
+// what reaching epoch e costs tt's player of resource r: the epoch's node's price (EETechTreeEpoch::vf3 - the game
+// variant's factor and, for the first two a player reaches in the game, its shares) - the node gives the share of the one
+// due now whichever epoch is asked for, so a later one's is put right here; and as the data has it
+internal inline float epoch_share(const ee_game_variant *v, int nth) { return nth == 0 ? game_variant_get_first_epoch(v) : nth == 1 ? game_variant_get_second_epoch(v) : 1.0f; }
+internal inline int epoch_price(ee_tech_tree *tt, int e, int r) {
+    ee_game_variant *v = game_variant_by(game_variant_index());
+    int had = tech_tree_get_epoch(tt) - tech_tree_get_start_epoch(tt), more = e - tech_tree_get_epoch(tt) - 1;
+    float now = v ? epoch_share(v, had) : 1.0f;
+    return tech_price((ee_tech *)tech_tree_epoch_rec_at(tt, e), r, 0, more > 0 && now > 0.0f ? epoch_share(v, had + more) / now : 1.0f);
+}
 internal inline int epoch_list_price(ee_tech_tree *tt, int e, int r) {
     ee_tech_data *d = tt_epoch_get_tech_data(tech_tree_epoch_rec_at(tt, e));
     return d ? tech_data_get_cost(d, r) : 0;
