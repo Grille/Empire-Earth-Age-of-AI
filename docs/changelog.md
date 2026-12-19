@@ -473,6 +473,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   after 61 instead of 74; howitzers with infantry through a gap arrive 17 to 21 seconds sooner. (On the way its
   units are a little further behind their places for it: two thirds of a tile to a tile instead of a third to two
   thirds.)
+- Every unit of a group sets out at once. A unit that stood ahead of its place in the formation - the front half of
+  a group does - waited for the formation to come up to it: half of a group's cavalry moved 1.5 seconds after the
+  order and the last after 6.5, howitzers after 5.5 and 10, a fleet's battleships after 4 and 15. They now walk
+  ahead slowly until their place has caught up with them, and a fleet at rest gets under way at once instead of
+  creeping for its first second.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
