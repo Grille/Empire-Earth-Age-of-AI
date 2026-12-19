@@ -11,7 +11,9 @@ are held against the single units':
 
 A unit moves while its speed is above 0.05; it is in when it last moved. Read from `fmove watch`'s lines (every unit,
 every step), the first order's leg only. A unit of the group that never moved, or still moves at the leg's end, fails
-its case too; units ending more than a tile off their formation spot are counted, not judged.
+its case too; units ending more than a tile off their formation spot are counted, not judged - and so is how far the
+units trail their places on the march (trail: tiles behind its place, the steered units' mean over the march, from
+the `# ffspd` lines): the price a faster march may have, a formation strung out.
 
 usage: python scripts/test/march_check.py [case ...] [-seeds 1,2,3] [-dlls a.dll,b.dll] [-keep]
   the cases: CASES below (a probe of tests/probes, its map); -list names them. Without -dlls the installed build
@@ -73,8 +75,9 @@ def twin(lines, solo):
 
 def read(path):
     """a run's units: id -> type, first moved, last moved (s after the order, -1 never), still moving at the end, tiles
-    off its spot at the end (-1 no spot); and the types' names"""
-    rows, types, names, t0, t1 = collections.defaultdict(list), {}, {}, None, 0
+    off its spot at the end (-1 no spot); the types' names; and how far the steered units trailed their places on the
+    march, tiles on average (the `# ffspd` lines' along, a unit ahead of its place counted as in it; -1: none steered)"""
+    rows, types, names, t0, t1, trail, ticks = collections.defaultdict(list), {}, {}, None, 0, 0.0, 0
     with gzip.open(path, 'rt', errors='replace') as f:
         for line in f:
             if line.startswith('# fmwatch'):
@@ -84,6 +87,12 @@ def read(path):
                 t1 = t
                 h = q.index('home')
                 rows[q[3]].append((t, float(q[7]), float(q[4]), float(q[5]), float(q[h + 1]), float(q[h + 2])))
+                continue
+            if line.startswith('# ffspd'):
+                q = line.split()
+                if len(q) > 14 and q[4] == 'ff' and q[13] == 'along':
+                    trail += max(float(q[14]), 0.0)
+                    ticks += 1
                 continue
             if 'fmove' in line:
                 for m in re.finditer(r'fmove ([0-9a-f]{6}) type (\d+) ', line): types[m.group(1)] = int(m.group(2))
@@ -96,14 +105,15 @@ def read(path):
         e = rs[-1]
         off = ((e[2] - e[4]) ** 2 + (e[3] - e[5]) ** 2) ** 0.5 if e[4] >= 0 else -1.0
         units[u] = (types.get(u, -1), mv[0] if mv else -1.0, mv[-1] if mv else -1.0, bool(mv) and mv[-1] > (t1 - t0) / 1000.0 - 1.0, off)
-    return units, names
+    return units, names, trail / ticks if ticks else -1.0
 
 
 def mean(v): return sum(v) / len(v) if v else 0.0
 
 
-def judge(name, what, solo, group, names, out):
-    """a case's rows and verdict into out; returns (fails, first in, half in, last in, half the units' start)"""
+def judge(name, what, solo, group, names, trail, out):
+    """a case's rows and verdict into out; returns (fails, first in, half in, last in, half the units' start, the
+    slowest single unit's time, the tiles its units trailed their places by)"""
     types = sorted({u[0] for r in group for u in r.values()})
     s_start = {t: mean([u[1] for r in solo for u in r.values() if u[0] == t]) for t in types}
     s_in = {t: mean([u[2] for r in solo for u in r.values() if u[0] == t]) for t in types}
@@ -124,13 +134,14 @@ def judge(name, what, solo, group, names, out):
         if t is None:
             if f > slowest * FIRST: why.append('first in %.1f s, %+.0f%% on the slowest single unit (%.1f s)' % (f, (f / slowest - 1) * 100, slowest))
             if l > slowest * LAST: why.append('last in %.1f s, %+.0f%% on the slowest single unit (%.1f s)' % (l, (l / slowest - 1) * 100, slowest))
-            res = (f, h, l, half, slowest)
+            res = (f, h, l, half, slowest, trail)
     never = mean([sum(1 for u in r.values() if u[1] < 0) for r in group])
     still = mean([sum(1 for u in r.values() if u[3]) for r in group])
     off = mean([sum(1 for u in r.values() if u[4] > 1.0) for r in group])
     if never: why.append('%.1f units a run never moved' % never)
     if still: why.append('%.1f units a run still moving at the end' % still)
-    out.append('%-13s %s: %s%s' % ('', what, 'FAILS - ' + '; '.join(why) if why else 'passes', ' (%.1f units a run end more than a tile off their spots)' % off if off else ''))
+    notes = (['%.1f units a run end more than a tile off their spots' % off] if off else []) + (['on the march its units trail their places by %.2f tiles' % trail] if trail >= 0 else [])
+    out.append('%-13s %s: %s%s' % ('', what, 'FAILS - ' + '; '.join(why) if why else 'passes', ' (%s)' % '; '.join(notes) if notes else ''))
     return (bool(why),) + res
 
 
@@ -176,14 +187,16 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', '12'))) as pool:
         list(pool.map(lambda j: subprocess.run(j[5], cwd=ROOT, env=j[6], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), jobs))
     runs = collections.defaultdict(list)   # (case, variant, build) -> each run's units
+    trails = collections.defaultdict(list)   # -> each run's tiles trailed
     names = {}
     for name, v, b, s, tag, _, _ in jobs:
         logs = glob.glob(os.path.join(ROOT, 'local', 'work', 'autotest_*%s.csv.gz' % tag))
         if not logs:
             print('%s %s seed %d on %s: no log (the run failed)' % (name, v, s, dlls[b]))
             continue
-        units, nm = read(logs[0])
+        units, nm, tr = read(logs[0])
         names.update(nm)
+        if units and tr >= 0: trails[(name, v, b)].append(tr)
         if units: runs[(name, v, b)].append(units)
         else: print('%s %s seed %d on %s: no unit took the order (%s)' % (name, v, s, dlls[b], os.path.basename(logs[0])))
         if not keep: os.remove(logs[0])
@@ -200,7 +213,7 @@ def main():
                 failed += 1
                 continue
             out = []
-            res = judge(name, what, solo, group, names, out)
+            res = judge(name, what, solo, group, names, mean(trails[(name, 'group', b)]) if trails[(name, 'group', b)] else -1.0, out)
             print('\n'.join(out))
             failed += res[0]
             side[name][b] = res
@@ -209,11 +222,11 @@ def main():
               % (len(cases) - failed, len(cases), START_S, (FIRST - 1) * 100, (LAST - 1) * 100))
     if len(dlls) > 1:   # side by side: a line a case, a column a build
         print()
-        print('%-13s %8s  %s' % ('case', 'single', '  '.join('%-34s' % os.path.basename(d)[:34] for d in dlls)))
-        print('%-13s %8s  %s' % ('', '', '  '.join('%-34s' % 'start   first    half    last' for d in dlls)))
+        print('%-13s %8s  %s' % ('case', 'single', '  '.join('%-41s' % os.path.basename(d)[:41] for d in dlls)))
+        print('%-13s %8s  %s' % ('', '', '  '.join('%-41s' % 'start   first    half    last  trail' for d in dlls)))
         for name, _, _ in cases:
             if not side[name]: continue
-            cols = ['%5.1f  %6.1f  %6.1f  %6.1f %s' % (r[4], r[1], r[2], r[3], 'FAIL' if r[0] else 'ok  ') if r else '%-34s' % '-' for r in (side[name].get(b) for b in range(len(dlls)))]
+            cols = ['%5.1f  %6.1f  %6.1f  %6.1f  %5.2f %s' % (r[4], r[1], r[2], r[3], r[6], 'FAIL' if r[0] else 'ok  ') if r else '%-41s' % '-' for r in (side[name].get(b) for b in range(len(dlls)))]
             print('%-13s %8.1f  %s' % (name, next(iter(side[name].values()))[5], '  '.join(cols)))
     return failed
 
