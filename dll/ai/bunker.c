@@ -710,6 +710,29 @@ internal int shelf_citizens_out(ee_player *pl) {
     }
     return n;
 }
+// ROOM FOR THE ARMY (citizens.c AS MANY AS ARE USABLE): the map full, the bank pays for soldiers and the units that are no
+// citizens have less than their share of the cap ([ai_base] citizen_army_share): that many citizens - as many as the
+// training claims a look at most - go onto the shelf whatever the work, those of food or wood, of which the bank has
+// more, first; the training has the room for BK_TRAIN_MS before one comes out again (without it 158 in and 153 out in ten
+// minutes). No Fortress stands and none is to be had (the first two epochs, a scenario without it): those past the game's
+// share of the cap are let go instead (shelf_let_go) - a place in a Fortress costs 9 wood, a citizen trained again 50 food.
+// The reserve (stations.c) sends no soldiers in meanwhile
+#define BK_FULL 5
+#define BK_TRAIN_MS 120000
+internal float g_cit_army;   // citizens.c
+internal int prio_buildable(ee_player *pl, int t);   // priority.c
+internal int ap_training_pays(ee_player *pl, unsigned idx);   // army.c
+internal int bk_fortress(ee_player *pl, unsigned pi) {   // one stands, or the game offers it now
+    return g_bk[pi].nf > 0 || (ut_has(FORTRESS_TYPE) && prio_buildable(pl, FORTRESS_TYPE));
+}
+internal int shelf_for_army(ee_player *pl, unsigned pi) {
+    if (GAME_AI(pi) || bk_room_free(pl) > BK_FULL || !ap_training_pays(pl, pi)) return 0;
+    int out = shelf_citizens_out(pl), others = unit_limit(pl) - bk_room(pl) - out;
+    int n = (int)((float)unit_limit(pl) * g_cit_army) - others, most = g_res_claim[pi] > BK_FULL ? g_res_claim[pi] : BK_FULL;
+    if (n > most) n = most;
+    if (n > out - shelf_keep(pl)) n = out - shelf_keep(pl);
+    return n > 0 ? n : 0;
+}
 // stations.c THE RESERVE: the shelf has citizens to take in (PLENTY: food and wood lie there, more citizens out than
 // are kept) - they go first, a soldier on the map is worth more than a wood cutter at the 200,000th wood
 internal int shelf_first(ee_player *pl, unsigned pi) {
@@ -742,8 +765,11 @@ internal void shelf_tick(ee_player *pl, unsigned pi, uint32_t now) {
             if (!g_bk[pi].store[k] && !g_bk[pi].shelter[k] && bk_fo_ok(pi, k) && bk_held(g_bk[pi].f[k]) > 0)
                 g_bk[pi].store[k] = bk_holds_soldiers(g_bk[pi].f[k]) ? 2 : 1;
     int sp[7] = { 0 }, taken[7] = { 0 };
-    int pool = GAME_AI(pi) ? 0 : wk_pool(pi, sp), plenty = pool > 0, rich = shelf_rich(pl, g_shelve_stock);
+    int pool = GAME_AI(pi) ? 0 : wk_pool(pi, sp), army = shelf_for_army(pl, pi);
+    if (army > pool) { pool = army; sp[2] = sp[3] = army; }   // ROOM FOR THE ARMY
+    int plenty = pool > 0, rich = shelf_rich(pl, g_shelve_stock);
     if (shelf_held(pi) <= 0 && !plenty) g_shelf[pi].plenty = 0;
+    if (!GAME_AI(pi) && pool <= 0 && g_shelf[pi].t && now >= g_shelf[pi].t && now - g_shelf[pi].t < BK_TRAIN_MS) return;   // ROOM FOR THE ARMY: the training's
     // out again: the fullest of the shelf's, if quiet
     if (GAME_AI(pi) ? !shelf_rich(pl, g_shelve_stock / 2) || out < keep * 3 / 4 : pool <= -5) {
         if (!GAME_AI(pi)) {   // LET OUT FEW: as many as the work is short of (20 a look at most)
@@ -903,12 +929,35 @@ internal void shelf_tick(ee_player *pl, unsigned pi, uint32_t now) {
 // wood ahead of everything at 20 citizens (2026-11-12, the game's computer player on, 12 games: soldiers -8 (10),
 // workers -13 (14)); Small Islands large from epoch 12 soldiers +5.3 (4.4), losses -21.7 (15.8), razed +3.6 (2.8),
 // epoch +0.10 (0.07). No shelter from a raid of that size, a cost on land from the first air age: off.
+internal void shelf_let_go(ee_player *pl, unsigned pi, uint32_t now) {   // ROOM FOR THE ARMY without a Fortress
+    static struct { uint32_t t; unsigned gone; } st[PLAYER_SLOTS];
+    if (now < st[pi].t) memset(&st[pi], 0, sizeof st[pi]);   // a new game
+    if (st[pi].t && now - st[pi].t < 10000) return;
+    st[pi].t = now ? now : 1;
+    ee_civ_mgr *cm = player_get_civ_mgr(pl);
+    ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
+    if (!um || bk_fortress(pl, pi)) return;
+    int n = shelf_for_army(pl, pi), past = shelf_citizens_out(pl) - unit_mgr_citizens_wanted(um), ng = 0;
+    ee_unit *go[20];
+    if (n > past) n = past;
+    if (n > 20) n = 20;
+    int r = player_get_stock(pl, 2) > player_get_stock(pl, 3) ? 2 : 3;
+    for (int pass = 0; pass < 2 && ng < n; pass++, r = 5 - r)
+        FOR_PLAYER_UNITS(u, pl) {
+            if (ng >= n) break;
+            if (bk_is_cit(u) && citizen_free(u, 0) && shelf_res(u) == r) go[ng++] = u;
+        }
+    for (int k = 0; k < ng; k++) unit_destroy(go[k], 1, 0, 0);
+    st[pi].gone += (unsigned)ng;
+    if (ng) log_locked("# shelf: P%u at %.1f min: no Fortress to be had - %d citizens let go for soldiers (%u so far)\n", pi, now / 60000.0, ng, st[pi].gone);
+}
 internal void shelf_off_tick(ee_player *pl, uint32_t now) {
     static uint32_t last[PLAYER_SLOTS];
     unsigned pi = pslot(player_get_index(pl));
     if ((last[pi] && now >= last[pi] && now - last[pi] < 4000)) return;
     last[pi] = now ? now : 1;
     bk_refresh(pl, pi);
+    shelf_let_go(pl, pi, now);
     shelf_tick(pl, pi, now);
     if (g_shelf[pi].want || g_bk_more[pi] || PV(pi, g_v_bk_shelter, g_bk_shelter)) bk_build(pl, pi, now);
 }

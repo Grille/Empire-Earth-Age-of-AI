@@ -26,7 +26,6 @@ internal struct cz_st {
 internal int g_cz_tech[2] = { -1, -1 }, g_cz_ptypes[8], g_cz_np = -1;
 internal struct { uint32_t t; int goal, game, feed, home, slots, extra; } g_czp[PLAYER_SLOTS];   // citizen_plan's last pass (cz_targets)
 
-internal void cz_new_game(void) { memset(g_cz, 0, sizeof g_cz); memset(g_czp, 0, sizeof g_czp); g_cz_np = -1; }
 
 // a building is finished at [unit +0x30] +0x340 (unit +0x340 is something else)
 
@@ -184,12 +183,41 @@ internal int wf_cap_wanted(unsigned idx, int n);         // below: workforce_pla
 // THE CITIZENS WANTED (2026-11-30, the player: "its a crude rule ... the ai should be able to actualy figure out how much
 // wood and food income it needs and the resonable amount of citezens to train for it on top of miners"): with work.c
 // running (the game's computer player off) the cap is work.c's target - every place at the mines it works, the
-// citizens food and wood need, the builders (work.c THE CITIZENS WANTED) -, half the cap at most as before; the mines x
+// citizens food and wood need, the builders (work.c THE CITIZENS WANTED) -, half the cap at most (until AS MANY AS ARE USABLE, below); the mines x
 // 6 x 1.5 only while the needs are not known yet (their first 3 minutes) or work.c doesn't run.
 internal int wk_citizen_target(unsigned idx, int *mines, int *fw);   // work.c
-internal struct { uint32_t t; int mines, cap, logged; } g_czm[PLAYER_SLOTS];
+// AS MANY AS ARE USABLE (the player 2026-12-19: "keep training citezens if they are usable, 50% is again a naive limit,
+// if the ai is smart enough to stash its citezens to make space for army when it has the resources its fine, but the ai
+// should consider if it has fortresses available (first two epochs or scenarios)"; "deleteing citezens could also be fine,
+// but the ai should make the calculation that the 50 food are worth it for a temporary unit"): past the share of the cap
+// - the game's 45% held them at 135 of 300, half the population unused and a third of the mines' places worked - as many
+// as work.c has work for, within the room the others on the map and the training leave. With a Fortress to be had they
+// make room for the army whenever it needs it (bunker.c ROOM FOR THE ARMY). Without one only while a citizen more earns
+// its price CZ_PAYBACK times before the map is full, by the growth of the last 5 minutes - the first of them its
+// training and its way; and none while the map was full in those 5 minutes: it would be let go at once. A citizen_share
+// of the player's holds as it is. The soldiers' room and food wait for the share's citizens only (army.c), not for these.
+// Measured (4 AIs on a gigantic map from the Prehistoric Age, 150 min, 24 AIs a map, the share - this), Continental /
+// Plains: income by minute 120 72.6k - 103.4k / 65.5k - 85.3k, citizens 144 - 218 / 121 - 208, the second epoch after the
+// Copper Age minute 115.9 (21 got there) - 112.4 (24) / 125.6 (12) - 109.8 (20), soldiers at 118 58 - 56 / 81 - 67. Head-to-head (2 AIs of 4
+// with it, 6 other seeds mirrored, 12 games a map; with it - without): gigantic, 180 min, Continental soldiers +45 (se
+// 18), workers +43 (14), razed +41 (19), Plains +25 (19), +50 (13), +14 (30); large, 150 min, Continental +11 (15), +62
+// (18), +7 (23), Small Islands +29 (9), +39 (11), +19 (6); alive as many or more on each
+#define CZ_PAYBACK 2
+#define CZ_POPS 11   // the population every 30 s: 5 minutes
+internal struct { uint32_t t; int mines, cap, logged, past, pop[CZ_POPS], np; } g_czm[PLAYER_SLOTS];
+internal void cz_new_game(void) { memset(g_cz, 0, sizeof g_cz); memset(g_czp, 0, sizeof g_czp); memset(g_czm, 0, sizeof g_czm); g_cz_np = -1; }
+internal float wk_brings(unsigned idx);   // work.c
+internal int cz_past_share(ee_player *pl, unsigned idx) {   // 1: a Fortress takes them, 2: one more pays by then, 0: none
+    if (cfg_of(pl)->citizen_share > 0.0f) return 0;
+    if (bk_fortress(pl, idx)) return 1;
+    int np = g_czm[idx].np, room = bk_room(pl);
+    if (np < 2 || room <= 0) return 0;
+    for (int k = 0; k < np; k++) if (g_czm[idx].pop[k] + BK_FULL >= unit_limit(pl)) return 0;
+    float grow = (float)(g_czm[idx].pop[np - 1] - g_czm[idx].pop[0]) / ((float)(np - 1) * 0.5f);   // a minute
+    float left = grow > 0.1f ? (float)room / grow : 1000.0f;
+    return (left - 1.0f) * wk_brings(idx) >= (float)(CZ_PAYBACK * unit_cost(pl, UT(CITIZEN), 2)) ? 2 : 0;
+}
 internal int cz_mine_cap(ee_player *pl, unsigned idx, int n) {
-    if (current_epoch(pl) < FARM_EPOCH) return n;
     uint32_t now = game_time();
     if (!g_czm[idx].t || now < g_czm[idx].t || now - g_czm[idx].t >= 30000) {
         g_czm[idx].t = now ? now : 1;
@@ -209,9 +237,21 @@ internal int cz_mine_cap(ee_player *pl, unsigned idx, int n) {
         int half = unit_limit(pl) / 2, cap = ns * (int)table_value(0x16) * 3 / 2, tm = 0, tfw = 0;
         int tg = wk_citizen_target(idx, &tm, &tfw);   // work.c THE CITIZENS WANTED: the miners and what food and wood need
         if (tg >= 0) cap = tg;
+        if (g_czm[idx].np == CZ_POPS) memmove(g_czm[idx].pop, g_czm[idx].pop + 1, (CZ_POPS - 1) * sizeof *g_czm[idx].pop), g_czm[idx].np--;
+        g_czm[idx].pop[g_czm[idx].np++] = unit_limit(pl) - bk_room(pl);
+        int was = g_czm[idx].past;
+        g_czm[idx].past = tg >= 0 ? cz_past_share(pl, idx) : 0;   // AS MANY AS ARE USABLE
+        if (g_czm[idx].past) {
+            int room = shelf_citizens_out(pl) + bk_room(pl) - g_res_claim[idx];   // what the others and the training leave
+            if (room > half) half = room;
+        }
+        if (g_log && was != g_czm[idx].past)
+            log_locked("# citizens: P%u at %.1f min: past the share of the cap: %s (population %d of %d, a citizen brings %.0f a minute)\n", idx, now / 60000.0,
+                       g_czm[idx].past == 1 ? "a Fortress takes them when the army needs the room" : g_czm[idx].past ? "one more pays before the map is full" : "none",
+                       unit_limit(pl) - bk_room(pl), unit_limit(pl), (double)wk_brings(idx));
         if (cap > half) cap = half;
         if (g_log && abs(cap - g_czm[idx].logged) >= 5) {
-            if (tg >= 0) fprintf(g_log, "# citizens: P%u at %.1f min: wanted %d (%d at the mines, %d on food and wood, the builders; half the cap %d), citizens %d, the game wants %d\n", idx,
+            if (tg >= 0) fprintf(g_log, "# citizens: P%u at %.1f min: wanted %d (%d at the mines, %d on food and wood, the builders; room for %d), citizens %d, the game wants %d\n", idx,
                                  now / 60000.0, cap, tm, tfw, half, workforce(pl), n);
             else fprintf(g_log, "# citizens: P%u at %.1f min: mine cap %d (%d mines x %u x 1.5, half the cap %d: the needs not known yet), citizens %d, the game wants %d\n", idx,
                          now / 60000.0, cap, ns, table_value(0x16), half, workforce(pl), n);
@@ -219,6 +259,7 @@ internal int cz_mine_cap(ee_player *pl, unsigned idx, int n) {
         }
         g_czm[idx].mines = ns; g_czm[idx].cap = cap;
     }
+    if (current_epoch(pl) < FARM_EPOCH) return n;
     return n > g_czm[idx].cap ? g_czm[idx].cap : n;
 }
 
@@ -322,6 +363,7 @@ internal void cz_targets(ee_resource_mgr *rm) {
 internal int cz_wanted(ee_player *pl, unsigned idx, ee_unit_mgr *um, int n) {
     int fresh = game_time() >= g_czp[idx].t && game_time() - g_czp[idx].t <= 15000;
     int r = (CIT_PLAN(idx) & 1) && fresh && g_czp[idx].goal > n ? g_czp[idx].goal : n;
+    if (g_czm[idx].past && g_czm[idx].cap > r) r = g_czm[idx].cap;   // AS MANY AS ARE USABLE
     r = shelf_wanted(pl, r, unit_mgr_citizens(um));   // bunker.c: none while citizens go onto the shelf or wait there
     return cz_mine_cap(pl, idx, wf_cap_wanted(idx, r));   // workforce_plan CAP: no more than the economy uses; MINE CAP
 }

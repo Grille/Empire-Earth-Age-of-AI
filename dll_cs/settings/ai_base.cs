@@ -112,7 +112,8 @@ class ai_base
         /// humans (original): 0.8 x the largest human population + 0.2 x the game limit, x 70% / 90% / 140% (easy / medium /
         /// hard) - the AI grows with you and doesn't flood you with units. Per difficulty: [ai_easy] below sets 1.
         bool pop_follow_human = false;
-        /// share of the population cap for citizens (the rest is military), e.g. 60%; 0 = the game's own (default)
+        /// share of the population cap for citizens (the rest is military), e.g. 60%; 0 = as many as it has work for, the
+        /// spare ones into Fortresses when the army needs their room (default)
         [advanced, range(0, 1), game("the AI's share of the population cap for citizens", "45%", 0), commented("0")]
         share citizen_share = 0;
     }
@@ -274,7 +275,8 @@ class ai_base
         /// games instead of 45); empty = the game's citizen share. Its parts:
         [advanced, on("mine_slots, food_pays")]
         citizen_plan_fields citizen_plan;
-        /// the population cap's share kept for the army when the citizens' goal is larger (the home mines always fit)
+        /// the population cap's share the army gets when the citizens want more: the map full and soldiers it can pay
+        /// waiting, citizens go into Fortresses until the army has it
         [advanced, range(0, 0.9), commented]
         share citizen_army_share = 0.4;
         struct workforce_plan_fields

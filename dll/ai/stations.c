@@ -3506,7 +3506,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                 if (g_log && !again) log_locked("# reserve: P%u at %.1f min: room %d%s - the fortress at %d,%d lets its %d soldiers out (%u in, %u out so far)\n", idx, now / 60000.0, room,
                                       hard_r >= 0 ? ", enemy soldiers in a territory of its" : "", unit_get_x(fo), unit_get_y(fo), held, z->res_in, z->res_out);
             }
-        } else if (hard_r < 0 && room <= SN_RES_ROOM && (nb > 0 || !shelf_first(pl, idx)) &&   /* FULL STEAM: beside the shelf - alone it kept up 20 a look (cap 500, 61 buildings, 32-42 in production) */ (!z->res_out_t || now < z->res_out_t || now - z->res_out_t >= SN_RES_AGAIN)) {
+        } else if (hard_r < 0 && room <= SN_RES_ROOM && (nb > 0 || !shelf_first(pl, idx)) && !shelf_for_army(pl, idx) &&   /* FULL STEAM: beside the shelf - alone it kept up 20 a look (cap 500, 61 buildings, 32-42 in production) */ (!z->res_out_t || now < z->res_out_t || now - z->res_out_t >= SN_RES_AGAIN)) {
             // a look loads SN_RES_BATCH and what the map holds beyond the claim, into as many Fortresses as that takes
             // (one load order a Fortress at a time: a new one replaces the one before)
             int want = SN_RES_BATCH + (room < 0 ? -room : 0);

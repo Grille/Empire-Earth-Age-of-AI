@@ -16,6 +16,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   berries and herds on their own side of the map before they build a Temple, a Barracks or Settlements at mines, and
   their citizens work that ground too. With room to expand (4 of them on a gigantic map) they reached the Copper Age 3
   to 4 minutes sooner in tests, with an eighth more citizens after an hour; on crowded maps it changes little.
+- **As many citizens as there is work for.** Computer players stopped at 45% of their population limit in citizens,
+  the game's own rule, with half the limit unused and mines standing empty. They now go on while there is work, and put
+  citizens into Fortresses when the army needs the room. Where no Fortress can be built, they train an extra citizen
+  only if it earns its food back twice before the limit is reached. In tests on gigantic maps their income after two
+  hours was 30 to 40% higher; against computer players without it they had 35 to 110% more soldiers at the end. Expect
+  a stronger opponent in long games. A `citizen_share` you set in `ageofai.ini` still holds.
 - **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
   bomb took a whole block before - and at their Airports too. Two guns a town are the base; beyond that they rely on
   mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns

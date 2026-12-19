@@ -1255,6 +1255,11 @@ internal void work_new_game(void) {
     memset(g_wkdrop, 0, sizeof g_wkdrop); memset(g_wkd_sent, 0, sizeof g_wkd_sent); memset(g_wkd_moved, 0, sizeof g_wkd_moved);
     memset(g_wkd_lapsed, 0, sizeof g_wkd_lapsed); memset(g_wkd_full, 0, sizeof g_wkd_full); memset(g_wkt, 0, sizeof g_wkt); memset(g_wkl, 0, sizeof g_wkl);
 }
+// what one more citizen brings a minute: on food or on wood, the less (0: not known yet)
+internal float wk_brings(unsigned idx) {
+    struct wk_need *q = &g_wn[pslot(idx)];
+    return q->n < 3 ? 0 : q->per_cit[2] < q->per_cit[3] ? q->per_cit[2] : q->per_cit[3];
+}
 // THE POOL for bunker.c's shelf: the citizens beyond what its resources need - sp[2], sp[3] those of them on food and
 // on wood (the ones a fortress may take), the return their sum; under 0: that many citizens short of the need (the
 // stashed are wanted back). 0 while the shares do not go by need yet or work.c has not looked for 30 s.
