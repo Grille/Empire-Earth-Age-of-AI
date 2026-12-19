@@ -1,0 +1,15 @@
+// Slow turners on land through a gap: 12 howitzer cannons (0.5 tiles/s, 20 degrees/s: a turning circle of 1.4 tiles)
+// and 24 doughboys (Continental seed 101, start_epoch 12) sent 40 tiles east through a 4-tile gap (y 54-57) in a wall
+// at x=56, off the straight line: two bends. `fmove watch` logs every unit; scripts/test/march_check.py plays it
+// against its solo twin (a howitzer and a doughboy, each sent by itself).
+wait_until(0.1min)
+spawnline(1, unit.b_wall_bronze, 56, 30, 56, 53)
+spawnline(1, unit.b_wall_bronze, 56, 58, 56, 70)
+spawn(1, unit.inf10_doughboy, 35, 44, 24)
+spawn(1, unit.gun_siege10_howitzer_cannon, 37, 46, 12)
+wait_until(0.4min)
+cmd("fmove go 1 36 44 8 76 50")
+cmd("fmove watch 1")
+wait_until(4.4min)
+cmd("fmove sum")
+cmd("fmove watch 0")
