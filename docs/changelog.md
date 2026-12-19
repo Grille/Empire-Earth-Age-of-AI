@@ -289,9 +289,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Graphics
 
-- **Cliffs of different rock, with frost by the climate.** On maps of the mod's generator a mountain range is now
-  sandstone, red rock, granite, basalt, limestone or slate, by the climate it stands in, and the game's own brown
-  rock among them. Frost and ice lie where it is cold: all over in the north, on the peaks of a milder range, none in the
+- **Cliffs of different rock, with frost by the climate.** On maps of the mod's generator an island has one
+  set of rocks that go together, a continent a few: canyon (red, the game's brown, sandstone), pale (brown, sandstone,
+  limestone), grey (basalt, slate, granite), alpine (slate, granite, limestone) or volcanic (black basalt under red), by
+  the climate there. They lie in layers, so a high cliff shows several, the lowest rock at the water. Frost and ice lie where it is cold: all over in the north, on the peaks of a milder range, none in the
   south - before, a whole range was either icy or brown, next to green meadows too. It is the game's own cliff texture
   in other colours, and goes with the map into its saves and scenarios. All other maps, and saves from before, keep the game's
   cliffs. Own renderer only; `[display] cliff_rock = 0` turns it off.

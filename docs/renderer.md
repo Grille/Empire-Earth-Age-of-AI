@@ -1481,7 +1481,7 @@ render_ground.c `rgb_height`, 2026-11-10 (`[display] ground_blend`, default off 
 
 The player, 2026-12-19: "generate "procuderal" cliffs based on the games own look, getting a saturation map for color, a
 brightness map, a overlay to apply for frost. and than a thried biome value for rock type" (`[display] cliff_rock`; the
-pipe: `picture rock on | off | map | <a rock>`, `picture frost map | <0..1>` - one rock, one frost for all).
+pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <0..1>` - one rock, one frost for all).
 - The game's six cliff textures are one 256 x 256 picture: Cliff_2 is Cliff_1 turned by 90 degrees; Cliff_11 / _12
   (CliffRock) the same through one colour matrix (0.4 of 255 left over); the Cliffwinters through another on 84% of their
   texels, ice painted on the rest. Cliff_1's colour goes by its brightness but for 4.9 of 255 (three colours between dark
@@ -1491,9 +1491,19 @@ pipe: `picture rock on | off | map | <a rock>`, `picture frost map | <0..1>` - o
   own" (the player, the same day). Measured on one cliff, the spread of the brightness over its mean: the game's 0.19, the
   rocks' 0.20 to 0.25.
 - The map's climate (engine/ground_climate.c): the generator's temperature before the height cools it, its moisture and a
-  rock at a point every 4 tiles (8 past 528 tiles a side), in the map file's block as record CLIM. A range has one
-  rock, the rest goes by regions of 48 to 96 tiles; which, is drawn by the climate there (mapgen.c mg_rock_of). A map
-  without the record has the game's cliffs.
+  rock at a point every 4 tiles (8 past 528 tiles a side), in the map file's block as record CLIM. A map without
+  the record has the game's cliffs.
+- Sets of rocks (the player, the same day: "some rock types dont mix well, what do you think of limiting
+  continets/islands to sets of rocks?"): ground_climate.c k_gc_set, three rocks each that lie on each other - canyon, pale,
+  grey, alpine, volcanic. An island is one region, a continent one for every 4500 tiles, 8 at most; the borders keep to the
+  lowlands (a way over mountains and cliffs counts an eighth), so a range and the cliffs at its feet are of one set. The
+  region's mean climate draws its set, one that shares a rock with its neighbour's, the sets the map has already a little
+  less likely (mapgen.c mg_climate_keep; the log's `# mapgen: climate and rock` line gives the sets' shares). The record
+  holds a rock byte a point: a set and how far the region's layers are shifted, or one rock alone (the moons', and
+  the maps of the first hours, which keep theirs).
+- The layers (render_3d.c `rock`, `rkl`): the height above the sea picks the rock, in bands of 2 to 5 height steps, tilted
+  and waved by noise, their edges going round the picture's stones; over the third layer the second and the third in
+  turn. Thin lighter and darker bands lie in what water and wind laid down, none in granite and basalt.
 - engine/render_rock.c: the pictures read from the player's data.ssa at the first frame that needs them (50 ms), the
   ground's textures known for cliffs' pieces by their pixels (24 of a map's 88), whichever of the six sets a tile has drawn
   alike; the shader (render_3d.c `rock`) reads the grid between its points at a place shifted by noise. Frost by the
@@ -1502,7 +1512,9 @@ pipe: `picture rock on | off | map | <a rock>`, `picture frost map | <0..1>` - o
   Its colour goes from blue ice to white snow by patches; over it lies the ice the game painted (the teal pools, the white
   icicles: what in Cliffwinter isn't Cliff_1's rock), and frozen rock turns a little bluer.
 - Checked: the generator's maps unchanged (the log's lines the same, 152 and 440 tiles a side), a save and its load, a
-  Continental map without a climate, Art of Conquest's planets and moons.
+  Continental map without a climate, Art of Conquest's planets and moons. With the sets: the 440 tiles map's lines the same
+  again, the planets; the record written and read back in a program of its own (six map sizes, single rocks and sets); over
+  eight huge maps all five sets come up, volcanic on about a tenth of the land.
 
 ## Shadows
 

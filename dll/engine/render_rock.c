@@ -13,22 +13,23 @@
 // and a texture of the ground is known for one of the cliffs' pieces by its pixels.
 #define RK_SIDE 256
 #define RK_LEVELS 9
-#define RK_PIECES 4
+#define RK_SLICES 13   // a point of the map: the climate, then its three layers of rock in 4 each (rk_grid)
 // a rock: its colour at the picture's middle brightness, its contrast (1: the game's own, by its brightness), how much of
-// the picture's own colours, a second tone it has in patches (its colour times that; 1, 1, 1 none). The ramp from dark to
+// the picture's own colours, a second tone it has in patches (its colour times that; 1, 1, 1 none), how much thin bands along its
+// height lighten and darken it (the rocks laid down by water and wind; none in those out of the earth's fire). The ramp from dark to
 // light is the game's: Cliff_1's goes from its middle as far into the light as into the dark (rk_ramp) - rocks with lights
 // of their own, half as far, looked flat (the player 2026-12-19: "some cliffs like the light sandstone lost some
 // constrast/color variation, making the look flater than the games own")
-internal const struct { const char *name; float mid[3], contrast, hue, tone[3]; } k_rock[GC_ROCKS] = {
-    [GC_OWN]       = { "own",       { 196, 146, 96 },  1,     1,    { 1, 1, 1 } },            // Cliff_1 as it is
-    [GC_ROCKY]     = { "rocky",     { 164, 108, 85 },  1.2f,  1.2f, { 1.05f, 0.95f, 0.88f } },   // as Cliff_11 with its colour type
-    [GC_SANDSTONE] = { "sandstone", { 198, 154, 106 }, 1,     1.4f, { 0.98f, 0.85f, 0.75f } },
-    [GC_RED]       = { "red",       { 170, 98, 72 },   1.25f, 1.4f, { 1.06f, 1.12f, 1.02f } },
-    [GC_GRANITE]   = { "granite",   { 140, 136, 132 }, 1.2f,  1.4f, { 1.03f, 0.95f, 0.87f } },
-    [GC_BASALT]    = { "basalt",    { 78, 76, 80 },    1.45f, 1.3f, { 1.28f, 1.02f, 0.82f } },
-    [GC_LIMESTONE] = { "limestone", { 190, 172, 138 }, 1.05f, 1.6f, { 0.97f, 0.88f, 0.74f } },
-    [GC_SLATE]     = { "slate",     { 104, 114, 124 }, 1.35f, 1.4f, { 1.08f, 0.94f, 0.88f } },
-    [GC_MOON]      = { "moon",      { 150, 150, 152 }, 1,     0.2f, { 0.90f, 0.90f, 0.93f } },
+internal const struct { const char *name; float mid[3], contrast, hue, tone[3], bands; } k_rock[GC_ROCKS] = {
+    [GC_OWN]       = { "own",       { 196, 146, 96 },  1,     1,    { 1, 1, 1 }, 0.08f },     // Cliff_1 as it is (with its bands)
+    [GC_ROCKY]     = { "rocky",     { 164, 108, 85 },  1.2f,  1.2f, { 1.05f, 0.95f, 0.88f }, 0.05f },   // as Cliff_11 with its colour type
+    [GC_SANDSTONE] = { "sandstone", { 198, 154, 106 }, 1,     1.4f, { 0.98f, 0.85f, 0.75f }, 0.12f },
+    [GC_RED]       = { "red",       { 170, 98, 72 },   1.25f, 1.4f, { 1.06f, 1.12f, 1.02f }, 0.12f },
+    [GC_GRANITE]   = { "granite",   { 140, 136, 132 }, 1.2f,  1.4f, { 1.03f, 0.95f, 0.87f }, 0 },
+    [GC_BASALT]    = { "basalt",    { 84, 79, 79 },    1.35f, 1.3f, { 1.28f, 1.02f, 0.82f }, 0 },
+    [GC_LIMESTONE] = { "limestone", { 190, 172, 138 }, 1.05f, 1.6f, { 0.97f, 0.88f, 0.74f }, 0.1f },
+    [GC_SLATE]     = { "slate",     { 104, 114, 124 }, 1.35f, 1.4f, { 1.08f, 0.94f, 0.88f }, 0.08f },
+    [GC_MOON]      = { "moon",      { 150, 150, 152 }, 1,     0.2f, { 0.90f, 0.90f, 0.93f }, 0 },
 };
 // a rock's colours (of 1) at the picture's darkest, middle and brightest - under 0 and over 1 lie beyond what the picture
 // reaches; returns its contrast in Cliff_1's
@@ -46,7 +47,7 @@ internal struct {
     uint8_t sig[24][8][8][3];      // a piece's colours in 8 x 8: Cliff_1's four, _2's, Cliffwinter_1's, _2's, Cliff_11's, _12's
     uint8_t known[24];
     ID3D11Texture2D *pic, *grid;
-    ID3D11ShaderResourceView *pic_srv, *grid_srv;   // Cliff_1's and _2's pictures, their alpha the order they freeze in, then the ice of each; the map's points, 5 slices
+    ID3D11ShaderResourceView *pic_srv, *grid_srv;   // Cliff_1's and _2's pictures, their alpha the order they freeze in, then the ice of each; the map's points, RK_SLICES slices
     void *samp;
     LONG ver;                      // the climate (g_gc_ver) the grid's texture is of, and what the pipe set for it then
     int was_rock;
@@ -189,11 +190,12 @@ internal int rk_pictures(void) {
                (double)(qpc_ticks() - t0) / (double)rd_qpc_ms(1));
     return ok;
 }
-// the map's points for the shader when they changed, a slice each: temperature, moisture, 0, the rock's share of
-// the picture's colours; its three colours; its second tone
+// the map's points for the shader when they changed, a slice each: temperature, moisture, how far its
+// layers are shifted; then for each layer from the lowest on the dark colour and the share of the picture's colours, the
+// middle one and the bands' strength, the light one, the second tone
 internal int rk_grid(void) {
     if (g_rk.grid && g_rk.ver == g_gc_ver && g_rk.was_rock == g_rk.rock) return 1;
-    float *o = malloc((size_t)GC_SIDE * GC_SIDE * 5 * 4 * sizeof *o);
+    float *o = malloc((size_t)GC_SIDE * GC_SIDE * RK_SLICES * 4 * sizeof *o);
     if (!o) return 0;
     os_lock_enter(&g_lock);
     int side = g_gc.side, k = side * side;
@@ -202,20 +204,25 @@ internal int rk_grid(void) {
     g_rk.side = side;
     g_rk.step = g_gc.step;
     for (int i = 0; i < k; i++) {
-        int r = g_rk.rock >= 0 ? g_rk.rock : g_gc.rock[i];
+        int v = g_rk.rock >= 0 ? g_rk.rock : g_gc.rock[i];
         float *p = o + i * 4;
-        p[0] = (float)g_gc.temp[i] / GC_TEMP; p[1] = (float)g_gc.wet[i] / 255; p[2] = 0;
-        p[3] = k_rock[r].hue * rk_ramp(r, p + k * 4, p + k * 8, p + k * 12);
-        memcpy(p + k * 16, k_rock[r].tone, sizeof k_rock[r].tone);
-        p[k * 4 + 3] = p[k * 8 + 3] = p[k * 12 + 3] = p[k * 16 + 3] = 0;
+        p[0] = (float)g_gc.temp[i] / GC_TEMP; p[1] = (float)g_gc.wet[i] / 255; p[2] = v < GC_SET0 ? 0 : (float)((v - GC_SET0) % 8) * GC_SHIFT; p[3] = 0;
+        for (int l = 0; l < 3; l++) {
+            int r = gc_layer(v, l);
+            float *d = p + k * 4 * (1 + 4 * l), *m = d + k * 4, *h = m + k * 4, *t = h + k * 4;
+            d[3] = k_rock[r].hue * rk_ramp(r, d, m, h);
+            m[3] = k_rock[r].bands;
+            memcpy(t, k_rock[r].tone, sizeof k_rock[r].tone);
+            h[3] = t[3] = 0;
+        }
     }
     os_lock_leave(&g_lock);
     D3D_RELEASE(g_rk.grid_srv);
     D3D_RELEASE(g_rk.grid);
-    D3D11_TEXTURE2D_DESC td = { (UINT)side, (UINT)side, 1, 5, DXGI_FORMAT_R32G32B32A32_FLOAT, { 1, 0 }, D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0 };
+    D3D11_TEXTURE2D_DESC td = { (UINT)side, (UINT)side, 1, RK_SLICES, DXGI_FORMAT_R32G32B32A32_FLOAT, { 1, 0 }, D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0 };
     int ok = side && SUCCEEDED(ID3D11Device_CreateTexture2D(g_d3d.dev, &td, NULL, &g_rk.grid))
              && SUCCEEDED(ID3D11Device_CreateShaderResourceView(g_d3d.dev, (ID3D11Resource *)g_rk.grid, NULL, &g_rk.grid_srv));
-    for (int s = 0; ok && s < 5; s++) ID3D11DeviceContext_UpdateSubresource(g_d3d.ctx, (ID3D11Resource *)g_rk.grid, (UINT)s, NULL, o + s * k * 4, (UINT)side * 16, 0);
+    for (int s = 0; ok && s < RK_SLICES; s++) ID3D11DeviceContext_UpdateSubresource(g_d3d.ctx, (ID3D11Resource *)g_rk.grid, (UINT)s, NULL, o + s * k * 4, (UINT)side * 16, 0);
     free(o);
     if (!ok && side) { g_rk.fail = 1; log_locked("# cliffs' rock: the map's points could not be made: the game's cliffs\n"); }
     return ok;
@@ -236,7 +243,7 @@ internal int rk_consts(float *o) {
     rk_ramp(GC_OWN, o + 8, o + 12, o + 16);
     return 1;
 }
-// the pipe: picture rock [on | off | map | <a rock's name>], picture frost [map | <0..1>]
+// the pipe: picture rock [on | off | map | <a rock's or a set's name>], picture frost [map | <0..1>]
 internal int rk_pipe(char *out, const char *mode, const char *arg) {
     if (!strcmp(mode, "frost")) {
         float e = (float)atof(arg);
@@ -245,12 +252,14 @@ internal int rk_pipe(char *out, const char *mode, const char *arg) {
     } else if (!strcmp(mode, "rock")) {
         int k = 0;
         while (k < GC_ROCKS && strcmp(arg, k_rock[k].name)) k++;
-        if (k < GC_ROCKS) g_rk.rock = k;
+        for (int s = 0; k == GC_ROCKS && s < GC_SETS; s++) if (!strcmp(arg, k_gc_set[s].name)) k = GC_SET0 + 8 * s;
+        if (k != GC_ROCKS) g_rk.rock = k;
         else if (!strcmp(arg, "map")) g_rk.rock = -1;
         else if (!strcmp(arg, "on") || !strcmp(arg, "off")) g_rk.force = arg[1] == 'n';
         else if (arg[0]) {
             REPLY("error: usage: picture rock on | off | map");
             for (k = 0; k < GC_ROCKS; k++) REPLY(" | %s", k_rock[k].name);
+            for (k = 0; k < GC_SETS; k++) REPLY(" | %s", k_gc_set[k].name);
             REPLY("\n");
             return 1;
         }
@@ -258,7 +267,7 @@ internal int rk_pipe(char *out, const char *mode, const char *arg) {
     int marks = 0;
     for (int m = 0; m < g_rg.nmat; m++) marks += g_rg.inv_n[RG_MATERIALS + m] > 0;
     REPLY("the cliffs' rock %s: the map %s, %d of its %d textures cliffs'; rock %s, frost ", rk_on() ? "on" : "off", g_gc.side ? "has a climate" : "has no climate", marks, g_rg.nmat,
-          g_rk.rock < 0 ? "the map's" : k_rock[g_rk.rock].name);
+          g_rk.rock < 0 ? "the map's" : g_rk.rock < GC_SET0 ? k_rock[g_rk.rock].name : k_gc_set[(g_rk.rock - GC_SET0) / 8].name);
     if (g_rk.frost < 0) REPLY("by the climate\n");
     else REPLY("%.2f\n", (double)g_rk.frost);
     return 1;

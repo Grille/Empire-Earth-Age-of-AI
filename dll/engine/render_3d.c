@@ -420,16 +420,28 @@ internal const char k_rd3_shader[] =
     // a place up to 2.5 tiles off by noise; u the picture's brightness, 0.5 its mean; the frost's share by the temperature at this
     // height (gc_cooling), a wider step between frozen and not the smaller the picture is drawn - a pixel then has the share
     "float3 rkr(float u, float3 a, float3 b, float3 c) { return u < 0.5 ? lerp(a, b, u * 2) : lerp(b, c, u * 2 - 1); }\n"
+    // ... a layer of rock at the grid's place q: i counts the bands from the sea up - the first layer, the second, the third, then
+    // the second and the third in turn; rest the picture's own colours, tp the second tone's share, bd the thin bands
+    "float3 rkl(float2 q, int i, float u, float3 rest, float tp, float bd) { float L = 1 + 4 * (i <= 0 ? 0 : 1 + ((i - 1) & 1));"
+    " float4 d = rkg.SampleLevel(ghw, float3(q, L), 0), m = rkg.SampleLevel(ghw, float3(q, L + 1), 0); float3 l = rkg.SampleLevel(ghw, float3(q, L + 2), 0).rgb;"
+    " return (rkr(u, d.rgb, m.rgb, l) + rest * d.w) * lerp(float3(1, 1, 1), rkg.SampleLevel(ghw, float3(q, L + 3), 0).rgb, tp) * (1 + m.w * bd); }\n"
     "float3 rock(float2 uv, float2 dx, float2 dy, uint k, float3 p, float3 n, float sk) { float4 b = rkp.SampleGrad(rks, float3(uv, k), dx, dy);"
     " if (sk > 0) b = lerp(b, rkp.SampleLevel(rks, float3(uv, k), 8), sk);"
     " float2 q = p.xy + (float2(gbn(p.xy * 0.35), gbn(p.xy * 0.35 + float2(31.7, 11.3))) - 0.5) * 5;"
     " q = clamp(q * gck[0].y + 0.5, 0.5, gck[0].w - 0.5) / gck[0].w;"
-    " float4 A = rkg.SampleLevel(ghw, float3(q, 0), 0); float3 d = rkg.SampleLevel(ghw, float3(q, 1), 0).rgb, m = rkg.SampleLevel(ghw, float3(q, 2), 0).rgb, l = rkg.SampleLevel(ghw, float3(q, 3), 0).rgb, tn = rkg.SampleLevel(ghw, float3(q, 4), 0).rgb;"
+    " float4 A = rkg.SampleLevel(ghw, float3(q, 0), 0);"
     " float y = dot(b.rgb, float3(0.299, 0.587, 0.114)), u = (y - 0.608) * 1.0366; float3 own = rkr(saturate(u + 0.5), gck[2].rgb, gck[3].rgb, gck[4].rgb);"
     // the rock's second tone in soft patches of one to five tiles, over the picture's darker stones first
     " float bl = dot(rkp.SampleLevel(rks, float3(uv, k), 4).rgb, float3(0.299, 0.587, 0.114));"
     " float tp = smoothstep(0.32, 0.8, gbn(p.xy * 0.22 + 7.7) * 0.65 + gbn(p.xy * 0.9 + 23) * 0.35 + (0.608 - bl) * 2);"
-    " float3 o = saturate((rkr(saturate(u + 0.5), d, m, l) + (b.rgb - own) * A.w) * lerp(float3(1, 1, 1), tn, tp));"
+    // THE LAYERS: the height in steps over the sea, the region's shift, tilted and waved by noise over 20 and 3 tiles, the
+    // stones of the picture whole on either side; bands of 2 to 5 steps, the next one within the last eighth
+    " float h = p.z * gck[0].z + A.z + (gbn(p.xy * 0.05 + 3.1) - 0.5) * 5 + (gbn(p.xy * 0.3 + 9.4) - 0.5) * 1.6 + (0.608 - bl) * 4;"
+    " float lv = h * 0.29 + 0.24 * sin(h * 0.85 + gbn(p.xy * 0.02) * 6), li = floor(lv), lt = smoothstep(0.87, 1, lv - li);"
+    " float bd = gbn(float2(h * 3.1, dot(p.xy, float2(0.11, 0.07)))) * 2 - 1;"
+    " float3 o = rkl(q, (int)li, saturate(u + 0.5), b.rgb - own, tp, bd);"
+    " [branch] if (lt > 0) o = lerp(o, rkl(q, (int)li + 1, saturate(u + 0.5), b.rgb - own, tp, bd), lt);"
+    " o = saturate(o);"
     " float T = A.x - max(0, p.z * gck[0].z - 5) * 0.07 * (1 - 0.67 * smoothstep(0, 0.6, A.x));"
     " float f = gck[1].x >= 0 ? gck[1].x : p.z > 0 ? 0.9 * smoothstep(0.15, 1.15, -T) : 0;"
     " float w = lerp(0.07, 0.5, saturate(log2(max(length(dx), length(dy)) * 256) / 6)), e = b.a + (n.z - 0.6) * 0.5 + (gbn(p.xy * 0.6) - 0.5) * 0.4 - 1 + f;"

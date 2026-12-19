@@ -5506,71 +5506,154 @@ internal void mg_steps(struct mg *g) {
 }
 
 // THE MAP'S CLIMATE AND ROCK KEPT (ground_climate.c): the temperature and the moisture the biomes were made of, at the
-// grid's points, and the rock. A mountain range is of one rock, drawn by the climate at its middle (a point within 2
-// points of it has its rock: its cliffs' feet); the rest of the land goes by regions - a place's the nearest of points
-// strewn one to a square of a quarter of the map (48 .. 96 tiles), the borders waving by a dozen tiles -, each of the rock
-// drawn by the climate at its point. What a climate has, in shares of 100: the hot dry lands sandstone and red rock, the
-// cold ones granite and slate. The moons' rock is their own, and no frost on it. The draws are the seed's, beside the
-// map's own: the map is the same with and without
-internal int mg_rock_of(const struct mg *g, int x, int y, float draw) {
-    static const uint8_t share[3][3][GC_ROCKS] = {   // [cold, mild, hot][dry, middling, wet]: own, rocky, sandstone, red, granite, basalt, limestone, slate
-        { { 10, 0, 0, 0, 40, 20, 0, 30 }, { 10, 0, 0, 0, 35, 20, 0, 35 }, { 10, 0, 0, 0, 25, 30, 0, 35 } },
-        { { 25, 15, 20, 0, 15, 0, 25, 0 }, { 25, 10, 0, 0, 25, 0, 25, 15 }, { 20, 0, 0, 0, 30, 10, 20, 20 } },
-        { { 5, 15, 40, 35, 0, 0, 5, 0 }, { 20, 15, 25, 20, 0, 0, 20, 0 }, { 20, 0, 0, 10, 10, 30, 30, 0 } },
+// grid's points, and the rock. THE ROCKS' REGIONS: a land joined without a sea is one region, a large one several (one for
+// every MG_ROCK_LAND tiles, 8 at most): points strewn far from each other, each place's the one it is the nearest to
+// where steep and mountainous ground counts an eighth of the way - so a mountain and the plateaus and cliffs at it fall to
+// one region and the borders run through the lowlands. Each has a set of rocks that go together (k_gc_set), drawn by its mean
+// climate - canyons in the hot dry lands, grey and alpine rock in the cold -, beside another only one that shares a rock with
+// it; its layers are shifted by its own draw. The moons' rock is their own, and no frost on it. The draws are the
+// seed's, beside the map's own: the map is the same with and without
+#define MG_ROCK_LAND 4500
+#define MG_ROCK_REGIONS 256
+internal int mg_rock_beside(int a, int b) {   // two sets of one land side by side
+    static const uint8_t ok[GC_SETS] = { 1 << GC_CANYON | 1 << GC_PALE | 1 << GC_VOLCANIC, 1 << GC_PALE | 1 << GC_CANYON | 1 << GC_ALPINE,
+                                         1 << GC_GREY | 1 << GC_ALPINE | 1 << GC_VOLCANIC, 1 << GC_ALPINE | 1 << GC_PALE | 1 << GC_GREY,
+                                         1 << GC_VOLCANIC | 1 << GC_GREY | 1 << GC_CANYON };
+    return ok[a] >> b & 1;
+}
+internal int mg_rock_set(float t, float w, int alien, unsigned beside, const int *used, float draw) {
+    static const uint8_t share[3][3][GC_SETS] = {   // [cold, mild, hot][dry, middling, wet]: canyon, pale, grey, alpine, volcanic
+        { { 0, 5, 45, 45, 5 }, { 0, 5, 45, 45, 5 }, { 0, 5, 52, 37, 6 } },
+        { { 17, 40, 15, 25, 3 }, { 10, 30, 22, 35, 3 }, { 6, 28, 30, 30, 6 } },
+        { { 63, 30, 0, 0, 7 }, { 40, 42, 5, 5, 8 }, { 25, 40, 10, 10, 15 } },
     };
-    static const uint8_t alien[GC_ROCKS] = { 0, 10, 0, 40, 0, 30, 0, 20 };
-    x = x < 0 ? 0 : x >= g->n ? g->n - 1 : x;
-    y = y < 0 ? 0 : y >= g->n ? g->n - 1 : y;
-    float along, rim, t = mg_temp(g, x, y), w = mg_wet0(g, x, y);
-    int body = mg_planets(g) ? mg_planet(g, x, y, &along, &rim) : 0;
-    if (body >= 2) return GC_MOON;
-    const uint8_t *s = body ? alien : share[t < -0.3f ? 0 : t > 0.3f ? 2 : 1][w < 0.4f ? 0 : w > 0.6f ? 2 : 1];
-    float left = draw * 100;
-    for (int k = 0; k < GC_ROCKS; k++) if ((left -= (float)s[k]) < 0) return k;
-    return GC_OWN;
+    static const uint8_t strange[GC_SETS] = { 45, 0, 15, 0, 40 };
+    const uint8_t *s = alien ? strange : share[t < -0.3f ? 0 : t > 0.3f ? 2 : 1][w < 0.4f ? 0 : w > 0.6f ? 2 : 1];
+    float of[GC_SETS], sum = 0;
+    for (int k = 0; k < GC_SETS; k++) {
+        of[k] = ((float)s[k] + 0.2f) / (1 + 0.5f * (float)used[k]);   // (the less the more of the map has it already)
+        for (int b = 0; b < GC_SETS; b++) if ((beside >> b & 1) && !mg_rock_beside(k, b)) of[k] *= 0.001f;   // (none fits all its neighbours: the fewest clashes)
+        sum += of[k];
+    }
+    draw *= sum;
+    for (int k = 0; k < GC_SETS; k++) if ((draw -= of[k]) < 0) return k;
+    return GC_PALE;
 }
 internal void mg_climate_keep(const struct mg *g) {
     gc_grid *c = calloc(1, sizeof *c);
-    if (!c) { gc_set(NULL); return; }
-    c->n = g->n;
-    c->step = gc_step(g->n, &c->side);
-    float sx[MG_RANGES] = { 0 }, sy[MG_RANGES] = { 0 }, sn[MG_RANGES] = { 0 };
-    int rock[MG_RANGES], tiles[GC_ROCKS] = { 0 };
-    for (int y = 0; y < g->m; y++) for (int x = 0; x < g->m; x++) {
-        int r = g->mt[y * g->m + x] > 0.3f ? g->range[y * g->m + x] : 0;
-        if (r && r <= MG_RANGES) { sx[r - 1] += (float)x; sy[r - 1] += (float)y; sn[r - 1]++; }
-    }
-    for (int r = 0; r < MG_RANGES; r++) rock[r] = sn[r] > 0 ? mg_rock_of(g, (int)(sx[r] / sn[r]), (int)(sy[r] / sn[r]), mg_hash01(g->seed + 8101, r)) : 0;
-    float cell = fminf(96, fmaxf(48, (float)g->n * 0.25f));
-    for (int j = 0; j < c->side; j++) for (int i = 0; i < c->side; i++) {
-        int x = i * c->step, y = j * c->step, at = j * c->side + i, near_r = 0, best = 4 * c->step * c->step + 1;
-        float t = mg_temp(g, x, y), w = mg_wet0(g, x, y);
-        for (int dy = -2 * c->step; dy <= 2 * c->step; dy++) for (int dx = -2 * c->step; dx <= 2 * c->step; dx++) {
-            int d = dx * dx + dy * dy, q = (y + dy) * g->m + x + dx;
-            if (d < best && mg_corner(g, x + dx, y + dy) && g->mt[q] > 0.3f && g->range[q] && g->range[q] <= MG_RANGES) { best = d; near_r = g->range[q]; }
+    int step = 0, side = 0, np = 0, nr = 0;
+    step = gc_step(g->n, &side);
+    np = side * side;
+    // a point's land (0: sea), its region + 1, whether its ground is steep or a mountain's; the way to its region's point
+    int16_t *land = calloc((size_t)np, sizeof *land), *region = calloc((size_t)np, sizeof *region);
+    uint8_t *rough = calloc((size_t)np, 1);
+    float *way = malloc((size_t)np * sizeof *way);
+    int *queue = malloc((size_t)np * sizeof *queue);
+    if (!c || !land || !region || !rough || !way || !queue) goto out;
+    c->n = g->n; c->step = step; c->side = side;
+    for (int j = 0; j < side; j++) for (int i = 0; i < side; i++) {
+        int at = j * side + i, x0 = i * step, y0 = j * step;
+        c->temp[at] = (int8_t)lrintf(fminf(127, fmaxf(-127, mg_temp(g, x0, y0) * GC_TEMP)));
+        c->wet[at] = (uint8_t)(fminf(1, fmaxf(0, mg_wet0(g, x0, y0))) * 255 + 0.5f);
+        for (int y = y0 - step / 2; y <= y0 + step / 2; y++) for (int x = x0 - step / 2; x <= x0 + step / 2; x++) {
+            if (!mg_corner(g, x, y)) continue;
+            float h = g->h[y * g->m + x];
+            if (g->f[y * g->m + x] > 0) land[at] = -1;
+            if (g->mt[y * g->m + x] > 0.3f || (mg_corner(g, x + 1, y + 1) && (fabsf(g->h[y * g->m + x + 1] - h) > 1 || fabsf(g->h[(y + 1) * g->m + x] - h) > 1))) rough[at] = 1;
         }
-        int k = near_r ? rock[near_r - 1] : 0;
-        if (!near_r) {
-            float px = ((float)x + 24 * (mg_fbm((float)x * 0.05f, (float)y * 0.05f, g->seed + 8111) - 0.5f)) / cell;
-            float py = ((float)y + 24 * (mg_fbm((float)x * 0.05f, (float)y * 0.05f, g->seed + 8121) - 0.5f)) / cell, bd = 1e9f;
-            for (int cy = (int)floorf(py) - 1; cy <= (int)floorf(py) + 1; cy++) for (int cx = (int)floorf(px) - 1; cx <= (int)floorf(px) + 1; cx++) {
-                float qx = (float)cx + 0.1f + 0.8f * mg_lattice(cx, cy, g->seed + 8131), qy = (float)cy + 0.1f + 0.8f * mg_lattice(cx, cy, g->seed + 8141);
-                float d = (qx - px) * (qx - px) + (qy - py) * (qy - py);
-                if (d < bd) { bd = d; k = mg_rock_of(g, (int)(qx * cell), (int)(qy * cell), mg_lattice(cx, cy, g->seed + 8151)); }
+    }
+    for (int p = 0; p < np; p++) way[p] = 1e9f;
+    static struct { int at, land, n; float t, w; unsigned beside; int set, shift, body; } reg[MG_ROCK_REGIONS];
+    memset(reg, 0, sizeof reg);
+    static const int8_t near8[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
+    int lands = 0;
+    for (int p = 0; p < np; p++) {   // each land's points, then its regions' points in it
+        if (land[p] != -1 || lands > 30000) continue;
+        int head = 0, tail = 0;
+        land[p] = (int16_t)++lands;
+        queue[tail++] = p;
+        while (head < tail) {
+            int q = queue[head++], x = q % side, y = q / side;
+            for (int s = 0; s < 4; s++) {
+                int nx = x + near8[s][0], ny = y + near8[s][1];
+                if (nx < 0 || ny < 0 || nx >= side || ny >= side || land[ny * side + nx] != -1) continue;
+                land[ny * side + nx] = (int16_t)lands;
+                queue[tail++] = ny * side + nx;
             }
         }
-        if (mg_moon(g, x < g->n ? x : g->n - 1, y < g->n ? y : g->n - 1)) { k = GC_MOON; t = 1.5f; }
-        else if (k == GC_MOON) k = GC_GRANITE;   // (a region's point on a moon, the place beside it)
-        c->temp[at] = (int8_t)lrintf(fminf(127, fmaxf(-127, t * GC_TEMP)));
-        c->wet[at] = (uint8_t)(fminf(1, fmaxf(0, w)) * 255 + 0.5f);
-        c->rock[at] = (uint8_t)k;
-        tiles[k]++;
+        int want = (tail * step * step + MG_ROCK_LAND / 2) / MG_ROCK_LAND, first = nr;
+        want = want < 1 ? 1 : want > 8 ? 8 : want;
+        for (int k = 0; k < want && nr < MG_ROCK_REGIONS; k++) {   // each the farthest from those before, give or take a third
+            float best = -1;
+            int at = queue[(int)(mg_hash01(g->seed + 8101, lands) * (float)tail) % tail];
+            for (int e = 0; k && e < tail; e++) {
+                float near_d = 1e9f;
+                for (int r = first; r < nr; r++) {
+                    float dx = (float)(queue[e] % side - reg[r].at % side), dy = (float)(queue[e] / side - reg[r].at / side);
+                    near_d = fminf(near_d, dx * dx + dy * dy);
+                }
+                near_d *= 0.6f + 0.4f * mg_lattice(queue[e], k, g->seed + 8111);
+                if (near_d > best) { best = near_d; at = queue[e]; }
+            }
+            reg[nr].at = at; reg[nr].land = lands;
+            region[at] = (int16_t)(nr + 1);
+            way[at] = 0;
+            nr++;
+        }
     }
-    gc_set(c);
-    if (g_log) log_locked("# mapgen: climate and rock kept at %d x %d points, %d tiles apart - the rock's share in %%: own %d, rocky %d, sandstone %d, red %d, granite %d, basalt %d, limestone %d, slate %d, the moons' %d\n",
-                          c->side, c->side, c->step, 100 * tiles[0] / (c->side * c->side), 100 * tiles[1] / (c->side * c->side), 100 * tiles[2] / (c->side * c->side), 100 * tiles[3] / (c->side * c->side),
-                          100 * tiles[4] / (c->side * c->side), 100 * tiles[5] / (c->side * c->side), 100 * tiles[6] / (c->side * c->side), 100 * tiles[7] / (c->side * c->side), 100 * tiles[8] / (c->side * c->side));
-    free(c);
+    // the ways, shortened until none gets shorter (the grid is 134 points a side at most: a few dozen passes)
+    for (int again = 1, pass = 0; again && pass < 2000; pass++) {
+        again = 0;
+        for (int e = 0; e < np; e++) {
+            int p = pass & 1 ? np - 1 - e : e, x = p % side, y = p / side;
+            for (int s = 0; s < 8; s++) {
+                int nx = x + near8[s][0], ny = y + near8[s][1], q = ny * side + nx;
+                if (nx < 0 || ny < 0 || nx >= side || ny >= side || !region[q]) continue;
+                if (land[p] && land[q] != land[p]) continue;   // (a land's own regions; the sea's points take the nearest land's)
+                float d = way[q] + (land[p] ? 1 : 20) * (s < 4 ? 1 : 1.4142f) * (rough[p] && rough[q] ? 0.125f : 0.7f + 0.6f * mg_lattice(x, y, g->seed + 8121));
+                if (d < way[p] - 1e-4f) { way[p] = d; region[p] = region[q]; again = 1; }
+            }
+        }
+    }
+    for (int p = 0; p < np; p++) {
+        int r = region[p] - 1;
+        if (r < 0 || !land[p]) continue;
+        reg[r].n++;
+        reg[r].t += (float)c->temp[p] / GC_TEMP;
+        reg[r].w += (float)c->wet[p] / 255;
+    }
+    int used[GC_SETS] = { 0 };
+    for (int r = 0; r < nr; r++) {
+        float along, rim;
+        int x = reg[r].at % side * step, y = reg[r].at / side * step;
+        reg[r].body = mg_planets(g) ? mg_planet(g, x < g->n ? x : g->n - 1, y < g->n ? y : g->n - 1, &along, &rim) : 0;
+        for (int p = 0; p < np; p++) {   // the sets of its neighbours drawn before it
+            if (region[p] != r + 1 || !land[p]) continue;
+            for (int s = 0; s < 4; s++) {
+                int nx = p % side + near8[s][0], ny = p / side + near8[s][1], o = nx < 0 || ny < 0 || nx >= side || ny >= side ? 0 : region[ny * side + nx] - 1;
+                if (o >= 0 && o < r && nx >= 0 && ny >= 0 && nx < side && ny < side && land[ny * side + nx] == land[p]) reg[r].beside |= 1u << reg[o].set;
+            }
+        }
+        float k = 1.0f / (float)(reg[r].n ? reg[r].n : 1);
+        reg[r].set = mg_rock_set(reg[r].t * k, reg[r].w * k, reg[r].body == 1, reg[r].beside, used, mg_hash01(g->seed + 8131, r));
+        reg[r].shift = (int)(mg_hash01(g->seed + 8141, r) * 8) & 7;
+        if (reg[r].n * step * step > 400) used[reg[r].set]++;   // (an islet's set is no share of the map)
+    }
+    int tiles[GC_SETS] = { 0 }, all = 0;
+    for (int p = 0; p < np; p++) {
+        int r = region[p] - 1, x = p % side * step, y = p / side * step;
+        c->rock[p] = r < 0 ? GC_OWN : (uint8_t)(GC_SET0 + 8 * reg[r].set + reg[r].shift);
+        if (mg_moon(g, x < g->n ? x : g->n - 1, y < g->n ? y : g->n - 1)) { c->rock[p] = GC_MOON; c->temp[p] = (int8_t)(1.5f * GC_TEMP); }
+        else if (r >= 0 && land[p]) { tiles[reg[r].set]++; all++; }
+    }
+    if (g_log) {
+        if (!all) all = 1;
+        log_locked("# mapgen: climate and rock kept at %d x %d points, %d tiles apart - %d rock regions on %d lands, of the land in %%: canyon %d, pale %d, grey %d, alpine %d, volcanic %d\n",
+                   side, side, step, nr, lands, 100 * tiles[0] / all, 100 * tiles[1] / all, 100 * tiles[2] / all, 100 * tiles[3] / all, 100 * tiles[4] / all);
+    }
+out:
+    gc_set(c && c->side ? c : NULL);
+    free(land); free(region); free(rough); free(way); free(queue); free(c);
 }
 
 // WHO STARTS WHERE (the player 2026-11-26: "next the per team sorting, and then randomize the teams' positions in the

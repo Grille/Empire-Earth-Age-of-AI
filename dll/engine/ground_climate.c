@@ -8,10 +8,27 @@
 #define GC_VERSION 1
 #define GC_TEMP 64.0f      // a temperature of 1 in the grid's whole numbers (-1.98 .. 1.98)
 enum gc_rock { GC_OWN, GC_ROCKY, GC_SANDSTONE, GC_RED, GC_GRANITE, GC_BASALT, GC_LIMESTONE, GC_SLATE, GC_MOON, GC_ROCKS };
+// A SET OF ROCKS (the player 2026-12-19: "some rock types dont mix well, what do you think of limiting continets/islands to
+// sets of rocks?"): three that lie on each other, the lowest first - above the third the second and the third in turn
+// (render_3d.c rock). A point's rock byte: under GC_ROCKS one rock alone (the moons', and all of the maps made on the
+// first day), from GC_SET0 on a set times 8 and how far its layers are shifted down there, 0 .. 7 (GC_SHIFT steps each)
+enum gc_set { GC_CANYON, GC_PALE, GC_GREY, GC_ALPINE, GC_VOLCANIC, GC_SETS };
+#define GC_SET0 16
+#define GC_SHIFT 0.6f
+internal const struct { const char *name; uint8_t rock[3]; } k_gc_set[GC_SETS] = {
+    [GC_CANYON]   = { "canyon",   { GC_RED, GC_OWN, GC_SANDSTONE } },
+    [GC_PALE]     = { "pale",     { GC_OWN, GC_SANDSTONE, GC_LIMESTONE } },
+    [GC_GREY]     = { "grey",     { GC_BASALT, GC_SLATE, GC_GRANITE } },
+    [GC_ALPINE]   = { "alpine",   { GC_SLATE, GC_GRANITE, GC_LIMESTONE } },
+    [GC_VOLCANIC] = { "volcanic", { GC_BASALT, GC_ROCKY, GC_RED } },
+};
+internal inline int gc_rock_ok(int v) { return v < GC_ROCKS || (v >= GC_SET0 && v < GC_SET0 + 8 * GC_SETS); }
+// the rock of layer k (0 the lowest) at a point of rock byte v
+internal int gc_layer(int v, int k) { return v < GC_SET0 ? v : k_gc_set[(v - GC_SET0) / 8].rock[k]; }
 typedef struct {
     int side, step, n;     // points a side (0: the map has no climate), tiles from one to the next, the map's tiles a side
     int8_t temp[GC_SIDE * GC_SIDE];
-    uint8_t wet[GC_SIDE * GC_SIDE], rock[GC_SIDE * GC_SIDE];   // moisture 0 .. 255 of 1; GC_*
+    uint8_t wet[GC_SIDE * GC_SIDE], rock[GC_SIDE * GC_SIDE];   // moisture 0 .. 255 of 1; the rock byte
 } gc_grid;
 internal gc_grid g_gc;             // under g_lock
 internal volatile LONG g_gc_ver;   // counts its changes: the renderer's copy goes by it
@@ -62,7 +79,7 @@ internal void gc_load(const uint8_t *p, uint32_t len) {
         if (g->n > 0 && g->step == p[1] && len == 4 + 3 * k) {
             memcpy(g->temp, p + 4, k);
             memcpy(g->wet, p + 4 + k, k);
-            for (uint32_t i = 0; i < k; i++) g->rock[i] = p[4 + 2 * k + i] < GC_ROCKS ? p[4 + 2 * k + i] : GC_OWN;
+            for (uint32_t i = 0; i < k; i++) g->rock[i] = gc_rock_ok(p[4 + 2 * k + i]) ? p[4 + 2 * k + i] : GC_OWN;
         } else g->side = 0;
     }
     if (p && g_log) log_locked("# map climate: %s the file\n", g && g->side ? "read from" : "NOT read (not as expected) from");
