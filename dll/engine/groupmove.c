@@ -1484,7 +1484,17 @@ internal void ff_narrow(struct ff_group *gr, ee_unit *l, vec2 q, int qi) {
     }
     float room = 1e9f, lim = gr->fw * 0.5f + 1, rooms[FF_ROOM_TILES + 1][2], ts[FF_ROOM_TILES + 1];
     vec2 pts[FF_ROOM_TILES + 1], dirs[FF_ROOM_TILES + 1];
-    int nr = ff_line(gr, l, q, qi, back, gr->front + FF_NARROW_LOOK, pts, dirs, ts, FF_ROOM_TILES + 1);
+    // no further than the march goes: the line runs on straight beyond the route's end, and a march that ends before
+    // a rock narrowed to single file for ground it never enters (tests/probes/march_bowl.eeai, its goal in a rock:
+    // 2 tiles before its end "narrowed to a column (room 1.0 of its 8.9 tiles)", 36 tiles deep, and drained there
+    // for 92 s) - as far as the way still runs, and less by the end's radius where its front is no further ahead
+    float look = gr->front + FF_NARROW_LOOK;
+    if (!gr->through && !gr->passed) {
+        float left = ff_route_left(gr, l, q, qi), reach = left - FF_END + gr->front;
+        if (reach > left) reach = left;
+        if (reach < look) look = reach > 0 ? reach : 0;
+    }
+    int nr = ff_line(gr, l, q, qi, back, look, pts, dirs, ts, FF_ROOM_TILES + 1);
     ff_rooms(map, l, td, size, pts, dirs, nr, lim, rooms, FF_NARROW_AT > FF_TIGHT_AT);   // walls across the way only with formation_narrow raised: at 40% march_gap's 3-tile gap read 2.0 so (3.0 by its neighbours), one abreast, the last unit 28 s later
     // ONE NARROW, ONCE (the player, 2026-12-19: "fix the column flip flop at the wall's end" - tests/probes/march_bowl.eeai:
     // 51 units round a wall's end, a grove of 3 by 2 tiles two tiles off it, narrowed to a column and spread out
