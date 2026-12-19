@@ -478,6 +478,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   order and the last after 6.5, howitzers after 5.5 and 10, a fleet's battleships after 4 and 15. They now walk
   ahead slowly until their place has caught up with them, and a fleet at rest gets under way at once instead of
   creeping for its first second.
+- A unit that its neighbours press off its spot when a formation has arrived no longer turns out of the press and
+  circles back to the spot again and again (a howitzer among infantry did so three times, 12 seconds each, and
+  stood where it had stood before).
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the

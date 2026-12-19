@@ -406,6 +406,7 @@ internal void fo_march(ee_active_group *grp) {
 #define FF_HOME_MIN 0.25f      // tiles
 #define FF_HOME_FAR 3.0f       // tiles: and no further (one further off didn't stray by a push: it never got there, blocked)
 #define FF_HOME_LOST 30.0f     // tiles: one further off than FF_HOME_FAR, up to this, standing with no order left, the game gave up on short of its spot - its route cut by its detour round a blocker (RepathAroundObstacle keeps a few waypoints and drops the rest; 8 of the siphon's 71 stood 3-9 tiles short in the crowd at the goal): it walks back by a route
+#define FF_HOME_GAIN 0.75f     // a walk back must leave it within this share of how far off its spot it was, else it was its last
 #define FF_HOME_TRIES 3        // walks back at most in a linger (a spot it can't reach - behind a wall - isn't tried for ever)
 #define FF_HOME_EVERY 10       // steps: the idle units looked at this often
 // fwd: the formation's final facing, way: where it goes, face: its facing now, reach: its outermost unit's distance from
@@ -425,7 +426,7 @@ internal unsigned g_ff_next;
 internal int g_ff_first, g_ff_count;   // the marches started by the move being dispatched, for their leaders' goals
 // step: the last it followed; pend (1-based, into g_ff_p): the first of the queued moves' marches it joins, each when it
 // sets out; home its spot at the goal
-struct ff_unit { uint32_t id; int g, pend; vec2 off, home, col; float w, cw, gap, prog; uint32_t ahead, prog_at; int rel, resent; uint32_t step; float along, with, off_by, share, grace_cap, want; vec2 lag_pos; uint32_t in_at, share_at, yaw, lag_at, rerouted_at; int tries, own, out, order, waited, merge, halt, close, fresh; uint32_t wait_at, jam_at; float wait_along, debt; vec2 drift; int early; };   // fresh: steered off its own route since that was last planned (ff_reroute) - a flag, not step against the step now: the game's step counter moves a turn at a time (15 steps in a test run), and the first tick of a turn found no unit "steered within 3 steps"   // drift: a ship's sideways speed into its place this step (ship_drift; 0: none)   // halt: held standing by the merge (ff_stand), debt: how far its place has moved on meanwhile   // jam_at: the step it was first held up (behind its point, asking its top speed, going slower), 0: not now   // waited: 1 a straggler the formation waits for (formation_wait), till it is within its catch-up of its point, -1 one it gave up on till then (wait_at, wait_along: the step it last gained on its point, and how far behind it was then)   // order: its place front to back, left to right in its formation; col: its place in the narrowed column (ff_off), w its width as laid out, cw its width in a column (ff_fill_column), ahead the first unit of the rank before its (0: the front rank) and gap the spacing to that rank, prog how far along the line it was at its last tick (ff_progress), at step prog_at; rel: let go to its spot as the column drained; out: dropped out of its march (lag_at, lag_pos: since when it lags, where it stood then); own: why it took its own route last (1 its point too far, 2 the point steered at on a tile it may not enter, 3 not in a clear line); in_at: the step it was last in its place (or its march began); share its catch-up share at share_at, grace_cap the most of it the grace gives; yaw its facing there (the slot's float, 0: none), tries its walks back
+struct ff_unit { uint32_t id; int g, pend; vec2 off, home, col; float w, cw, gap, prog; uint32_t ahead, prog_at; int rel, resent; uint32_t step; float along, with, off_by, share, grace_cap, want; vec2 lag_pos; uint32_t in_at, share_at, yaw, lag_at, rerouted_at; int tries, own, out, order, waited, merge, halt, close, fresh; uint32_t wait_at, jam_at; float wait_along, debt, back_d; vec2 drift; int early; };   // fresh: steered off its own route since that was last planned (ff_reroute) - a flag, not step against the step now: the game's step counter moves a turn at a time (15 steps in a test run), and the first tick of a turn found no unit "steered within 3 steps"   // drift: a ship's sideways speed into its place this step (ship_drift; 0: none)   // halt: held standing by the merge (ff_stand), debt: how far its place has moved on meanwhile   // jam_at: the step it was first held up (behind its point, asking its top speed, going slower), 0: not now   // waited: 1 a straggler the formation waits for (formation_wait), till it is within its catch-up of its point, -1 one it gave up on till then (wait_at, wait_along: the step it last gained on its point, and how far behind it was then)   // order: its place front to back, left to right in its formation; col: its place in the narrowed column (ff_off), w its width as laid out, cw its width in a column (ff_fill_column), ahead the first unit of the rank before its (0: the front rank) and gap the spacing to that rank, prog how far along the line it was at its last tick (ff_progress), at step prog_at; rel: let go to its spot as the column drained; out: dropped out of its march (lag_at, lag_pos: since when it lags, where it stood then); own: why it took its own route last (1 its point too far, 2 the point steered at on a tile it may not enter, 3 not in a clear line); in_at: the step it was last in its place (or its march began); share its catch-up share at share_at, grace_cap the most of it the grace gives; yaw its facing there (the slot's float, 0: none), tries its walks back
 internal struct ff_unit g_ff_u[FF_UNITS];
 internal unsigned g_ff_in_place;    // re-forms in place: no march
 internal unsigned g_ff_wait_gave_up;   // stragglers the formation stopped waiting for (formation_wait): not gaining on their points
@@ -2310,6 +2311,12 @@ internal void ff_linger_tick(void) {
         vec3 p = unit_get_pos(u);
         float d = vec2_len(vec2_sub(e->home, v2(p.x, p.y))), slop = unit_get_size(u) * FF_HOME_SLOP;
         if (d <= (slop > FF_HOME_MIN ? slop : FF_HOME_MIN) || (!marching && d > (gr->stopped ? FF_HOME_FAR : FF_HOME_LOST))) continue;   // stopped by the player: its units stay where they stand, only one pushed off its spot steps back
+        // A WALK BACK THAT DIDN'T HELP is its last: a unit its neighbours press off its spot (a howitzer among infantry,
+        // 0.35-0.45 tiles off) stood no nearer after the walk than before it - it turned out of the press, circled for
+        // 12 s and was pressed off again, three times over (howitzers and infantry through a gap: the last unit in at
+        // 132 s, at 117 s so; a mixed group through a corridor 88 and 72 s). One that came nearer (within FF_HOME_GAIN
+        // of how far off it was) walks again
+        if (!marching && e->tries > 0 && d > e->back_d * FF_HOME_GAIN) { e->tries = FF_HOME_TRIES; continue; }
         // pushed off its spot: straight there only (a spot behind a wall would send it round it); given up on further
         // off: by a route (the goal's own path request, the mod's route with land_routes)
         ee_map *map = game_map();
@@ -2330,7 +2337,7 @@ internal void ff_linger_tick(void) {
         unit_assign_goal(u, g, 0, 0);
         unit_set_state(u, 0x1F40);
         unit_type_goal_assigned(td, u);
-        if (!marching) e->tries++;
+        if (!marching) { e->tries++; e->back_d = d; }
         g_ff_walks++;
     }
 }
