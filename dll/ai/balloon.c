@@ -10,6 +10,13 @@
 //   ITS ROUND - the middles of the BL_CELL x BL_CELL tiles cells of land that is not its own, the one not looked at for
 //     longest for the way (BL_FRESH at least): those by enemy buildings it remembers count BL_KNOWN times, they are
 //     where an airport goes up. Over the middle, or up to BL_ASIDE beside it.
+//   THE DARK - (the player 2026-12-19: "the ballon has good use to explore the land") it is ordered for the unexplored
+//     alone too, while BL_DARK_SHARE of the map is, whatever the enemies' epoch: from the Hot Air Balloon's on. A cell
+//     counts by its share unexplored, the nearest to its base first; what lies there - land or sea - it sees only then.
+//     The fighters look at the same land (airguard.c LOOK): whatever one looked at in BL_FRESH it leaves.
+//   ONLY WHERE IT CAN STOP - the game sends no balloon onto ground that is neither land nor sea (cliffs, mountains): it
+//     stays where it is or stops short, and the first version hung there, 40% of its minutes on islands. No such place
+//     is chosen; one it stands still on the way to (BL_STILL_MS) is left for BL_BAD_MS.
 //   OUT OF REACH - no place and no way through the reach of an anti-air gun or unit it remembers (intel.c; BL_MARGIN
 //     tiles more); none left: it waits by its base. Hit on its way it turns home, and the place it was hit at counts as
 //     a gun's for BL_HIT_MS.
@@ -21,6 +28,12 @@
 // killed, fewer guns standing at minute 30 (3.2 for 5.5) as they waited behind the other rows.
 // Without raids (air_rich, Continental large from epoch 10, 60 minutes, 16 mirrored games, one AI of four without it
 // against the same seat with it): soldiers +4 (7), kills -18 (17), losses +5 (15) - level: it costs nothing there.
+// THE DARK MEASURED (the map unexplored, reveal_map=0, large, from epoch 8, 70 minutes, 10 games = 40 AIs each, without a
+// balloon / with): land unexplored at minute 30 / 60 Continental 67, 41% / 40, 3%, Small Islands 88, 50% / 56, 18%; mines
+// known at minute 40 57 / 89% and 36 / 61%; citizens at minute 40 127 / 129 and 114 / 123; settlements and islands held
+// the same - knowing the mines is not what holds its expansion back. air_raid_grown with it, 30 new seeds: citizens
+// killed from the air 86 / 40, dead towns 4 / 0. Left out: the enemy's land to the fighters alone once it has two - they
+// hardly ever look (airguard.c), the land would go unseen.
 #define BL_EVERY 3000
 #define BL_CELL 12
 #define BL_CELLS (600 / BL_CELL)
@@ -37,14 +50,23 @@
 #define BL_LEG_MS 240000
 #define BL_GUNS 512
 #define BL_HITS 8
-internal int g_balloon = 1, g_v_balloon = -1;   // [autotest] balloon, v_balloon
+#define BL_DARK_W 2.0f      // a cell all unexplored counts as that many of one not looked at for BL_OLD
+#define BL_DARK_MIN 0.2f     // a cell less unexplored is none
+#define BL_DARK_SHARE 0.25f  // of the map unexplored: a balloon for that alone
+#define BL_STILL_MS 9000     // not a tile further in this long: it stands
+#define BL_BAD 16
+#define BL_BAD_R 2
+#define BL_BAD_MS 600000
+internal int g_balloon = 3, g_v_balloon = -1;   // [autotest] balloon, v_balloon: 1 the balloon, 2 THE DARK
 #define BALLOON(idx) PV(idx, g_v_balloon, g_balloon)
 internal struct bl_st {
     uint32_t t, ask_t, leg_t, lost_t, log_t;
     int id, hp, home;        // the balloon's serial (0 none), its hit points at the last look, on its way home
     ivec2 at, to;            // where it was; where it is going
     struct { ivec2 p; uint32_t t; } hit[BL_HITS]; int nhit;
-    unsigned legs, lost, hits, held;
+    ivec2 was; uint32_t was_t;   // the tile it was on when it last moved, when
+    struct { ivec2 p; uint32_t t; } bad[BL_BAD]; unsigned nbad;   // places it did not get to
+    unsigned legs, lost, hits, held, dark;   // dark: the legs to the unexplored
 } g_bl[PLAYER_SLOTS];
 internal int bl_type(int t) { return t == UT(A_BALLOON10_OBSERVATION_BALLOON) || t == UT(A_BALLOON09_HOT_AIR_BALLOON); }
 internal int scout_type(int t) { return t == UT(DOMESTIC_WOLF) || bl_type(t); }   // trained as citizens are: the economy's money, a Town Center's queue (econ.c)
@@ -73,11 +95,37 @@ internal int bl_clear(const struct bl_gun *g, int n, ivec2 a, ivec2 c) {
     }
     return 1;
 }
-internal int bl_next(ee_player *pl, unsigned idx, const struct bl_gun *g, int ng, ivec2 from, ivec2 *out) {
+// the share of cell x, y (BL_CELL) player idx hasn't explored
+internal float bl_dark(unsigned idx, ee_tile **tiles, int size, int x, int y) {
+    int n = 0, all = 0;
+    for (int b = y * BL_CELL; b < (y + 1) * BL_CELL && b < size; b += 2)
+        for (int a = x * BL_CELL; a < (x + 1) * BL_CELL && a < size; a += 2) {
+            ee_tile *t = tiles[b * size + a];
+            if (!t) continue;
+            all++; n += !xp_known(t, idx);
+        }
+    return all ? (float)n / (float)all : 0;
+}
+// the share of the map it hasn't explored (explore.c's count)
+internal float bl_dark_map(unsigned idx) {
+    const struct xp_st *e = &g_xp[idx];
+    if (!e->left || e->map != game_map() || e->size <= 0) return 0;
+    int n = 0;
+    for (int c = 0; c < e->n * e->n; c++) n += e->left[c] == 0xFFFF ? XP_CELL * XP_CELL : e->left[c];
+    return (float)n / ((float)e->size * (float)e->size);
+}
+internal int bl_bad(const struct bl_st *b, ivec2 q, uint32_t now) {
+    for (unsigned k = 0; k < b->nbad && k < BL_BAD; k++)
+        if (now - b->bad[k].t < BL_BAD_MS && ivec2_dist2(q, b->bad[k].p) <= BL_BAD_R * BL_BAD_R) return 1;
+    return 0;
+}
+internal int bl_next(ee_player *pl, unsigned idx, const struct bl_gun *g, int ng, ivec2 from, ivec2 base, ivec2 *out) {
     static uint8_t known[BL_CELLS][BL_CELLS];
     const struct intel *in = &g_intel[idx];
     struct tv_st *tv = &g_tv[idx];
     ee_map *map = game_map();
+    ee_tile **tiles = map_tile_table();
+    int bits = BALLOON(idx);
     int size = map ? (int)map_get_size(map) : 0, tvn = tv->version == g_ter.version ? tv->n : 0, found = 0;
     memset(known, 0, sizeof known);
     for (int k = 0; k < in->n; k++) {   // the cells by an enemy building it remembers
@@ -92,18 +140,25 @@ internal int bl_next(ee_player *pl, unsigned idx, const struct bl_gun *g, int ng
     for (int x = 0; x < BL_CELLS && x * BL_CELL < size; x++)
         for (int y = 0; y < BL_CELLS && y * BL_CELL < size; y++) {
             ivec2 c = iv2(x * BL_CELL + BL_CELL / 2, y * BL_CELL + BL_CELL / 2);
-            if (c.x >= size || c.y >= size || !area_id(c, 2)) continue;
+            if (c.x >= size || c.y >= size) continue;
+            float dark = bits & 2 && tiles ? bl_dark(idx, tiles, size, x, y) : 0;
+            if (dark < BL_DARK_MIN) dark = 0;
+            if (!dark && !area_id(c, 2)) continue;   // the sea is looked at once
             unsigned r = ter_near(c.x, c.y);
-            if (r < (unsigned)tvn && tv->t[r].role != TVR_NONE && !known[x][y]) continue;   // its own
+            if (r < (unsigned)tvn && tv->t[r].role != TVR_NONE && !known[x][y] && !dark) continue;   // its own
             uint32_t ago = intel_looked_ago(pl, c.x, c.y);
-            if (ago < BL_FRESH) continue;
+            if (ago < BL_FRESH && !dark) continue;
             float v = (float)(ago < BL_OLD ? ago : BL_OLD) * (known[x][y] ? BL_KNOWN : 1.0f) / (30.0f + sqrtf((float)ivec2_dist2(from, c)));
+            if (dark) {   // THE DARK: nearest its base first
+                float w = BL_DARK_W * dark * (float)BL_OLD / (30.0f + sqrtf((float)ivec2_dist2(from, c)) + 0.5f * sqrtf((float)ivec2_dist2(base, c)));
+                if (w > v) v = w;
+            }
             if (v <= best) continue;
             static const int d[9][2] = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } };
             for (int k = 0; k < 9; k++) {
                 ivec2 q = iv2(c.x + d[k][0] * (k > 4 ? BL_ASIDE * 7 / 10 : BL_ASIDE), c.y + d[k][1] * (k > 4 ? BL_ASIDE * 7 / 10 : BL_ASIDE));
-                if (q.x < 2 || q.y < 2 || q.x >= size - 2 || q.y >= size - 2 || !bl_clear(g, ng, from, q)) continue;
-                best = v; *out = q; found = 1 + known[x][y];
+                if (q.x < 2 || q.y < 2 || q.x >= size - 2 || q.y >= size - 2 || (!area_id(q, 2) && !area_id(q, 1)) || bl_bad(&g_bl[idx], q, game_time()) || !bl_clear(g, ng, from, q)) continue;
+                best = v; *out = q; found = dark ? 3 : 1 + known[x][y];
                 break;
             }
         }
@@ -129,7 +184,7 @@ internal void balloon_tick(ee_player *pl, uint32_t now) {
     }
     g_bl_want[idx] = 0;
     if (!u) {
-        int air = 0;
+        int air = 0, bits = BALLOON(idx);
         for (int o = 1; o < PLAYER_SLOTS && !air; o++) { ee_player *op = player_at(o); air = op && op != pl && is_enemy(pl, op) && current_epoch(op) + 1 >= 10; }
         uint32_t wait = BL_AGAIN;
         for (unsigned k = 1; k < b->lost && wait < BL_AGAIN_MAX; k++) wait *= 2;
@@ -139,7 +194,8 @@ internal void balloon_tick(ee_player *pl, uint32_t now) {
             b->log_t = now ? now : 1;
             log_locked("# balloon: P%u at %.1f min: none - enemy epoch %d, type %d, %d citizens, %u lost, last asked %u\n", idx, now / 60000.0, air, t, unit_mgr_citizens(um), b->lost, b->ask_t);
         }
-        if (!air || !t || unit_mgr_citizens(um) < BL_CITS || (b->lost_t && now - b->lost_t < wait) || (b->ask_t && now - b->ask_t < 120000)) return;
+        if (!air && !(bits & 2 && bl_dark_map(idx) >= BL_DARK_SHARE)) return;
+        if (!t || unit_mgr_citizens(um) < BL_CITS || (b->lost_t && now - b->lost_t < wait) || (b->ask_t && now - b->ask_t < 120000)) return;
         g_bl_want[idx] = t;
         int req[4] = { t, 1, 0, 0 };
         unsigned got = 0;
@@ -161,12 +217,21 @@ internal void balloon_tick(ee_player *pl, uint32_t now) {
     }
     b->hp = hp;
     int there = ivec2_dist2(p, b->to) <= (b->home ? 10 * 10 : 2 * 2);
+    if (ivec2_dist2(p, b->was) > 0 || !b->was_t || now < b->was_t) { b->was = p; b->was_t = now ? now : 1; }
+    if (b->leg_t && !there && now - b->leg_t >= BL_STILL_MS && now - b->was_t >= BL_STILL_MS) {   // it stands: the place can't be reached
+        b->bad[b->nbad % BL_BAD].p = b->to; b->bad[b->nbad++ % BL_BAD].t = now;
+        if (g_autotest && g_log) {
+            ee_tile *q = map_tile_at(b->to.x, b->to.y);
+            log_locked("# balloon: P%u at %.1f min: stands at %d,%d, %d,%d not reached (explored %d, land %u, sea %u; here land %u)\n", idx, now / 60000.0, p.x, p.y, b->to.x, b->to.y, q && xp_known(q, idx), area_id(b->to, 2), area_id(b->to, 1), area_id(p, 2));
+        }
+        there = 1; b->was_t = now ? now : 1;
+    }
     if (!b->leg_t || there || now - b->leg_t > BL_LEG_MS) {
         static struct bl_gun g[BL_GUNS];
         int ng = bl_guns(idx, b, now, g), kind;
         ivec2 q;
-        if ((kind = bl_next(pl, idx, g, ng, p, &q)) != 0) {
-            b->home = 0; b->to = q; b->leg_t = now ? now : 1; b->legs++;
+        if ((kind = bl_next(pl, idx, g, ng, p, base, &q)) != 0) {
+            b->home = 0; b->to = q; b->leg_t = now ? now : 1; b->legs++; b->dark += kind == 3;
             as_order(u, goal_move((float)q.x + 0.5f, (float)q.y + 0.5f));
         } else if (!b->home && ivec2_dist2(p, base) > 12 * 12) {   // nothing to look at, or all of it under guns
             b->held++; b->home = 1; b->to = base; b->leg_t = now ? now : 1;
@@ -175,8 +240,8 @@ internal void balloon_tick(ee_player *pl, uint32_t now) {
     }
     if (g_log && (!b->log_t || now - b->log_t >= 60000)) {
         b->log_t = now ? now : 1;
-        log_locked("# balloon: P%u at %.1f min: at %d,%d (%d hit points) %s %d,%d; so far %u legs, hit %u times, %u lost, waited %u times\n",
-                   idx, now / 60000.0, p.x, p.y, hp, b->home ? "home to" : "on its way to", b->to.x, b->to.y, b->legs, b->hits, b->lost, b->held);
+        log_locked("# balloon: P%u at %.1f min: at %d,%d (%d hit points) %s %d,%d; so far %u legs (%u to the unexplored, %.0f%% of the map still), hit %u times, %u lost, waited %u times\n",
+                   idx, now / 60000.0, p.x, p.y, hp, b->home ? "home to" : "on its way to", b->to.x, b->to.y, b->legs, b->dark, 100.0f * bl_dark_map(idx), b->hits, b->lost, b->held);
     }
 }
 internal void balloon_install(const char *autotest_ini) {

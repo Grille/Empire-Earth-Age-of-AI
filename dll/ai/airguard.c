@@ -67,7 +67,9 @@
 //            not looked at in SW_LOOK_MS, the longest unseen for the way, by the same rule - what it sees there is what
 //            the bombers' picture and the territories know next. The enemy's ground is the AI's own view's
 //            (territories.c ebld: enemy buildings it has seen there or remembers), the gun assumed where it hasn't
-//            looked the worst of its enemies' with anti-air. Until 2026-11-22 it read game/territory.c's holders - worked
+//            looked the worst of its enemies' with anti-air - until 2026-12-19, for a look: that is what a look is for, and
+//            none was ever flown for it (LOOK_DARE; Continental large, air_rich, 60 min, 32 AIs each: looks 0 / 0.5 an
+//            AI, fighters lost on sweeps 0.6 / 0.6). Nearly all the ground refused still is out of reach. Until 2026-11-22 it read game/territory.c's holders - worked
 //            out only while the overlay shows them or for their log: in a game the enemy's ground was never looked at,
 //            and showing the overlay changed the play (another session found it).
 // A fighter on a sweep is claimed (claims.c CLW_FIGHTERS, CLP_TASK); back in its Airport, idle, or out SW_RUN_MS (then
@@ -108,6 +110,8 @@
 #define SW_OVER_S 12.0f
 #define SW_REACH 0.4f
 #define SW_LOOK_MS 300000
+internal int g_look_dare = 1, g_v_look_dare = -1;   // [autotest] look_dare, v_look_dare: LOOK - a gun it doesn't know of holds no scout back
+#define LOOK_DARE(idx) PV(idx, g_v_look_dare, g_look_dare)
 #define SW_N 256
 #define AG_EVERY 5000
 #define AG_SEEN 600000
@@ -148,6 +152,8 @@ internal void airguard_install(const char *autotest_ini) {
     g_afs_pct = setting_pct(g_set_ai[1].air_force_share);
     if (autotest_ini) {
         g_v_afs_pct = ini_int("autotest", "v_air_force_share", -1, autotest_ini);
+        g_look_dare = ini_int("autotest", "look_dare", g_look_dare, autotest_ini);
+        g_v_look_dare = ini_int("autotest", "v_look_dare", -1, autotest_ini);
     }
     if (g_log) fprintf(g_log, "# air force size: share %d%% (variant %d)\n", g_afs_pct, g_v_afs_pct);
 }
@@ -458,7 +464,7 @@ internal void sw_launch_role(ee_player *pl, unsigned idx, struct ag_st *g, ee_un
             float v = (float)(ago < 1800000 ? ago : 1800000) / (30.0f + dist);
             if (br >= 0 && v <= bv) continue;
             float dmg = dct_sortie(d, from, c, from, SW_OVER_S) * scale;
-            if (foe && !ah_looked(pl, c)) {   // a gun where it hasn't looked: the worst of its enemies' with anti-air
+            if (foe && !LOOK_DARE(idx) && !ah_looked(pl, c)) {   // a gun where it hasn't looked: the worst of its enemies' with anti-air
                 float gun = 0;
                 for (int p = 1; p < PLAYER_SLOTS; p++) {
                     ee_player *op = d->has_aa[p] ? player_at(p) : NULL;

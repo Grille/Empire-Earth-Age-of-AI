@@ -16,8 +16,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Computer players scout with a balloon.** Once an enemy has reached World War I, each keeps one observation balloon
   over the enemies' land, out of reach of the anti-air it knows. So it finds your airports and bombers while they are
   still being built up, and has anti-air ready before the first raid: in tests, half as many citizens killed by bombs.
-  Shoot the balloon down, and the next one takes 3 minutes or longer. A personality's `priorities` has the new row
-  `scout`.
+  Shoot the balloon down, and the next one takes 3 minutes or longer. On an unexplored map the balloon comes as soon as
+  the Hot Air Balloon can be trained, and explores: on large maps the AI knew half again as many mines after 40
+  minutes. Its fighters now also scout enemy land it hasn't seen; before, a gun that might be there kept them home.
+  A personality's `priorities` has the new row `scout`.
 - **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
   its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
   once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,
