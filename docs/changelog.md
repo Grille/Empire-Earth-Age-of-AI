@@ -422,6 +422,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   straight ahead of it, and one that loses sight of its place no longer runs ahead at full speed. A ship or soldier
   whose march ends short of its spot goes there from where it stands - one could sail a long way back to a point of
   its old route first.
+- A formation sent to a point where part of it can't stand - a fleet beside an island, soldiers at a pond, a wall or
+  a house - closes up on the ground it can reach from the clicked point: a spot that lay on land (or in the water,
+  or behind the wall) moves to the nearest free ground beside the others. Before, such a unit was sent to a spot it
+  could never reach and gave up somewhere on the way: of a fleet of 16 sent to a point off an island, 5 or 6 ships
+  lay idle up to 10 tiles away.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the

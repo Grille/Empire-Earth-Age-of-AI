@@ -335,8 +335,11 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   before a gap queue behind the one that goes in before them instead of running together at its mouth), and it turns on
   its width, not its depth; a group whose route sets out another way than straight for the point forms up facing the
   route's first stretch and sets out along its leader's route from the first step, no turn on the spot; units march as one formation when the gaps between them are under 4 tiles (their sizes
-  counted, so a fleet of large ships stays one); near the goal each goes to its own spot, and one the game gives up on
-  short of it (its route cut by its detour round a blocker) walks back to it.
+  counted, so a fleet of large ships stays one); a spot the layout puts on ground its unit can't enter, or can't
+  reach from the clicked point without leaving such ground (a ship's on the island its fleet is sent beside, a
+  soldier's in a pond, on an islet in it or behind a wall), is moved to the nearest free ground beside the spots
+  that fit - the game gave such a unit up wherever it was when the march ended; near the goal each goes to its own
+  spot, and one the game gives up on short of it (its route cut by its detour round a blocker) walks back to it.
   The formation goes at the slowest unit's speed, turning like a ship (no unit walks backwards in a turn: it slows
   in a turn so its outermost units keep up, eased in and out over a few seconds - a bend in the route costs a little,
   only a sustained turn the whole), facing

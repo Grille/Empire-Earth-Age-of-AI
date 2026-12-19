@@ -4,6 +4,11 @@
 // x 40-50, y 36-52, then open sea. At 4.5 min the fleet, packed as the first move left it, back north to 60,14 - the
 // order a player gives after a fight. Every 2 s a sample (moving, standing short of the goal, done, the units'
 // script states), after each move the times per ship: the jam before they get going, the waits on the way, the arrival.
+// The point 45,70 lies off an island: of the 16 spots laid out round it 5 are on its land (x >= 47 at y 56-60, x >=
+// 52 at y 63-67). Found (2026-12-19, game_seeds 1-9): 51 of 144 ships ended more than a tile from their spots, up to
+// 10.5 tiles, idle - the game gives a move to a spot on land up within seconds of the march's end, wherever the ship
+// is then. With the spots moved onto the water beside the others (fo_spots_fit) 13 of 144, the worst 6 tiles
+// (`fmove watch 1` and scripts/results/fleet_strait.py: "off their spots").
 wait_until(0.1min)
 spawn(1, unit.s10_dreadnought_battleship, 58, 11, 6)
 spawn(1, unit.s10_cruiser, 64, 15, 6)

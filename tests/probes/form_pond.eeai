@@ -1,0 +1,18 @@
+// A formation sent to a point where it can't stand (formations, fo_spots_fit): 16 howitzers (Continental seed 101,
+// start_epoch 12) sent 27 tiles to 56,62 - in a pond 7 tiles across (x 52-58, y 59-67) with an islet of 4 tiles in
+// it (54-55, 63-64): of the 16 spots laid out round the point all but a few on the north shore lie in the water or
+// on the islet. `fmove watch 1` logs every unit every step (# fmwatch: where it is, `home` its spot);
+// scripts/results/fleet_strait.py reads it (when they are in, how they turned and stood, "off their spots": more
+// than a tile from it at the end).
+// Found (2026-12-19, 3 game_seeds): the spots as laid out - 39 of the 48 guns end more than a tile from their spots
+// (up to 4.9), idle on the shore wherever the game gave their moves up, the last one still at 94 s, each turned 519
+// degrees on the way. The spots moved onto the shore the group comes from: none of the 48 more than 0.3 tiles off,
+// the last in at 58.5 s (52.7 with the places traded at the march's end), 279 degrees each.
+wait_until(0.1min)
+spawn(1, unit.gun_siege10_howitzer_cannon, 35, 44, 16)
+wait_until(0.4min)
+cmd("fmove watch 1")
+cmd("fmove go 1 36 44 8 56 62")
+wait_until(2.9min)
+cmd("fmove sum")
+cmd("fmove watch 0")

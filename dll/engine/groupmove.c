@@ -2776,6 +2776,139 @@ internal void groupmove_new_game(void) {
     g_ff_resumed = 0;
 }
 
+// SPOTS ON GROUND THEIR UNITS MAY ENTER (fo_spots_fit). The layout is geometry alone: rows round the clicked point,
+// whatever lies there. A spot of it on ground its unit can't enter - a ship's on the island its fleet was sent beside,
+// a soldier's in a pond or a house - was a goal the game gave up on within seconds of the march's end, wherever the
+// unit was by then, and the linger walks nobody to such a spot (fleet_move, Small Islands: 5-6 of 16 ships sent to a
+// point off an island lay idle more than a tile from their spots, up to 10 tiles; a dreadnought's spot 3 tiles
+// inland. 16 howitzers sent to a point in a pond: 11 stood 1-4 tiles from their spots). The formation's ground is the
+// clicked point's: what its unit type may enter and reaches from there inside the layout's box - the point itself
+// not such ground, or not of the land or the sea the units are on (the game's areas: an islet in the pond, a lake
+// on the island), from the nearest tile that is - not the yard behind the wall beside it. A spot off that ground
+// moves to a tile's middle on it that no other spot is nearer to than FO_FIT_GAP of the two units' widths: the
+// nearest, each tile of the way there from the spots that fit counted as a tile further (by the distance alone half
+// the howitzers took the pond's far shore, 10 tiles round it from their formation); a ship's a hull's radius off
+// the shore where it can be (each tile nearer costs as two further away). By the units' order in the group and the
+// map alone: the same on every PC. Its place in the march follows (the offsets are the spots'). No such ground
+// within FO_FIT_R of the point: as laid out (the game's business, as before)
+#define FO_FIT_BOX 128     // tiles: the layout's box with its margin, at most (a wider one keeps its spots)
+#define FO_FIT_R 12        // tiles: as far as a spot moves, at most
+#define FO_FIT_GAP 0.45f   // x the two units' widths: two spots no nearer than this
+#define FO_FIT_TYPES 32    // unit types of a group looked at (the rest keep their spots)
+internal unsigned g_fo_fitted;   // spots moved so
+internal int fo_spot_free(int n, int k, vec2 p, const uint8_t *bad) {
+    for (int j = 0; j < n; j++) {
+        float gap = FO_FIT_GAP * (g_fo[k].w + g_fo[j].w);
+        if (j != k && !bad[j] && vec2_dist2(g_fo[j].at, p) < gap * gap) return 0;
+    }
+    return 1;
+}
+// the box's tiles u's type may enter that are reached from `from` (box indexes, n of them, in queue) and still 0 in
+// `mark`: set to v there (way: counting up from v along the way, 255 and more as 255)
+internal void fo_fit_flood(uint8_t *mark, uint16_t *queue, int n, uint8_t v, int way, ee_map *map, ee_unit *u, ee_unit_type *td, int size, int x0, int y0, int bw, int bh) {
+    static const int nx[4] = { 1, -1, 0, 0 }, ny[4] = { 0, 0, 1, -1 };
+    for (int head = 0; head < n; head++) {
+        int at = queue[head], x = at % bw, y = at / bw;
+        for (int d = 0; d < 4; d++) {
+            int px = x + nx[d], py = y + ny[d];
+            if (px < 0 || py < 0 || px >= bw || py >= bh || mark[py * bw + px] || !sr_pass(map, u, td, size, x0 + px, y0 + py)) continue;
+            mark[py * bw + px] = (uint8_t)(!way ? v : mark[at] < 255 ? mark[at] + 1 : 255);
+            queue[n++] = (uint16_t)(py * bw + px);
+        }
+    }
+}
+internal int fo_spots_fit(int n, vec2 c) {
+    static uint8_t ground[FO_FIT_BOX * FO_FIT_BOX], way[FO_FIT_BOX * FO_FIT_BOX], bad[FO_MAX];
+    static uint16_t queue[FO_FIT_BOX * FO_FIT_BOX];
+    ee_map *map = game_map();
+    int size = map ? (int)map_get_size(map) : 0, moved = 0, types = 0;
+    if (size <= 0 || !sr_alloc((uint32_t)(size * size))) return 0;
+    vec2 lo = c, hi = c;
+    for (int i = 0; i < n; i++) {
+        vec2 a = g_fo[i].at;
+        lo = v2(a.x < lo.x ? a.x : lo.x, a.y < lo.y ? a.y : lo.y);
+        hi = v2(a.x > hi.x ? a.x : hi.x, a.y > hi.y ? a.y : hi.y);
+        bad[i] = 0;
+    }
+    int x0 = (int)floorf(lo.x) - FO_FIT_R, y0 = (int)floorf(lo.y) - FO_FIT_R, x1 = (int)floorf(hi.x) + FO_FIT_R, y1 = (int)floorf(hi.y) + FO_FIT_R;
+    x0 = x0 < 0 ? 0 : x0; y0 = y0 < 0 ? 0 : y0; x1 = x1 >= size ? size - 1 : x1; y1 = y1 >= size ? size - 1 : y1;
+    int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bw <= 0 || bh <= 0 || bw > FO_FIT_BOX || bh > FO_FIT_BOX) return 0;
+    #define FO_FIT_AT(p) (((int)floorf((p).y) - y0) * bw + (int)floorf((p).x) - x0)
+    ee_unit_type *seen[FO_FIT_TYPES];
+    for (int i = 0; i < n; i++) {
+        ee_unit *u = g_fo[i].u;
+        ee_unit_type *td = unit_get_type_data(u);
+        int known = !td || !sr_wants(u);
+        for (int t = 0; t < types && !known; t++) known = seen[t] == td;
+        if (known || types >= FO_FIT_TYPES) continue;
+        seen[types++] = td;
+        // this type's tiles: a cache of its own (the tiles' cache knows one kind of unit)
+        sr_stamp();
+        g_sr_ship = sr_is_ship(u);
+        g_sr_radius = g_sr_ship ? unit_type_get_formation_size(td) * 0.5f : 0;
+        if (g_sr_ship && g_sr_radius < 0.35f) g_sr_radius = 0.35f;
+        if (g_sr_radius > SR_RADIUS_MAX) g_sr_radius = SR_RADIUS_MAX;
+        // the formation's ground: from the clicked point's tile - or the nearest to it - that the type may enter and
+        // that is of the land (the sea, the space) its unit stands on
+        vec3 up = unit_get_pos(u);
+        int akind = g_sr_ship == 1 ? 1 : g_sr_ship == 2 ? 3 : 2, cx = (int)floorf(c.x), cy = (int)floorf(c.y), sx = -1, sy = -1;
+        unsigned area = map_area(iv2((int)floorf(up.x), (int)floorf(up.y)), akind);
+        float nearest = 1e9f;
+        for (int r = 0; r <= FO_FIT_R && nearest > (float)r - 0.5f; r++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx += abs(dy) == r || !r ? 1 : 2 * r) {
+                    int x = cx + dx, y = cy + dy;
+                    float d = vec2_len(vec2_sub(v2((float)x + 0.5f, (float)y + 0.5f), c));
+                    if (x < x0 || y < y0 || x > x1 || y > y1 || d >= nearest || !sr_pass(map, u, td, size, x, y) || (area && map_area(iv2(x, y), akind) != area)) continue;
+                    nearest = d; sx = x; sy = y;
+                }
+        if (sx < 0) continue;
+        memset(ground, 0, (size_t)(bw * bh));
+        ground[(sy - y0) * bw + sx - x0] = 1;
+        queue[0] = (uint16_t)((sy - y0) * bw + sx - x0);
+        fo_fit_flood(ground, queue, 1, 1, 0, map, u, td, size, x0, y0, bw, bh);
+        int any = 0;
+        for (int k = i; k < n; k++)
+            if (unit_get_type_data(g_fo[k].u) == td && !ground[FO_FIT_AT(g_fo[k].at)]) bad[k] = any = 1;
+        if (!any) continue;
+        // the way to each of its tiles from the spots that fit (any unit's on it; none: from the ground's first tile)
+        memset(way, 0, (size_t)(bw * bh));
+        int from = 0;
+        for (int k = 0; k < n; k++) {
+            int at = FO_FIT_AT(g_fo[k].at);
+            if (bad[k] || !ground[at] || way[at]) continue;
+            way[at] = 1;
+            queue[from++] = (uint16_t)at;
+        }
+        if (!from) { way[(sy - y0) * bw + sx - x0] = 1; queue[from++] = (uint16_t)((sy - y0) * bw + sx - x0); }
+        fo_fit_flood(way, queue, from, 1, 1, map, u, td, size, x0, y0, bw, bh);
+        for (int k = i; k < n; k++) {
+            if (bad[k] != 1 || unit_get_type_data(g_fo[k].u) != td) continue;
+            vec2 a = g_fo[k].at, best_at = a;
+            int tx = (int)floorf(a.x), ty = (int)floorf(a.y);
+            float best = 1e9f;
+            // ring by ring round its tile: a ring's tiles lie its number less half a tile away or further
+            for (int r = 0; r <= FO_FIT_R && best > (float)r - 0.5f; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx += abs(dy) == r || !r ? 1 : 2 * r) {
+                        int x = tx + dx, y = ty + dy;
+                        if (x < x0 || y < y0 || x > x1 || y > y1 || !way[(y - y0) * bw + x - x0]) continue;
+                        vec2 p = v2((float)x + 0.5f, (float)y + 0.5f);
+                        float d = vec2_len(vec2_sub(p, a)) + (float)(way[(y - y0) * bw + x - x0] - 1);
+                        if (d >= best) continue;
+                        if (g_sr_ship) d += 2 * sr_crowded(map, g_fo[k].u, td, size, x, y);
+                        if (d < best && fo_spot_free(n, k, p, bad)) { best = d; best_at = p; }
+                    }
+            bad[k] = 2;   // left where it is (none found): no spot of the others' either
+            if (best < 1e8f) { g_fo[k].at = best_at; bad[k] = 0; moved++; }
+        }
+    }
+    #undef FO_FIT_AT
+    g_fo_fitted += (unsigned)moved;
+    return moved;
+}
+
 internal void __thiscall hook_formation_slots(void *f, void *group, void *slots) {
     formation_slots(f, group, slots);
     g_fo_slots = NULL;
@@ -2973,6 +3106,15 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         p.y = g_fo[i].at.y;
         fslot_set_pos(s, p);
     }
+    int fitted = fo_spots_fit(n, c);   // (after the game's pairing read the slots as laid out: the units keep their spots' order)
+    for (int i = 0; fitted && i < n; i++) {
+        void *s = formation_slot(slots, i);
+        vec3 p = fslot_get_pos(s);
+        p.x = g_fo[i].at.x;
+        p.y = g_fo[i].at.y;
+        fslot_set_pos(s, p);
+    }
+    if (fitted && g_log) fprintf(g_log, "# formation: %d of %d spots lay off the ground its units can enter there: moved onto it\n", fitted, n);
     g_fo_slots = slots;
     g_fo_group = (ee_active_group *)group;
     g_fo_n = n;
