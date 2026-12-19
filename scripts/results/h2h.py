@@ -2,7 +2,7 @@
 # others (A) - survival, soldiers (last '# army:' line), kills, losses, razed buildings, epoch, workers; then the mean
 # of the per-game differences B - A with its standard error (paired: map, seed and length are the same for both).
 import csv, re, sys
-from logs import open_log, log_paths
+from logs import open_log, log_paths, variant_players
 from collections import defaultdict
 
 def load(path):
@@ -16,8 +16,8 @@ def load(path):
     end = max((int(r['time_ms']) for r in rows), default=0)
     battle, army, bset = {}, {}, None
     for l in open_log(path):
-        m = re.match(r'# variant: players (\d+)', l)
-        if m: bset = {int(c) for c in m.group(1)}
+        m = re.match(r'# variant: players ([\d+]+)', l)
+        if m: bset = variant_players(m.group(1))
         m = re.match(r'# battle: P(\d+) at \d+ min: (.*)', l)
         if m: battle[int(m.group(1))] = [int(x) for x in m.group(2).split()]
         m = re.match(r'# army: P(\d+) at [0-9.]+ min: (\d+) soldiers', l)

@@ -12,7 +12,7 @@ tiles apart), the subgroups' orders (moves / attacks) a minute, TETHER's skipped
 usage: python scripts/results/mass.py [-base NAME] "local/work/autotest_*_ab-*.csv"      python scripts/results/mass.py -h2h "local/work/*_h2h*_name_*.csv"
        python scripts/results/mass.py -states "local/work/autotest_*_ab-*.csv" """
 import glob, os, re, sys
-from logs import open_log, log_paths
+from logs import open_log, log_paths, variant_players
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -93,10 +93,10 @@ if h2h:
     side = {'A': [], 'B': []}; d = defaultdict(list)
     for path in paths:
         txt = open_log(path).read()
-        m = re.search(r'^# variant: players (\d+)', txt, re.M)
+        m = re.search(r'^# variant: players ([\d+]+)', txt, re.M)
         ms = mass_of(txt)
         if not m or not ms: continue
-        bset = {int(c) for c in m.group(1)}
+        bset = variant_players(m.group(1))
         grp = {'A': [ms[p] for p in ms if p not in bset and p != 1], 'B': [ms[p] for p in ms if p in bset]}
         if not grp['A'] or not grp['B']: continue
         for s in 'AB': side[s] += grp[s]

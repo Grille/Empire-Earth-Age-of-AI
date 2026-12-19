@@ -13,7 +13,7 @@ lost, soldiers alive at 60 / 75 (land + siege, # mil), warships at the end, sunk
 usage: python scripts/results/cover.py [-base NAME] "local/work/autotest_*_ab-<name>-*.csv" ...
        python scripts/results/cover.py -h2h "local/work/autotest_*_h2h<stamp>_<name>_*.csv"   (variant players B - the others A per game)"""
 import glob, re, sys
-from logs import open_log, log_paths
+from logs import open_log, log_paths, variant_players
 from collections import defaultdict
 
 args = sys.argv[1:]
@@ -39,8 +39,8 @@ def load(path):
     txt = open_log(path).read()
     m = re.search(r'^# vanilla: players ([\d ]+) play', txt, re.M)
     van = {int(x) for x in m.group(1).split()} if m else set()
-    vp = re.search(r'^# variant: players (\d+) play B', txt, re.M)
-    vps = {int(c) for c in vp.group(1)} if vp else set()
+    vp = re.search(r'^# variant: players ([\d+]+) play B', txt, re.M)
+    vps = variant_players(vp.group(1)) if vp else set()
     mil = defaultdict(dict)
     for x in MIL.finditer(txt):
         g = [int(v) for v in x.groups()]

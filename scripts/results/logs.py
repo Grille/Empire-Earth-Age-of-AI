@@ -15,6 +15,14 @@ def read_log(path, **kw):
         return f.read()
 
 
+def variant_players(text):
+    """the players of a '# variant: players ...' line: numbers joined by + (2+4; since 2026-12-18, base/players.h), before
+    that a digit each (24). Read as digits, 2+4 was P2 alone and P4 counted with the others until 2026-12-19"""
+    if '+' in text or len(text) < 2 or int(text) in range(10, 17):
+        return {int(x) for x in text.split('+') if x}
+    return {int(c) for c in text}
+
+
 def log_paths(args):
     """the logs args name: a file as it is (x.csv: x.csv.gz when only that is there), a pattern (* ?) its matches in
     name order - one ending in .csv its .csv.gz too, so the patterns of the usage lines find both"""
