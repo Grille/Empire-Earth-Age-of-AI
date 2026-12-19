@@ -254,6 +254,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - A wall piece that runs into a post, a tower or a gate keeps its own size: the half of a next piece carries on into
   it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced (the
   half's cut end closed with the wall's own end face).
+- **Sinking sail ships lose their masts.** A mast with its sails and flags breaks, falls over the side the ship leans
+  to, floats on the water for a while, fills and goes down after the ship. Some stay standing; a ship that breaks in
+  two keeps on each half the masts that stand on it.
 
 ### Interface
 

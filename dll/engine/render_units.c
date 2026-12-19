@@ -900,6 +900,7 @@ typedef struct {
     ee_model *m; ee_material *mat; float *v; WORD *idx; uint32_t nv, ni, cap_at;
     uint32_t n0; WORD *rlo, *rhi; float *ru;
     float **fr; uint32_t nfr;
+    WORD *gi; uint32_t gn[SM_MASTS + 1], gcap; const sm_ship *gof;   // its triangles by the mast they are of (A FALLEN MAST)
 } uh_piece;
 typedef struct { ee_model *m; ee_material *mat; D3DMATRIX w; const float *v; const WORD *idx; uint32_t n, ni; } uh_taken;
 typedef struct {
@@ -921,7 +922,7 @@ internal struct {
 } g_uh;
 internal void uh_piece_free(uh_piece *pc) {
     for (uint32_t f = 0; pc->fr && f < pc->nfr; f++) free(pc->fr[f]);
-    free(pc->fr), free(pc->v), free(pc->idx), free(pc->rlo), free(pc->rhi), free(pc->ru);
+    free(pc->fr), free(pc->v), free(pc->idx), free(pc->rlo), free(pc->rhi), free(pc->ru), free(pc->gi);
     memset(pc, 0, sizeof *pc);
 }
 // a piece's vertices at frame f of its part (its own once made; the cut's frame's when f is past the part's frames or
@@ -967,6 +968,85 @@ internal uh_half *uh_find(uint32_t serial, uint32_t cuts, int half, ee_model *ro
     h->serial = serial, h->cuts = cuts, h->half = half, h->root = root, h->seen = g_sil_gen, h->starts = g_game_starts, h->state = UH_NEW;
     return h;
 }
+// A FALLEN MAST (collect_remains_masts.c ITS MASTS FALL; ship_masts.c finds them): a wreck whose record is tagged with its
+// broken masts' places (sm_tag) draws its root model's parts in as many draws as it has masts and one: the triangles of
+// each group - the ship's own, its bottom filled, and each mast's with what hangs on it - from the same vertices, a
+// mast's under its own turn. So its sails go on as their frames have them, and their light is right. A broken ship's half
+// the same from its own pieces' lists (the corners of a cut have no mast: a triangle goes by its old ones).
+internal const sm_tag *g_smd;   // the record drawn's
+// the world of group g (0 the ship's, else mast g - 1's): the mast's place, then the model's
+internal D3DMATRIX smd_world(int g, const D3DMATRIX *world) {
+    if (!g) return *world;
+    const float *m = g_smd->m[g - 1], *w = &world->_11;
+    D3DMATRIX out;
+    float *o = &out._11;
+    for (int r = 0; r < 4; r++)   // (a vertex is a row: the mast's matrix turned over)
+        for (int c = 0; c < 4; c++) o[r * 4 + c] = m[r] * w[c] + m[4 + r] * w[4 + c] + m[8 + r] * w[8 + c] + (r == 3 ? w[12 + c] : 0.0f);
+    return out;
+}
+// the list idx's triangles by group (gr: the vertices' groups, n of them; those from cap_at on, a filled bottom's, the
+// ship's) into out, one group after the other, the ship's first; their counts into gn, the ship's up to its bottom's into cap
+internal void smd_split(const WORD *idx, uint32_t ni, uint32_t cap_at, const uint8_t *gr, uint32_t n, WORD *out, uint32_t *gn, uint32_t *cap) {
+    uint32_t at = 0;
+    for (int g = 0; g <= SM_MASTS; g++) {
+        uint32_t from = at;
+        for (uint32_t t = 0; t + 2 < ni; t += 3) {
+            int of = 0;
+            for (int k = 0; k < 3 && t < cap_at; k++) if (idx[t + k] < n && gr[idx[t + k]] > of) of = gr[idx[t + k]];
+            if (of != g) continue;
+            if (!g && t < cap_at) *cap = at + 3;
+            memcpy(out + at, idx + t, 3 * sizeof *out), at += 3;
+        }
+        gn[g] = at - from;
+    }
+}
+// a whole wreck's part drawn so (in_part); 0: not its root's, or no memory - drawn as any
+internal int smd_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world) {
+    sm_ship *e = g_smd ? (sm_ship *)g_smd->ship : NULL;
+    int at = -1;
+    for (int i = 0; e && e->m == m && i < e->nm && at < 0; i++) if (e->mat[i] == mat) at = i;
+    if (at < 0 || p->va) return 0;
+    uint32_t n = material_get_vertex_count(mat), first = material_get_vertex_first(mat), ni = material_lod_count(mat, 0) * 3;
+    ee_vertices **fr = model_get_vertices(m);
+    const float *pa = (const float *)vertices_get_data(fr[p->frame]) + first * 8, *pb = p->frac != 0 ? (const float *)vertices_get_data(fr[p->next]) + first * 8 : pa;
+    if (!e->listed[at]) {
+        DWORD cn = ni;
+        const WORD *idx = polygons_get_indices(model_get_polygons(m)[0]) + material_lod_first(mat, 0) * 3;
+        RD_LOCK();
+        const WORD *l = in_capped(m, mat, idx, ni, pa, n, &cn);
+        RD_UNLOCK();
+        WORD *out = malloc((cn + 1) * sizeof *out);
+        if (!out) return 0;
+        smd_split(l, cn, ni, e->group + e->base[at], n, out, e->ni[at], &e->cap_at[at]);
+        for (int g = 0; g <= SM_MASTS; out += e->ni[at][g++]) e->list[at][g] = out;
+        e->listed[at] = 1;
+    }
+    for (int g = 0; g <= e->n; g++) {
+        if (!e->ni[at][g]) continue;
+        D3DMATRIX w = smd_world(g, world);
+        in_draw(c, tex, material_get_colour(mat), p->alpha * material_get_alpha(mat), &w, pa, pb, p->frac, n, e->list[at][g], e->ni[at][g], g ? e->ni[at][g] : e->cap_at[at]);
+    }
+    return 1;
+}
+// a half's piece drawn so; 0: it has no masts
+internal int smd_piece(const in_ctx *c, uh_piece *pc, void *tex, const in_pose *p, const D3DMATRIX *world, const float *pa, const float *pb) {
+    const uint8_t *gr = g_smd && g_smd->ship->m == pc->m ? sm_groups(g_smd->ship, pc->mat) : NULL;
+    if (!gr) return 0;
+    if (pc->gof != g_smd->ship) {
+        WORD *gi = malloc((pc->ni + 1) * sizeof *gi);
+        if (!gi) return 0;
+        free(pc->gi);
+        pc->gi = gi, pc->gof = g_smd->ship, pc->gcap = 0;
+        smd_split(pc->idx, pc->ni, pc->cap_at, gr, pc->n0, gi, pc->gn, &pc->gcap);
+    }
+    const WORD *l = pc->gi;
+    for (int g = 0; g <= SM_MASTS; l += pc->gn[g++]) {
+        if (!pc->gn[g]) continue;
+        D3DMATRIX w = smd_world(g, world);
+        in_draw(c, tex, material_get_colour(pc->mat), p->alpha * material_get_alpha(pc->mat), &w, pa, pb, pb == pa ? 0.0f : p->frac, pc->nv, l, pc->gn[g], g ? pc->gn[g] : pc->gcap);
+    }
+    return 1;
+}
 // a part of the walk (render_instance.c in_part while g_uh_on): taken, or drawn from the half's own lists; 1 always
 // while a half is drawn (a part it hasn't is left out)
 internal int uh_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world) {
@@ -990,7 +1070,8 @@ internal int uh_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, 
         if (e->ni) {   // (at the record's frames, as the whole ship: its oars, its sails go on)
             uh_piece *pc = &h->piece[i];
             const float *pa = uh_piece_frame(pc, p->frame), *pb = p->frac != 0 ? uh_piece_frame(pc, p->next) : pa;
-            in_draw(c, tex, material_get_colour(mat), p->alpha * material_get_alpha(mat), world, pa, pb, pb == pa ? 0.0f : p->frac, e->nv, e->idx, e->ni, e->cap_at);
+            if (!smd_piece(c, pc, tex, p, world, pa, pb))
+                in_draw(c, tex, material_get_colour(mat), p->alpha * material_get_alpha(mat), world, pa, pb, pb == pa ? 0.0f : p->frac, e->nv, e->idx, e->ni, e->cap_at);
         }
         if (m == h->root && mat == h->root_mat && h->cni && !h->cap_drawn) {
             vec3 col = { UH_CAP_SHADE, UH_CAP_SHADE, UH_CAP_SHADE };
@@ -1256,6 +1337,7 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
         mode[i] = malloc(g_uh.t[i].n), hull[i] = malloc(g_uh.t[i].n);
         if (!mode[i] || !hull[i]) ok = 0;
     }
+    const sm_ship *ms = g_smd ? g_smd->ship : NULL;
     if (ok) {
         float wd = UH_WELD * f->len;
         for (uint32_t h = 0; h < hn; h++) head[h] = -1;
@@ -1315,6 +1397,12 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
                 int crosses = (p[3] < f->cut[0] && p[4] >= f->cut[0]) || (p[3] < f->cut[1] && p[4] >= f->cut[1]);
                 int cut = crosses && (along >= UH_LONG_ANY * f->len || (p[0] < f->deck && (along >= UH_LONG * f->len || p[2] - p[1] >= UH_WIDE * f->beam)));
                 float mid = p[5] / (float)cnt[r];
+                // (a mast's yards and sails with it, by its foot: by their own middles a stay of it stayed on the other half)
+                const uint8_t *gr = !cut && ms && g_uh.t[i].m == ms->m ? sm_groups(ms, g_uh.t[i].mat) : NULL;
+                if (gr && gr[j]) {
+                    const float *ft = ms->mast[gr[j] - 1].foot;
+                    mid = f->n[0] * ft[0] + f->n[1] * ft[1] + f->n[2] * ft[2] + f->d;
+                }
                 mode[i][j] = (uint8_t)(cut ? 2 : mid >= f->cut[0] && mid < f->cut[1]);
                 hull[i][j] = (uint8_t)(p[0] < f->deck);
                 if (crosses && !cut && r == (int)(at[i] + j)) whole++;
@@ -1422,7 +1510,13 @@ internal int ud_draw_whole(void *rec);
 // a record's draw, a half's of its own model: one the mod can't draw is left out, not drawn whole by the game's draw
 internal int ud_draw(void *rec) {
     const ud_clip *cl = ud_clip_of(rec);
-    if (!cl) return ud_draw_whole(rec);
+    g_smd = sm_tag_of(rec, g_sil_gen);
+    if (!cl) {
+        g_smd_on = g_smd != NULL;
+        int drawn = ud_draw_whole(rec);
+        g_smd_on = 0, g_smd = NULL;
+        return drawn;
+    }
     ee_dmg_model *g = draw_record_get_gfx(rec);
     ee_model *m = g ? graphics_anim_model(g, draw_record_get_anim(rec)) : NULL;
     uh_half *h = m ? uh_find(cl->serial, cl->cuts, cl->half, m) : NULL;
@@ -1435,7 +1529,7 @@ internal int ud_draw(void *rec) {
         uh_make(h, cl);
     }
     if (h->state == UH_OK) h->cap_drawn = 0, ud_draw_whole(rec);
-    g_uh_on = 0, g_uh.cur = NULL;
+    g_uh_on = 0, g_uh.cur = NULL, g_smd = NULL;
     return 1;
 }
 internal int ud_draw_whole(void *rec) {

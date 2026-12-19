@@ -60,6 +60,17 @@ internal void uc_sink_at(float *t, ee_dmg_model *gfx, int32_t anim, int32_t fram
 // game has it.
 #define UC_CORPSES 4096
 #define UC_KC_PARTS 8
+enum { UM_STANDS, UM_FALLS, UM_LIES, UM_AWAY };   // (away: on the ship's other half)
+// a sunk sail ship's mast (collect_remains_masts.c ITS MASTS FALL)
+typedef struct {
+    uint8_t state, seen, on_ground;
+    float p[3], q[3];        // its top: where it is and was a step before (world)
+    float dir[3];            // where it points (the model's axes)
+    float at, heel;          // when it breaks by itself (s after the death; < 0 never), the height of the ship's up under which it does
+    float wet_at, fill;      // when its top first touched the water (< 0 not yet), how long its float takes to fill (s)
+    float lift, side, fore;  // what it lifts under water now (g's); its push: to which side, how far fore or aft
+    float still;             // how long it has hardly moved (s)
+} uc_mast;
 typedef struct {
     ee_unit *u;              // the object as it was (only compared)
     ee_dmg_model *gfx;       // its graphics: a user of ours
@@ -141,6 +152,10 @@ typedef struct {
     uint8_t settled;         // a machine that dies still (uc_settle): its turn and sink drawn (1), and burnt too (2);
                              // 0 none, looked at once (settle_seen)
     uint8_t settle_seen;
+    const sm_ship *ship_masts;   // a sail ship's masts in its model (NULL: none that fall)
+    uc_mast mast[SM_MASTS];
+    float masts_s;           // ... its model's scale
+    uint8_t masts_on;        // ... any still to break or moving
     float settle_r[9], settle_z;   // ... the turn (world, about its place) and how far down (tiles)
 } uc_corpse;
 internal uc_corpse g_kc[UC_CORPSES];
@@ -149,6 +164,7 @@ internal os_lock g_kc_cs;
 internal int g_kc_cs_ok;
 internal int32_t uc_kc_n(uint32_t n) { return (int32_t)(n < UC_KC_PARTS ? n : UC_KC_PARTS); }
 #include "collect_remains_physics.c"   // the wrecks' floats: a ship's sinking, an aircraft's fall
+#include "collect_remains_masts.c"   // a sunk sail ship's masts fall
 // A MACHINE THAT DIES STILL (the player, 2026-11-15: "there a certain units like hercules PA that just frezze on death,
 // they need a burnt death texture model. also tanks even with death texture just frezze, maybe a small random rotation
 // and sink into ground (both instant) could make it look better?"). A graphics names per animation its frames and its
@@ -271,7 +287,7 @@ internal void uc_corpse_saw(const uc_copy *c, const uc_obj *o, uint8_t *rec, flo
             // taking off to nothing in its last steps (opacity 0 for three frames before the walk no longer met it, then
             // whole again as a kept one: the player, 2026-11-12, "when an helicopter is falling there is a single fram when
             // the object gets deleted where the falling model flickers"; logged)
-            us_run(k), us_pose(k, t), us_clip_tag(rec, k, t);
+            us_run(k), us_pose(k, t), us_clip_tag(rec, k, t), um_tag(rec, k);
             draw_record_set_opacity(rec, fmaxf(draw_record_get_opacity(rec), uc_dead_opacity(g_uc_now - k->died)));
             if (k->shatters) {
                 int32_t an = draw_record_get_anim(rec), fr = draw_record_get_frame(rec), nx = draw_record_get_next_frame(rec);
@@ -372,7 +388,7 @@ internal int uc_fill_corpse(uc_corpse *k, uint8_t *rec, uint8_t *maps, double d,
     ee_unit_type *ty = k->ty;
     float op = uc_dead_opacity(d), pos[3], ground[3] = { 0, 0, 0 };
     sil_tag(rec, g_uc_walk_gen, uc_burn_tag(k));
-    us_clip_tag(rec, k, pose);
+    us_clip_tag(rec, k, pose), um_tag(rec, k);
     draw_record_set_type(rec, ty);
     draw_record_set_size(rec, unit_type_get_size(ty));
     memcpy(draw_record_color_at(rec), player_color_at(k->owner), 12);

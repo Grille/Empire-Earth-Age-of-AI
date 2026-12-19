@@ -598,6 +598,8 @@ internal void in_draw(const in_ctx *c, void *tex, vec3 col, float alpha, const D
 internal int g_uh_on;   // render_units.c: a broken ship's half is drawn - its parts are its own (uh_part)
 internal int g_uh_take;   // ... its parts being taken: every model of the walk let through the view's test
 internal int uh_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world);
+internal int g_smd_on;   // render_units.c: a wreck with fallen masts is drawn (smd_part)
+internal int smd_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world);
 internal const float *ub_draped(const float *va, const ee_material *mat, uint32_t *n);   // render_units.c: a debris' part laid on the ground
 internal void in_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, const in_pose *p, const D3DMATRIX *world, const WORD *idx, DWORD ni) {
     if (g_kt_cap) { kt_capture(m, mat, tex, p, world, idx, ni); return; }
@@ -606,6 +608,7 @@ internal void in_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex,
         if (g_in_capture == 1) return;
     }
     if (g_uh_on && uh_part(c, m, mat, tex, p, world)) return;
+    if (g_smd_on && smd_part(c, m, mat, tex, p, world)) return;
     if (!ni) return;
     uint32_t n = material_get_vertex_count(mat), first = material_get_vertex_first(mat);
     ee_vertices **fr = model_get_vertices(m);
