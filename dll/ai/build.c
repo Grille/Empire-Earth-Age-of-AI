@@ -90,6 +90,9 @@ internal void found_no_room(unsigned idx);   // founding.c NO ROOM
 #define BD_CLAIM_OPEN 2         // its claims not holding yet that hold the next back
 #define BD_CLAIM_LONE 360000  // a claim's Settlement still missing holds the next claim back this long at most
 #define BD_MINES_SHORT 6        // MINES SHORT: citizens wanted at the mines beyond their places (a mine's) that open the claims
+#define BD_FIRST_MINES 3        // THE FIRST MINES: so many mines' drop sites pass the savings
+#define BD_FIRST_MINES_CITS 15  // ... from this many citizens on
+#define BD_CLAIM_CITS 20        // the citizens A CLAIM waits for
 #define BD_CLAIM_TRY 6          // territories to claim tried a look, the nearest first, until one has a spot (THE NEXT ONE)
 #define BD_WATCH_EVERY 120000   // A WATCH TOWER: between two
 #define BD_WATCH_NEAR 8         // ... none within this many tiles of a defence of its
@@ -1313,7 +1316,14 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     // soilders when it needs more mines is self defeating"): while its citizens want more places at the mines than all
     // its mines have, a mine's Settlement, the tower a mine across the water gets first and a claim pass the savings
     // for the ring, the towers due and the research (priority.c S_MINES), and the claims go on further below
-    int mshort = g_wk[pslot(idx)].mine_short >= BD_MINES_SHORT, mine_lay = 0;   // mine_lay: what is laid now opens a mine
+    // THE FIRST MINES (the expansion's slow start, 2026-12-19: 80 AIs' first mine's Settlement came at minute 24 to 29,
+    // its 100 wood held for the gathering research most of the time; Continental's land is all taken by minute 40): so do
+    // its first BD_FIRST_MINES drop sites at mines, short of places there or not. With A CLAIM from BD_CLAIM_CITS citizens
+    // on instead of min_workforce (40, minute 17), 4 AIs from epoch 8, large maps, the same seeds: Continental (10 games)
+    // 79 citizens at minute 25 for 71, 5806 of all resources gathered in the ten minutes to 30 for 5224, 10460 to 40 for
+    // 9668, 3.7 territories an AI at 30 for 3.2, the same from 50 on; Small Islands (8 games) 6513 for 6172 to minute 30,
+    // later the same; one soldier fewer at 25. From epoch 1 (8 games) no difference but 0.5 territories more at 40. More wood cutters on top (their need times 2): 4 citizens fewer at 50, left out
+    int mshort = g_wk[pslot(idx)].mine_short >= BD_MINES_SHORT || (b->mines_drop < BD_FIRST_MINES && workforce(pl) >= BD_FIRST_MINES_CITS), mine_lay = 0;   // mine_lay: what is laid now opens a mine
     ivec2 at = iv2(0, 0);
     // THE GRANARY OF ITS LINE: the Granary, or the Improved Granary once that is the one it may build - in Art of
     // Conquest's Space Age the plain one is no longer to be had (Small Planets 2026-11-23: no granary, no field, every
@@ -1580,7 +1590,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // the middle of a territory nobody has a building in, beside one it holds where BD_CLAIM_GUARD of its soldiers
         // stand (the border is secured first) - the nearest to its base, one every BD_CLAIM_EVERY (divided by the
         // strategy plan's spread, plans.c; BD_CLAIM_OPEN times it going up), when nothing else is to lay and it has
-        // min_workforce citizens. The tower makes the territory its own (territories.c TV_HOLDS): the
+        // BD_CLAIM_CITS citizens. The tower makes the territory its own (territories.c TV_HOLDS): the
         // shares station soldiers there, its citizens may work there and beside it, and the next claim starts from it.
         // ... and a building (the player, the same day: "a building and a tower"): a Settlement beside the tower of a
         // claim that has nothing else yet
@@ -1629,7 +1639,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             claims_going += r >= 0 && r < s->n && s->t[r].role == TVR_NONE && now >= b->claim_open[k].t && now - b->claim_open[k].t < BD_CLAIM_LONE;
         }
         b->claim_why = placed ? "something else laid" : !ctype ? (wait[2] ? "a tower just laid" : "no tower or Barracks to build or pay") :
-                       workforce(pl) < g_min_workforce ? "too few citizens" : held_r >= 0 ? NULL :
+                       workforce(pl) < BD_CLAIM_CITS ? "too few citizens" : held_r >= 0 ? NULL :
                        claims_going >= claim_open ? "claims still going up" :
                        b->claim_t && now >= b->claim_t && now - b->claim_t < claim_every && !mshort ? "the last one too recent" : NULL;
         // MINES SHORT: no wait for the last claim for one whose territory has a mine - the claims for map control keep

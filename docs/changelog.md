@@ -20,6 +20,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   the Hot Air Balloon can be trained, and explores: on large maps the AI knew half again as many mines after 40
   minutes. Its fighters now also scout enemy land it hasn't seen; before, a gun that might be there kept them home.
   A personality's `priorities` has the new row `scout`.
+- **Computer players expand earlier.** Their first Settlements at mines no longer wait until the research is paid, and
+  they claim free land from 20 citizens on instead of 40. On large land maps from a later age they have about a tenth
+  more citizens after 25 minutes and a tenth more income after 30.
 - **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
   its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
   once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,
