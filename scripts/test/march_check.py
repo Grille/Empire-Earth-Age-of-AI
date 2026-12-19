@@ -13,9 +13,11 @@ A unit moves while its speed is above 0.05; it is in when it last moved. Read fr
 every step), the first order's leg only. A unit of the group that never moved, or still moves at the leg's end, fails
 its case too; units ending more than a tile off their formation spot are counted, not judged.
 
-usage: python scripts/test/march_check.py [case ...] [-seeds 1,2,3] [-keep]   (DLL=<path> plays your own build)
-  the cases: CASES below (a probe of tests/probes, its map); -list names them. The table goes to stdout, the exit
-  code is the number of cases that fail. The games play through the test server like any run (headless, turbo).
+usage: python scripts/test/march_check.py [case ...] [-seeds 1,2,3] [-dlls a.dll,b.dll] [-keep]
+  the cases: CASES below (a probe of tests/probes, its map); -list names them. Without -dlls the installed build
+  plays (or DLL=<path>, as with run_test.py); with it each of the builds plays the groups (`installed`: the installed
+  one), the first also the solo twins - a table for each and the builds side by side at the end. The exit code is
+  the number of cases that fail (the last build's). The games play through the test server like any run.
 """
 import sys, os, re, glob, gzip, subprocess, time, collections, concurrent.futures
 
@@ -23,7 +25,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 LAND = 'random_map=Continental,ai_count=1,seed=101,teams=ffa,start_epoch=12,ai_ignore=1'
 SEA = 'random_map=Small Islands,ai_count=1,seed=1,teams=ffa,start_epoch=9,ai_ignore=1'
 CASES = [   # probe, its map's ini keys or the scenario it plays, what it is
-    ('army_march', LAND, 'open ground, 40 tiles'),
+    ('army_march', LAND, '40 tiles, a corridor 4 tiles wide on the way'),
     ('march_gap', LAND, 'a wall with a gap across the way'),
     ('march_bowl', LAND, 'out of a bowl of walls: the way leads back first'),
     ('march_back', LAND, '18 tiles behind the group'),
@@ -100,91 +102,119 @@ def read(path):
 def mean(v): return sum(v) / len(v) if v else 0.0
 
 
+def judge(name, what, solo, group, names, out):
+    """a case's rows and verdict into out; returns (fails, first in, half in, last in, half the units' start)"""
+    types = sorted({u[0] for r in group for u in r.values()})
+    s_start = {t: mean([u[1] for r in solo for u in r.values() if u[0] == t]) for t in types}
+    s_in = {t: mean([u[2] for r in solo for u in r.values() if u[0] == t]) for t in types}
+    slowest = max(s_in.values())
+    why, res = [], None
+    for t in types + [None]:
+        pick = lambda r: [u for u in r.values() if (t is None or u[0] == t) and u[1] >= 0]
+        st = [sorted(u[1] for u in pick(r)) for r in group if pick(r)]
+        en = [sorted(u[2] for u in pick(r)) for r in group if pick(r)]
+        n = mean([len(x) for x in st])
+        half, last = mean([x[len(x) // 2] for x in st]), mean([x[-1] for x in st])
+        f, h, l = mean([x[0] for x in en]), mean([x[len(x) // 2] for x in en]), mean([x[-1] for x in en])
+        label = 'all' if t is None else names.get(t, 'type %d' % t)
+        alone = t is not None and any(u[0] == t for r in solo for u in r.values())   # the scenario's twin is one unit: one type only
+        single = '%5.1f / %5.1f' % (s_start[t], s_in[t]) if alone else '      / %5.1f' % slowest if t is None else ''
+        out.append('%-13s %-28s %16s  %4.0f: %6.1f / %6.1f  %8.1f / %6.1f / %6.1f' % (name if t == types[0] else '', label, single, n, half, last, f, h, l))
+        if alone and half > s_start[t] + START_S: why.append('start: half the %s move after %.1f s, a single one after %.1f s' % (label, half, s_start[t]))
+        if t is None:
+            if f > slowest * FIRST: why.append('first in %.1f s, %+.0f%% on the slowest single unit (%.1f s)' % (f, (f / slowest - 1) * 100, slowest))
+            if l > slowest * LAST: why.append('last in %.1f s, %+.0f%% on the slowest single unit (%.1f s)' % (l, (l / slowest - 1) * 100, slowest))
+            res = (f, h, l, half, slowest)
+    never = mean([sum(1 for u in r.values() if u[1] < 0) for r in group])
+    still = mean([sum(1 for u in r.values() if u[3]) for r in group])
+    off = mean([sum(1 for u in r.values() if u[4] > 1.0) for r in group])
+    if never: why.append('%.1f units a run never moved' % never)
+    if still: why.append('%.1f units a run still moving at the end' % still)
+    out.append('%-13s %s: %s%s' % ('', what, 'FAILS - ' + '; '.join(why) if why else 'passes', ' (%.1f units a run end more than a tile off their spots)' % off if off else ''))
+    return (bool(why),) + res
+
+
 def main():
     args = sys.argv[1:]
     if '-list' in args:
         for c in CASES: print('%-14s %s' % (c[0], c[2]))
         return 0
-    seeds, keep = [1, 2, 3], '-keep' in args
+    seeds, keep, dlls = [1, 2, 3], '-keep' in args, [os.environ.get('DLL', 'installed')]
     if '-seeds' in args:
         i = args.index('-seeds')
         seeds = [int(x) for x in args[i + 1].split(',')]
+        del args[i:i + 2]
+    if '-dlls' in args:
+        i = args.index('-dlls')
+        dlls = args[i + 1].split(',')
         del args[i:i + 2]
     want = [a for a in args if not a.startswith('-')]
     cases = [c for c in CASES if not want or c[0] in want]
     if len(cases) < len(want): raise SystemExit('no such case: %s (-list)' % ' '.join(w for w in want if w not in [c[0] for c in CASES]))
     stamp = time.strftime('%H%M%S')
-    work = os.path.join(ROOT, 'local', 'work', 'march_check')
-    os.makedirs(work, exist_ok=True)
+    os.makedirs(os.path.join(ROOT, 'local', 'work', 'march_check'), exist_ok=True)
     py = os.path.join(ROOT, 'local', 'venv', 'Scripts', 'python.exe')
-    jobs = []   # (case, variant, seed, the run's tag, its command)
+    jobs = []   # (case, variant, build, seed, the run's tag, its command, its environment)
     for name, where, _ in cases:
         lines = open(os.path.join(ROOT, 'tests', 'probes', name + '.eeai'), encoding='utf-8').read().split('\n')
         for v in ('group', 'solo'):
             text, end = twin(lines, v == 'solo')
             rel = 'local/work/march_check/%s_%s.eeai' % (name, v)
             open(os.path.join(ROOT, rel), 'w', encoding='utf-8', newline='\n').write(text)
-            for s in (seeds if not where.startswith('scenario:') else [0]):
-                tag = '_mc%s_%s_%s_%d' % (stamp, name, v, s)
-                ini = 'headless=1,turbo=1,setup=%s,quit_minutes=%.2f' % (rel, end + 0.15)
-                cmd = [py, os.path.join(ROOT, 'scripts', 'test', 'run_test.py'), '-Quiet', '-TimeoutSec', '2400', '-Tag', tag]
-                if where.startswith('scenario:'): cmd += ['-Scenario', where[9:]]
-                else: ini = '%s,%s,game_seed=%d' % (where, ini, s)
-                jobs.append((name, v, s, tag, cmd + ['-IniExtra', ini]))
-    print('march_check: %d games (%d cases, group and solo)%s' % (len(jobs), len(cases), ', DLL=' + os.environ['DLL'] if os.environ.get('DLL') else ''), flush=True)
+            for b in range(len(dlls) if v == 'group' else 1):
+                env = dict(os.environ)
+                env.pop('DLL', None)
+                if dlls[b] != 'installed': env['DLL'] = dlls[b]
+                for s in (seeds if not where.startswith('scenario:') else [0]):
+                    tag = '_mc%s_%s_%s%d_%d' % (stamp, name, v, b, s)
+                    ini = 'headless=1,turbo=1,setup=%s,quit_minutes=%.2f' % (rel, end + 0.15)
+                    cmd = [py, os.path.join(ROOT, 'scripts', 'test', 'run_test.py'), '-Quiet', '-TimeoutSec', '2400', '-Tag', tag]
+                    if where.startswith('scenario:'): cmd += ['-Scenario', where[9:]]
+                    else: ini = '%s,%s,game_seed=%d' % (where, ini, s)
+                    jobs.append((name, v, b, s, tag, cmd + ['-IniExtra', ini], env))
+    print('march_check: %d games (%d cases; the groups on %s, the solo twins on the first)' % (len(jobs), len(cases), ', '.join(dlls)), flush=True)
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get('JOBS', '12'))) as pool:
-        list(pool.map(lambda j: subprocess.run(j[4], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), jobs))
-    runs = collections.defaultdict(list)   # (case, variant) -> each run's units
+        list(pool.map(lambda j: subprocess.run(j[5], cwd=ROOT, env=j[6], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), jobs))
+    runs = collections.defaultdict(list)   # (case, variant, build) -> each run's units
     names = {}
-    for name, v, s, tag, _ in jobs:
+    for name, v, b, s, tag, _, _ in jobs:
         logs = glob.glob(os.path.join(ROOT, 'local', 'work', 'autotest_*%s.csv.gz' % tag))
         if not logs:
-            print('%s %s seed %d: no log (the run failed)' % (name, v, s))
+            print('%s %s seed %d on %s: no log (the run failed)' % (name, v, s, dlls[b]))
             continue
         units, nm = read(logs[0])
         names.update(nm)
-        if units: runs[(name, v)].append(units)
-        else: print('%s %s seed %d: no unit took the order (%s)' % (name, v, s, os.path.basename(logs[0])))
+        if units: runs[(name, v, b)].append(units)
+        else: print('%s %s seed %d on %s: no unit took the order (%s)' % (name, v, s, dlls[b], os.path.basename(logs[0])))
         if not keep: os.remove(logs[0])
-    failed = 0
-    print()
-    print('%-13s %-28s %14s  %22s  %26s  %s' % ('case', 'type', 'single: start/in', 'group: start half/last', 'group: in first/half/last', ''))
-    for name, _, what in cases:
-        solo, group = runs.get((name, 'solo')), runs.get((name, 'group'))
-        if not solo or not group:
-            print('%-13s no result' % name)
-            failed += 1
-            continue
-        types = sorted({u[0] for r in group for u in r.values()})
-        s_start = {t: mean([u[1] for r in solo for u in r.values() if u[0] == t]) for t in types}
-        s_in = {t: mean([u[2] for r in solo for u in r.values() if u[0] == t]) for t in types}
-        slowest = max(s_in.values())
-        why = []
-        for t in types + [None]:
-            pick = lambda r: [u for u in r.values() if (t is None or u[0] == t) and u[1] >= 0]
-            st = [sorted(u[1] for u in pick(r)) for r in group if pick(r)]
-            en = [sorted(u[2] for u in pick(r)) for r in group if pick(r)]
-            n = mean([len(x) for x in st])
-            half, last = mean([x[len(x) // 2] for x in st]), mean([x[-1] for x in st])
-            f, h, l = mean([x[0] for x in en]), mean([x[len(x) // 2] for x in en]), mean([x[-1] for x in en])
-            label = 'all' if t is None else names.get(t, 'type %d' % t)
-            alone = t is not None and any(u[0] == t for r in solo for u in r.values())   # the scenario's twin is one unit: one type only
-            single = '%5.1f / %5.1f' % (s_start[t], s_in[t]) if alone else '      / %5.1f' % slowest if t is None else ''
-            print('%-13s %-28s %16s  %4.0f: %6.1f / %6.1f  %8.1f / %6.1f / %6.1f' % (name if t == types[0] else '', label, single, n, half, last, f, h, l))
-            if alone and half > s_start[t] + START_S: why.append('start: half the %s move after %.1f s, a single one after %.1f s' % (label, half, s_start[t]))
-            if t is None:
-                if f > slowest * FIRST: why.append('first in %.1f s, %+.0f%% on the slowest single unit (%.1f s)' % (f, (f / slowest - 1) * 100, slowest))
-                if l > slowest * LAST: why.append('last in %.1f s, %+.0f%% on the slowest single unit (%.1f s)' % (l, (l / slowest - 1) * 100, slowest))
-        never = mean([sum(1 for u in r.values() if u[1] < 0) for r in group])
-        still = mean([sum(1 for u in r.values() if u[3]) for r in group])
-        off = mean([sum(1 for u in r.values() if u[4] > 1.0) for r in group])
-        if never: why.append('%.1f units a run never moved' % never)
-        if still: why.append('%.1f units a run still moving at the end' % still)
-        print('%-13s %s: %s%s' % ('', what, 'FAILS - ' + '; '.join(why) if why else 'passes', ' (%.1f units a run end more than a tile off their spots)' % off if off else ''))
-        failed += bool(why)
-    print()
-    print('march_check: %d of %d cases pass (start: half of a type within %.0f s of a single unit; first in within %.0f%%, last in within %.0f%% of the slowest single unit)'
-          % (len(cases) - failed, len(cases), START_S, (FIRST - 1) * 100, (LAST - 1) * 100))
+    failed, side = 0, collections.defaultdict(dict)
+    for b, dll in enumerate(dlls):
+        failed = 0
+        print()
+        if len(dlls) > 1: print('== %s' % dll)
+        print('%-13s %-28s %14s  %22s  %26s' % ('case', 'type', 'single: start/in', 'group: start half/last', 'group: in first/half/last'))
+        for name, _, what in cases:
+            solo, group = runs.get((name, 'solo', 0)), runs.get((name, 'group', b))
+            if not solo or not group:
+                print('%-13s no result' % name)
+                failed += 1
+                continue
+            out = []
+            res = judge(name, what, solo, group, names, out)
+            print('\n'.join(out))
+            failed += res[0]
+            side[name][b] = res
+        print()
+        print('march_check: %d of %d cases pass (start: half of a type within %.0f s of a single unit; first in within %.0f%%, last in within %.0f%% of the slowest single unit)'
+              % (len(cases) - failed, len(cases), START_S, (FIRST - 1) * 100, (LAST - 1) * 100))
+    if len(dlls) > 1:   # side by side: a line a case, a column a build
+        print()
+        print('%-13s %8s  %s' % ('case', 'single', '  '.join('%-34s' % os.path.basename(d)[:34] for d in dlls)))
+        print('%-13s %8s  %s' % ('', '', '  '.join('%-34s' % 'start   first    half    last' for d in dlls)))
+        for name, _, _ in cases:
+            if not side[name]: continue
+            cols = ['%5.1f  %6.1f  %6.1f  %6.1f %s' % (r[4], r[1], r[2], r[3], 'FAIL' if r[0] else 'ok  ') if r else '%-34s' % '-' for r in (side[name].get(b) for b in range(len(dlls)))]
+            print('%-13s %8.1f  %s' % (name, next(iter(side[name].values()))[5], '  '.join(cols)))
     return failed
 
 
