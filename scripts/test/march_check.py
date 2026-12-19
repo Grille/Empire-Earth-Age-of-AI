@@ -15,22 +15,26 @@ its case too; units ending more than a tile off their formation spot are counted
 units trail their places on the march (trail: tiles behind its place, the steered units' mean over the march, from
 the `# ffspd` lines): the price a faster march may have, a formation strung out.
 
-usage: python scripts/test/march_check.py [case ...] [-seeds 1,2,3] [-dlls a.dll,b.dll] [-keep]
+usage: python scripts/test/march_check.py [case ...] [-seeds 1,2,3] [-dlls a.dll,b.dll] [-ini k=v,k=v] [-keep]
   the cases: CASES below (a probe of tests/probes, its map); -list names them. Without -dlls the installed build
   plays (or DLL=<path>, as with run_test.py); with it each of the builds plays the groups (`installed`: the installed
   one), the first also the solo twins - a table for each and the builds side by side at the end. The exit code is
   the number of cases that fail (the last build's). The games play through the test server like any run.
+  -ini: settings for every game on top of the shipped ones - the player's own where they differ (2026-12-19: his
+  `improved_unit_movement=file,formation_wheel=6,formation_keep_facing=1` march another way than the defaults).
 """
 import sys, os, re, glob, gzip, subprocess, time, collections, concurrent.futures
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 LAND = 'random_map=Continental,ai_count=1,seed=101,teams=ffa,start_epoch=12,ai_ignore=1'
 SEA = 'random_map=Small Islands,ai_count=1,seed=1,teams=ffa,start_epoch=9,ai_ignore=1'
-CASES = [   # probe, its map's ini keys or the scenario it plays, what it is
+CASES = [   # case (its probe, unless a fourth names one), its map's ini keys or the scenario it plays, what it is
     ('army_march', LAND, '40 tiles, a corridor 4 tiles wide on the way'),
     ('march_gap', LAND, 'a wall with a gap across the way'),
     ('march_bowl', LAND, 'out of a bowl of walls: the way leads back first'),
     ('march_back', LAND, '18 tiles behind the group'),
+    ('march_slant', LAND, '18 tiles at 45 degrees to the facing it ends in'),
+    ('march_slant6', LAND + ',improved_unit_movement=file,formation_wheel=6', 'the same, keeping its layout on the way (formation_wheel=6)', 'march_slant'),
     ('slow_gap', LAND, 'howitzers and infantry through a gap'),
     ('form_pond', LAND, 'howitzers round a corner to a pond'),
     ('fleet_move', SEA, '16 ships between islands'),
@@ -159,6 +163,11 @@ def main():
         i = args.index('-dlls')
         dlls = args[i + 1].split(',')
         del args[i:i + 2]
+    extra = ''
+    if '-ini' in args:
+        i = args.index('-ini')
+        extra = ',' + args[i + 1]
+        del args[i:i + 2]
     want = [a for a in args if not a.startswith('-')]
     cases = [c for c in CASES if not want or c[0] in want]
     if len(cases) < len(want): raise SystemExit('no such case: %s (-list)' % ' '.join(w for w in want if w not in [c[0] for c in CASES]))
@@ -166,8 +175,9 @@ def main():
     os.makedirs(os.path.join(ROOT, 'local', 'work', 'march_check'), exist_ok=True)
     py = os.path.join(ROOT, 'local', 'venv', 'Scripts', 'python.exe')
     jobs = []   # (case, variant, build, seed, the run's tag, its command, its environment)
-    for name, where, _ in cases:
-        lines = open(os.path.join(ROOT, 'tests', 'probes', name + '.eeai'), encoding='utf-8').read().split('\n')
+    for c in cases:
+        name, where = c[0], c[1]
+        lines = open(os.path.join(ROOT, 'tests', 'probes', (c[3] if len(c) > 3 else name) + '.eeai'), encoding='utf-8').read().split('\n')
         for v in ('group', 'solo'):
             text, end = twin(lines, v == 'solo')
             rel = 'local/work/march_check/%s_%s.eeai' % (name, v)
@@ -178,7 +188,7 @@ def main():
                 if dlls[b] != 'installed': env['DLL'] = dlls[b]
                 for s in (seeds if not where.startswith('scenario:') else [0]):
                     tag = '_mc%s_%s_%s%d_%d' % (stamp, name, v, b, s)
-                    ini = 'headless=1,turbo=1,setup=%s,quit_minutes=%.2f' % (rel, end + 0.15)
+                    ini = 'headless=1,turbo=1,setup=%s,quit_minutes=%.2f%s' % (rel, end + 0.15, extra)
                     cmd = [py, os.path.join(ROOT, 'scripts', 'test', 'run_test.py'), '-Quiet', '-TimeoutSec', '2400', '-Tag', tag]
                     if where.startswith('scenario:'): cmd += ['-Scenario', where[9:]]
                     else: ini = '%s,%s,game_seed=%d' % (where, ini, s)
@@ -206,7 +216,7 @@ def main():
         print()
         if len(dlls) > 1: print('== %s' % dll)
         print('%-13s %-28s %14s  %22s  %26s' % ('case', 'type', 'single: start/in', 'group: start half/last', 'group: in first/half/last'))
-        for name, _, what in cases:
+        for name, what in [(c[0], c[2]) for c in cases]:
             solo, group = runs.get((name, 'solo', 0)), runs.get((name, 'group', b))
             if not solo or not group:
                 print('%-13s no result' % name)
@@ -224,7 +234,7 @@ def main():
         print()
         print('%-13s %8s  %s' % ('case', 'single', '  '.join('%-41s' % os.path.basename(d)[:41] for d in dlls)))
         print('%-13s %8s  %s' % ('', '', '  '.join('%-41s' % 'start   first    half    last  trail' for d in dlls)))
-        for name, _, _ in cases:
+        for name in [c[0] for c in cases]:
             if not side[name]: continue
             cols = ['%5.1f  %6.1f  %6.1f  %6.1f  %5.2f %s' % (r[4], r[1], r[2], r[3], r[6], 'FAIL' if r[0] else 'ok  ') if r else '%-41s' % '-' for r in (side[name].get(b) for b in range(len(dlls)))]
             print('%-13s %8.1f  %s' % (name, next(iter(side[name].values()))[5], '  '.join(cols)))

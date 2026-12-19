@@ -1,0 +1,18 @@
+// A formation sent at a slant to the facing it is to end in: march_back.eeai's army (Continental seed 101) sent 18
+// tiles west to 28,44 with a drag facing north-west, 45 degrees off its way. By formation_wheel (ff_wheels) it either
+// marches as laid out for the way and wheels at the end (the default 3, a formation this wide) or keeps its final
+// layout and marches slanted (6, as the player plays: his 91 archers round a hairpin, 2026-12-19) - march_check.py
+// plays it both ways (march_slant, march_slant6)
+wait_until(0.1min)
+spawn(1, unit.inf10_doughboy, 45, 44, 40)
+spawn(1, unit.cav09_dragoon_gun, 47, 42, 20)
+spawn(1, unit.tank10_mk_v, 47, 46, 10)
+wait_until(0.3min)
+hurt(1, unit.inf10_doughboy, 49, 52, 0, 0)   // spawned on a tile it cannot leave (sent alone it stands too): taken off again
+wait_until(0.4min)
+cmd("fmove go 1 46 44 8 28 44 0 45")
+every(2s, 0.4min, 1.9min, (run) => {
+    cmd("fmove stat")
+})
+wait_until(1.95min)
+cmd("fmove sum")
