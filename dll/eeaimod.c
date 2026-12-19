@@ -712,6 +712,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/mp_settings.c"   // a multiplayer game: every PC's mod and settings alike before the host's Start
 #include "engine/day_night.c"   // [display] skirmish_day_night, skirmish_start_hour
 #include "engine/ship_masts.c"   // a ship's model taken apart: its hull, its masts with their rigging
+#include "engine/ground_climate.c"   // the map's climate and rock, kept and saved: the cliffs' rock and frost by them
 #include "engine/display.c"
 #include "engine/quake_shake.c"    // an earthquake shakes the view, not the camera ([camera] quake_shake)
 #include "engine/crash_box.c"   // [general] crash_dialog: a crash stays open in a box, a memory dump of it

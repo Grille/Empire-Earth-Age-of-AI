@@ -180,6 +180,7 @@ internal void __thiscall hook_tp_paint_colors(ee_map *map, int x_lo, int x_hi, i
 internal void __thiscall hook_tp_color_table(void *mesh, void *colors) {
     g_tp_color_table(mesh, colors);
     render_new_map();
+    gc_set(NULL);      // (ground_climate.c) the new map's climate comes after this: its generator's or its file's
     g_fx_map = NULL;   // (collect_copy.c) the effects it holds went with the old map, at whatever address the new one is: their references stay unpaid
     if (!g_tp_on) return;
     unsigned n;

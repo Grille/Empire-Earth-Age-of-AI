@@ -594,7 +594,7 @@ internal void mg_options(struct mg *g, const ee_setup *setup, const int *want) {
     // most). Uniform none at all (the player, of a leftover 0.2 first: "remove the small remaining randomness from
     // uniform. cool & uniform just replicates cold & narrow right now"): one temperature all over, cold and hot deep
     // in their bands, cool and warm the temperate band's cool and warm side (-0.2, 0.2: spruce or maple woods, snow on
-    // the mountains from 6.4 or 12 steps up against normal's 9.3 - mg_biomes, mg_forest; MG_COOL_FROM); one moisture, the rain's five
+    // the mountains from 6.4 or 12 steps up against normal's 9.3 - mg_biomes, mg_forest; GC_COOL_FROM); one moisture, the rain's five
     // told apart by the water's and the mountains' (0.22, 0.36, 0.5, 0.64, 0.78: arid medium only at the water's edge,
     // dry within 6 tiles of it, normal wet within 3, wet dry only in a deep rain shadow, lush not even there). Wide
     // (the player named them wide, narrow, uniform; first full, half, none): the maps as before.
@@ -1352,11 +1352,6 @@ internal float mg_start_dist(const struct mg *g, float x, float y);
 // Donut 28/40/32 -> 27/45/28, Archipelago 23/49/28 -> 21/56/22; poles Landlocked 38/42/20 -> 25/51/23, Two Continents
 // 16/53/31 -> 11/58/32 (0.6: Landlocked 25/57/18, the continents' hot down to 11-14)
 #define MG_LAT_SLOPE 0.75f
-#define MG_COOL_FROM 5.0f   // a tile colder by its height from this many steps up (mg_biomes, the forests)
-// ... by how much at a temperature t before its height (mg_temp): 0.07 a step where it is mild or cold, less the
-// hotter it is - a third at the hot band's heart (0.6; the player 2026-12-05: "height shoudlnt cool the same in every
-// climate, the biome should have a heigher weight so that colling down hot biomes is harder")
-internal float mg_cooling(float t, float hi) { return fmaxf(0, hi - MG_COOL_FROM) * 0.07f * (1 - 0.67f * mg_step(0, 0.6f, t)); }
 // THE BORDERS' ROUGHNESS (the player 2026-12-05: "the biomes espacialy on large size look very smoth, give them some
 // roughness noise"): the zones' noise scales with the biome size - at Large its finest detail some 40 tiles across,
 // the borders between biomes long smooth curves. A noise of its own at a fixed scale (10, 5 and 2.5 tiles), added to
@@ -3377,7 +3372,7 @@ internal void mg_biomes(struct mg *g) {
             float lo = 0, hi = 0;
             mg_tile_span(g, x, y, &lo, &hi);
             int bare = g->range[y * g->m + x] && g->range[y * g->m + x] <= MG_RANGES && g->range_cliffs[g->range[y * g->m + x] - 1] != CLIFFS_WINTER;   // a hot range: no snow up there
-            float t0 = mg_temp(g, x, y), temp = t0 - (bare ? 0 : mg_cooling(t0, hi));
+            float t0 = mg_temp(g, x, y), temp = t0 - (bare ? 0 : gc_cooling(t0, hi));
             float by_water = 1 - (float)(wd[y * n + x] < 7 ? wd[y * n + x] : 7) / 7.0f;
             float wet = mg_wet0(g, x, y) + 0.22f * by_water;
             float up = 0, down = 0;
@@ -3884,7 +3879,7 @@ internal void mg_forest(struct mg *g, int x, int y, int grove) {
         float lo, hi, warm;
         mg_tile_span(g, x, y, &lo, &hi);
         float t0 = mg_temp(g, x, y);
-        warm = (t0 - mg_cooling(t0, hi) + 0.3f) / 0.6f + (float)kt->lean / 100.0f + (mg_rnd(g) - 0.5f) * 0.5f;
+        warm = (t0 - gc_cooling(t0, hi) + 0.3f) / 0.6f + (float)kt->lean / 100.0f + (mg_rnd(g) - 0.5f) * 0.5f;
         int k = warm < 0.35f ? 0 : warm > 0.65f ? 2 : 1;
         if (g->nwood[k]) { trees = g->wood[k]; kinds = g->nwood[k]; g->wood_made[k]++; }    }
     if (!kinds) return;
@@ -5510,6 +5505,74 @@ internal void mg_steps(struct mg *g) {
     mg_lands_log(g);
 }
 
+// THE MAP'S CLIMATE AND ROCK KEPT (ground_climate.c): the temperature and the moisture the biomes were made of, at the
+// grid's points, and the rock. A mountain range is of one rock, drawn by the climate at its middle (a point within 2
+// points of it has its rock: its cliffs' feet); the rest of the land goes by regions - a place's the nearest of points
+// strewn one to a square of a quarter of the map (48 .. 96 tiles), the borders waving by a dozen tiles -, each of the rock
+// drawn by the climate at its point. What a climate has, in shares of 100: the hot dry lands sandstone and red rock, the
+// cold ones granite and slate. The moons' rock is their own, and no frost on it. The draws are the seed's, beside the
+// map's own: the map is the same with and without
+internal int mg_rock_of(const struct mg *g, int x, int y, float draw) {
+    static const uint8_t share[3][3][GC_ROCKS] = {   // [cold, mild, hot][dry, middling, wet]: own, rocky, sandstone, red, granite, basalt, limestone, slate
+        { { 10, 0, 0, 0, 40, 20, 0, 30 }, { 10, 0, 0, 0, 35, 20, 0, 35 }, { 10, 0, 0, 0, 25, 30, 0, 35 } },
+        { { 25, 15, 20, 0, 15, 0, 25, 0 }, { 25, 10, 0, 0, 25, 0, 25, 15 }, { 20, 0, 0, 0, 30, 10, 20, 20 } },
+        { { 5, 15, 40, 35, 0, 0, 5, 0 }, { 20, 15, 25, 20, 0, 0, 20, 0 }, { 20, 0, 0, 10, 10, 30, 30, 0 } },
+    };
+    static const uint8_t alien[GC_ROCKS] = { 0, 10, 0, 40, 0, 30, 0, 20 };
+    x = x < 0 ? 0 : x >= g->n ? g->n - 1 : x;
+    y = y < 0 ? 0 : y >= g->n ? g->n - 1 : y;
+    float along, rim, t = mg_temp(g, x, y), w = mg_wet0(g, x, y);
+    int body = mg_planets(g) ? mg_planet(g, x, y, &along, &rim) : 0;
+    if (body >= 2) return GC_MOON;
+    const uint8_t *s = body ? alien : share[t < -0.3f ? 0 : t > 0.3f ? 2 : 1][w < 0.4f ? 0 : w > 0.6f ? 2 : 1];
+    float left = draw * 100;
+    for (int k = 0; k < GC_ROCKS; k++) if ((left -= (float)s[k]) < 0) return k;
+    return GC_OWN;
+}
+internal void mg_climate_keep(const struct mg *g) {
+    gc_grid *c = calloc(1, sizeof *c);
+    if (!c) { gc_set(NULL); return; }
+    c->n = g->n;
+    c->step = gc_step(g->n, &c->side);
+    float sx[MG_RANGES] = { 0 }, sy[MG_RANGES] = { 0 }, sn[MG_RANGES] = { 0 };
+    int rock[MG_RANGES], tiles[GC_ROCKS] = { 0 };
+    for (int y = 0; y < g->m; y++) for (int x = 0; x < g->m; x++) {
+        int r = g->mt[y * g->m + x] > 0.3f ? g->range[y * g->m + x] : 0;
+        if (r && r <= MG_RANGES) { sx[r - 1] += (float)x; sy[r - 1] += (float)y; sn[r - 1]++; }
+    }
+    for (int r = 0; r < MG_RANGES; r++) rock[r] = sn[r] > 0 ? mg_rock_of(g, (int)(sx[r] / sn[r]), (int)(sy[r] / sn[r]), mg_hash01(g->seed + 8101, r)) : 0;
+    float cell = fminf(96, fmaxf(48, (float)g->n * 0.25f));
+    for (int j = 0; j < c->side; j++) for (int i = 0; i < c->side; i++) {
+        int x = i * c->step, y = j * c->step, at = j * c->side + i, near_r = 0, best = 4 * c->step * c->step + 1;
+        float t = mg_temp(g, x, y), w = mg_wet0(g, x, y);
+        for (int dy = -2 * c->step; dy <= 2 * c->step; dy++) for (int dx = -2 * c->step; dx <= 2 * c->step; dx++) {
+            int d = dx * dx + dy * dy, q = (y + dy) * g->m + x + dx;
+            if (d < best && mg_corner(g, x + dx, y + dy) && g->mt[q] > 0.3f && g->range[q] && g->range[q] <= MG_RANGES) { best = d; near_r = g->range[q]; }
+        }
+        int k = near_r ? rock[near_r - 1] : 0;
+        if (!near_r) {
+            float px = ((float)x + 24 * (mg_fbm((float)x * 0.05f, (float)y * 0.05f, g->seed + 8111) - 0.5f)) / cell;
+            float py = ((float)y + 24 * (mg_fbm((float)x * 0.05f, (float)y * 0.05f, g->seed + 8121) - 0.5f)) / cell, bd = 1e9f;
+            for (int cy = (int)floorf(py) - 1; cy <= (int)floorf(py) + 1; cy++) for (int cx = (int)floorf(px) - 1; cx <= (int)floorf(px) + 1; cx++) {
+                float qx = (float)cx + 0.1f + 0.8f * mg_lattice(cx, cy, g->seed + 8131), qy = (float)cy + 0.1f + 0.8f * mg_lattice(cx, cy, g->seed + 8141);
+                float d = (qx - px) * (qx - px) + (qy - py) * (qy - py);
+                if (d < bd) { bd = d; k = mg_rock_of(g, (int)(qx * cell), (int)(qy * cell), mg_lattice(cx, cy, g->seed + 8151)); }
+            }
+        }
+        if (mg_moon(g, x < g->n ? x : g->n - 1, y < g->n ? y : g->n - 1)) { k = GC_MOON; t = 1.5f; }
+        else if (k == GC_MOON) k = GC_GRANITE;   // (a region's point on a moon, the place beside it)
+        c->temp[at] = (int8_t)lrintf(fminf(127, fmaxf(-127, t * GC_TEMP)));
+        c->wet[at] = (uint8_t)(fminf(1, fmaxf(0, w)) * 255 + 0.5f);
+        c->rock[at] = (uint8_t)k;
+        tiles[k]++;
+    }
+    gc_set(c);
+    if (g_log) log_locked("# mapgen: climate and rock kept at %d x %d points, %d tiles apart - the rock's share in %%: own %d, rocky %d, sandstone %d, red %d, granite %d, basalt %d, limestone %d, slate %d, the moons' %d\n",
+                          c->side, c->side, c->step, 100 * tiles[0] / (c->side * c->side), 100 * tiles[1] / (c->side * c->side), 100 * tiles[2] / (c->side * c->side), 100 * tiles[3] / (c->side * c->side),
+                          100 * tiles[4] / (c->side * c->side), 100 * tiles[5] / (c->side * c->side), 100 * tiles[6] / (c->side * c->side), 100 * tiles[7] / (c->side * c->side), 100 * tiles[8] / (c->side * c->side));
+    free(c);
+}
+
 // WHO STARTS WHERE (the player 2026-11-26: "next the per team sorting, and then randomize the teams' positions in the
 // list, so that team 1 (usually player 1) doesn't always start in the north west"). The starts are the map's places
 // (seats: seat s on continent s & 1, the (s / 2)-th along it, mg_starts; the players round one continent: the s-th
@@ -5627,6 +5690,7 @@ internal int mapgen_make(const ee_setup *setup, void *players, int human, uint32
     int editor = g_mg_editor;
     g_mg_editor = 0;
     mg_steps(g);
+    mg_climate_keep(g);
     int seat[MG_PLAYERS], team[MG_PLAYERS];
     mg_seats(g, setup, seat, team);
     start[0] = start[1] = g->half + 0.5f;
@@ -5753,17 +5817,8 @@ internal int mg_texels(const char *base, int count, float *rgb) {
 internal void mg_ground_load(void) {
     if (g_mg_ground_done) return;
     g_mg_ground_done = 1;
-    char dir[3][MAX_PATH], *s;
-#ifdef _WIN32
-    GetModuleFileNameA(NULL, dir[0], MAX_PATH);
-    if ((s = strrchr(dir[0], '\\'))) *s = 0;
-#else
-    // the game folder: OpenEE64's two above the mod's (<game>/mods/Age of AI/, g_game_dir there), no exe path asked
-    snprintf(dir[0], MAX_PATH, "%s..%s..", g_game_dir, OS_SEP);
-#endif
-    os_strcpyn(dir[1], g_aimod_ini, MAX_PATH);
-    for (int up = 0; up < 2; up++) if ((s = strrchr(dir[1], OS_SEP_C))) *s = 0;
-    int dirs = theme_original_dir(g_aimod_ini, dir[2], MAX_PATH) ? 3 : 2, pal_ok = 0, left = 0;
+    char dir[3][MAX_PATH];
+    int dirs = game_data_dirs(dir), pal_ok = 0, left = 0;
     static float pal[256][3];
     uint8_t *db = NULL, *ty = NULL;
     uint32_t ndb = 0, nty = 0;

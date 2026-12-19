@@ -248,6 +248,7 @@ internal void cmd_picture(char *out, const char *args) {
     sscanf(args, "%15s %15s", mode, arg);
     if (rao_pipe(out, mode, arg)) return;   // render_ao.c
     if (rgb_pipe(out, mode, arg)) return;   // render_ground.c
+    if (rk_pipe(out, mode, arg)) return;    // render_rock.c
     if (ud_pipe(out, mode, arg)) return;    // render_units.c
     if (crt_pipe(out, mode, args)) return;  // present_d3d.c
     if (!strcmp(mode, "cost")) { fp_pipe(out); return; }   // render_frame.c THE FRAME'S COST

@@ -20,6 +20,7 @@ internal uint32_t tp_save(uint8_t *buf, uint32_t cap);           // terrain_pale
 internal void tp_load(const uint8_t *p, uint32_t len);
 internal const struct { char tag[5]; uint32_t (*save)(uint8_t *buf, uint32_t cap); void (*load)(const uint8_t *p, uint32_t len); } k_mf_records[] = {
     { "TPAL", tp_save, tp_load },
+    { "CLIM", gc_save, gc_load },   // ground_climate.c: the map's climate and rock
 };
 
 internal int mf_put(ee_fs_file *f, const void *p, uint32_t n) {

@@ -1477,6 +1477,27 @@ engine/render_ao.c, 2026-11-10 (`[display] ambient_occlusion`, default off until
 
 render_ground.c `rgb_height`, 2026-11-10 (`[display] ground_blend`, default off until the player has seen it, `ground_blend_noise` 50%, `ground_blend_soft` 25%; the pipe: `picture gb on | off`, `gbnoise`, `gbsoft`, `gbscale`; the player: a height from the colours for the blending, normalized per texture): a layer of the ground fades between a quad's corners, a soft gradient along the tile grid. With this its high texels come first, its low ones last. A texture's height is its brightness a little blurred (twice three texels each way, wrapping) and ranked, the share of its texels darker than this one, so that at any fade that share of every texture shows, bright sand and dark rock alike; made on the CPU once per texture when a frame first wants it, an R8 texture with mip levels (44 textures in 11.5 ms on "choke wolf"). The shader mixes it with two octaves of noise over the map, because the textures repeat and their heights alone would follow the grid; `a = saturate((a (1 + soft) - (1 - h)) / soft)` keeps 0 at 0 and 1 at 1 whatever the height, so that neighbouring tiles still meet. The colour too goes by the texture (the player's desert, the same day: "the cliffs sorounded by yellow tinted dessert sand have that white border"): a point of the map has one cell, so one texture and one colour of the table; the desert's sand is nearly white and made yellow by that colour, and the colour between the points was the mix of a cliff's and the sand's, near white next to the cliff. The old fade hid it, a ragged border puts sand there. So each pass takes the colour of its own corners only (`o->w`, 1 where the corner's cell has the texture; the vertex shader's `gt`, the table's colour times that and that, and `gl`, the light and the fog of war as before; the pixel shader `gt.rgb / gt.a * gl`). Only with `ground_blend`: the game's look stays otherwise. Under the level (the vertex's height, a band of 0.005 below 0) both are the game's, the fade and the colour: the seabed's depth is painted in its colours, and a ragged border showed through the water as streaks (the player, the same day: "anything under 0 to fallback to the games blending"). A band of 0.05 above the level took the borders of island land too, which lies within hundredths of it. Each pass sees only its own texture and not the one it covers; comparing both would need all of them in one texture array. Only a layer's pixels in their fade pay for it (`gnd.x == 1`, the pixel shader's b3 and t13 are bound in `rg_replay`). Checked: "choke wolf" at the usual zoom and at 0.4, grass against rock and beach sand, no seams along the tiles, a frame during a step. Not measured: the frame's cost. Not run: snow, Art of Conquest, the editor.
 
+## The cliffs' rock and frost
+
+The player, 2026-12-19: "generate "procuderal" cliffs based on the games own look, getting a saturation map for color, a
+brightness map, a overlay to apply for frost. and than a thried biome value for rock type" (`[display] cliff_rock`; the
+pipe: `picture rock on | off | map | <a rock>`, `picture frost map | <0..1>` - one rock, one frost for all).
+- The game's six cliff textures are one 256 x 256 picture: Cliff_2 is Cliff_1 turned by 90 degrees; Cliff_11 / _12
+  (CliffRock) the same through one colour matrix (0.4 of 255 left over); the Cliffwinters through another on 84% of their
+  texels, ice painted on the rest. Cliff_1's colour goes by its brightness but for 4.9 of 255 (three colours between dark
+  and light): so a rock is three colours, a contrast and a share of what the picture's colour differs from that ramp.
+- The map's climate (engine/ground_climate.c): the generator's temperature before the height cools it, its moisture and a
+  rock at a point every 4 tiles (8 past 528 tiles a side), in the map file's block as record CLIM. A range has one
+  rock, the rest goes by regions of 48 to 96 tiles; which, is drawn by the climate there (mapgen.c mg_rock_of). A map
+  without the record has the game's cliffs.
+- engine/render_rock.c: the pictures read from the player's data.ssa at the first frame that needs them (50 ms), the
+  ground's textures known for cliffs' pieces by their pixels (24 of a map's 88), whichever of the six sets a tile has drawn
+  alike; the shader (render_3d.c `rock`) reads the grid between its points at a place shifted by noise. Frost by the
+  temperature at the pixel's height, as the generator's ground is cooled (gc_cooling): the picture's alpha is the order its
+  texels freeze in - the game's own ice first, then bright faces - spread evenly, so a frost of f covers the share f.
+- Checked: the generator's maps unchanged (the log's lines the same, 152 and 440 tiles a side), a save and its load, a
+  Continental map without a climate, Art of Conquest's planets and moons.
+
 ## Shadows
 
 The player, 2026-11-04: dynamic shadows, cast on the terrain only - the models are low-poly and shading on them

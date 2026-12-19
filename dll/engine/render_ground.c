@@ -98,7 +98,8 @@ internal struct {
     int nmat;
     ID3D11ShaderResourceView *srv[2][RG_MATERIALS];   // the ground's and the water's textures as last looked up, a reference held: all a frame under another writer has of them
     uint8_t hmade[RG_MATERIALS];   // the ground's textures' heights are in the borders' array (rgb_height), once each
-    float inv_n[RG_MATERIALS];     // a texture's share a tile (1 / the tiles its set repeats it over): its place at a point of the map
+    float inv_n[2 * RG_MATERIALS]; // a texture's share a tile (1 / the tiles its set repeats it over): its place at a point of the map; after them which cliff's piece each is (render_rock.c rk_mark)
+    uint8_t marked[RG_MATERIALS];  // ... looked at
     int inv_dirty;
     ID3D11Texture2D *tq;           // THE BORDERS' TABLE: a tile's four corners' textures (rg_quad; R32G32B32A32_UINT), the map's size across
     ID3D11ShaderResourceView *tq_srv;
@@ -190,6 +191,8 @@ internal void rg_free(void) {
     g_rg.fow_was = g_rg.fow_now = NULL;
     for (int w = 0; w < 2; w++) for (int m = 0; m < RG_MATERIALS; m++) D3D_RELEASE(g_rg.srv[w][m]);
     memset(g_rg.hmade, 0, sizeof g_rg.hmade);
+    memset(g_rg.marked, 0, sizeof g_rg.marked);
+    memset(g_rg.inv_n + RG_MATERIALS, 0, RG_MATERIALS * sizeof *g_rg.inv_n);
     D3D_RELEASE(g_rg.tq_srv);
     D3D_RELEASE(g_rg.tq);
     D3D_RELEASE(g_rg.cc_srv);
@@ -1011,7 +1014,7 @@ internal int rg_build(void) {
     if (!g_rg.fow_was || !g_rg.fow_now || FAILED(ID3D11Device_CreateTexture2D(g_d3d.dev, &td, NULL, &g_rg.fow))
         || FAILED(ID3D11Device_CreateShaderResourceView(g_d3d.dev, (ID3D11Resource *)g_rg.fow, NULL, &g_rg.fow_srv))) { rg_free(); return 0; }
     if (!g_rg.cb) {
-        D3D11_BUFFER_DESC bd = { (84 + 4 * RG_OV_LEVELS) * sizeof(float), D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0 };
+        D3D11_BUFFER_DESC bd = { (84 + 4 * RG_OV_LEVELS + 20) * sizeof(float), D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0 };
         if (FAILED(ID3D11Device_CreateBuffer(g_d3d.dev, &bd, NULL, &g_rg.cb)) || FAILED(ID3D11Device_CreateBuffer(g_d3d.dev, &bd, NULL, &g_rg.cbw))) { rg_free(); return 0; }
     }
     g_rg.fow_was[(size_t)g_rg.size * g_rg.size] = 1;   // differs: the first frame sends it
@@ -1097,10 +1100,10 @@ internal struct {
 // the array, the materials' shares and the sampler, made once; 0: they can't be (the borders off)
 internal int rgb_ready(void) {
     if (g_rgb.samp) return 1;
-    D3D11_BUFFER_DESC bd = { RG_MATERIALS * sizeof(float), D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, 0 };
+    D3D11_BUFFER_DESC bd = { 2 * RG_MATERIALS * sizeof(float), D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, 0 };
     D3D11_SHADER_RESOURCE_VIEW_DESC vd = { .Format = DXGI_FORMAT_R32_FLOAT, .ViewDimension = D3D11_SRV_DIMENSION_BUFFER };
     vd.Buffer.FirstElement = 0;
-    vd.Buffer.NumElements = RG_MATERIALS;
+    vd.Buffer.NumElements = 2 * RG_MATERIALS;
     D3D11_SAMPLER_DESC sd = { D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_WRAP, D3D11_TEXTURE_ADDRESS_WRAP, D3D11_TEXTURE_ADDRESS_WRAP,
                               0, 1, D3D11_COMPARISON_NEVER, { 0, 0, 0, 0 }, 0, D3D11_FLOAT32_MAX };
     if (g_rgb.inv || (SUCCEEDED(ID3D11Device_CreateBuffer(g_d3d.dev, &bd, NULL, &g_rgb.inv))
@@ -1266,6 +1269,7 @@ internal int rgb_height(rd_surface *t, int mat) {
     else { g_rgb.fail = 1; log_locked("# ground: a texture's heights could not be made (%d x %d): its borders as the game's\n", w, h); }
     return made;
 }
+#include "render_rock.c"   // the cliffs' rock and frost by the map's climate
 // the pipe: picture gb on | off, gbsoft <0.02..1>, gbnoise <0..1>, gbscale <per tile>, relief <0..4> (1 is 100%)
 internal int rgb_pipe(char *out, const char *mode, const char *arg) {
     if (!strcmp(mode, "ovlevels")) {   // THE OVERLAY'S LEVELS: at most n (1: the whole view's alone)
@@ -1492,6 +1496,8 @@ internal void rg_draw_now(int water, int again) {
     else for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) proj[r * 4 + c] = gp[c * 4 + r];
     rd3_mul(vpm, g_cam_view_now, proj);
     rf_depth_vpm(vpm);   // the frame's depths: a chunk between them and the step's is in the view (render_frame.c)
+    float rock[20];   // the cliffs' rock and frost: the shader's gck (render_rock.c)
+    int rocks = !water && rk_on() && rgb_ready() && rk_consts(rock);
     ID3D11ShaderResourceView **srv = g_rg.srv[water];
     static uint8_t want[RG_MATERIALS];
     memset(want, 0, sizeof want);
@@ -1560,6 +1566,11 @@ internal void rg_draw_now(int water, int again) {
             srv[m] = now;
         }
         if (!water && rgb_wanted() && rgb_ready() && !g_rg.hmade[m]) g_rg.hmade[m] = (uint8_t)rgb_height(t, m);
+        if (rocks && !g_rg.marked[m]) {
+            g_rg.marked[m] = 1;
+            g_rg.inv_n[RG_MATERIALS + m] = rk_mark(t);
+            g_rg.inv_dirty = 1;
+        }
     }
     if (!water && g_rg.inv_dirty && g_rgb.inv) {
         ID3D11DeviceContext_UpdateSubresource(g_d3d.ctx, (ID3D11Resource *)g_rgb.inv, 0, NULL, g_rg.inv_n, 0, 0);
@@ -1606,7 +1617,7 @@ internal void rg_draw_now(int water, int again) {
     // "add an option to disable the terrain wobble underwater that tries to fake refraction")
     float wstr = g_rw_still ? 0.0f : ws[1];   // the surface's movement (the pipe's water still: none)
     g_wa.wave[0] = (float)g_rg.phase; g_wa.wave[1] = wstr;   // for the split of what is drawn around it (render_3d.c ps)
-    float cb[84 + 4 * RG_OV_LEVELS] = { water ? 2.0f : 1.0f, (float)g_rg.phase, water ? wstr : g_set.seabed_wobble ? ws[2] : 0.0f, st->revealed };
+    float cb[84 + 4 * RG_OV_LEVELS + 20] = { water ? 2.0f : 1.0f, (float)g_rg.phase, water ? wstr : g_set.seabed_wobble ? ws[2] : 0.0f, st->revealed };
     int blend = !water && rgb_on();
     if (blend) { cb[72] = 1; cb[73] = rgb_soft(); cb[74] = rgb_noise(); cb[75] = g_rgb.scale; }
     // the relief (grl): a full brightness's height in tiles (RGB_RELIEF at 100%), the slices' texels across
@@ -1624,6 +1635,7 @@ internal void rg_draw_now(int water, int again) {
         }
     }
     rg_ov_consts(cb + 76, cb + 84);
+    if (rocks) memcpy(cb + 84 + 4 * RG_OV_LEVELS, rock, sizeof rock);
     cb[77] = wstr;   // gov.y: the surface's movement, for the ground's (its waterline: render_3d.c ground's sw)
     memcpy(cb + 4, g_rg.lights.amb, sizeof g_rg.lights.amb);
     cb[7] = (float)g_rg.lights.n;
@@ -1676,6 +1688,9 @@ internal void rg_replay(ID3D11DeviceContext *x, const rf_cmd *c) {
     ID3D11ShaderResourceView *bt[4] = { g_rg.tq_srv, g_rgb.inv_srv, g_rgb.nrm_srv, g_rg.cc_srv }, *nbt[4] = { NULL, NULL, NULL, NULL };
     ID3D11DeviceContext_PSSetShaderResources(x, 18, 4, bt);
     ID3D11DeviceContext_PSSetSamplers(x, 3, 1, &g_rgb.samp);
+    ID3D11ShaderResourceView *rk[2] = { g_rk.pic_srv, g_rk.grid_srv }, *nrk[2] = { NULL, NULL };   // the cliffs' rock (render_rock.c)
+    ID3D11DeviceContext_PSSetShaderResources(x, 31, 2, rk);
+    if (g_rk.samp) ID3D11DeviceContext_PSSetSamplers(x, 4, 1, (ID3D11SamplerState **)&g_rk.samp);
     ID3D11DeviceContext_Draw(x, c->n, c->at);
     ID3D11DeviceContext_IASetVertexBuffers(x, 0, 1, &g_rd3.vb, &st, &off);
     ID3D11DeviceContext_VSSetConstantBuffers(x, 3, 1, &none);
@@ -1685,6 +1700,7 @@ internal void rg_replay(ID3D11DeviceContext *x, const rf_cmd *c) {
     ID3D11DeviceContext_PSSetShaderResources(x, 14, 1, &nos);
     ID3D11DeviceContext_PSSetShaderResources(x, 15, 1, &nos);
     ID3D11DeviceContext_PSSetShaderResources(x, 18, 4, nbt);
+    ID3D11DeviceContext_PSSetShaderResources(x, 31, 2, nrk);
 }
 internal int g_rw_fx_only;   // a frame during a step: the water's draw for its effects alone (render_3d.c rd_hook_ro_water)
 internal int rg_hook(int i, int water, void *ras, void *mesh, unsigned screen, int flag) {

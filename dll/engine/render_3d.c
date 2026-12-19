@@ -212,7 +212,7 @@ internal const char k_rd3_shader[] =
     " float4 vp; row_major float4x4 shm; float4 shk; float4 shp; float4 shx; float4 shy; float4 shz; float4 shl; float4 shs; float4 sha; float4 shf; };\n"
     "cbuffer p : register(b1) { int4 op; int4 aop; float4 fogc; float4 tf; float4 misc; float4 pshk; float4 shd; float4 sht;"
     " float4 shh; float4 wat; float4 sea; float4 wop; float4 wfc; float4 rfa; float4 rfb; float4 wav; float4 cau; float4 cat; row_major float4x4 shb; float4 shn[4]; float4 shq; };\n"
-    "cbuffer g : register(b3) { float4 gnd; float4 gla; float4 gld[8]; float4 glc[8]; float4 gbl; float4 gov; float4 grl; float4 gol[6]; };\n"   // the ground from the map (render_ground.c): on, the wobble's phase and strength, all seen; the game's lights: ambient and how many, toward each, each's colour; its borders: on, soft, noise's share, noise per tile; the overlay's levels, how many (x), and the water surface's strength (y: the ground's waterline); the relief: a full brightness's height in tiles (0 none), a slice's texels across; each overlay level's origin, its share a tile, the share its tiles take (RG_OV_LEVELS)
+    "cbuffer g : register(b3) { float4 gnd; float4 gla; float4 gld[8]; float4 glc[8]; float4 gbl; float4 gov; float4 grl; float4 gol[6]; float4 gck[5]; };\n"   // the ground from the map (render_ground.c): on, the wobble's phase and strength, all seen; the game's lights: ambient and how many, toward each, each's colour; its borders: on, soft, noise's share, noise per tile; the overlay's levels, how many (x), and the water surface's strength (y: the ground's waterline); the relief: a full brightness's height in tiles (0 none), a slice's texels across; each overlay level's origin, its share a tile, the share its tiles take (RG_OV_LEVELS)
     "Texture2D<float> gf : register(t7);\n"   // its cells' sight: 0, a half, all
     "Texture2DArray<float> ght : register(t13);\n"   // the ground's textures' heights, a slice each material (render_ground.c rgb_height)
     "Texture2D<uint4> gtq : register(t18); Buffer<float> gmn : register(t19); SamplerState ghw : register(s3);\n"   // a tile's corners' materials, a material's share a tile (render_ground.c rg_quad); repeating
@@ -220,6 +220,7 @@ internal const char k_rd3_shader[] =
     "Texture2D gcc : register(t21);\n"   // the map's points' colours, alpha 1 the water's by depth (render_ground.c THE CORNERS' COLOURS; with gtq)
     "Texture2DArray gom : register(t15);\n"   // the overlay's pictures of the ground, a slice a level, the finest first (premultiplied; render_ground.c THE OVERLAY'S LEVELS, gol)
     RD3_OV_AT_HLSL
+    "Texture2DArray rkp : register(t31); Texture2DArray rkg : register(t32); SamplerState rks : register(s4);\n"   // the cliffs' rock (render_rock.c): the two pictures, alpha the order they freeze in; the map's points; repeating
     "Texture2D wnx : register(t14);\n"   // the water's: its animation's next frame, blended in by gbl.y (render_ground.c rg_water_blend)
     "cbuffer e : register(b2) { float4 edp; };\n"   // which part of a texture this draw is (render_frame.c rf_edges); y: by the material's alpha too (render_oit.c)
     "cbuffer wp : register(b5) { float4 wsp; };\n"   // x: which side of the water's level this draw is, 1 under it, -1 not; z: the split that much higher; w: 1 not bent by the vertex shader (render_frame.c rf_water_part)
@@ -414,6 +415,24 @@ internal const char k_rd3_shader[] =
     " return float2(dw.x * wy.y - wy.x * dw.y, wx.x * dw.y - dw.x * wx.y) / det; }\n"
     "float2 wclamp(float2 q) { float l = length(q); return l > 48 ? q * (48 / l) : q; }\n"
     "float2 wpix(float2 dw, float2 wx, float2 wy) { return wclamp(wpixu(dw, wx, wy)); }\n"
+    // THE CLIFFS' ROCK AND FROST (render_rock.c): the colour at the place uv (dx, dy a pixel) of the picture k, at the point p of
+    // the map, n its normal there, sk how much the water takes of its detail. The rock's values read between the map's points at
+    // a place up to 2.5 tiles off by noise; u the picture's brightness, 0.5 its mean; the frost's share by the temperature at this
+    // height (gc_cooling), a wider step between frozen and not the smaller the picture is drawn - a pixel then has the share
+    "float3 rkr(float u, float3 a, float3 b, float3 c) { return u < 0.5 ? lerp(a, b, u * 2) : lerp(b, c, u * 2 - 1); }\n"
+    "float3 rock(float2 uv, float2 dx, float2 dy, uint k, float3 p, float3 n, float sk) { float4 b = rkp.SampleGrad(rks, float3(uv, k), dx, dy);"
+    " if (sk > 0) b = lerp(b, rkp.SampleLevel(rks, float3(uv, k), 8), sk);"
+    " float2 q = p.xy + (float2(gbn(p.xy * 0.35), gbn(p.xy * 0.35 + float2(31.7, 11.3))) - 0.5) * 5;"
+    " q = clamp(q * gck[0].y + 0.5, 0.5, gck[0].w - 0.5) / gck[0].w;"
+    " float4 A = rkg.SampleLevel(ghw, float3(q, 0), 0); float3 d = rkg.SampleLevel(ghw, float3(q, 1), 0).rgb, m = rkg.SampleLevel(ghw, float3(q, 2), 0).rgb, l = rkg.SampleLevel(ghw, float3(q, 3), 0).rgb;"
+    " float y = dot(b.rgb, float3(0.299, 0.587, 0.114)), u = (y - 0.608) * 1.0366; float3 own = rkr(saturate(u + 0.5), gck[2].rgb, gck[3].rgb, gck[4].rgb);"
+    " float3 o = saturate(rkr(saturate(u * A.z + 0.5), d, m, l) + (b.rgb - own) * A.w);"
+    " float T = A.x - max(0, p.z * gck[0].z - 5) * 0.07 * (1 - 0.67 * smoothstep(0, 0.6, A.x));"
+    " float f = gck[1].x >= 0 ? gck[1].x : p.z > 0 ? 0.9 * smoothstep(0.15, 1.15, -T) : 0;"
+    " float w = lerp(0.07, 0.5, saturate(log2(max(length(dx), length(dy)) * 256) / 6)), e = b.a + (n.z - 0.6) * 0.5 + (gbn(p.xy * 0.6) - 0.5) * 0.4 - 1 + f;"
+    // thin rime round it, the rock through it, then the ice, its own bumps the rock's
+    " float g = f > 0 ? 0.35 * smoothstep(-0.22 - w, 0.05, e) + 0.6 * smoothstep(-w, w, e) : 0;"
+    " return lerp(o, float3(0.86, 0.92, 0.93) * (0.45 + 0.55 * smoothstep(0.2, 0.85, y)), g); }\n"
     // a ship's filled bottom: one texel of its hull, whole - stretched between its rim's own places in the texture it took
     // in what lay between them, the sails' and the rigging's clear parts too (the player, 2026-11-13: "the undersides of the
     // ships render quite messy, partly picking up transparent section of the texture")
@@ -462,8 +481,13 @@ internal const char k_rd3_shader[] =
     // after it, from the chunks behind, showed black through it where the game draws all faces first
     " if (i.gt.a < -0.5 && x.a < 0.25) discard;"
     // the seabed loses its texture's detail with the depth, keeping its colour: toward the texture's last mip level
-    " if (sea.x > 0 && shd.x == 1 && i.w.z < sea.z && i.gt.a >= 0) x.rgb = lerp(x.rgb, t.SampleLevel(s, i.t, 8).rgb,"
-    "  sea.x * (1 - exp(-(sea.z - i.w.z) * sea.y)));"
+    " float sk = sea.x > 0 && shd.x == 1 && i.w.z < sea.z && i.gt.a >= 0 ? sea.x * (1 - exp(-(sea.z - i.w.z) * sea.y)) : 0;"
+    " if (sk > 0) x.rgb = lerp(x.rgb, t.SampleLevel(s, i.t, 8).rgb, sk);"
+    // the cliffs' rock and frost (render_rock.c): a cliff's piece known by its mark, its quarter of the whole picture; a
+    // CliffRock's colour type (a tan its rock has already) only as bright
+    " [branch] if (gck[0].x > 0 && gnd.x == 1 && (i.gm & 2047) > 0 && i.gt.a >= 0) { uint ck = (uint)gmn[(uint)gck[0].x + (i.gm & 2047) - 1];"
+    "  if (ck > 0) { ck--; x.rgb = rock((frac(i.t) + float2(ck & 1, (ck >> 1) & 1)) * 0.5, gdx * 0.5, gdy * 0.5, (ck >> 2) & 1, i.gw.xyz, normalize(i.gnn), sk);"
+    "   if (ck & 8) c.rgb = d.rgb = dot(d.rgb, float3(0.299, 0.587, 0.114)); } }"
     " if (op.x != 1) { c.rgb = top(op.x, arg(op.y, x, d), arg(op.z, x, d)).rgb;"
     "  if (aop.x != 1) c.a = top(aop.x, arg(aop.y, x, d), arg(aop.z, x, d)).a; }"
     // the relief (render_ground.c THE RELIEF): the ground's normal bent by its texture's slopes here (a slice's texel to a

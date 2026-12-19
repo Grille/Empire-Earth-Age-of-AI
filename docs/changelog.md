@@ -283,6 +283,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Graphics
 
+- **Cliffs of different rock, with frost by the climate.** On maps of the mod's generator a mountain range is now
+  sandstone, red rock, granite, basalt, limestone or slate, by the climate it stands in, and the game's own brown
+  rock among them. Frost and ice lie where it is cold: all over in the north, on the peaks of a milder range, none in the
+  south - before, a whole range was either icy or brown, next to green meadows too. It is the game's own cliff texture
+  in other colours, and goes with the map into its saves and scenarios. All other maps, and saves from before, keep the game's
+  cliffs. Own renderer only; `[display] cliff_rock = 0` turns it off.
 - A unit behind a building or a tree has its silhouette behind their see-through parts too (leaves, glass).
 - A wall piece that runs into a post, a tower or a gate keeps its own size: the half of a next piece carries on into
   it instead of the piece being stretched, so battlements, banners, windows and posts stay evenly spaced (the
