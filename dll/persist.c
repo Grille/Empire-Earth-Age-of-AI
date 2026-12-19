@@ -35,7 +35,6 @@ internal const struct { const char *tag; void *p; size_t n; } k_blocks[] = {
     B(g_scen_game),   // econ.c: a scenario's game (game_ai_scenarios) - the save's own flags don't tell
     B(g_cp_off),   // engine/civ_powers.c: a game without AoC's civilization powers (skirmish_civ_powers)
     B(g_nv_acc),   // navy.c: the navy account (the map kind is found again)
-    B(g_intel),   // intel.c: what each AI remembers (honest_vision) - unit pointers dropped on load, buildings matched again
     B(g_armies),  // armies.c: the force - its members and whether it is out (the game saves only their ai_held); pointers found again by id
     B(g_ho_human), B(g_ho_ai),   // test/takeover.c: a handover's observer (kept in) and its stand-in
     B(g_pl),   // plans.c: each AI's strategy plan, its levers and when it was picked (a loaded game plays on with it)
@@ -64,6 +63,7 @@ internal void game_rules_load(const uint8_t *p, uint32_t size);
 internal const struct { const char *tag; uint8_t *(*save)(uint32_t *size); void (*load)(const uint8_t *p, uint32_t size); } k_var_blocks[] = {
     { "llm_memory", llm_mem_save, llm_mem_load },
     { "kill_log", kill_log_save, kill_log_load },   // diplo.c
+    { "g_intel", intel_save, intel_load },   // intel.c: what each AI remembers (honest_vision) - buildings matched to their units again
 #ifndef EE_MOD_NATIVE   // (OpenEE64: a game plays its synced files, the host's - eeaimod.c game_synced_personalities)
     { "personalities", persona_set_save, persona_set_load },   // persona_set.c - before the two that name one of them
 #endif
@@ -74,7 +74,7 @@ internal const struct { const char *tag; uint8_t *(*save)(uint32_t *size); void 
 };
 struct persist_head { char magic[8]; uint32_t version, game_time; uint64_t ees_size; FILETIME ees_time; };
 #define PERSIST_FORMAT 2   // 1: blocks {tag[32], size, bytes}; 2: {tag[32], size, layout, bytes}
-#define PERSIST_MAX_BLOCK (64u << 20)   // more is a broken file (the largest block, g_intel, is ~0.9 MB)
+#define PERSIST_MAX_BLOCK (64u << 20)   // more is a broken file (the largest, g_intel, is 0.7 MB and 32 bytes a unit remembered)
 #include "persist_layout.h"
 internal uint32_t block_layout(const char *tag) {   // 0: no hash (k_var_blocks: their own format, checked as they are read)
     for (size_t i = 0; i < sizeof k_layout / sizeof *k_layout; i++) if (!strcmp(k_layout[i].tag, tag)) return k_layout[i].hash;

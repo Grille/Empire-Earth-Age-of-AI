@@ -44,7 +44,6 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_scen_game", 0xB76D6D77U },
     { "g_cp_off", 0xCF5F5734U },
     { "g_nv_acc", 0x00BBB62CU },
-    { "g_intel", 0x3563A6A2U },
     { "g_armies", 0x1CCBC426U },
     { "g_ho_human", 0x58F5A717U },
     { "g_ho_ai", 0x1D864008U },
@@ -657,16 +656,6 @@ internal void persist_era16_g_nv_acc(const uint8_t *p) {
     }
     free(o);
 }
-typedef typeof(g_intel[0]) persist_era16_g_intel_t[(16)];
-internal void persist_era16_g_intel(const uint8_t *p) {
-    persist_era16_g_intel_t *o = malloc(sizeof *o);
-    if (!o) return;
-    memcpy(o, p, sizeof *o);
-    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_intel / sizeof g_intel[0]; i0++) {
-        memcpy(&g_intel[i0], &(*o)[i0], sizeof g_intel[i0]);
-    }
-    free(o);
-}
 typedef typeof(g_armies[0]) persist_era16_g_armies_t[(16)];
 internal void persist_era16_g_armies(const uint8_t *p) {
     persist_era16_g_armies_t *o = malloc(sizeof *o);
@@ -1055,7 +1044,6 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_offer_vs", 16, 0xEC4A09CBU, sizeof(persist_era16_g_offer_vs_t), persist_era16_g_offer_vs },
     { "g_hum", 16, 0x62FBBAB7U, sizeof(persist_era16_g_hum_t), persist_era16_g_hum },
     { "g_nv_acc", 16, 0x550446E8U, sizeof(persist_era16_g_nv_acc_t), persist_era16_g_nv_acc },
-    { "g_intel", 16, 0x2FA99E7EU, sizeof(persist_era16_g_intel_t), persist_era16_g_intel },
     { "g_armies", 16, 0x17A77F4AU, sizeof(persist_era16_g_armies_t), persist_era16_g_armies },
     { "g_pl", 16, 0x7D0D38C1U, sizeof(persist_era16_g_pl_t), persist_era16_g_pl },
     { "g_rt", 16, 0x662F6927U, sizeof(persist_era16_g_rt_t), persist_era16_g_rt },

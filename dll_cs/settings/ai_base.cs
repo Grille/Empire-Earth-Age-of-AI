@@ -128,9 +128,8 @@ class ai_base
 
     class WhatTheAISees
     {
-        /// What the AIs know. The game shows them every unit of a human player, everywhere and always (measured: a rifleman
-        /// alone at the map edge, far from every AI unit, counts as seen). 0 = the mod uses that as the game has it (all-knowing
-        /// about the human). 1 = honest: an AI knows only what its units (and its allies') see now, remembers what it saw -
+        /// What the AIs know. 0 = everything that stands on ground they have explored, in their sight or not (all there is
+        /// with honest_map 0). 1 = honest: an AI knows only what its units (and its allies') see now, remembers what it saw -
         /// buildings until it looks again and they are gone, soldiers for 10 minutes where it saw them - and assumes a quarter
         /// of the army it knows of at a place it hasn't looked at for 3 minutes; a landing's warships look at the beach first.
         /// The memories are saved with the game. (The game's own AI code still sees everything either way - but

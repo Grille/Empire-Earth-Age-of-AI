@@ -109,6 +109,13 @@ internal inline uint16_t sight_raw(unsigned count) {
     unsigned d = count - 2;
     return (uint16_t)((d / 254u) << 8 | (2u + d % 254u));
 }
+// in the sight of the player of that slot (its units', its allies' that share it, what a Wonder shows it) now: a tile, a unit
+internal inline int tile_in_sight(const ee_tile *t, unsigned slot) { return t && sight_count(tile_get_sight(t)[slot]) >= 2; }
+internal inline int unit_in_sight(const ee_unit *u, unsigned slot) {
+    ee_unit_vis *v = unit_get_vis(u);
+    uint16_t *seen = v ? unit_vis_get_seen(v) : NULL;
+    return seen && sight_count(seen[slot]) >= 2;
+}
 
 // the mesh's visible tile rows as a vector's first and end pointers, { y, first x, last x } each
 internal inline long **map_visible_rows_at(ee_map *map) { return (long **)(map_mesh_at(map) + value_engine_display_of_mesh_visible_rows + 4); }

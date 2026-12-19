@@ -249,7 +249,8 @@ internal uint32_t g_avx_t[PLAYER_SLOTS];
 internal int prio_buildable(ee_player *pl, int t);   // priority.c: the game offers it to that player now
 internal void avx_update(ee_player *pl, unsigned idx, uint32_t now) {
     static uint16_t cur[PLAYER_SLOTS][G_TYPES_N];
-    static struct { ivec2 p; int o; } eye[1024];
+    static struct av_eye { ivec2 p; int o; } *eye;
+    static int eye_cap;
     struct intel *in = &g_intel[pslot(idx)];
     __typeof__(g_ave[0]) *e = &g_ave[pslot(idx)];
     if (now < g_avx_t[idx]) { memset(g_avx[idx], 0, sizeof g_avx[idx]); memset(g_avs[idx], 0, sizeof g_avs[idx]); g_avx_t[idx] = 0; }   // a new game
@@ -261,7 +262,11 @@ internal void avx_update(ee_player *pl, unsigned idx, uint32_t now) {
     for (int o = 1; o < PLAYER_SLOTS; o++)
         for (int t = 0; t < G_TYPES_N; t++) { float v = g_avx[idx][o][t] * f; g_avx[idx][o][t] = v > (float)cur[o][t] ? v : (float)cur[o][t]; }
     int ne = 0;   // what it sees of the enemy now, buildings too (towers see): the eyes on its own
-    for (int k = 0; k < in->n && ne < 1024; k++) {
+    if (eye_cap < in->n) {
+        struct av_eye *q = realloc(eye, (size_t)in->cap * sizeof *q);
+        if (q) { eye = q; eye_cap = in->cap; }
+    }
+    for (int k = 0; k < in->n && ne < eye_cap; k++) {
         const struct intel_rec *r = &in->r[k];
         ee_player *o = r->t == in->last && r->x >= 0 ? player_at(r->owner) : NULL;
         if (o && is_enemy(pl, o)) { eye[ne].p = iv2(r->x, r->y); eye[ne++].o = r->owner; }

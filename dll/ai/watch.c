@@ -48,7 +48,7 @@ internal int wt_in_sight(ee_player *pl, ivec2 p) {
     int size = map ? (int)map_get_size(map) : 0;
     if (!pl || p.x < 0 || p.y < 0 || p.x >= size || p.y >= size) return 0;
     ee_tile *t = map_tile_at(p.x, p.y);
-    return t && sight_count(tile_get_sight(t)[player_get_index(pl)]) >= 2;
+    return tile_in_sight(t, pslot(player_get_index(pl)));
 }
 // largest first, then by the middle (a cell of the patch: no two patches share it) - by size alone the order of equal
 // ones, and which a full list cut, was the C library sort's (lockstep: every PC must keep the same patches)
@@ -135,7 +135,7 @@ internal void watch_tick(ee_player *pl, unsigned idx, uint32_t now) {
             unsigned r = g_ter.lab[y * size + x];
             ee_tile *t = tiles[y * size + x];
             if (!t || r >= (unsigned)n || (g_ter.cls[y * size + x] & (TER_LAND | TER_TREE)) != TER_LAND) continue;
-            int in = sight_count(tile_get_sight(t)[pi]) >= 2;
+            int in = tile_in_sight(t, pi);
             if (in) w->last[c] = now ? now : 1;
             w->share[c] = (uint8_t)(w->share[c] - w->share[c] / 8 + (in ? 31 : 0));
             if (!gr[r]) continue;

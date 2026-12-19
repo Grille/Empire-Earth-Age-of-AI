@@ -27,31 +27,27 @@ internal int g_avoid_weight = 2000;     // route cost per tower covering a step 
 internal int g_avoid_margin = 6;        // tiles added to the tower's range
 
 
-// What player pl knows of unit u. The count (u +0x14 -> +0xC, per player slot) is how many of pl's (and its allies')
-// units see u now - plus a floor every unit of the human carries in the AIs' slots, everywhere and always (the AIs
-// see all of the human's units; docs/engine-notes.md). [ai_base] honest_vision (intel.c): seen = above that floor, or a
-// building pl has seen before (still where it was - a human remembers it on the map), the default; 0: the count as
-// the game keeps it - all-knowing about the human.
+// What player pl knows of unit u. The count (u +0x14 -> +0xC, per player slot) is its tile's: 0 never explored, 1
+// explored, 2 and more in sight (game/api/map.c THE SIGHT COUNT). [ai_base] honest_vision (intel.c): seen = in sight, or
+// a building pl has seen before (still where it was - a human remembers it on the map), the default; 0: anything on
+// ground it has explored - with the whole map handed over (honest_map 0) all there is. Until 2026-12-19 the count had
+// to be above the least one of its owner's units, taken for a "floor" the game gave the human's: that was the 1 of a map
+// explored whole, and with honest_map a single unit on unexplored ground made it 0 - everything of that player on
+// explored ground was seen from then on (Small Islands from epoch 8, minute 60: 598 of an AI's enemies' "seen", 64 in
+// its sight).
 internal int g_honest_vision = 1;
 internal int honest_vision_on(void) { return g_honest_vision; }   // eeaimod.c rm_tick: the others' foundations unseen too
-internal uint16_t g_vis_floor[PLAYER_SLOTS][PLAYER_SLOTS];               // [viewer][owner]: the least count among the owner's units (intel.c)
 internal int intel_remembers(ee_player *pl, ee_unit *u);   // intel.c: a building pl has seen
 internal void intel_soldiers(ee_player *pl, int x, int y, int r, float *hp, float *att, float *pw, int *n);   // intel.c
 internal void intel_army(ee_player *pl, float *hp, float *att, float *pw, int *n);
 internal uint32_t intel_looked_ago(ee_player *pl, int x, int y);
 internal int intel_revealed(unsigned pi, ee_unit *u);   // intel.c: hitting one of pl's units now
 internal int seen_by(ee_unit *u, ee_player *pl) {
-    ee_unit_vis *v = unit_get_vis(u);
     unsigned pi = (unsigned)player_get_index(pl);
-    if (!v || pi >= PLAYER_SLOTS) return 0;
-    uint16_t *vis = unit_vis_get_seen(v);
-    if (!vis) return 0;
-    unsigned c = sight_count(vis[pi]);
-    if (!g_honest_vision) return c != 0;
+    if (pi >= PLAYER_SLOTS || !unit_get_vis(u)) return 0;
+    if (!g_honest_vision) return explored_by(u, pl) != 0;
     if (foundation_unseen(u, unit_get_type_data(u), pl)) return 0;   // another's foundation: its owner's (grid.c)
-    ee_player *o = unit_get_owner(u);
-    unsigned oi = o ? pslot(player_get_index(o)) : 0;
-    if (c > g_vis_floor[pi][oi] || intel_revealed(pi, u)) return 1;
+    if (unit_in_sight(u, pi) || intel_revealed(pi, u)) return 1;
     int fam = unit_type_get_class_id(unit_get_type_data(u));
     return (class_is_structure(fam)) && intel_remembers(pl, u);   // intel.c intel_kind: what stays where it was
 }
@@ -2308,7 +2304,6 @@ internal void attack_new_game(void) {
     memset(g_threat, 0, sizeof g_threat);
     memset(g_breaches, 0, sizeof g_breaches);
     memset(g_route_stats, 0, sizeof g_route_stats);
-    memset(g_vis_floor, 0, sizeof g_vis_floor);
     memset(g_cancel_why, 0, sizeof g_cancel_why);
     memset(g_leash_stats, 0, sizeof g_leash_stats);
     memset(g_siege_st, 0, sizeof g_siege_st);
