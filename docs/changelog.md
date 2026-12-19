@@ -13,6 +13,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns
   fill in where units can't: no Tank Factory, little room in the population, no food or iron, or bombers already there
   and the factory too slow. In tests against waves of 30 bombers they lost a quarter fewer citizens.
+- **Computer players scout with a balloon.** Once an enemy has reached World War I, each keeps one observation balloon
+  over the enemies' land, out of reach of the anti-air it knows. So it finds your airports and bombers while they are
+  still being built up, and has anti-air ready before the first raid: in tests, half as many citizens killed by bombs.
+  Shoot the balloon down, and the next one takes 3 minutes or longer. A personality's `priorities` has the new row
+  `scout`.
 - **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
   its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
   once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,

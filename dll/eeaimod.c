@@ -158,6 +158,7 @@ internal void returns_tick(ee_player *pl, uint32_t now);    // returns.c: what e
 internal void plans_tick(ee_player *pl, uint32_t now);      // plans.c: the strategy plan, picked and changed on the returns
 internal void plans_install(const char *autotest_ini);
 internal void airguard_new_game(void);
+internal void balloon_tick(ee_player *pl, uint32_t now);    // balloon.c: a balloon over the enemy's land
 internal void carriers_new_game(void);
 internal void holy_tick(ee_player *pl, uint32_t now);   // holy.c: priests and prophets
 internal void holy_new_game(void);
@@ -326,6 +327,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl) && (game || player_ai_toggle(pl, SM_AIT_ATTACK))) airstrike_tick(pl, now);
     if (pl && !is_vanilla(pl) && (game || player_ai_toggle(pl, SM_AIT_ATTACK))) atomic_tick(pl, now);   // (after it: its picture of the anti-air)
     if (pl && !is_vanilla(pl) && !game) airguard_tick(pl, now);   // airguard.c: anti-air buildings and fighters (the game's computer player off)
+    if (pl && !is_vanilla(pl) && !game) balloon_tick(pl, now);   // balloon.c: a balloon over the enemy's land
     if (pl && !is_vanilla(pl) && !game) holy_tick(pl, now);   // holy.c: priests and prophets (the game's computer player off)
     if (pl && !is_vanilla(pl) && !game) heroes_tick(pl, now);   // heroes.c: strategists and warriors (the same)
     if (pl && !is_vanilla(pl)) returns_tick(pl, now);   // returns.c: what each kind of force kills and loses for what is fielded
@@ -678,6 +680,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/atomic.c"        // the atomic bombers: a blast worth its price, none of its own side in it, a way it survives
 #include "ai/atomic_mass.c"   // ... and many of them in together at what stands behind guns
 #include "ai/airguard.c"      // the air guard: anti-air buildings and fighters while the game's computer player is off
+#include "ai/balloon.c"       // the balloon: a look at the enemy's land from the air - the airports above all
 #include "ai/wingmen.c"       // the wingmen: a bombers' wing's escort - pure fighters over its position, at the enemy's aircraft
 #include "ai/carriers.c"      // the carriers: behind the fleets, their planes at enemy aircraft and ships (navy.c NR_CARR)
 #include "ai/returns.c"       // the returns: what each kind of force kills and loses for what it fields (the strategy plans' step 1)
@@ -1102,6 +1105,7 @@ internal void install(HMODULE self) {
     teleporter_install(g_autotest ? g_ini : NULL);
     build_install();
     airguard_install(g_autotest ? g_ini : NULL);
+    balloon_install(g_autotest ? g_ini : NULL);
     plans_install(g_autotest ? g_ini : NULL);
     skirmish_install(g_autotest ? g_ini : NULL);
     spoils_install();

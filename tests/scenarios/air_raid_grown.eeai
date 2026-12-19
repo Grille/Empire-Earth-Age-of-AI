@@ -1,0 +1,19 @@
+// air_raid_grown.eeai: the bomber mass of air_raid_weak.eeai as a player gets it together: two airports first, its B-17s
+// two at a time over the 12 minutes before the first raid (there the airports stood 2 minutes before it: nothing an AI
+// could have noticed). Measures what an AI does with what it can know before the first bomb: an enemy airport seen,
+// bombers seen. Same base ini (random_map=Small Islands,seed=101,start_epoch=10,landing=0,surrender=0,
+// variant_players=2,v_air_strike=0). P2's airports at BUILD - 4, 30 B-17s from BUILD to START, raids at the weakest spot
+// from START on, new ones one each 45 s.
+
+let BUILD = 18min
+let START = 30min
+defence(2, 0)
+wait_until(BUILD - 4min)
+spawn(2, unit.b_airport, 80, 24, 1)
+spawn(2, unit.b_airport, 72, 32, 1)
+every(0.8min, BUILD, START - 0.4min, (n) => {
+    spawn(2, unit.a_bomber_11_b_17, 76, 28, 2)
+})
+every(0.33min, START + 0.2min, START + 60min, (run) => {
+    airraid(2, 77, 28, -1, -1, unit.a_bomber_11_b_17, 30, 45)
+})

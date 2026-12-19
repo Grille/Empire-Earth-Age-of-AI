@@ -913,6 +913,8 @@ internal void __thiscall hook_pay(ee_player *pl, void *what, int b, int c) {
 internal void navy_income(unsigned idx, int type, int amount);
 internal int navy_pays(unsigned idx, int type);
 internal int navy_economy(int type, int landing_order);
+internal int bl_type(int t);   // balloon.c: the balloon
+internal int scout_type(int t);   // ... the Canine Scout and the balloon, the economy's
 internal void navy_hold(ee_player *pl, unsigned idx, int reserve[7]);
 internal int navy_account(unsigned idx, int r);
 internal int navy_earmarked(unsigned idx);   // navy.c (stage 4): a warship spends the account through the reserve
@@ -2248,7 +2250,7 @@ internal int land_soldier(int type) {
     ee_unit_type *td = type_data(type);
     if (!td || unit_type_get_id(td) != type || unit_type_get_class_id(td) != CLS_LAND) return 0;   // a real record of this type
     if (ut_role(type, UTR_SIEGE | UTR_RAM | UTR_CITIZEN) || type == UT(PRIEST) || type == UT(PROPHET)) return 0;
-    if (type == UT(DOMESTIC_WOLF)) return 0;   // the Canine Scout (attack 0): explore.c's, no soldier
+    if (scout_type(type)) return 0;   // the Canine Scout and the balloon (attack 0): explore.c's, balloon.c's, no soldiers
     return 1;
 }
 // Requests that may be replaced: every military unit but ships (navies on water maps), siege and rams (the siege
@@ -2477,7 +2479,7 @@ internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg
     sv_log(idx, now);
     int rival = military && !req_unit && !ship && !g_priority_mil && rival_at_home(pl, idx, now);   // A RIVAL AT HOME
     prio_hold(pl, (rival ? S_RIVAL : 0) | (military ? S_MIL : 0) | (ship ? S_SHIP : 0) | (req_unit ? S_REQ : 0) | (g_priority_mil || g_landing_order ? S_ORDER : 0) |
-                  (tr_econ ? S_TR_ECON : 0) | (prio_air_type(idx, req[0]) ? S_AIR : 0) | (!military && (is_citizen_type(req[0]) || req[0] == UT(DOMESTIC_WOLF)) ? S_CIT : 0), reserve, sp);   // what's above this order (priority.c)
+                  (tr_econ ? S_TR_ECON : 0) | (prio_air_type(idx, req[0]) ? S_AIR : 0) | (!military && (is_citizen_type(req[0]) || scout_type(req[0])) ? S_CIT : 0), reserve, sp);   // what's above this order (priority.c)
     g_sv_order = -1;
     for (int r = 2; r < 7; r++) reserve[r] += sp[r];
     int svh[7] = { 0 };   // THE SAVINGS: its pool's saving's cost, held from the pool's account too (not from the saved type itself)
@@ -2503,7 +2505,7 @@ internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg
     }
     // the Canine Scout paid as a citizen is (explore.c: the start's search for food - behind the epoch's reserve its
     // orders were refused 24-37 times in a row, 1 of 12 AIs had one by minute 20)
-    int ep = current_epoch(pl), cmode = copper_mode(pl), cit = is_citizen_type(req[0]) || req[0] == UT(DOMESTIC_WOLF);
+    int ep = current_epoch(pl), cmode = copper_mode(pl), cit = is_citizen_type(req[0]) || scout_type(req[0]);
     int recover = recovering(pl);
     for (int r = 2; r < 7; r++) {
         int visible = req_unit ? stock[r] : ship && navy_earmarked(idx) ? stock[r] - sp[r] : stock[r] - reserve[r];   // a requirement unit: the epoch waits for it
@@ -2549,7 +2551,7 @@ internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg
             if (rival && r != 2) allowed = stock[r];   // A RIVAL AT HOME: all but food
             if (visible > allowed) visible = allowed;
         }
-        if (g_expand_order) visible = stock[r];
+        if (g_expand_order || bl_type(req[0])) visible = stock[r];   // ... the balloon: the row "scout" holds its price
         if (recover && cit) visible = stock[r];   // RECOVERY: the whole stock for citizens
         if (recover && military && !req_unit && !g_priority_mil && !base_threatened(idx) && !rival) visible = 0;   // and no soldiers
         if (no_work) visible = 0;
@@ -2713,7 +2715,7 @@ internal uintptr_t train_call(void *um, ee_player *pl, unsigned idx, int *req, u
         // place (the player 2026-12-09: "so many orders shoudlnt be able to stack up" - the ferry orders one more each
         // time those it ordered didn't come within FY_ORDER): TRAIN_SAME of their kind a building
         int same = pl && (is_transport(req[0]) || is_fishing_boat(req[0]));
-        int depth = same ? TRAIN_SAME : pl && !is_citizen_type(req[0]) && req[0] != UT(DOMESTIC_WOLF) ? TRAIN_QUEUE(idx) : 0;   // the Canine Scout too: a Town Center's queue is its citizens' (explore.c)
+        int depth = same ? TRAIN_SAME : pl && !is_citizen_type(req[0]) && !scout_type(req[0]) ? TRAIN_QUEUE(idx) : 0;   // the scouts too: a Town Center's queue is its citizens' (explore.c)
         // ONE REGION: the game hands a request to the producers of one region only (ee_unit_mgr::train: the one its
         // fourth value names, else the one with the most producers), so the room is counted there - counted over every
         // producer, the idle ones elsewhere let a request through into one building already full (the player
@@ -2821,8 +2823,8 @@ __attribute__((noinline)) internal uintptr_t __thiscall hook_train_units(ee_unit
     if (pl && game_site && !own_ship && !g_priority_mil && !g_landing_order) pick = navy_pick(pl, idx, asked);
     if (pick) req[0] = pick;
     // fishing boats and the landing's transports: economy (navy.c); warships on a water map: the navy account; the Canine
-    // Scout economy too (explore.c: the start's search, before the army has money)
-    int military = !is_citizen_type(req[0]) && req[0] != UT(DOMESTIC_WOLF) && !(pl && navy_economy(req[0], g_landing_order));
+    // Scout economy too (explore.c: the start's search, before the army has money), and the balloon (balloon.c)
+    int military = !is_citizen_type(req[0]) && !scout_type(req[0]) && !(pl && navy_economy(req[0], g_landing_order));
     int ship = military && pl && navy_pays(idx, req[0]);
     int req_unit = military && pl && requirement_unit(pl, req[0]);   // counts for the next epoch
     const struct ai_cfg *cfg = pl ? cfg_of(pl) : NULL;
