@@ -125,8 +125,10 @@ at 0.1 min - memory never set, logged, not used; harmless, but a sign the game r
   (bits of text in one process, 0 in the next). A man's type (32) and a woman's (480) so were the same kind or not by
   chance. Now the bytes the game sets are compared (spec unit_type.terrain_kinds). 12 games after it: all 24 PCs alike.
 - It fits what is written above - citizens, few branches, the vanilla AI too, nothing without the mod known - but that
-  setup's games were not played again. **Still open**: a first-second difference (1056 ms, stock and units) in 2 of
-  about 40 multiplayer games, with and without the rules.
+  setup's games were not played again.
+- **Not one of these**: a difference at 1056 ms (stock and units) in 2 of about 40 of the multiplayer games. No game
+  had parted: mp.sh fetched a PC's trace from its slot's folder once all PCs had ended, and where another test game had
+  taken the slot meanwhile it was that game's (one with the other rules). The trace is kept as the run ends since.
 
 ## Why it matters
 

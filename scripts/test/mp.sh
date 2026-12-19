@@ -15,7 +15,7 @@
 cd "$(dirname "$0")/../.."
 MIN=${1:?minutes}; KEYS=${2:-}
 HUMANS=${HUMANS:-2}; STEPS=${STEPS:-20000}
-STAMP=$(date +%Y%m%d_%H%M%S)
+STAMP=$(date +%Y%m%d_%H%M%S)_$$   # two started in one second: their runs' names and traces apart
 MAP=${MAP:-random_map=Continental,ai_count=2,seed=101}
 # sync_dump: the first second's stock and units always - a difference at the very first steps was seen twice and never
 # again on a rerun, so its details have to be in the trace that shows it
@@ -59,17 +59,18 @@ for i in $(seq 1 $((HUMANS - 1))); do
     run -Name "$(name $i)" -Tag "_mp${STAMP}_join$i" -IniExtra "mp=join,mp_host=$H,mp_seat=$i,$base" > "$mark.r$i" &
     pc=$!
     sleep 1
-    until d=$(folder $i); do sleep 1; kill -0 $pc 2>/dev/null || break; done
-    eval "D$i=\$d"
+    until folder $i > /dev/null; do sleep 1; kill -0 $pc 2>/dev/null || break; done
 done
 wait
 crash=0
-for i in $(seq 0 $((HUMANS - 1))); do report "$mark.r$i" || crash=1; done
-rm -f "$mark" "$mark".r*
 for i in $(seq 0 $((HUMANS - 1))); do
-    eval "d=\$D$i"
-    cp "$d/synctrace.txt" "local/work/mp_${STAMP}_pc$i.txt" 2>/dev/null
+    report "$mark.r$i" || crash=1
+    # its trace: kept beside its log when it ended (testd.py archive) - its slot's folder is another game's by now
+    f=$(sed -n 's/.*log: //p' "$mark.r$i" | tail -1 | tr -d '\r' | tr '\\' '/')
+    b=${f##*/autotest_}
+    [ -n "$f" ] && mv "${f%/*}/sync_${b%.csv*}.txt" "local/work/mp_${STAMP}_pc$i.txt" 2>/dev/null
 done
+rm -f "$mark" "$mark".r*
 local/venv/Scripts/python.exe - "$STAMP" $crash $(seq 0 $((HUMANS - 1))) <<'EOF'
 import sys
 stamp, crash, slots = sys.argv[1], sys.argv[2] == '1', sys.argv[3:]
