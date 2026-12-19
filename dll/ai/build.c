@@ -212,7 +212,11 @@ internal int bd_game(ee_unit *a, ee_unit_type *td) {
 // MEASURED (4 AIs on large maps from epoch 0, 120 minutes, seeds 709-726 not used while it was tuned, 72 AIs a map, with
 // it against without): on Plains the Copper Age at minute 48.8 (50.2), the Bronze Age reached by 58 (44), 78 citizens at
 // minute 60 (74), 7% more income by 90; on Continental no difference (47.1 and 46.7, 64 and 61, 101 and 100); on Small
-// Islands (12 AIs only) the Copper Age at 49.3 (52.6). 2 to 4 more dead an AI by minute 60. While tuning (few games each):
+// Islands (12 AIs only) the Copper Age at 49.3 (52.6). 2 to 4 more dead an AI by minute 60. With room (the player, the
+// same day: "you only testing on packed maps? ... tuning expanmsion only makes sence for situation where the ai can
+// expand"; Gigantic, seeds 801-806, 24 AIs a map): the Copper Age at 42.4 (45.5) on Continental and 47.2 (51.2) on
+// Plains, at minute 60 119 citizens (106) and 85 (75) and 8 - 10% more income, no more dead. Not for more berries: the
+// game's scripts lay as many on every size (2 a start, on Continental a third and 2 between them). While tuning (few games each):
 // the berries alone gained nothing (2 or 3 patches a side), nor did morale Houses kept back until the farms.
 internal int bd_food_ground(struct tv_st *s, unsigned idx, ivec2 p, ivec2 home, const ivec2 *rival, int nriv) {
     for (int j = 0; j < nriv; j++) if (ivec2_dist2(p, rival[j]) * 10 < ivec2_dist2(p, home) * 17) return 0;
