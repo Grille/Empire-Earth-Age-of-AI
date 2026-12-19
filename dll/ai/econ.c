@@ -917,6 +917,16 @@ internal void __thiscall hook_pay(ee_player *pl, void *what, int b, int c) {
     }
     mt_paid(pl, what, before, stock);
 }
+// ... AND TAKE THEIR TIME (the player 2026-12-19: "yes, same research time"): the game gives a computer player half the
+// research time of an epoch (EETechTreeEpoch's own vf4); the mod's get the data's, a human's. The game's own computer
+// player keeps its half
+internal int __thiscall hook_epoch_time(ee_tt_epoch *rec) {
+    ee_tech *epoch = (ee_tech *)rec;
+    ee_tech_tree *tt = tech_get_tree(epoch);
+    ee_player *pl = tt ? tech_tree_get_player(tt) : NULL;
+    if (!pl || player_is_human(pl) || is_vanilla(pl) || GAME_AI(pslot(player_get_index(pl)))) return tt_epoch_research_time(rec);
+    return ee_tech_tree_node_research_time(epoch);
+}
 // navy.c (docs/navy.md stage 1): the navy account on water maps
 internal void navy_income(unsigned idx, int type, int amount);
 internal int navy_pays(unsigned idx, int type);
@@ -2533,6 +2543,11 @@ internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg
         // MEASURED against min_workforce's 40 (Continental 80 minutes, seeds 1-6, 18 AIs): the Tool Age at minute 24.4
         // (30.1), the Copper Age at 39.6 (41.4), all 18 both; population at minute 75 2747 (2751). Planetfall (seeds 1-3,
         // 12 AIs): 109 citizens trained in 15 minutes (174), the Tool Age by 4 (none); a sea start of 100 the same.
+        // THE STONE AGE SOONER, tried 2026-12-19: since the epochs are paid (hook_pay) it is 54 citizens for 2706 food and
+        // the Stone Age at minute 33 on Continental, 37 on Plains (22 free). Fewer citizens first - the next epoch's food
+        // alone (22), one and a half times that, 60% of both epochs' (32) - 24 AIs a cell, 120 minutes: there by 29 - 33,
+        // the Copper Age 4 - 10 minutes later on Continental and within 3.4 sooner on Plains, 2 - 48 fewer citizens at
+        // minute 60, 10 - 42% less income by then, 3 - 30% by 120 and fewer kills, on both maps: left as it is
         if (cit && cmode == 1 && ep < FARM_EPOCH) {
             if (r != 2 || workforce(pl) < 10) visible = stock[r];
             else if (workforce(pl) * unit_cost(pl, req[0], 2) < reserve[2] && stock[2] + (int)((float)wild_food(pl) * g_wild_share) >= reserve[2] + CIT_FOOD_MARGIN)
@@ -2995,6 +3010,8 @@ internal void econ_install(const char *autotest_ini) {
                     g_sub_wait);
     }
     g_pay_hooked = patch_cp_pay(hook_pay);
+    int timed = patch_epoch_time(hook_epoch_time);
+    if (g_log) fprintf(g_log, "# epochs: the computer players' price %s, their research time %s\n", g_pay_hooked ? "a human's" : "NOT hooked", timed ? "a human's" : "NOT hooked");
     int ok = patch_cp_add_resource(hook_add_resource), of = 1;
     int human_ok = patch_human_stock_add(hook_stock_add);
     if (g_log) fprintf(g_log, "# income shares: the stock add hooked - computer players %d, humans %d\n", ok, human_ok);

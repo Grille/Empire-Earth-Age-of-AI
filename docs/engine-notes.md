@@ -1546,7 +1546,8 @@ conditions, 162 states with their ids) were dumped by a helper, not kept in the 
   upgrade_stragglers (every 30 s). Tower line 47, 461-466; walls 467-472; gates 473, 454, 444, 443, 442, 294.
 - Spending: EEComputerPlayer::vf45 0x43F53D (pay a unit/building/tech; skips record +0x4C epoch 0..13: a computer player's
   epochs are free, its check vf32 0x431502 passes them whatever the stock is; the mod's AIs pay since 2026-12-19, econ.c
-  hook_pay THE EPOCHS ARE PAID) -> vf46
+  hook_pay THE EPOCHS ARE PAID; an epoch's research time, EETechTreeEpoch::vf4 0x5BD685, is half the data's for a computer
+  player - the mod's get a human's, econ.c hook_epoch_time) -> vf46
   0x43F526 (stock[type] -= amount). Units and research are paid from the production queue 0x5E8908, buildings
   from 0x62EF8A. AddResource (vf18) is income only.
 - Resource zones (player+0xB50, map-wide, shared by all players, 0x28 bytes, +0x18 active for this AI, +8 vector

@@ -94,6 +94,10 @@ unsafe struct EETechTreeNode
     [slot(3), address((ee)0x005BE8B4, (aoc)0x005CEF26), vtable_site("tech_price")]
     extern int32 price(int32 resource, int32 maker, float32 factor);
 
+    /// its research time, the data's (+0x58)
+    [slot(4), address((ee)0x005BE76B, (aoc)0x005CEE02)]
+    extern int32 research_time();
+
     /// AoC's takes an argument: called in the 2017 update only
     [address((ee)0x005BF335, (aoc)0x005CFA53)]
     extern int32 grant();
@@ -258,9 +262,14 @@ unsafe struct EETechTree
     extern void ui_refresh(uint8 timer);
 }
 
-/// the tech tree's epoch records, TT + 8 + epoch * 0x54
-unsafe struct ee_tt_epoch
+/// the tech tree's epoch records, TT + 8 + epoch * 0x54: nodes of their own kind
+[@base(typeof(EETechTreeNode)), c_type("ee_tt_epoch"), vtable((ee)0x00830838, (aoc)0x0084612C)]
+unsafe struct EETechTreeEpoch
 {
+    /// an epoch's research time: the data's for a human player, half of it for a computer player
+    [address((ee)0x005BD685, (aoc)0x005CE0EB), overrides(typeof(EETechTreeNode)), vtable_site("epoch_time")]
+    extern int32 research_time();
+
     /// the tech tree code's reads (unchanged)
     [offset(0x8), found(v)]
     ee_tech_data* tech_data;

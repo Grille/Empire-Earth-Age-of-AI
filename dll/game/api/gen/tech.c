@@ -95,6 +95,11 @@ internal inline int tech_price(ee_tech *tech, int resource, int maker, float fac
 internal tech_price_fn fn_ee_tech_tree_node_price;
 internal inline int ee_tech_tree_node_price(ee_tech *tech, int resource, int maker, float factor) { return fn_ee_tech_tree_node_price(tech, resource, maker, factor); }
 internal inline int patch_tech_price(tech_price_fn h) { return patch_vtable(vt_ee_tech_tree_node, (int)slot_tech_price, (uintptr_t)fn_ee_tech_tree_node_price, (void *)h); }
+// its research time, the data's (+0x58)
+typedef int (__thiscall *tech_research_time_fn)(ee_tech *);
+internal inline int tech_research_time(ee_tech *tech) { return ((tech_research_time_fn)(*(void ***)tech)[slot_tech_research_time])(tech); }
+internal tech_research_time_fn fn_ee_tech_tree_node_research_time;
+internal inline int ee_tech_tree_node_research_time(ee_tech *tech) { return fn_ee_tech_tree_node_research_time(tech); }
 // AoC's takes an argument: called in the 2017 update only
 typedef int (__thiscall *tech_grant_fn)(ee_tech *);
 internal tech_grant_fn fn_tech_grant;
@@ -248,8 +253,65 @@ typedef void (__thiscall *tech_tree_ui_refresh_fn)(ee_tech_tree *, uint8_t);
 internal tech_tree_ui_refresh_fn fn_tech_tree_ui_refresh;
 internal inline void tech_tree_ui_refresh(ee_tech_tree *tech_tree, uint8_t timer) { fn_tech_tree_ui_refresh(tech_tree, timer); }
 
-// class ee_tt_epoch (ee_tt_epoch)
-// the tech tree's epoch records, TT + 8 + epoch * 0x54
+// class EETechTreeEpoch (ee_tt_epoch)
+// the tech tree's epoch records, TT + 8 + epoch * 0x54: nodes of their own kind
+// EETechTreeNode's, the base's
+// (vf6 sets it)
+// researched - EETechTreeNode::vf6 sets it (0x5BF335 / 0x5CFA53)
+internal inline uint8_t tt_epoch_get_researched(const ee_tt_epoch *o) { return *(uint8_t *)((uint8_t *)o + of_tech_researched); }
+internal inline void tt_epoch_set_researched(ee_tt_epoch *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_tech_researched) = v; }
+internal inline uint8_t *tt_epoch_researched_at(const ee_tt_epoch *o) { return (uint8_t *)((uint8_t *)o + of_tech_researched); }
+// (vf1, vf6 test it)
+// available - vf1 and vf6 test it
+internal inline uint8_t tt_epoch_get_available(const ee_tt_epoch *o) { return *(uint8_t *)((uint8_t *)o + of_tech_available); }
+internal inline void tt_epoch_set_available(ee_tt_epoch *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_tech_available) = v; }
+internal inline uint8_t *tt_epoch_available_at(const ee_tt_epoch *o) { return (uint8_t *)((uint8_t *)o + of_tech_available); }
+// the tech tree code's reads (unchanged)
+internal inline ee_tech_data *tt_epoch_get_data(const ee_tt_epoch *o) { return *(ee_tech_data **)((uint8_t *)o + of_tech_data); }
+internal inline void tt_epoch_set_data(ee_tt_epoch *o, ee_tech_data *v) { *(ee_tech_data **)((uint8_t *)o + of_tech_data) = v; }
+internal inline ee_tech_data **tt_epoch_data_at(const ee_tt_epoch *o) { return (ee_tech_data **)((uint8_t *)o + of_tech_data); }
+// its tree
+internal inline ee_tech_tree *tt_epoch_get_tree(const ee_tt_epoch *o) { return *(ee_tech_tree **)((uint8_t *)o + of_tech_tree); }
+internal inline void tt_epoch_set_tree(ee_tt_epoch *o, ee_tech_tree *v) { *(ee_tech_tree **)((uint8_t *)o + of_tech_tree) = v; }
+internal inline ee_tech_tree **tt_epoch_tree_at(const ee_tt_epoch *o) { return (ee_tech_tree **)((uint8_t *)o + of_tech_tree); }
+// its button: the loader 0x5BD6A8 takes it from table 0x8CFA54 by the record's dbbuttons link (0x5BB037); the
+// command panel (0x651A19, 0x6585BF) reads its +0x20 as the button slot (0..0x5F)
+internal inline ee_button *tt_epoch_get_button(const ee_tt_epoch *o) { return *(ee_button **)((uint8_t *)o + of_tech_button); }
+internal inline void tt_epoch_set_button(ee_tt_epoch *o, ee_button *v) { *(ee_button **)((uint8_t *)o + of_tech_button) = v; }
+internal inline ee_button **tt_epoch_button_at(const ee_tt_epoch *o) { return (ee_button **)((uint8_t *)o + of_tech_button); }
+// the tech tree code's reads (unchanged)
+internal inline int tt_epoch_get_epoch(const ee_tt_epoch *o) { return *(int *)((uint8_t *)o + of_tech_epoch); }
+internal inline void tt_epoch_set_epoch(ee_tt_epoch *o, int v) { *(int *)((uint8_t *)o + of_tech_epoch) = v; }
+internal inline int *tt_epoch_epoch_at(const ee_tt_epoch *o) { return (int *)((uint8_t *)o + of_tech_epoch); }
+// the last epoch the tech belongs to (the constructor 13, AoC 14); the build manager drops a queued building
+// whose tech fell behind
+internal inline int tt_epoch_get_last_epoch(const ee_tt_epoch *o) { return *(int *)((uint8_t *)o + of_tech_last_epoch); }
+internal inline void tt_epoch_set_last_epoch(ee_tt_epoch *o, int v) { *(int *)((uint8_t *)o + of_tech_last_epoch) = v; }
+internal inline int *tt_epoch_last_epoch_at(const ee_tt_epoch *o) { return (int *)((uint8_t *)o + of_tech_last_epoch); }
+// 1 by default; cleared when a building queues the tech (a tech is queued once)
+internal inline uint8_t tt_epoch_get_queueable(const ee_tt_epoch *o) { return *(uint8_t *)((uint8_t *)o + of_tech_queueable); }
+internal inline void tt_epoch_set_queueable(ee_tt_epoch *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_tech_queueable) = v; }
+internal inline uint8_t *tt_epoch_queueable_at(const ee_tt_epoch *o) { return (uint8_t *)((uint8_t *)o + of_tech_queueable); }
+// the tech is switched off (its data's +0x7F, the scenario's player technology); 0x5BF3B3 passes it on to the
+// techs that require it
+internal inline uint8_t tt_epoch_get_disabled(const ee_tt_epoch *o) { return *(uint8_t *)((uint8_t *)o + of_tech_disabled); }
+internal inline void tt_epoch_set_disabled(ee_tt_epoch *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_tech_disabled) = v; }
+internal inline uint8_t *tt_epoch_disabled_at(const ee_tt_epoch *o) { return (uint8_t *)((uint8_t *)o + of_tech_disabled); }
+// its unit type's media are loaded for the player: ee_scen_effect::run 0x5AD29B loads them (0x558CB6(unit type,
+// 0x7F) -> 0x627D0F, which loads the type's resources once, a mask bit per kind) for a tech that needs them
+// (0x5BF041) and sets 1; the grant 0x5BF4C8 and the destructor 0x5BE7B3 unload them (0x55C0A2 -> 0x628285) and
+// clear it (the AoC decompilation: mIsUnitMediaLoaded, SetUnitClassMedia / UnloadUnitClassMedia)
+internal inline uint8_t tt_epoch_get_unit_media_loaded(const ee_tt_epoch *o) { return *(uint8_t *)((uint8_t *)o + of_tech_unit_media_loaded); }
+internal inline void tt_epoch_set_unit_media_loaded(ee_tt_epoch *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_tech_unit_media_loaded) = v; }
+internal inline uint8_t *tt_epoch_unit_media_loaded_at(const ee_tt_epoch *o) { return (uint8_t *)((uint8_t *)o + of_tech_unit_media_loaded); }
+internal inline uint8_t *tt_epoch_get_kids_begin(const ee_tt_epoch *o) { return *(uint8_t **)((uint8_t *)o + of_tech_kids_begin); }
+internal inline void tt_epoch_set_kids_begin(ee_tt_epoch *o, uint8_t *v) { *(uint8_t **)((uint8_t *)o + of_tech_kids_begin) = v; }
+internal inline uint8_t **tt_epoch_kids_begin_at(const ee_tt_epoch *o) { return (uint8_t **)((uint8_t *)o + of_tech_kids_begin); }
+// an epoch's research time: the data's for a human player, half of it for a computer player
+typedef int (__thiscall *tt_epoch_research_time_fn)(ee_tt_epoch *);
+internal tt_epoch_research_time_fn fn_tt_epoch_research_time;
+internal inline int tt_epoch_research_time(ee_tt_epoch *tt_epoch) { return fn_tt_epoch_research_time(tt_epoch); }
+internal inline int patch_epoch_time(tt_epoch_research_time_fn h) { return patch_vtable(vt_ee_tech_tree_epoch, (int)slot_tech_research_time, (uintptr_t)fn_tt_epoch_research_time, (void *)h); }
 // the tech tree code's reads (unchanged)
 internal inline ee_tech_data *tt_epoch_get_tech_data(const ee_tt_epoch *o) { return *(ee_tech_data **)((uint8_t *)o + of_tt_epoch_tech_data); }
 internal inline void tt_epoch_set_tech_data(ee_tt_epoch *o, ee_tech_data *v) { *(ee_tech_data **)((uint8_t *)o + of_tt_epoch_tech_data) = v; }
@@ -308,6 +370,8 @@ internal int spec_tech_select(int build) {
         of_tech_kids_begin = 0x24;
         slot_tech_price = 3;
         fn_ee_tech_tree_node_price = (tech_price_fn)0x005BE8B4;
+        slot_tech_research_time = 4;
+        fn_ee_tech_tree_node_research_time = (tech_research_time_fn)0x005BE76B;
         fn_tech_grant = (tech_grant_fn)0x005BF335;
         fn_tech_apply = (tech_apply_fn)0x005BF4C8;
         of_button_slot = 0x20;
@@ -341,6 +405,8 @@ internal int spec_tech_select(int build) {
         fn_tech_tree_reach_epoch = (tech_tree_reach_epoch_fn)0x005BC893;
         fn_tech_tree_lookup = (tech_tree_lookup_fn)0x004019A1;
         fn_tech_tree_ui_refresh = (tech_tree_ui_refresh_fn)0x005BC95A;
+        vt_ee_tech_tree_epoch = 0x00830838;
+        fn_tt_epoch_research_time = (tt_epoch_research_time_fn)0x005BD685;
         of_tt_epoch_tech_data = 0x8;
         of_tt_epoch_needed = 0x40;
         of_tt_epoch_done = 0x48;
@@ -379,6 +445,8 @@ internal int spec_tech_select(int build) {
         of_tech_kids_begin = 0x24;
         slot_tech_price = 3;
         fn_ee_tech_tree_node_price = (tech_price_fn)0x005CEF26;
+        slot_tech_research_time = 4;
+        fn_ee_tech_tree_node_research_time = (tech_research_time_fn)0x005CEE02;
         fn_tech_grant = (tech_grant_fn)0x005CFA53;
         fn_tech_apply = (tech_apply_fn)0x005CFBFE;
         of_button_slot = 0x20;
@@ -412,6 +480,8 @@ internal int spec_tech_select(int build) {
         fn_tech_tree_reach_epoch = (tech_tree_reach_epoch_fn)0x005CD2A7;
         fn_tech_tree_lookup = (tech_tree_lookup_fn)0x004018A4;
         fn_tech_tree_ui_refresh = (tech_tree_ui_refresh_fn)0x005CD374;
+        vt_ee_tech_tree_epoch = 0x0084612C;
+        fn_tt_epoch_research_time = (tt_epoch_research_time_fn)0x005CE0EB;
         of_tt_epoch_tech_data = 0x8;
         of_tt_epoch_needed = 0x40;
         of_tt_epoch_done = 0x48;
@@ -440,6 +510,8 @@ internal int spec_tech_check(void) {
     bad += spec_vtable(vt_ee_tech_tree_node, ".?AVEETechTreeNode@@", "EETechTreeNode [vtable]");
     bad += spec_code((uintptr_t)fn_ee_tech_tree_node_price, "EETechTreeNode.price");
     bad += spec_slot(vt_ee_tech_tree_node, slot_tech_price, (uintptr_t)fn_ee_tech_tree_node_price, "EETechTreeNode.price [slot]");
+    bad += spec_code((uintptr_t)fn_ee_tech_tree_node_research_time, "EETechTreeNode.research_time");
+    bad += spec_slot(vt_ee_tech_tree_node, slot_tech_research_time, (uintptr_t)fn_ee_tech_tree_node_research_time, "EETechTreeNode.research_time [slot]");
     bad += spec_code((uintptr_t)fn_tech_grant, "EETechTreeNode.grant");
     bad += spec_code((uintptr_t)fn_tech_apply, "EETechTreeNode.apply");
     bad += spec_code((uintptr_t)fn_tech_tree_epoch_next, "EETechTree.epoch_next");
@@ -449,6 +521,9 @@ internal int spec_tech_check(void) {
     bad += spec_code((uintptr_t)fn_tech_tree_reach_epoch, "EETechTree.reach_epoch");
     bad += spec_code((uintptr_t)fn_tech_tree_lookup, "EETechTree.lookup");
     bad += spec_code((uintptr_t)fn_tech_tree_ui_refresh, "EETechTree.ui_refresh");
+    bad += spec_vtable(vt_ee_tech_tree_epoch, ".?AVEETechTreeEpoch@@", "EETechTreeEpoch [vtable]");
+    bad += spec_code((uintptr_t)fn_tt_epoch_research_time, "EETechTreeEpoch.research_time");
+    bad += spec_slot(vt_ee_tech_tree_epoch, slot_tech_research_time, (uintptr_t)fn_tt_epoch_research_time, "EETechTreeEpoch.research_time [slot]");
     bad += spec_code(data_tech_call_epoch_upgrades, "tech.call_epoch_upgrades");
     bad += spec_code(data_tech_fn_epoch_upgrades, "tech.fn_epoch_upgrades");
     bad += spec_data(data_tech_vts_tech_researched, "tech.vts_tech_researched");
