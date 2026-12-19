@@ -58,5 +58,5 @@ if [ -n "$AOC" ] && [ -f "$AOC/EE-AOC.exe" ] && [ "$AOC" != "$GAME" ]; then
     echo "also into $AOC"
 fi
 reserve_end
-(cd "$A" && git rev-parse HEAD) > "$A/local/work/installed.txt"   # install_wait.sh reads it
+(cd "$A" && git rev-parse "$REV") > "$A/local/work/installed.txt"   # install_wait.sh reads it: the commit built, not HEAD by now (a commit made during the build was reported as installed, 2026-12-19)
 echo "installed $REV"
