@@ -14,10 +14,11 @@
 // game/api/editor_layout.h), the player 2026-12-18: "scaled up instead of having the same scale as the other ui". Each
 // screen says which before it places its controls: its look's (THE LOOKS)
 #define SCR_DESIGN_H 768.0f
+#define SCR_BTN_H 29.33f   // the menus' buttons' height (below: every button and box one)
 
 // THE LOOKS (the player 2026-12-18: "using the editors theme (parchment, yellow text) for the map dialog in the
 // editor", "to make it generaly themable"): everything of a screen that belongs to where it is shown, in one
-// record - its scale, its ground, its colours, its fonts. The menus': the game's setup screens and dialogs, white on black under the
+// record - its scale, its ground, its colours, its fonts and how far its rows are apart. The menus': the game's setup screens and dialogs, white on black under the
 // silver frame. The editor's: its parchment with a raised edge, yellow texts on it darkened as its labels' boxes are
 // (56 percent of it), black fields, black buttons with white text as its Create Map (the same colours as the Windows
 // dialogs': ui/theme.c theme_style_editor), one plain Arial (the player 2026-12-19: "still a difreent font than the
@@ -31,6 +32,7 @@ struct scr_look {
     ee_font *(*font)(enum scr_text what);
     int scaled;         // THE SCALE: the window's, else 1
     int parchment;      // the panel's ground and edge (scr_panel_put)
+    float row, high, line;   // design pixels: a row to the next (a multiple of 4 and 8: THE PHASE), a row's, a bar's and a button's height, a list's line
     unsigned title;     // the title's place: 0 at the left, 1 in the middle (the editor's headings)
     float text[3], focus[3];      // a label's, a value's text, under the mouse
     float idle[3], idle_value[3];   // ... of what does nothing now: on the ground, in a field
@@ -42,12 +44,14 @@ struct scr_look {
     float chosen[3];    // a list's line chosen
 };
 internal const struct scr_look k_scr_menu = {
-    .font = scr_font_menu, .scaled = 1, .text = { 1, 1, 1 }, .focus = { 1, 0.85f, 0.45f }, .idle = { 0.45f, 0.45f, 0.45f }, .idle_value = { 0.45f, 0.45f, 0.45f },
+    .font = scr_font_menu, .scaled = 1, .row = 32, .high = SCR_BTN_H, .line = 26, .text = { 1, 1, 1 }, .focus = { 1, 0.85f, 0.45f }, .idle = { 0.45f, 0.45f, 0.45f }, .idle_value = { 0.45f, 0.45f, 0.45f },
     .button = { 1, 1, 1 }, .button_focus = { 1, 0.85f, 0.45f }, .frame = 0.35f, .edit = 0.4f, .track = 0.55f,
     .bar = { 0.17f, 0.19f, 0.2f }, .bar_ground = 1, .chosen = { 0.3f, 0.34f, 0.36f },
 };
 internal const struct scr_look k_scr_editor = {
-    .font = scr_font_editor, .parchment = 1, .title = 1, .text = { 1, 0.97f, 0.125f }, .focus = { 1, 1, 1 }, .idle = { 0.12f, 0.09f, 0.03f }, .idle_value = { 0.59f, 0.56f, 0.16f },
+    .font = scr_font_editor, .parchment = 1, .row = 24, .high = 22, .line = 20,   // (its own rows 20 apart, its Create Map 22 high; the menus' rows
+    // under its smaller texts stood far apart: the player 2026-12-19, "in the editor it look very spread out")
+    .title = 1, .text = { 1, 0.97f, 0.125f }, .focus = { 1, 1, 1 }, .idle = { 0.12f, 0.09f, 0.03f }, .idle_value = { 0.59f, 0.56f, 0.16f },
     .button = { 1, 1, 1 }, .button_focus = { 1, 0.97f, 0.125f }, .ground = 0.44f, .frame = 0.44f, .field = 1, .edit = 1, .button_ground = 1, .track = 1,
     .bar_ground = 0.45f, .chosen = { 0.32f, 0.26f, 0.08f },
 };
@@ -76,7 +80,6 @@ internal void scr_button_rgb(ee_ui_control *c, float r, float g, float b) { if (
 
 // every button and box one height, the game's diplomacy screen's (the player 2026-12-12): its OK 55 pixels high at
 // 2560 x 1440, 29.3 of the design's; a stack of them 4 apart
-#define SCR_BTN_H 29.33f
 #define SCR_BTN_STEP (SCR_BTN_H + 4)
 // a GERectangle (bottom, left, right, top) in the window's pixels, on whole pixels (the player 2026-12-13: "the lower
 // corners of the boxes ... standing over a pixel sometimes"): the scale puts the layout between pixels (1.875 at 1440

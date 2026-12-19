@@ -27,9 +27,7 @@
 #define MOP_OPT_W 560     // the options' column at most, and at least
 #define MOP_OPT_MIN 380
 #define MOP_LABEL 0.4f    // a row's label: its part of the column
-#define MOP_STEP 32   // a row to the next: a multiple of the phase's 4 and 8 (screen.c THE PHASE)
-#define MOP_GROUP_GAP 8   // ... under a group's last row
-#define MOP_ITEM_H 26     // a line of the list
+#define MOP_GROUP_GAP 8   // under a group's last row (a multiple of 8: screen.c THE PHASE)
 #define MOP_PIC 1024      // the preview's texture, a side
 // the form's groups: the mouse finds a control in the last of them first. The list lies over the options: a click
 // beside it - on the shade, which is the whole window - closes it
@@ -228,7 +226,7 @@ internal struct mop_place mop_layout(void) {
     c.t = MOP_TOP * (float)g_mop.h, c.b = MOP_BOTTOM * (float)g_mop.h;
     c.ft = c.t + scr_px(MOP_MARGIN + MOP_HEAD_H), c.fb = c.b - scr_px(MOP_MARGIN);
     int under = g_mop.setup ? 3 : 2;   // rows under the preview
-    float side = (c.fb - c.ft) / scr_scale() - (float)under * (SCR_BTN_H + MOP_VGAP), opt = wide - MOP_GAP - side;
+    float side = (c.fb - c.ft) / scr_scale() - (float)under * (g_scr_look->high + MOP_VGAP), opt = wide - MOP_GAP - side;
     if (opt > MOP_OPT_W) opt = MOP_OPT_W;
     if (opt < MOP_OPT_MIN) opt = MOP_OPT_MIN;
     if (side > wide - MOP_GAP - opt) side = wide - MOP_GAP - opt;
@@ -249,20 +247,20 @@ internal void mop_flow(void) {
     float y = 0;
     for (int i = 0; i < MOP_ROWS; i++) {
         int k = mop_group_of(i), folded = k >= 0 && g_mop_fold[g_mop_group[k]], last = k >= 0 && MOP_FIRST + i == MOP_GROUP(k)->last;
-        if (k >= 0 && MOP_FIRST + i == MOP_GROUP(k)->first) g_mop.head[k].y = y, y += MOP_STEP;
+        if (k >= 0 && MOP_FIRST + i == MOP_GROUP(k)->first) g_mop.head[k].y = y, y += g_scr_look->row;
         int gone = folded || mop_hidden(i);
         g_mop.row[i].y = gone ? -1 : y;
-        if (!gone) y += MOP_STEP;
+        if (!gone) y += g_scr_look->row;
         if (last) y += MOP_GROUP_GAP;
     }
     g_mop.total = y;
 }
 // the options' rows placed where the column is scrolled to, their texts and colours
 // a row's field in the middle of its height
-internal float mop_field_top(float t) { return scr_whole(t + (scr_px(SCR_BTN_H) - scr_px(SCR_FIELD_H)) / 2); }
+internal float mop_field_top(float t) { return scr_whole(t + (scr_px(g_scr_look->high) - scr_px(SCR_FIELD_H)) / 2); }
 internal void mop_rows(void) {
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
-    float x0 = p->x0, x1 = p->x1, fx = scr_whole(x0 + (x1 - x0) * MOP_LABEL), bh = scr_px(SCR_BTN_H);
+    float x0 = p->x0, x1 = p->x1, fx = scr_whole(x0 + (x1 - x0) * MOP_LABEL), bh = scr_px(g_scr_look->high);
     p->total = scr_px(g_mop.total);
     scr_pane_clamp(p);
     float off = scr_pane_off(p), h = scr_pic_px(SCR_PIC_DROP), pad = scr_px(6);   // (h: a field's height, its arrow's side)
@@ -316,7 +314,7 @@ internal void mop_rows(void) {
 // list or Escape closes it
 internal void mop_list_place(void) {   // its lines where it is scrolled to
     struct scr_pane *p = &g_mop.pane[MOP_P_LIST];
-    float ih = scr_px(MOP_ITEM_H), off;
+    float ih = scr_px(g_scr_look->line), off;
     scr_pane_clamp(p);
     off = scr_pane_off(p);
     int first = (int)(off / ih), row = g_mop.list;
@@ -356,7 +354,7 @@ internal void mop_list_open(int row) {
     while (n < 1000 && mop_item(row, n, &v, text, sizeof text)) { if (v == g_mop.v[row]) at = n; n++; }
     if (!n) return;
     struct mop_place c = mop_layout();
-    float pad = scr_px(SCR_PAD), ih = scr_px(MOP_ITEM_H), h = scr_pic_px(SCR_PIC_DROP);
+    float pad = scr_px(SCR_PAD), ih = scr_px(g_scr_look->line), h = scr_pic_px(SCR_PIC_DROP);
     float x0 = scr_whole(o->x0 + (o->x1 - o->x0) * MOP_LABEL), x1 = o->x1, t = mop_field_top(o->top + scr_px(g_mop.row[row].y) - scr_pane_off(o)), b = t + h;
     float over = t - c.ft, under = c.b - scr_px(8) - b;
     float want = (float)(n < MOP_LIST_MAX ? n : MOP_LIST_MAX) * ih + 2 * pad;
@@ -463,14 +461,14 @@ internal void mop_place_all(void) {
     mop_list_close();
     mop_look_all();
     struct mop_place c = mop_layout();
-    float bh = scr_px(SCR_BTN_H), pad = scr_px(SCR_PAD), m = scr_px(MOP_MARGIN);
+    float bh = scr_px(g_scr_look->high), pad = scr_px(SCR_PAD), m = scr_px(MOP_MARGIN);
     scr_panel_put(&g_mop.panel, c.l, c.t, c.r, c.b);
     scr_cover(g_mop.form, c.l, c.t, c.r, c.b);   // (the list's shade past it, see-through, still takes the clicks)
     scr_put(g_mop.title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), scr_title_font());
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
     scr_frame_put(p, c.o0, c.ft, c.o1, c.fb);
     p->x0 = c.o0 + pad, p->x1 = c.o1 - pad - scr_px(SCR_BAR_W + 4), p->top = c.ft + pad, p->bottom = c.fb - pad;
-    p->shown = p->bottom - p->top, p->step = scr_px(MOP_STEP);
+    p->shown = p->bottom - p->top, p->step = scr_px(g_scr_look->row);
     mop_rows();
     float edge = (float)scr_bevel(), y = c.ft + c.side + scr_px(MOP_VGAP), gap = scr_px(8), p1 = c.p0 + c.side, mid = scr_whole((c.p0 + p1) / 2);
     scr_put(g_mop.pic_frame, c.p0, c.ft, p1, c.ft + c.side, NULL);
@@ -554,7 +552,7 @@ internal void mop_to_row(int row) {
     struct scr_pane *p = &g_mop.pane[MOP_P_OPTS];
     int k = mop_group_of(row);
     if (k >= 0 && g_mop_fold[g_mop_group[k]]) { g_mop_fold[g_mop_group[k]] = 0; mop_flow(); }
-    float y = scr_px(g_mop.row[row].y), h = scr_px(SCR_BTN_H);
+    float y = scr_px(g_mop.row[row].y), h = scr_px(g_scr_look->high);
     if (y < p->pos) scr_pane_set(p, y);
     else if (y + h > p->pos + p->shown) scr_pane_set(p, y + h - p->shown);
     mop_rows();
@@ -799,9 +797,9 @@ internal int mop_open(int n, int np, uint32_t seed, int setup, mapgen_options_do
     g_mop.pictured = 0, g_mop.side = 0;   // (its place renders the first)
     scr_pic_show(g_mop.pic, 0);
     scr_pane_set(&g_mop.pane[MOP_P_OPTS], 0);
+    mop_look();
     mop_judge();
     mop_flow();
-    mop_look();
     mop_place_all();
     g_mop.enter_was = 1;   // (an Enter still down isn't OK's)
     g_mop.opened++;
