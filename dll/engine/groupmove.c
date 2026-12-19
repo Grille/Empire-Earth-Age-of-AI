@@ -3191,15 +3191,25 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         if (sr_first_leg(g_fo[nr].u, g_fo[nr].p, c, spread + FF_LOOK, area, &leg)) wf = leg;
     }
     g_fo_way = wf;
+    // REAR RANK FIRST: a way off the facing by more than a wheel, but within one of the facing's opposite - sent
+    // behind itself with its facing kept, or out of a yard whose way leads back first - is marched as the formation
+    // will stand, its rear rank ahead: the march's places are the final ones seen from the way (below, once they are
+    // laid out). A march layout of its own, rows by the way, had the types' bands the other way round than the final
+    // one, and at the end every unit crossed the formation to its spot, 7-8 tiles through the others (18 tiles back,
+    // tests/probes/march_back.eeai: the last unit in at 54.8 s, at 52.3 s so, the first at 36.8 for 39.4 s)
+    int rear_first = 0;
     if (g_ff_on && !circle && !in_place && gl > 0.5f && !ff_wheels(spread, vec2_dot(wf, fwd))) {
-        vec2 wr = v2(wf.y, -wf.x);
-        for (int i = 0; i < n; i++) {
-            vec2 d = vec2_sub(g_fo[i].p, mean);
-            g_fo[i].along = vec2_dot(d, wf);
-            g_fo[i].across = vec2_dot(d, wr);
+        rear_first = ff_wheels(spread, -vec2_dot(wf, fwd));
+        if (!rear_first) {
+            vec2 wr = v2(wf.y, -wf.x);
+            for (int i = 0; i < n; i++) {
+                vec2 d = vec2_sub(g_fo[i].p, mean);
+                g_fo[i].along = vec2_dot(d, wf);
+                g_fo[i].across = vec2_dot(d, wr);
+            }
+            fo_rows(g_fo_order, n, kind, front);
+            for (int i = 0; i < n; i++) { g_fo_march[i] = g_fo[i].at; g_fo_order[i] = i; }
         }
-        fo_rows(g_fo_order, n, kind, front);
-        for (int i = 0; i < n; i++) { g_fo_march[i] = g_fo[i].at; g_fo_order[i] = i; }
         g_fo_has_march = 1;
     }
     // the places: by where the units stand along the facing - following under 45 degrees off it, along the way they
@@ -3219,6 +3229,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     // its units by more than FO_FIT_STANDS moves as it stands (a march, ff_in_place: the strays steer to their places on
     // the way), else each unit takes its own way to its place
     if (in_place && !circle && fo_fit(n) * 10 > n) same = -1;
+    for (int i = 0; i < n && rear_first; i++) g_fo_march[i] = vec2_scale(g_fo[i].at, -1);   // REAR RANK FIRST: the way is the facing's opposite, its right the facing's left
     // the front row (a wedge's tip) on the clicked point, as the game's: the mouse gives the front line; a circle around it
     vec2 mid = v2(0, 0);
     // each unit's spot, and the slots moved there (the game pairs units with them by these points)

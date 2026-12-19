@@ -486,6 +486,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   beside a rock went round the rock through a crack one tile wide and was twice as long on the way.
 - A formation no longer narrows to a column for a tight spot beyond the end of its way (a rock just behind its goal
   put a group into single file two tiles before it arrived, and it took a minute and a half to sort itself).
+- A formation whose way leads the opposite way than it will face - sent behind itself with Formation keep facing or
+  a drag, or out of a yard whose exit lies behind it - marches as it will stand, its rear rank ahead. Before, it
+  marched in a layout of its own that had its unit types on the other side, and at the goal every unit crossed the
+  formation to its spot.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
