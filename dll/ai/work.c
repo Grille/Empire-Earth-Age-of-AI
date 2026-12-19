@@ -250,7 +250,10 @@ internal struct wk_need {
     int in[WK_WIN][7], out[WK_WIN][7], inc0[7], stock0[7], acc[7], sum_in[7], sum_out[7];
     int cit[WK_WIN], cit0;   // THE CITIZENS WANTED: the citizens ordered by the minute (their food is no steady need)
     float cm[WK_WIN][7], per_cit[7], need[7], steady[7];   // steady: the need without the food of the citizens still to come (THE CITIZENS WANTED)
+    int plenty[7];   // the bank from which half of it is needed only
 } g_wn[PLAYER_SLOTS];
+// the bank of r from which it needs half of it only - as good as never while the needs are not known yet
+internal int wk_plenty(unsigned idx, int r) { struct wk_need *q = &g_wn[pslot(idx)]; return q->n >= 3 ? q->plenty[r] : 1000000000; }
 #define WK_BUILDERS 4      // THE CITIZENS WANTED: builders beyond the twentieth
 // THE CITIZENS WANTED for citizens.c: the target of a look within the last 15 s, -1 none (the needs not known yet)
 internal int wk_citizen_target(unsigned idx, int *mines, int *fw) {
@@ -331,9 +334,11 @@ internal int wk_needs(ee_player *pl, ee_resource_mgr *rm, unsigned idx, struct w
         if (player_get_stock(pl, r) - reserve[r] > WK_ARMY_BANK)
             army[r] = 0;   // enough of it lies there: another resource is what its soldiers wait for
         if (r > 2 && need < army[r]) need = army[r];
+        float plenty = 1500.0f + 5.0f * spend;
+        q->plenty[r] = (int)plenty;
         float k = player_get_stock(pl, r) < 150 ? 1.5f
                 : (float)player_get_stock(pl, r) > 4000.0f + 15.0f * spend ? 0.2f
-                : (float)player_get_stock(pl, r) > 1500.0f + 5.0f * spend ? 0.5f : 1.0f;
+                : (float)player_get_stock(pl, r) > plenty ? 0.5f : 1.0f;
         need *= k;
         q->steady[r] = steady * k;
         q->need[r] = need; total += need;

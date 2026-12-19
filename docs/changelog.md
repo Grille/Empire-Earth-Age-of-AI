@@ -31,6 +31,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   as they had one soldier of it, and spent more on them than on soldiers for 50 minutes. Now an improvement waits until
   enough units of the type are there to be worth its price. In tests they had half again as many soldiers after 50
   minutes, and about a quarter more land after 100, than computer players without the change.
+- **Spare citizens go into Town Centers sooner, missing ones stay out.** Citizens inside a Town Center raise what the mines
+  beside it bring. Computer players sent them in only from 10,000 food in the bank on, and then even while they were
+  short of workers. Now as many go in as their spare food can replace, once no workers are missing. On Small Islands they
+  have about 30% more citizens after 90 minutes; elsewhere it makes no difference.
 - **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
   its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
   once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,

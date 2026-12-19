@@ -14,8 +14,8 @@
 // timer (0x46E51E, 0x46E817), and the mod keeps its citizens at work, so it hardly ever does.
 // Every GU_EVERY: the holder with the most metal mines in the bonus's reach (their gatherers counting) that has room and
 // no enemy near - a Settlement before the rest (5 make a Town Center: a second citizen producer too) - gets up to
-// GU_BATCH spare citizens on its land, the nearest first: idle ones, then wood cutters while the wood stock is over
-// GU_WOOD. A holder ordered waits GU_WAIT (they walk there) before it is ordered again.
+// GU_BATCH spare citizens on its land, the nearest first: idle ones, then wood cutters and farmers as far as THE FOOD
+// THAT REPLACES THEM goes. A holder ordered waits GU_WAIT (they walk there) before it is ordered again.
 // An idle citizen is spare only when the AI trains no more of them or the food income keeps every producer training
 // without a pause (the player 2026-11-09: citizens went in during the Stone Age "while it has clearly not enough food" to
 // keep one Capitol training). The game's own two rounds wait for the same: they fill a Settlement with no look at the
@@ -25,14 +25,13 @@
 // 40 fell from 105 to 75 (10 games).
 // "# garrison:" at every order, and once a game minute (autotest) the towns by kind and what was sent.
 #define GU_EVERY 20000
-#define GU_WOOD 5000
+#define GU_WOOD 5000               // wood in the bank from which wood cutters are spare, with the game's computer player on only
 #define GU_BATCH 10
 #define GU_WAIT 60000
 #define GU_STALE 180000            // an order still waiting for citizens by then is taken for dead
 internal int wk_workable(unsigned idx, ivec2 p);   // work.c
 internal int wk_pool(unsigned idx, int sp[7]);     // work.c THE POOL
 #define GU_KICK 1.2f
-#define GU_FOOD 10000              // food in the bank from which farmers are spare too (the player 2026-11-15: "also do the farmers when food is secure (10k seem a very comfotable buffer)")
 // A GRANARY BEFORE THE NEXT (the player, the same day: "before building hundert silos upgrading the ones they alredy have
 // should alsdo be prefered"): build.c, about to lay another granary while one of its has room inside, asks here
 // instead (g_gu_gran: when) - the fullest granary with room where its citizens may work gets up to GU_BATCH citizens
@@ -86,7 +85,7 @@ internal int wk_beside(ivec2 a, ivec2 b);   // work.c: the same territory, or tw
 internal int gu_gain(ee_unit *h) {
     vec3 hp = unit_get_pos(h);
     ivec2 t = unit_get_tile(h);
-    int w = 0, in = unit_get_garrisoned(h);
+    int w = 0, in = unit_get_garrisoned(h), at = 0;
     for (struct grid_it it = grid_it_box(t.x, t.y, GU_MINES_R, 1); grid_it_next(&it); ) {
         ee_unit *s = it.u;
         int r = unit_get_resource(s);
@@ -106,8 +105,9 @@ internal int gu_gain(ee_unit *h) {
             nearer = ox * ox + oy * oy < d2;
         }
         if (nearer) continue;
-        w += 1 + (int)site_gatherers(s) * (r == 4 ? 2 : 4);
+        w += 1 + (int)site_gatherers(s) * (r == 4 ? 2 : 4); at += (int)site_gatherers(s);
     }
+    if (in >= 5 && !at) return 0;   // a Town Center or Capitol by mines nobody works: nothing to raise yet
     return w * (in < 5 ? 50 : in < 15 ? 25 : 15);
 }
 internal int gu_key(ee_unit *u) { ivec2 t = unit_get_tile(u); return t.x * 4096 + t.y; }
@@ -217,6 +217,24 @@ internal int gu_no_producer(ee_player *pl, unsigned idx, struct gu_st *g, uint32
                        idx, now / 60000.0, need, nc, bp.x, bp.y, unit_get_garrisoned(best), unit_get_garrisoned(best) + need);
     return 1;
 }
+internal int wk_plenty(unsigned idx, int r);   // work.c
+// THE FOOD THAT REPLACES THEM (the player 2026-12-19: "hard limits that result in "wait for 10000 food to act" are always
+// a bad idea in the long run"): a citizen that goes into a Town Center or Capitol costs the food of the one trained in
+// its place. So many may go in as the bank pays for beyond what is held back or what work.c takes for plenty (the
+// larger: below it the farmers come back, off the mines), and beyond the citizens still wanted - short of those nobody
+// goes in. Before: from 10000 food in the bank on, and wood cutters from 5000 wood, however many citizens were missing:
+// 2 AIs of 4 with each rule, large maps, seats swapped, 120 min: Small Islands from epoch 8 (20 games) 110 citizens
+// for 84 at minute 90 (se of the difference 6), 103 for 91 at 119; Continental from epoch 8 (20) and 3 (16) level;
+// army and land level on all. Tried and left out: all the food beyond the citizens wanted into them - 270 more inside
+// by minute 89 raised what a miner brings by 15% on Continental, and the farmers for it left the mines: a tenth to a
+// quarter less gold and iron at minute 60
+internal int gu_replaced(ee_player *pl, unsigned idx, ee_unit_mgr *um) {
+    int rows[7] = { 0 }, price = unit_cost(pl, UT(CITIZEN), 2), plenty = wk_plenty(idx, 2);
+    prio_hold(pl, S_PLAN, rows, NULL);
+    int missing = cz_wanted(pl, idx, um, unit_mgr_citizens_wanted(um)) - unit_mgr_citizens(um);
+    int n = (player_get_stock(pl, 2) - (plenty > rows[2] ? plenty : rows[2])) / (price > 0 ? price : 1) - (missing > 0 ? missing : 0);
+    return n > 0 ? n : 0;
+}
 internal void garrison_tick(ee_player *pl, uint32_t now) {
     unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct gu_st *g = &g_gu[idx];
@@ -247,9 +265,8 @@ internal void garrison_tick(ee_player *pl, uint32_t now) {
     // the case here" - his P2 by minute 31 filled Town Centers towards Capitols with whoever stood idle that moment,
     // 465 food in the bank; and: "upgrading to towncenters (5) is fine, but 50 was deadly"): with the game's computer
     // player off a Settlement still gets its 5 as before (it becomes a Town Center), but a Town Center or Capitol gets
-    // citizens only while both are in excess - GU_FOOD in the bank and citizens beyond what the work needs (work.c
-    // wk_pool). The granaries keep their own rule.
-    int sp0[7], rich = GAME_AI(idx) || (player_get_stock(pl, 2) >= GU_FOOD && wk_pool(idx, sp0) > 0);
+    // citizens only while the food is in excess: THE FOOD THAT REPLACES THEM. The granaries keep their own rule.
+    int repl = !GAME_AI(idx) && um ? gu_replaced(pl, idx, um) : 0, rich = GAME_AI(idx) || repl > 0;
     // the holder: the most metal mines in reach, a Settlement first
     ee_unit *best = NULL;
     int best_score = 0, best_kind = 0, towns[4] = { 0 };
@@ -296,14 +313,13 @@ internal void garrison_tick(ee_player *pl, uint32_t now) {
     if (g_log && g_autotest && (!g->log_t || now - g->log_t >= 60000)) {
         g->log_t = now ? now : 1;
         ee_unit_type *g0 = type_data(UT(B_GRANARY)), *g1 = type_data(UT(B_GRANARY_IMPROVED));
-        fprintf(g_log, "# garrison: P%u at %.1f min: settlements %d, town centers %d, capitols %d; %u orders, %u citizens sent (%u idle, %u from wood); a granary takes %d, an improved one %d\n",
-                idx, now / 60000.0, towns[1], towns[2], towns[3], g->rounds, g->citizens, g->idle, g->wood, g0 ? unit_type_get_garrison_capacity(g0) : -1, g1 ? unit_type_get_garrison_capacity(g1) : -1);
+        fprintf(g_log, "# garrison: P%u at %.1f min: settlements %d, town centers %d, capitols %d; %u orders, %u citizens sent (%u idle, %u from wood), food to replace %d more; a granary takes %d, an improved one %d\n",
+                idx, now / 60000.0, towns[1], towns[2], towns[3], g->rounds, g->citizens, g->idle, g->wood, repl, g0 ? unit_type_get_garrison_capacity(g0) : -1, g1 ? unit_type_get_garrison_capacity(g1) : -1);
     }
     if (!best) return;
     ee_unit_type *btd = unit_get_type_data(best);
     int room = unit_type_get_garrison_capacity(btd) - unit_get_garrisoned(best), want = room < GU_BATCH ? room : GU_BATCH;
     kick = kick && best_kind == 1;
-    int food_spare = !GAME_AI(idx) && player_get_stock(pl, 2) >= GU_FOOD;   // GU_FOOD: the farmers too
     // THE POOL (the player 2026-11-15: "populate mines" is the pool's second job, and of his P3 at minute 118 - 354
     // citizens, 212 on wood with 117,000 of it, 7 mines, an order every 2 to 4 minutes: "it dosnt us the citecens
     // working there to upgrade the mines"): with the game's computer player off the farmers and wood cutters beyond
@@ -312,12 +328,15 @@ internal void garrison_tick(ee_player *pl, uint32_t now) {
     // from the holder's territory or one beside it only; the mines' holders had nobody near, and the best holder
     // without a citizen in reach was asked again every look while the others waited).
     int sp[7] = { 0 }, pool = !GAME_AI(idx) ? wk_pool(idx, sp) : 0;
-    if (pool > 0 && !gran) { if (sp[2] > 0) food_spare = 1; if (want > pool) want = pool; }
+    int paid = repl > 0 && !gran && !kick;   // THE FOOD THAT REPLACES THEM: wood cutters and farmers
+    int food_spare = paid || (pool > 0 && !gran && sp[2] > 0);
+    if (pool > 0 && !gran && want > pool) want = pool;
+    if (!GAME_AI(idx) && !gran && (best_kind != 1 || (paid && pool <= 0)) && want > repl) want = repl;   // a Settlement from THE POOL its 5 at once: another producer
     if (kick) want = 5 - unit_get_garrisoned(best) > 0 ? 5 - unit_get_garrisoned(best) : 1;
     // the citizens: the nearest spare ones on its land
     ivec2 bp = unit_get_tile(best);
     unsigned land = map_area(bp, 2);
-    int wood_spare = player_get_stock(pl, 3) > GU_WOOD || (pool > 0 && sp[3] > 0);
+    int wood_spare = paid || (GAME_AI(idx) && player_get_stock(pl, 3) > GU_WOOD) || (pool > 0 && sp[3] > 0);
     if (!idle_spare && !wood_spare && !kick && !gran && !food_spare) return;
     static ee_unit *cand[4096];
     static int cd[4096];
@@ -336,7 +355,7 @@ internal void garrison_tick(ee_player *pl, uint32_t now) {
         }
         ivec2 p = unit_get_tile(u);
         if (map_area(p, 2) != land || landing_has_unit(pl, u) || expand_has(pl, u) || tn_has_cit(idx, u)) continue;
-        if (!GAME_AI(idx) && pool <= 0 && !wk_beside(p, bp)) continue;   // THE MINES' HOLDERS: from its territory or one beside it; THE POOL: from anywhere
+        if (!GAME_AI(idx) && pool <= 0 && !paid && !wk_beside(p, bp)) continue;   // THE MINES' HOLDERS: from its territory or one beside it; THE POOL, those the food replaces: from anywhere
         cand[nc] = u; cd[nc] = ivec2_dist2(p, bp) - (idle ? 1000000 : 0) + (other ? 500000 : 0); nc++;   // the idle first, the miners last
     }
     int n = 0;
