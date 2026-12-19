@@ -153,6 +153,31 @@ internal void cmd_fmove(char *out, const char *args) {
         REPLY("fmove: tracing %06x\n", g_fm_trace & 0xFFFFFF);
         return;
     }
+    if (!strcmp(what, "march")) {   // fmove march P: the marches of the units P has selected (none selected: all of P's that go on) and its last ones that ended, written to the log - A MARCH'S LAST STEPS (groupmove.c)
+        ee_player *mp = p > 0 ? game_player(p) : NULL;
+        void *chosen = mp ? player_get_selected_group(mp) : NULL;
+        unsigned nc = chosen ? group_count(chosen) : 0;
+        static uint8_t seen[FF_GROUPS];
+        int found = 0, ended = 0, gi;
+        memset(seen, 0, sizeof seen);
+        if (!mp || !g_log) { REPLY("fmove march P: no player %d (or no log)\n", p); return; }
+        for (unsigned i = 0; i < nc; i++) {
+            ee_unit *u = group_get(chosen, i);
+            if (u && (gi = ff_march_of((uint32_t)unit_get_serial(u))) >= 0) seen[gi] = 1;
+        }
+        if (!nc) FOR_PLAYER_UNITS(u, mp) {
+            if ((gi = ff_march_of((uint32_t)unit_get_serial(u))) >= 0 && g_ff[gi].on) seen[gi] = 1;
+        }
+        for (gi = 0; gi < FF_GROUPS; gi++) if (seen[gi]) { ff_rec_dump(g_log, gi); found++; }
+        while (ended < 3 && (gi = ff_rec_ended(p, 300000, seen)) >= 0) { seen[gi] = 1; ff_rec_dump(g_log, gi); ended++; }   // over within 5 minutes: the newest three
+        for (unsigned i = 0; i < nc && i < 400; i++) {   // the selected ones whatever march they are (were) in: where they stand now
+            ee_unit *u = group_get(chosen, i);
+            if (u && ff_march_of((uint32_t)unit_get_serial(u)) < 0) ff_rec_unit_id(g_log, (uint32_t)unit_get_serial(u));
+        }
+        fflush(g_log);
+        REPLY("fmove march: %d marches of P%d's %s and %d that ended written to the log (# ffmarch)\n", found, p, nc ? "selected units" : "units", ended);
+        return;
+    }
     if (!strcmp(what, "watch")) { g_fm_watch = g_ff_watch = p; REPLY("fmove: watch %s\n", p ? "on" : "off"); return; }   // fmove watch 1|0 (the marches' anchors too: # ffwatch)
     if (!strcmp(what, "kind")) { g_set.formation_kind = p; REPLY("fmove: formation kind %d\n", p); return; }   // fmove kind k: the formation kind of every order from now (-1: the button's) - another button chosen, in a test
     if (!strcmp(what, "stat")) { if (g_fm_n) fm_sample(out, 0); else REPLY("fmove: no order given\n"); return; }

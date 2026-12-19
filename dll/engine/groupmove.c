@@ -422,6 +422,19 @@ internal void fo_march(ee_active_group *grp) {
 struct ff_group { uint32_t leader; ee_group *grp; ee_goal *goal; vec2 goal_at; uint32_t goal_yaw;
     vec2 fwd, way, face, end, lead_off, onward, anchor, way_from, face_from, way_rot, face_rot; vec2 lead_shift; int need; float speed, reach, area, turn_r, acc, swing, slack, pace, pace_next, jam, jam_next, vel, vel_from, turning, dt, side, left; uint32_t step, t0, linger, at_ms; float sp, front, rear, fw, col_w, col_rear; int n, cols; int on, live, through, passed, started, prev, reform, arc, pivot, naval, in_place, kind; uint32_t settled; vec2 trail[FF_TRAIL]; int trail_n, trail_at; uint32_t drain, rel_at; int stopped, attack, fight; float narrow_to, line_t[FF_ROOM_TILES + 1], line_room[FF_ROOM_TILES + 1]; int line_n; vec2 line_at; float conv, line_l[FF_ROOM_TILES + 1], line_r[FF_ROOM_TILES + 1]; vec2 hold; int hold_on; vec2 foe[FF_FOES]; int foe_n; float ranged_r; };   // foe: where the enemies its fighters attack stand (ff_fighting); ranged_r: the longest range of its ranged fighters then (its melee units help that much further out)   // in_place: a re-form within the formation's own size - 1 no march, each unit on its own route, the formation sorted out at the end as after a march; 2 a formation moved as it stands: a march straight to its end, facing its final facing from the start, to FF_END_PLACE of its end; settled: the step its last unit came to rest after it arrived (0: not yet)   // sp: its members' mean spacing, front: the front rank's offset, fw: the formation's width, n: its units, cols: narrowed (ff_fill_column: col_w the width its column is packed to, col_rear its last rank's offset; 0: as laid out)   // arc: it goes on from prev in the same formation (else it re-forms on the move: pivot - its anchor turns onto the new leg sharply); naval: ships   // side: how far right of the leader's route the formation's line runs (ff_side: off an edge the route hugs)   // stopped: the march ended with no unit on its move - the player's stop (the linger puts back only the pushed-off); attack: an attack-move (its units take on what they meet, the formation holds while they fight; fight: how many fought at the last step)   // hold: where the narrow it narrowed for ends, hold_on: 1 narrowed for it, 2 spread out again since (ff_narrow ONE NARROW, ONCE), 0 none   // drain: the step the anchor reached its end with the column still in a narrow (0: not draining), rel_at the step a unit was last let go, narrow_to how far along the line (ff_progress's measure) the narrow ends (ff_narrow); line_t, line_room: the line's points as last measured (how far along, the room across: -1 none), line_n of them
 internal struct ff_group g_ff[FF_GROUPS];
+// A MARCH'S LAST STEPS (pipe `fmove march`): the last FF_REC leader steps of every march, kept beside it and written
+// to the log when asked - what the player's game can still tell when he reports a march gone wrong and his game
+// stands paused (2026-12-19: 91 archers round a ridge's tip "ran into the cliff face on the far side as they were
+// going around the hairpin"; the log had where the formation narrowed and spread out, not why its line ran 4 tiles
+// further out than in any of 60 replays of his two orders - and he could not make it happen again either). A leader
+// step is half a second of a game at speed 1.5: four minutes (memory the game only takes for the marches that write
+// it). A march that ended keeps its steps until its place is another march's. Positions in 1/32 tile, the way in 1/127, the
+// speeds in 1/100 tile a second, side and swing in 1/16 and 1/8 tile, the rooms in 1/16
+#define FF_REC 512
+struct ff_rec { uint32_t t; int16_t ax, ay, qx, qy, lx, ly; int8_t wx, wy, side, want, swing, qi; uint8_t vel, base, turning, room_l, room_r, left, wp, cols, flags; };
+internal struct ff_rec g_ff_rec[FF_GROUPS][FF_REC];
+internal uint32_t g_ff_rec_n[FF_GROUPS];   // steps written so far (the ring's next: % FF_REC)
+internal int8_t g_ff_rec_pl[FF_GROUPS];    // whose march it is (was): its leader's owner
 internal unsigned g_ff_next;
 internal int g_ff_first, g_ff_count;   // the marches started by the move being dispatched, for their leaders' goals
 // step: the last it followed; pend (1-based, into g_ff_p): the first of the queued moves' marches it joins, each when it
@@ -566,6 +579,8 @@ internal void ff_start_block(void *group, const int *idx, int k, vec2 c, vec2 fw
     gr->prev = from;
     gr->vel = gr->vel_from = gr->turning = gr->dt = gr->side = 0;
     gr->left = 1e9f;   // how far its way still runs (ff_route_left; a leader step sets it)
+    g_ff_rec_n[gr - g_ff] = 0;
+    g_ff_rec_pl[gr - g_ff] = (int8_t)unit_owner_index(g_fo[lead].u);
     gr->trail_n = gr->trail_at = 0;
     gr->way_rot = gr->face_rot = v2(1, 0);
     gr->onward = v2(0, 0);
@@ -1833,6 +1848,89 @@ internal float ff_conv_share(const struct ff_group *gr) {
 // offset from it turned with the facing - heads for ff_pursue's point like a ship: its heading turns no faster than an
 // arc of radius reach + FF_INNER (the innermost unit still walks forward through the turn instead of the formation
 // wheeling round a leader on the route), and it slows in the turn so the outermost unit keeps up within formation_catchup
+// A MARCH'S LAST STEPS: this leader step's
+internal int ff_rec_fix(float v, float scale, int lo, int hi) { int i = (int)lroundf(v * scale); return i < lo ? lo : i > hi ? hi : i; }
+internal void ff_rec_add(struct ff_group *gr, ee_unit *l, vec2 q, int qi, int route, float v, float base, float want_side) {
+    int gi = (int)(gr - g_ff);
+    struct ff_rec *r = &g_ff_rec[gi][g_ff_rec_n[gi]++ % FF_REC];
+    vec3 lp = l ? unit_get_pos(l) : v3(0, 0, 0);
+    r->t = game_time();
+    r->ax = (int16_t)ff_rec_fix(gr->anchor.x, 32, -32768, 32767); r->ay = (int16_t)ff_rec_fix(gr->anchor.y, 32, -32768, 32767);
+    r->qx = (int16_t)ff_rec_fix(q.x, 32, -32768, 32767); r->qy = (int16_t)ff_rec_fix(q.y, 32, -32768, 32767);
+    r->lx = (int16_t)ff_rec_fix(lp.x, 32, -32768, 32767); r->ly = (int16_t)ff_rec_fix(lp.y, 32, -32768, 32767);
+    r->wx = (int8_t)ff_rec_fix(gr->way.x, 127, -127, 127); r->wy = (int8_t)ff_rec_fix(gr->way.y, 127, -127, 127);
+    r->side = (int8_t)ff_rec_fix(gr->side, 16, -127, 127); r->want = (int8_t)ff_rec_fix(want_side, 16, -127, 127);
+    r->swing = (int8_t)ff_rec_fix(gr->swing, 8, -127, 127);
+    r->qi = (int8_t)(qi < -1 ? -1 : qi > 127 ? 127 : qi);
+    r->vel = (uint8_t)ff_rec_fix(v, 100, 0, 255); r->base = (uint8_t)ff_rec_fix(base, 100, 0, 255);
+    r->turning = (uint8_t)ff_rec_fix(gr->turning, 100, 0, 255);
+    r->room_l = (uint8_t)ff_rec_fix(g_ff_side_log[1], 16, 0, 255); r->room_r = (uint8_t)ff_rec_fix(g_ff_side_log[2], 16, 0, 255);
+    r->left = (uint8_t)ff_rec_fix(gr->left, 1, 0, 255);
+    int wp = l ? unit_get_waypoints_left(l) : 0;
+    r->wp = (uint8_t)(wp < 0 ? 0 : wp > 255 ? 255 : wp);
+    r->cols = (uint8_t)(gr->cols > 255 ? 255 : gr->cols);
+    r->flags = (uint8_t)((route ? 1 : 0) | (gr->fight ? 2 : 0) | (gr->drain ? 4 : 0) | (gr->pivot ? 8 : 0) | (gr->through ? 16 : 0) | (gr->passed ? 32 : 0) | (gr->hold_on ? 64 : 0));
+}
+// the march unit id is in: its index, -1 none
+internal int ff_march_of(uint32_t id) {
+    const struct ff_unit *e = ff_find(id, 0);
+    return e && e->g >= 0 && e->g < FF_GROUPS && g_ff[e->g].n > 0 ? e->g : -1;
+}
+// A MARCH'S LAST STEPS: the march of player pl that ended last, within `within` ms, and isn't in seen[] - its
+// index, -1 none (a march over keeps its steps: what its units did is asked after they stand)
+internal int ff_rec_ended(int pl, uint32_t within, const uint8_t *seen) {
+    int best = -1;
+    uint32_t best_t = 0, now = game_time();
+    for (int gi = 0; gi < FF_GROUPS; gi++) {
+        uint32_t n = g_ff_rec_n[gi];
+        if (!n || seen[gi] || g_ff[gi].on || g_ff_rec_pl[gi] != pl) continue;
+        uint32_t t = g_ff_rec[gi][(n - 1) % FF_REC].t;
+        if (now - t <= within && (best < 0 || t > best_t)) { best = gi; best_t = t; }
+    }
+    return best;
+}
+// A MARCH'S LAST STEPS: a unit's line - where it stands, its place in the formation and in the column, its spot at
+// the end, how far ahead of its point (along) and how fast its march asks it (want)
+internal void ff_rec_unit(FILE *f, const struct ff_unit *e) {
+    ee_unit *u = unit_by_id(e->id);
+    vec3 p = u ? unit_get_pos(u) : v3(0, 0, 0);
+    uint32_t step = game_steps();
+    fprintf(f, "# ffmarch %d unit %06x at %.2f %.2f speed %.2f place %.2f %.2f column %.2f %.2f spot %.2f %.2f along %.2f with %.2f want %.2f steered %d ago, own %d out %d rel %d merge %d early %d halt %d close %d tries %d orders %d\n",
+            e->g, e->id & 0xFFFFFF, p.x, p.y, u ? unit_get_speed(u) : 0, e->off.x, e->off.y, e->col.x, e->col.y, e->home.x, e->home.y, e->along, e->with, e->want, e->step == ~0u ? -1 : (int)(step - e->step), e->own, e->out, e->rel, e->merge, e->early, e->halt, e->close, e->tries, u ? unit_orders(u) : -1);
+}
+// A MARCH'S LAST STEPS: unit id's line, if the marches know it
+internal void ff_rec_unit_id(FILE *f, uint32_t id) {
+    const struct ff_unit *e = ff_find(id, 0);
+    if (e) ff_rec_unit(f, e);
+}
+// A MARCH'S LAST STEPS: march gi written to the log - what it is, its leader's route from here, its steps oldest
+// first, and the units still in it as they stand (flags of a step: 1 a route point pursued (else the end), 2 fighting, 4 draining,
+// 8 re-forming on the move, 16 going on to a queued march, 32 past its end, 64 a narrow kept as passed)
+internal void ff_rec_dump(FILE *f, int gi) {
+    const struct ff_group *gr = &g_ff[gi];
+    ee_unit *l = unit_by_id(gr->leader);
+    vec3 lp = l ? unit_get_pos(l) : v3(0, 0, 0);
+    fprintf(f, "# ffmarch %d: P%d's, %d units, on %d live %d, at %u ms; anchor %.2f,%.2f way %.2f,%.2f, end %.2f,%.2f facing %.2f,%.2f; width %.1f front %.1f rear %.1f, columns %d (%.1f wide, rear %.1f), side %.2f, speed %.2f, kind %d, in place %d, attack %d, fight %d, drain %u, through %d, passed %d, pivot %d, naval %d; narrow kept %d at %.1f,%.1f; leader %06x at %.2f,%.2f (%s)\n",
+            gi, g_ff_rec_pl[gi], gr->n, gr->on, gr->live, game_time(), gr->anchor.x, gr->anchor.y, gr->way.x, gr->way.y, gr->end.x, gr->end.y, gr->fwd.x, gr->fwd.y, gr->fw, gr->front, gr->rear, gr->cols, gr->col_w, gr->col_rear, gr->side, gr->speed, gr->kind, gr->in_place, gr->attack, gr->fight, gr->drain, gr->through, gr->passed, gr->pivot, gr->naval,
+            gr->hold_on, gr->hold.x, gr->hold.y, gr->leader & 0xFFFFFF, lp.x, lp.y, !l ? "gone" : !unit_alive(l) ? "dead" : "alive");
+    fprintf(f, "# ffmarch %d route:", gi);
+    for (int i = 0, nw = l ? unit_get_waypoints_left(l) : 0; i < nw && i < 64; i++) {
+        float w[3];
+        if (unit_waypoint_at(l, i, w)) break;
+        fprintf(f, " %.1f,%.1f", w[0], w[1]);
+    }
+    fprintf(f, "\n");
+    uint32_t n = g_ff_rec_n[gi];
+    for (uint32_t i = n > FF_REC ? n - FF_REC : 0; i < n; i++) {
+        const struct ff_rec *r = &g_ff_rec[gi][i % FF_REC];
+        fprintf(f, "# ffmarch %d step %u anchor %.2f %.2f way %.2f %.2f vel %.2f base %.2f turning %.2f side %.2f want %.2f swing %.1f room %.1f %.1f to %.2f %.2f qi %d wp %d left %d leader %.2f %.2f cols %d flags %d\n",
+                gi, r->t, r->ax / 32.0f, r->ay / 32.0f, r->wx / 127.0f, r->wy / 127.0f, r->vel / 100.0f, r->base / 100.0f, r->turning / 100.0f, r->side / 16.0f, r->want / 16.0f, r->swing / 8.0f, r->room_l / 16.0f, r->room_r / 16.0f,
+                r->qx / 32.0f, r->qy / 32.0f, r->qi, r->wp, r->left, r->lx / 32.0f, r->ly / 32.0f, r->cols, r->flags);
+    }
+    for (int i = 0; i < FF_UNITS; i++)
+        if (g_ff_u[i].id && g_ff_u[i].g == gi) ff_rec_unit(f, &g_ff_u[i]);
+}
+
 internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
     ee_unit *l = gr->on ? unit_by_id(gr->leader) : NULL;
     if (gr->step == step) return gr->live ? l : NULL;
@@ -2098,6 +2196,7 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
     gr->at_ms = game_time();
     gr->vel_from = vn;
     gr->vel = v;
+    ff_rec_add(gr, l, q, qi, route, v, base, want_side);
     if (g_ff_watch && g_log)
         fprintf(g_log, "# ffwatch %u %d anchor %.3f %.3f way %.3f %.3f vel %.3f base %.3f march %.3f turning %.2f k %.2f pace %.2f jam %.2f side %.2f want %.2f seen %.0f room %.1f %.1f swing %.1f\n", gr->at_ms, (int)(gr - g_ff), gr->anchor.x, gr->anchor.y, gr->way.x, gr->way.y, v, base, gr->speed, gr->turning, k, gr->pace, gr->jam, gr->side, want_side, g_ff_side_log[0], g_ff_side_log[1], g_ff_side_log[2], gr->swing);
     // the anchor at the leader's spot (where this step takes it): the march done, each unit on to its own; going on to a
@@ -2905,6 +3004,7 @@ internal float __thiscall hook_ff_speed(void *model, ee_unit *u, float dist, flo
 
 internal void groupmove_new_game(void) {
     memset(g_ff, 0, sizeof g_ff);
+    memset(g_ff_rec_n, 0, sizeof g_ff_rec_n);
     g_ff_ticked = ~0u;
     memset(g_ff_u, 0, sizeof g_ff_u);
     memset(g_ff_p, 0, sizeof g_ff_p);
