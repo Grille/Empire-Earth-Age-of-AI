@@ -12,6 +12,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   player for one, and the mod had kept that without noticing. They now pay what you pay, save the true price - in a
   Standard game they had counted on less than half of it - and the Age of AI variant's epoch cost counts for them too.
   Researching an epoch takes them as long as it takes you; the game gave them half the time.
+- **Food first before the Copper Age.** Computer players starting in the Prehistoric or Stone Age now settle at the
+  berries and herds on their own side of the map before they build a Temple, a Barracks or Settlements at mines, and
+  their citizens work that ground too. In tests they reached the Copper Age a little sooner on Plains and island maps;
+  on Continental maps it made no difference.
 - **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
   bomb took a whole block before - and at their Airports too. Two guns a town are the base; beyond that they rely on
   mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns

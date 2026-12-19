@@ -172,6 +172,15 @@ internal int wk_across_held(struct tv_st *s, unsigned r) {
     }
     return 0;
 }
+// THE FIRST AGES' GROUND (build.c FOOD FIRST): before farms a quiet territory with a building of its and nobody else's
+// is as good as held: its citizens work it and what lies beside it, so each Settlement by berries or a herd opens the
+// ground round it. Not in the Copper Age any more: the far ones met the neighbours' citizens and towers (twice the dead
+// by minute 60; a start in the Copper Age had 101 citizens for 112 at minute 40)
+internal int wk_foothold(struct tv_st *s, unsigned r) {
+    if (s->t[r].bld < 1 || s->t[r].ebld || s->t[r].state != TV_QUIET) return 0;
+    ee_player *pl = game_player((int)(s - g_tv));
+    return pl && current_epoch(pl) < FARM_EPOCH;
+}
 // what a site's distance is multiplied by, by its territory: 1 backland, 2 a front it holds; beside one it holds
 // (WITHIN REASON, below) 3 one it has a building in, 6 one nobody has a building in; across the water from one it holds
 // (ACROSS THE WATER) 5 and 10, beside such a one over its land (ACROSS, INLAND) 10 and 20; 0: not to be worked (water, being lost, another's, far from everything of its)
@@ -187,10 +196,11 @@ internal int wk_cost(struct tv_st *s, unsigned r) {
     // does not hold is worked only beside one it holds, with no enemy soldier seen in it and no building of another's -
     // a building of its own there changes the price, not that.
     if (s->t[r].ebld || s->t[r].state != TV_QUIET) return 0;
+    if (wk_foothold(s, r)) return 3;
     int held = 0, across = 0;
     for (int k = 0; k < g_ter.t[r].nbn && !held; k++) {
         unsigned o = g_ter.nb[g_ter.t[r].nb0 + k].to;
-        held = o < (unsigned)s->n && !g_ter.t[o].water && s->t[o].role != TVR_NONE && s->t[o].state != TV_UNSAFE;
+        held = o < (unsigned)s->n && !g_ter.t[o].water && ((s->t[o].role != TVR_NONE && s->t[o].state != TV_UNSAFE) || wk_foothold(s, o));
     }
     if (!held && wk_across_held(s, r)) held = across = 1;   // ACROSS THE WATER
     // ACROSS, INLAND ([ai_base] expand_across_inland, on since 2026-11-20 by the player's call ("just turn them on now"); the player 2026-11-20, his P3 on Large Islands:
