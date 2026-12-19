@@ -416,7 +416,7 @@ internal void fo_march(ee_active_group *grp) {
 // (eased over the leader steps: FF_TURN_EASE), started: set out (prev: the march it went on from, else -1), t0 the step then, linger the step it arrived
 // (0: not yet, or not arrived - given another order)
 struct ff_group { uint32_t leader; ee_group *grp; ee_goal *goal; vec2 goal_at; uint32_t goal_yaw;
-    vec2 fwd, way, face, end, lead_off, onward, anchor, way_from, face_from, way_rot, face_rot; vec2 lead_shift; int need; float speed, reach, area, turn_r, acc, pace, pace_next, jam, jam_next, vel, vel_from, turning, dt, side; uint32_t step, t0, linger, at_ms; float sp, front, rear, fw, col_w, col_rear; int n, cols; int on, live, through, passed, started, prev, reform, arc, pivot, naval, in_place, kind; uint32_t settled; vec2 trail[FF_TRAIL]; int trail_n, trail_at; uint32_t drain, rel_at; int stopped, attack, fight; float narrow_to, line_t[FF_ROOM_TILES + 1], line_room[FF_ROOM_TILES + 1]; int line_n; vec2 line_at; float conv, line_l[FF_ROOM_TILES + 1], line_r[FF_ROOM_TILES + 1]; vec2 foe[FF_FOES]; int foe_n; float ranged_r; };   // foe: where the enemies its fighters attack stand (ff_fighting); ranged_r: the longest range of its ranged fighters then (its melee units help that much further out)   // in_place: a re-form within the formation's own size - 1 no march, each unit on its own route, the formation sorted out at the end as after a march; 2 a formation moved as it stands: a march straight to its end, facing its final facing from the start, to FF_END_PLACE of its end; settled: the step its last unit came to rest after it arrived (0: not yet)   // sp: its members' mean spacing, front: the front rank's offset, fw: the formation's width, n: its units, cols: narrowed (ff_fill_column: col_w the width its column is packed to, col_rear its last rank's offset; 0: as laid out)   // arc: it goes on from prev in the same formation (else it re-forms on the move: pivot - its anchor turns onto the new leg sharply); naval: ships   // side: how far right of the leader's route the formation's line runs (ff_side: off an edge the route hugs)   // stopped: the march ended with no unit on its move - the player's stop (the linger puts back only the pushed-off); attack: an attack-move (its units take on what they meet, the formation holds while they fight; fight: how many fought at the last step)   // drain: the step the anchor reached its end with the column still in a narrow (0: not draining), rel_at the step a unit was last let go, narrow_to how far along the line (ff_progress's measure) the narrow ends (ff_narrow); line_t, line_room: the line's points as last measured (how far along, the room across: -1 none), line_n of them
+    vec2 fwd, way, face, end, lead_off, onward, anchor, way_from, face_from, way_rot, face_rot; vec2 lead_shift; int need; float speed, reach, area, turn_r, acc, pace, pace_next, jam, jam_next, vel, vel_from, turning, dt, side; uint32_t step, t0, linger, at_ms; float sp, front, rear, fw, col_w, col_rear; int n, cols; int on, live, through, passed, started, prev, reform, arc, pivot, naval, in_place, kind; uint32_t settled; vec2 trail[FF_TRAIL]; int trail_n, trail_at; uint32_t drain, rel_at; int stopped, attack, fight; float narrow_to, line_t[FF_ROOM_TILES + 1], line_room[FF_ROOM_TILES + 1]; int line_n; vec2 line_at; float conv, line_l[FF_ROOM_TILES + 1], line_r[FF_ROOM_TILES + 1]; vec2 hold; int hold_on; vec2 foe[FF_FOES]; int foe_n; float ranged_r; };   // foe: where the enemies its fighters attack stand (ff_fighting); ranged_r: the longest range of its ranged fighters then (its melee units help that much further out)   // in_place: a re-form within the formation's own size - 1 no march, each unit on its own route, the formation sorted out at the end as after a march; 2 a formation moved as it stands: a march straight to its end, facing its final facing from the start, to FF_END_PLACE of its end; settled: the step its last unit came to rest after it arrived (0: not yet)   // sp: its members' mean spacing, front: the front rank's offset, fw: the formation's width, n: its units, cols: narrowed (ff_fill_column: col_w the width its column is packed to, col_rear its last rank's offset; 0: as laid out)   // arc: it goes on from prev in the same formation (else it re-forms on the move: pivot - its anchor turns onto the new leg sharply); naval: ships   // side: how far right of the leader's route the formation's line runs (ff_side: off an edge the route hugs)   // stopped: the march ended with no unit on its move - the player's stop (the linger puts back only the pushed-off); attack: an attack-move (its units take on what they meet, the formation holds while they fight; fight: how many fought at the last step)   // hold: where the narrow it narrowed for ends, hold_on: 1 narrowed for it, 2 spread out again since (ff_narrow ONE NARROW, ONCE), 0 none   // drain: the step the anchor reached its end with the column still in a narrow (0: not draining), rel_at the step a unit was last let go, narrow_to how far along the line (ff_progress's measure) the narrow ends (ff_narrow); line_t, line_room: the line's points as last measured (how far along, the room across: -1 none), line_n of them
 internal struct ff_group g_ff[FF_GROUPS];
 internal unsigned g_ff_next;
 internal int g_ff_first, g_ff_count;   // the marches started by the move being dispatched, for their leaders' goals
@@ -554,6 +554,7 @@ internal void ff_start_block(void *group, const int *idx, int k, vec2 c, vec2 fw
     gr->stopped = gr->fight = 0;
     gr->attack = !g_fo_forced;   // the move message's flag (the slot goals are made forced and get the flag after)
     gr->narrow_to = -1e9f;
+    gr->hold_on = 0;
     gr->conv = 0;
     gr->arc = from >= 0;
     gr->reform = from < 0 && g_fo_has_march;
@@ -1085,6 +1086,7 @@ internal vec2 ff_point(const struct ff_group *gr, vec2 anchor, vec2 way, vec2 fa
 #define FF_NARROW_LOOK 6.0f    // tiles beyond its front
 #define FF_NARROW_AT ((float)g_set.formation_narrow)   // of the formation's width (formation_narrow, 40%)
 #define FF_WIDEN_AT (FF_NARROW_AT + (1 - FF_NARROW_AT) * 0.5f)   // 70% at 40%
+#define FF_HOLD_NEAR 2.0f      // tiles: a point of the line no further than this from the narrow's end is at it (ONE NARROW, ONCE)
 #define FF_TIGHT_AT 0.4f       // of the formation's width: with less room the column is packed tight (FF_COL_GAP), with more its units keep the formation's own spacing
 internal unsigned g_ff_narrowed;   // steps a formation went narrowed
 internal vec2 ff_off(const struct ff_group *gr, const struct ff_unit *e) { return gr->cols ? e->col : e->off; }
@@ -1455,6 +1457,26 @@ internal void ff_narrow(struct ff_group *gr, ee_unit *l, vec2 q, int qi) {
     vec2 pts[FF_ROOM_TILES + 1], dirs[FF_ROOM_TILES + 1];
     int nr = ff_line(gr, l, q, qi, back, gr->front + FF_NARROW_LOOK, pts, dirs, ts, FF_ROOM_TILES + 1);
     ff_rooms(map, l, td, size, pts, dirs, nr, lim, rooms, FF_NARROW_AT > FF_TIGHT_AT);   // walls across the way only with formation_narrow raised: at 40% march_gap's 3-tile gap read 2.0 so (3.0 by its neighbours), one abreast, the last unit 28 s later
+    // ONE NARROW, ONCE (the player, 2026-12-19: "fix the column flip flop at the wall's end" - tests/probes/march_bowl.eeai:
+    // 51 units round a wall's end, a grove of 3 by 2 tiles two tiles off it, narrowed to a column and spread out
+    // again three times within 5 tiles, every unit to a new place each time). The room is a measure of points a
+    // tile apart, a point's the most of its own and its neighbours' (a tree is passed): a narrow as short as that
+    // gap is one at this step (2.3 tiles of room) and passed at the next (6.9), as the points fall and as the line
+    // runs from the anchor to the point pursued - and a wall a tile thick across the way likewise (march_gap: seen
+    // 7 tiles ahead, gone 1.5 tiles on). Where the narrow it narrowed for ends is kept as a place (hold); once it
+    // has spread out again the points at that place no longer narrow it - until the place is off its line, its
+    // tail past it or its route another way. The units merge and queue for it as before (line_room). Six
+    // game_seeds of march_bowl: one narrowing for three, the last unit in after 139.1 s and 109.8 the mean (139.9,
+    // 109.4), march_gap, army_march and the strait the same to the tenth, the player's 85 archers round the river
+    // 143.8 s for 141.8 over 9 runs (136-148 either way). Tried and worse: the column kept till its tail is
+    // through the narrow (the bowl 180.9 s, march_gap 95.4 for 82.0 - a column 25 tiles deep for a gap 3 long);
+    // till its head is through (march_gap 95.4: the next trees kept it a column to the end); what blocks shallow
+    // and short never a narrow (the bowl 150.2-177.0 s, march_gap 94.0-104.7: no column at all) - the narrowing,
+    // short as it is, gives the places out by who is nearest the gap, and that is what it is good for here
+    int hold_at = -1, narrow_i = -1;
+    for (int i = 0; i < nr && gr->hold_on; i++)
+        if (vec2_dist2(pts[i], gr->hold) < FF_HOLD_NEAR * FF_HOLD_NEAR && (hold_at < 0 || vec2_dist2(pts[i], gr->hold) < vec2_dist2(pts[hold_at], gr->hold))) hold_at = i;
+    if (hold_at < 0) gr->hold_on = 0;
     float narrow_to = -1e9f;   // where the narrow ends: the last point along the line with too little room for the whole formation (the drain lets a unit go past it)
     gr->line_n = nr;
     for (int i = 0; i < nr; i++) {
@@ -1464,8 +1486,9 @@ internal void ff_narrow(struct ff_group *gr, ee_unit *l, vec2 q, int qi) {
         if (rooms[i][0] < 0 || rooms[i][1] < 0) continue;
         float r = rooms[i][0] + rooms[i][1];
         gr->line_room[i] = r;
+        if (gr->hold_on == 2 && !gr->cols && vec2_dist2(pts[i], gr->hold) < FF_HOLD_NEAR * FF_HOLD_NEAR) continue;   // the narrow it has been through
         if (r < room) room = r;
-        if (r < gr->fw * FF_NARROW_AT && ts[i] > narrow_to) narrow_to = ts[i];   // the narrow as it narrows a formation: by the widening's room it ran 4 tiles past the channel's end, and the head waited there in a clump
+        if (r < gr->fw * FF_NARROW_AT && ts[i] > narrow_to) { narrow_to = ts[i]; narrow_i = i; }   // the narrow as it narrows a formation: by the widening's room it ran 4 tiles past the channel's end, and the head waited there in a clump
     }
     gr->narrow_to = narrow_to;
     gr->line_at = gr->anchor;
@@ -1476,6 +1499,8 @@ internal void ff_narrow(struct ff_group *gr, ee_unit *l, vec2 q, int qi) {
     if (narrow && cols < 1) cols = 1;
     if (cols >= full) cols = 0;
     if (cols && gr->cols && cols > gr->cols) cols = gr->cols;
+    if (cols && narrow_i >= 0 && !(gr->hold_on == 2 && vec2_dist2(pts[narrow_i], gr->hold) < FF_HOLD_NEAR * FF_HOLD_NEAR)) { gr->hold = pts[narrow_i]; gr->hold_on = 1; }
+    if (!cols && gr->cols && gr->hold_on == 1) gr->hold_on = 2;
     if (cols) ff_fill_column(gr, room, !gr->cols);
     if (cols != gr->cols && g_log)   // for the player's games: when and where a formation narrowed or spread out again
         fprintf(g_log, "# formation: %d units at %.1f,%.1f %s (room %.1f of its %.1f tiles%s)\n", gr->n, gr->anchor.x, gr->anchor.y,

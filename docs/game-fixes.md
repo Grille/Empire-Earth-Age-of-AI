@@ -312,7 +312,9 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   allows, so the head spreads out past the gap while the tail is still in it, given out by how far along each unit
   already is, so the ones nearest the gap go first and nobody crosses the body to a place beyond it, and a queue: each
   rank closes up behind the one ahead and moves when it moves, and the ones waiting for their turn creep on with it
-  instead of standing till their place comes to them; a column still in the gap when its head reaches the
+  instead of standing till their place comes to them; spread out again, it doesn't narrow for the same spot a
+  second time (a gap a few tiles long is a narrow at one step and passed at the next, as the measure's points
+  fall: 51 units went column, line, column three times round a wall's end); a column still in the gap when its head reaches the
   goal keeps draining through it, each unit let go to its spot once it is past the narrow (before, the march ended
   there and the units left in the gap were the game's again: single file, and some stood for good, their orders given
   up); a unit whose move the game drops in the press at a gap's mouth (it stands idle, its order gone) is sent on to

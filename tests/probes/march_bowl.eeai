@@ -8,9 +8,12 @@
 // off their spots). On the player's save (85 archers, a river, the end 21 tiles off and the way 16 of them back) the
 // anchor lay 16 tiles behind the group instead and all stood 25 s waiting for their places. With the cap by the
 // distance to the end the army marches out of the bowl as a formation (140.4 s, mean 109.4, 4 of 153 off): slower
-// than each by itself, as every march at its slowest unit's speed is - and round the wall's end it narrows to a
-// column and spreads out again three times within 5 tiles (the room across its line jumps between 2.3 and 6.9
-// tiles there): the next thing to look at here.
+// than each by itself, as every march at its slowest unit's speed is - and round the wall's end, where a grove
+// (38-40,54-55) leaves a gap of 2 tiles, it narrowed to a column and spread out again three times within 5 tiles
+// (the room across its line jumps between 2.3 and 6.9 tiles there as the measure's points fall). With ONE
+// NARROW, ONCE (ff_narrow; game_seeds 1-6) once each, the times the same: 139.1 s, mean 109.8 (139.9, 109.4).
+// Tried and worse: the column held till its tail is through the gap (180.9 s, 117.3), a grove that short never
+// a narrow (150.2-177.0 s) - the short narrowing sorts the ranks by who is nearest the gap, and that is its use.
 wait_until(0.1min)
 spawnline(1, unit.b_wall_bronze, 38, 37, 54, 37)
 spawnline(1, unit.b_wall_bronze, 38, 51, 54, 51)

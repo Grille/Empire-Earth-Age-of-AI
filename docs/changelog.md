@@ -460,6 +460,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   for up to half a minute before it sets out, a few units creeping along while the rest wait. The formation was
   laid out as far behind the group as the goal lay behind its way, and every unit waited for its place to come up
   to it (85 archers sent across a river 20 tiles off: 25 seconds at a standstill, now moving within a second).
+- A formation that narrows to a column for a short tight spot - a few trees beside a wall's end - and spreads out
+  again no longer narrows for the same spot a second and a third time, every unit sent to a new place each time.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
