@@ -727,6 +727,11 @@ docs/testing.md "Multiplayer test games") does by hand, 2026-10-27:
   the towers' goes through the price function's vtable slot. Checked 2026-12-19 by the sync trace, Plains, 3 AIs, seed
   and game_seed 101, 15 minutes: the default rules play Standard's game step for step, Tournament's rules Tournament's
   (runs of one and the same game part now and then: Standard's own at 145.6 s).
+- **Units a rule leaves out** (2026-12-19, rule_priests, rule_prophets): the unit's tech and the ones only for it get
+  EETechTreeNode.disabled in every player's tree (game_rules.c game_rules_step; the ids: spec/game/tech.cs holy_tech).
+  vf1 refuses such a tech to everyone: no button in the panel, no order, none for the computer players. The Temple's
+  range techs go with the prophets: its area keeps out calamities, conversions are the University's. The AI builds no
+  Temple when neither unit is in the game, only a first one without prophets (priority.c type_in_game).
 - **A tech effect's record** (dbeffects.dat, 2000) is 0x44 bytes in the 2017 update and 0x58 in Art of Conquest, the
   fields the mod reads at the same offsets. Until 2026-12-19 the mod stepped 0x44 in both: in AoC every effect but the
   first was read from the middle of another.

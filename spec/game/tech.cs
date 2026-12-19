@@ -283,6 +283,55 @@ unsafe struct EETechTreeEpoch
     int32 done;
 }
 
+/// the techs of the priests and the prophets: dbtechtree.dat's ids, the same in both builds (15022 on and the last three
+/// of the priests' objects AoC's only: none in the 2017 update's tree). By their effects (dbeffects.dat): the unit's hit
+/// points, speed, range, power and what it can convert; the Temple's are its area's, which keeps calamities out
+[c_prefix("TECH")]
+enum holy_tech : int32
+{
+    /// the Priest (unit type 1)
+    priest = 1076,
+    ceremonial_burial = 2052,
+    mythology = 3070,
+    polytheism = 3071,
+    excommunication = 5061,
+    inquisition = 6018,
+    indulgences = 6060,
+    printing_press = 7083,
+    reformation = 8060,
+    missionaries = 8085,
+    religious_tolerance = 9061,
+    radio_services = 10060,
+    televangelism = 11061,
+    religious_resurgence = 12060,
+    virtual_services = 13060,
+    mind_control = 14050,
+    faith_healing = 15022,
+    /// the priest of a civilization with the power Emissaries (unit type 724)
+    emissary = 1040,
+    /// the tower that converts, of one with the power Priest Tower (unit type 752)
+    priest_tower = 1051,
+
+    /// the Prophet (unit type 216)
+    prophet = 1077,
+    mysticism = 1078,
+    sandals = 1079,
+    shamanism = 2053,
+    oracle = 4011,
+    sainthood = 5013,
+    prophecy = 5060,
+    tarot = 7060,
+    astrology = 7061,
+    occultism = 8061,
+    quantum_theology = 15023,
+
+    /// the Temple's area
+    ancestor_worship = 2051,
+    monotheism = 4060,
+    crusades = 6061,
+    sunday_school = 9060,
+}
+
 /// tech's data of the game, places in its code and numbers
 static unsafe class tech
 {

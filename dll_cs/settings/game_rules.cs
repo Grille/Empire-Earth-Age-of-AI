@@ -3,7 +3,7 @@
 // (screens/rule_options.c), which writes them back here; a multiplayer game plays the host's (its Start sends them to
 // every PC), a saved game the ones it was started with. The first of them (the player 2026-12-19: "first include what
 // differs betwen tunier and standard, like a epoch cost modifier"): everything the game's two variants do differently
-// (spec/game/game.cs EEGameVariant). Every key here is a rule, a factor or a whole number up to 32767 (the host's
+// (spec/game/game.cs EEGameVariant). Every key here is a rule, a factor, a whole number up to 32767 or on/off (the host's
 // message: 16 bits each): the section's rows are them (game_rules.c GR_FIRST .. GR_LAST); a group (a class) is a
 // heading of the screen's over its keys, its word rule_group_<its name in snake_case> (language.eeai), a key's word
 // the key.
@@ -58,5 +58,16 @@ class game_rules
         /// What an earthquake does to buildings (Tournament: 35%):
         [title("Earthquake damage"), range(0, 100)]
         factor rule_earthquake_damage = 1;
+    }
+    class Units
+    {
+        /// Priests, and everything researched for them at the Temple (in Art of Conquest also Emissaries and the Priest
+        /// Tower). Off: nobody can have them:
+        [title("Priests")]
+        bool rule_priests = true;
+        /// Prophets with their calamities, and everything researched for them at the Temple - its own larger area too,
+        /// which only keeps calamities out. Off: nobody can have them:
+        [title("Prophets")]
+        bool rule_prophets = true;
     }
 }

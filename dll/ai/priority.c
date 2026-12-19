@@ -357,7 +357,22 @@ internal void prio_want_add(unsigned idx, int type, int n) {
     if (type >= 0 && n > 0 && g_prio_nwant[idx] < PRIO_WANTS) { g_prio_want[idx][g_prio_nwant[idx]].type = type; g_prio_want[idx][g_prio_nwant[idx]++].n = n; }
 }
 internal int current_epoch(ee_player *pl);   // econ.c
+// UNITS NOBODY HAS (engine/game_rules.c: the rules without priests or prophets; a scenario that switches them off for
+// all): a Temple keeps nothing out but the prophets' calamities and trains nothing but the two - without prophets only
+// the first one is of use, without both none
+internal int type_in_game(int t) {   // a player's tree has it, not switched off
+    ee_unit_type *td = type_data(t);
+    for (int i = 1; td && i < PLAYER_SLOTS; i++) {
+        ee_player *pl = game_player(i);
+        ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
+        ee_tech *x = tt ? tech_tree_lookup(tt, unit_type_get_tech(td)) : NULL;
+        if (x && !tech_get_disabled(x)) return 1;
+    }
+    return 0;
+}
+internal int temples_protect(void) { return type_in_game(UT(PROPHET)); }
 internal int prio_buildable(ee_player *pl, int t) {   // the game offers it to this player now
+    if (t == UT(B_TEMPLE) && !temples_protect() && !type_in_game(UT(PRIEST))) return 0;
     ee_unit_type *td = type_data(t);
     ee_tech_tree *tt = player_get_tech_tree(pl);
     ee_tech *x = td && tt ? tech_tree_lookup(tt, unit_type_get_tech(td)) : NULL;

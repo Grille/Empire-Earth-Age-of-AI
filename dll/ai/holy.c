@@ -326,6 +326,7 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
         int won = 0;
         for (int k = 0; k < WN_MAX && !won; k++) { ivec2 w, a; won = npro && wn_enemy_at((int)idx, k, &w) && hl_wonder_at(pl, pro[0], unit_get_tile(pro[0]), w, &a) == 2; }   // more of them only where it is known to be open: with a guess enough, 3 or 4 a game were trained for Wonders a Temple covered
         if (won && npro < HL_WONDER_N) { wp = HL_WONDER_N; h->nlost[0] = 0; memset(h->lost[0], 0, sizeof h->lost[0]); }   // THE WONDER
+        if (!prio_buildable(pl, UT(PROPHET))) wp = 0;   // the rules leave them out: the priests' turn
         int want_c = npri < wc && hl_lost(h, 1, now) < HL_LOSS_MAX;
         int type = npro < wp && hl_lost(h, 0, now) < HL_LOSS_MAX ? UT(PROPHET) : want_c ? UT(PRIEST) : 0;
         if (type == UT(PROPHET) && hl_cost(pl, HLP_QUAKE) < 0) type = want_c ? UT(PRIEST) : 0;   // no powers for it

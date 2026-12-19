@@ -153,6 +153,21 @@ enum sm_class : int32_t { SM_CLASS_ANY };
 // an area's type: its rectangle, the land or sea its point is on, a player's shape round its point
 enum sm_area_type : int32_t { SM_AREA_RECTANGLE, SM_AREA_REGION, SM_AREA_PLAYER_SHAPE };
 
+// the techs of the priests and the prophets: dbtechtree.dat's ids, the same in both builds (15022 on and the last three
+// of the priests' objects AoC's only: none in the 2017 update's tree). By their effects (dbeffects.dat): the unit's hit
+// points, speed, range, power and what it can convert; the Temple's are its area's, which keeps calamities out
+enum holy_tech : int32_t {
+    TECH_PRIEST = 1076, TECH_CEREMONIAL_BURIAL = 2052, TECH_MYTHOLOGY = 3070, TECH_POLYTHEISM = 3071,
+    TECH_EXCOMMUNICATION = 5061, TECH_INQUISITION = 6018, TECH_INDULGENCES = 6060, TECH_PRINTING_PRESS = 7083,
+    TECH_REFORMATION = 8060, TECH_MISSIONARIES = 8085, TECH_RELIGIOUS_TOLERANCE = 9061, TECH_RADIO_SERVICES = 10060,
+    TECH_TELEVANGELISM = 11061, TECH_RELIGIOUS_RESURGENCE = 12060, TECH_VIRTUAL_SERVICES = 13060,
+    TECH_MIND_CONTROL = 14050, TECH_FAITH_HEALING = 15022, TECH_EMISSARY = 1040, TECH_PRIEST_TOWER = 1051,
+    TECH_PROPHET = 1077, TECH_MYSTICISM = 1078, TECH_SANDALS = 1079, TECH_SHAMANISM = 2053, TECH_ORACLE = 4011,
+    TECH_SAINTHOOD = 5013, TECH_PROPHECY = 5060, TECH_TAROT = 7060, TECH_ASTROLOGY = 7061, TECH_OCCULTISM = 8061,
+    TECH_QUANTUM_THEOLOGY = 15023, TECH_ANCESTOR_WORSHIP = 2051, TECH_MONOTHEISM = 4060, TECH_CRUSADES = 6061,
+    TECH_SUNDAY_SCHOOL = 9060
+};
+
 // the forms of the UI database by their id (dbuiforms.dat: the row, its name there; 0 and 1 empty rows)
 enum ui_form_id : int32_t {
     FORM_TEST = 2, FORM_SAVE_GAME, FORM_LOAD_GAME, FORM_GAME_SETTINGS, FORM_SINGLE_PLAYER, FORM_CIV_BUILDER,

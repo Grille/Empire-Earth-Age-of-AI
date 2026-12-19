@@ -44,6 +44,7 @@ internal void game_rules_variant_add(void) {
 internal float gr_times(float base, float other, int pct) { return base > 0 && setting_pct(other / base) == pct ? other : base * (float)pct / 100.0f; }
 internal int gr_clamp(int rule, int v) {
     const struct setting_row *r = &k_settings[GR_FIRST + rule];
+    if (r->kind == SETK_FLAG) return v != 0;
     return v < r->a ? r->a : v > r->b ? r->b : v;
 }
 // which rule a set of types' hit points follow, -1 none
@@ -100,6 +101,42 @@ internal int __thiscall hook_gr_price(ee_tech *tech, int resource, int maker, fl
         if (d && tech_data_get_is_object(d) && game_type_in_set(USET_TOWERS_PRICE, tech_data_get_unit_type(d))) factor *= (float)gr_clamp(GR(rule_tower_cost), pct) / 100.0f;
     }
     return tech_price_own(tech, resource, maker, factor);
+}
+
+// UNITS NOBODY HAS (rule_priests, rule_prophets; the player 2026-12-19: "next two toggles to disable/enable the
+// religeus units (priest and propheat) aswell as the tech linked to them"): the unit's tech and those that are only for
+// it are switched off in every player's tree, as a scenario's designer switches a player's techs off - the game's own
+// test (EETechTreeNode::vf1) refuses them then to the panel, to the players and to the computer players. With the
+// priests go Art of Conquest's other converters, with the prophets the Temple's larger area, which keeps nothing out
+// but their calamities. The trees are there a step or more after the game's start (civ_powers.c civ_powers_step) and
+// a loaded one may hold the flags already: at each step's end, asked by the unit's tech
+internal const int k_gr_priests[] = {
+    TECH_PRIEST, TECH_CEREMONIAL_BURIAL, TECH_MYTHOLOGY, TECH_POLYTHEISM, TECH_EXCOMMUNICATION, TECH_INQUISITION, TECH_INDULGENCES, TECH_PRINTING_PRESS,
+    TECH_REFORMATION, TECH_MISSIONARIES, TECH_RELIGIOUS_TOLERANCE, TECH_RADIO_SERVICES, TECH_TELEVANGELISM, TECH_RELIGIOUS_RESURGENCE,
+    TECH_VIRTUAL_SERVICES, TECH_MIND_CONTROL, TECH_FAITH_HEALING, TECH_EMISSARY, TECH_PRIEST_TOWER,
+};
+internal const int k_gr_prophets[] = {
+    TECH_PROPHET, TECH_MYSTICISM, TECH_SANDALS, TECH_SHAMANISM, TECH_ORACLE, TECH_SAINTHOOD, TECH_PROPHECY, TECH_TAROT, TECH_ASTROLOGY, TECH_OCCULTISM,
+    TECH_QUANTUM_THEOLOGY, TECH_ANCESTOR_WORSHIP, TECH_MONOTHEISM, TECH_CRUSADES, TECH_SUNDAY_SCHOOL,
+};
+internal void gr_techs_off(int player, const char *what, const int *ids, int n) {
+    ee_player *pl = game_player(player);
+    ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;
+    ee_tech *unit = tt ? tech_tree_lookup(tt, ids[0]) : NULL;
+    if (!unit || tech_get_disabled(unit)) return;
+    int off = 0;
+    for (int i = 0; i < n; i++) {
+        ee_tech *t = tech_tree_lookup(tt, ids[i]);
+        if (t) tech_set_disabled(t, 1), off++;
+    }
+    log_line("# game rules: no %s for P%d: %d techs switched off\n", what, player, off);
+}
+internal void game_rules_step(void) {   // eeaimod.c ai_step_end: the same step on every PC
+    if (!game_rules_on() || (g_gr.v[GR(rule_priests)] && g_gr.v[GR(rule_prophets)])) return;
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
+        if (!g_gr.v[GR(rule_priests)]) gr_techs_off(i, "priests", k_gr_priests, (int)(sizeof k_gr_priests / sizeof *k_gr_priests));
+        if (!g_gr.v[GR(rule_prophets)]) gr_techs_off(i, "prophets", k_gr_prophets, (int)(sizeof k_gr_prophets / sizeof *k_gr_prophets));
+    }
 }
 
 internal void gr_log(const char *whose) {

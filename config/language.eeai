@@ -1722,6 +1722,36 @@ rule_earthquake_damage = {
     pl = "Obrażenia od trzęsień ziemi",
     ru = "Урон от землетрясений",
 }
+rule_group_units = {
+    en = "Units",
+    de = "Einheiten",
+    fr = "Unités",
+    es = "Unidades",
+    it = "Unità",
+    pt_br = "Unidades",
+    pl = "Jednostki",
+    ru = "Юниты",
+}
+rule_priests = {
+    en = "Priests",
+    de = "Priester",
+    fr = "Prêtres",
+    es = "Sacerdotes",
+    it = "Sacerdoti",
+    pt_br = "Sacerdotes",
+    pl = "Kapłani",
+    ru = "Священники",
+}
+rule_prophets = {
+    en = "Prophets",
+    de = "Propheten",
+    fr = "Prophètes",
+    es = "Profetas",
+    it = "Profeti",
+    pt_br = "Profetas",
+    pl = "Prorocy",
+    ru = "Пророки",
+}
 
 // THE MAP SIZES past Gigantic in the game's lists of sizes (map_sizes.c)
 map_size_enormous = {

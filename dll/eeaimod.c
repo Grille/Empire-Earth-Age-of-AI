@@ -851,6 +851,7 @@ internal int cp_update_own(ee_player *pl, uint32_t now) {
 internal void ai_step_end(void) {
     uint32_t now = game_time();
     civ_powers_step();   // engine/civ_powers.c: the powers out of the players' civilizations, once they are there
+    game_rules_step();   // engine/game_rules.c: the units a rule leaves out, their techs switched off once the trees are there
     energy_walls_step();   // engine/energy_walls.c: each second, the space walls without their field given it
     build_menu_step();   // engine/build_menu.c: the space buildings' buttons two rows up, once they are there
     type_fixes_step();   // engine/type_fixes.c: the Robotic Farm's slope rule, once the types are there

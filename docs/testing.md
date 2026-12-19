@@ -559,7 +559,7 @@ task: a poll left running after its caller gave up keeps sending commands to wha
 - `ruleoptions`: the same for the game variant: the setup screen's Options button beside the variants clicked (shown
   only with "Age of AI" chosen), then the rules' screen (screens/rule_options.c): `rows`, `set`, `type`, `open`,
   `pick`, `fold`, `scroll`, `ok`, `cancel` as `mapoptions` has them, `standard` and `tournament` the buttons that set
-  every rule.
+  every rule. An on/off rule: `set KEY 0` or `1`, `open KEY` a click on it.
 - `rules [P [TYPE ...]]`: each game variant's record (spec/game/game.cs EEGameVariant: what it plays with), the running
   game's marked; with a player the next epochs' prices, as the data has them and as P pays them now, and for each type
   its price and hit points for P.

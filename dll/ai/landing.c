@@ -956,7 +956,7 @@ internal void ld_base_plan(struct landing *l) {
     for (int k = 0; k < n; k++) { l->proj[k].kind = pl[k]; l->proj[k].cits = cits[pl[k]]; }
     l->nproj = n; l->base_t = 0;
 }
-internal int ld_can_build(ee_player *pl, int t) { return ut_has(t) && can_build(pl, t) != 0; }
+internal int ld_can_build(ee_player *pl, int t) { return ut_has(t) && (t != UT(B_TEMPLE) || temples_protect()) && can_build(pl, t) != 0; }   // (a Temple away from home: for what it keeps out)
 internal int ld_kind_type(ee_player *pl, int kind) {   // the type of a kind it can build and pay now (0: none)
     static const enum ut_name centers[] = { UT_B_TOWN_CENTER, UT_B_SETTLEMENT },
         factories[] = { UT_B_CYBER_FACTORY, UT_B_TANK_FACTORY, UT_B_STABLE, UT_B_ARCHERY_RANGE };

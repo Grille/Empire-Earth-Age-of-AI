@@ -60,6 +60,7 @@ struct opt_screen {
     ee_ui_control *title, *measure;
     struct {
         ee_ui_control *label, *field, *text, *box, *down;   // a choice's field with its text, a number's box to type in, the arrow
+        ee_ui_control *tick[2];                             // ... an on/off row's has none of them: a box to tick, its two pictures
         void *field_click;
         char label_text[SCR_TEXT], value_text[SCR_TEXT], was[48];   // was: the box's text as last read
         float y;          // where it goes in the column (design pixels; -1: folded or hidden)
@@ -109,11 +110,12 @@ internal int opt_group_of(int row) {   // -1: none
     return -1;
 }
 
-// THE VALUES. A row is a choice (its names) or a number (the starting resources' counts; the player 2026-12-05: "a
-// dropbox that also acapts typing in? (and red text if the value cant be parsed)"): a box to type in, its list the
-// row's range or one of its own
+// THE VALUES. A row is on or off (a box to tick, the whole row its button), a choice (its names) or a number (the
+// starting resources' counts; the player 2026-12-05: "a dropbox that also acapts typing in? (and red text if the value
+// cant be parsed)"): a box to type in, its list the row's range or one of its own
 internal const struct setting_row *opt_setting(int row) { return &k_settings[g_opt->def->first + row]; }
-internal int opt_is_number(int row) { return opt_setting(row)->kind != SETK_CHOICE; }
+internal int opt_is_flag(int row) { return opt_setting(row)->kind == SETK_FLAG; }
+internal int opt_is_number(int row) { return opt_setting(row)->kind != SETK_CHOICE && !opt_is_flag(row); }
 internal int opt_is_percent(int row) { return opt_setting(row)->kind == SETK_FACTOR || opt_setting(row)->kind == SETK_SHARE; }
 internal const char *opt_short(int row) {   // a key without its prefix (map_land: land), for the log and the pipe
     const char *key = opt_setting(row)->key, *cut = strchr(key, '_');
@@ -143,6 +145,7 @@ internal void opt_number_text(int row, int v, char *t, int cap) { snprintf(t, (s
 // the list's line k of a row -> 1, its value and text; 0 past its end
 internal int opt_item(int row, int k, int *v, char *text, int cap) {
     const struct setting_row *r = opt_setting(row);
+    if (opt_is_flag(row)) return 0;   // (no list)
     if (!opt_is_number(row)) {
         char name[40];
         setting_choice_name(r->choices, k, name, sizeof name);
@@ -182,7 +185,7 @@ internal void opt_value_text(int row, int v, char *t, int cap) {   // as its fie
 }
 internal void opt_value_name(int row, int v, char *name, int cap) {   // as the file has it
     if (opt_is_percent(row)) opt_number_text(row, v, name, cap);
-    else if (opt_is_number(row)) setting_text(opt_setting(row), (const uint8_t *)&v, name, cap);
+    else if (opt_is_number(row) || opt_is_flag(row)) setting_text(opt_setting(row), (const uint8_t *)&v, name, cap);
     else setting_choice_name(opt_setting(row)->choices, v, name, cap);
 }
 internal int opt_parse(int row, const char *t, int *v) {   // a typed number -> 1, *v; 0 none in the row's range
@@ -245,12 +248,14 @@ internal void opt_rows(void) {
     }
     for (int i = 0; i < g_opt->rows; i++) {
         float t = p->top + scr_px(g_opt->row[i].y) - off;
-        int in = g_opt->row[i].y >= 0 && scr_pane_shows(p, t, t + bh), idle = g_opt->row[i].idle, number = opt_is_number(i);
+        int in = g_opt->row[i].y >= 0 && scr_pane_shows(p, t, t + bh), idle = g_opt->row[i].idle, number = opt_is_number(i), flag = opt_is_flag(i);
         opt_show(g_opt->row[i].box, in, g_opt->box_mode);
         scr_pic_show(g_opt->row[i].down, in && !idle);
+        for (int k = 0; k < 2; k++) scr_pic_show(g_opt->row[i].tick[k], in && k == (g_opt->v[i] != 0));
         if (!in) {
             scr_hide(g_opt->row[i].label); scr_hide(g_opt->row[i].field); scr_hide(g_opt->row[i].text);
             scr_hide(g_opt->row[i].down); scr_hide(g_opt->row[i].box);
+            for (int k = 0; k < 2; k++) scr_hide(g_opt->row[i].tick[k]);
             continue;
         }
         char s[SCR_TEXT];
@@ -261,6 +266,12 @@ internal void opt_rows(void) {
         // the field (a label's or a box's border: sunken) up to its arrow, an idle one without an arrow; over them, not
         // seen, the button that opens the list - a number's over its arrow alone
         float ft = opt_field_top(t), ax = scr_whole(x1) - h, fr = idle ? scr_whole(x1) : ax;
+        if (flag) {   // the box where the others' fields begin
+            float side = scr_pic_px(SCR_PIC_TICK_OFF);
+            scr_put(g_opt->row[i].field, x0, t, x1, t + bh, NULL);
+            for (int k = 0; k < 2; k++) scr_put(g_opt->row[i].tick[k], fx, ft, fx + side, ft + side, NULL);
+            continue;
+        }
         scr_put(g_opt->row[i].field, number ? ax : fx, ft, x1, ft + h, NULL);
         if (number) scr_put_edit(g_opt->row[i].box, fx, ft, fr, ft + h);
         else {
@@ -411,6 +422,11 @@ internal void opt_box_set(int row) {   // a number's box as its value is
     os_strcpyn(g_opt->row[row].was, t, sizeof g_opt->row[row].was);
     g_opt->row[row].bad = 0;
 }
+internal void opt_tick(int row) {   // an on/off row clicked
+    if (g_opt->row[row].idle) return;
+    g_opt->v[row] = !g_opt->v[row];
+    opt_changed();
+}
 internal void opt_pick(int k) {   // the open list's line k
     int row = g_opt->list, v;
     char text[SCR_TEXT];
@@ -499,7 +515,7 @@ internal uint32_t __thiscall opt_on_button(void *ev, ee_ui_form *form, uint32_t 
             return 0;
         }
     for (int i = 0; i < g_opt->rows; i++)
-        if (ev == g_opt->row[i].field_click) { opt_list_open(i); return 0; }
+        if (ev == g_opt->row[i].field_click) { if (opt_is_flag(i)) opt_tick(i); else opt_list_open(i); return 0; }
     return 0;
 }
 // Escape: the list closed while it is open, else Cancel
@@ -529,9 +545,10 @@ internal void opt_hover(void) {
         return;
     }
     for (int i = 0; i < g_opt->rows; i++) {
-        if (g_opt->row[i].y < 0 || !g_opt->row[i].text || g_opt->row[i].idle || g_opt->row[i].bad) continue;
+        ee_ui_control *lit = opt_is_flag(i) ? g_opt->row[i].label : g_opt->row[i].text;
+        if (g_opt->row[i].y < 0 || !lit || g_opt->row[i].idle || g_opt->row[i].bad) continue;
         int on = in && ui_control_under_mouse(g_opt->row[i].field, f);
-        scr_label_color(g_opt->row[i].text, on ? g_scr_look->focus : g_scr_look->text);
+        scr_label_color(lit, on ? g_scr_look->focus : g_scr_look->text);
     }
     for (int k = 0; k < g_opt->groups; k++) {
         int on = in && ui_control_under_mouse(g_opt->head[k].button, f);
@@ -586,16 +603,24 @@ internal int opt_make_rows(ee_ui_form *f, int *index) {
         cut &= scr_cut_in(g_opt->head[k].button, p) & scr_cut_in(g_opt->head[k].label, p);
     }
     for (int i = 0; i < g_opt->rows; i++) {
-        if (!(g_opt->row[i].label = scr_label(f, index, "", scr_body_font(), OPT_G_MAIN))) return 0;
+        // (the button first: an on/off row's lies under its label, the mouse finds the first made)
         if (!(g_opt->row[i].field = opt_flat(f, index, OPT_G_MAIN, &g_opt->row[i].field_click, 0))) return 0;
+        if (!(g_opt->row[i].label = scr_label(f, index, "", scr_body_font(), OPT_G_MAIN))) return 0;
+        cut &= scr_cut_in(g_opt->row[i].label, p) & scr_cut_in(g_opt->row[i].field, p);
+        if (opt_is_flag(i)) {
+            for (int k = 0; k < 2; k++) {
+                if (!(g_opt->row[i].tick[k] = scr_pic_button(f, index, g_scr.pic[k ? SCR_PIC_TICK_ON : SCR_PIC_TICK_OFF], NULL, OPT_G_MAIN))) return 0;
+                cut &= scr_cut_in(g_opt->row[i].tick[k], p);
+            }
+            continue;
+        }
         if (opt_is_number(i)) {
             if (!(g_opt->row[i].box = scr_edit(f, index, 40, OPT_G_MAIN))) return 0;
             g_opt->box_mode = ui_control_get_mode_now(g_opt->row[i].box);
         } else if (!(g_opt->row[i].text = scr_label(f, index, "", scr_body_font(), OPT_G_MAIN))) return 0;
         // (its arrow: a picture over the field, a click on it the field's, which the mouse finds first)
         if (!(g_opt->row[i].down = scr_pic_button(f, index, g_scr.pic[SCR_PIC_DROP], NULL, OPT_G_MAIN))) return 0;
-        cut &= scr_cut_in(g_opt->row[i].label, p) & scr_cut_in(g_opt->row[i].field, p) & scr_cut_in(g_opt->row[i].down, p)
-               & scr_cut_in(g_opt->row[i].box, p) & scr_cut_in(g_opt->row[i].text, p);
+        cut &= scr_cut_in(g_opt->row[i].down, p) & scr_cut_in(g_opt->row[i].box, p) & scr_cut_in(g_opt->row[i].text, p);
     }
     if (!cut && g_log) log_locked("# options: not every row is cut at the column's edges (no room for another vtable)\n");
     return 1;
@@ -676,7 +701,7 @@ internal int opt_open(struct opt_screen *o, const struct opt_def *def, const str
 }
 
 // the pipe's way to the screen's parts, as clicks and typing use them - a test's without the mouse: rows | set KEY VALUE
-// (a choice's name) | type KEY TEXT | open KEY | pick N | fold GROUP | scroll N | ok | cancel. 1: one of them
+// (a choice's name, 0 or 1) | type KEY TEXT | open KEY | pick N | fold GROUP | scroll N | ok | cancel. 1: one of them
 internal int opt_row_named(const char *key) {
     for (int i = 0; i < g_opt->rows; i++)
         if (!strcmp(opt_setting(i)->key, key) || !strcmp(opt_short(i), key)) return i;   // (map_land, or land)
@@ -697,6 +722,12 @@ internal int opt_cmd(char *out, const char *what, const char *key, const char *v
         return 1;
     }
     int row = opt_row_named(key);
+    if (row >= 0 && opt_is_flag(row) && (!strcmp(what, "open") || !strcmp(what, "set"))) {   // (a click on it, or the value asked for)
+        opt_to_row(row);
+        if (what[0] == 'o' || (atoi(val) != 0) != (g_opt->v[row] != 0)) opt_on_button(g_opt->row[row].field_click, g_opt->form, 0);
+        REPLY("ok: %s %d\n", opt_setting(row)->key, g_opt->v[row]);
+        return 1;
+    }
     if (!strcmp(what, "open") && row >= 0) { opt_to_row(row); opt_list_open(row); REPLY(g_opt->list == row ? "ok: %d lines\n" : "error: not opened (%d)\n", g_opt->list_n); return 1; }
     if (!strcmp(what, "type") && row >= 0 && g_opt->row[row].box) { scr_type(g_opt->row[row].box, val); opt_typed(); REPLY("ok: %s\n", g_opt->row[row].bad ? "red" : "taken"); return 1; }
     if (!strcmp(what, "set") && row >= 0) {

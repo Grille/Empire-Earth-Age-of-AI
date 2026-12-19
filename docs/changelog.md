@@ -294,7 +294,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Tournament. Its Options button opens a screen of rules: what epochs cost (all of them, and the discount on the first
   two), how fast resources are gathered, what Wonders and towers cost, how many Houses raise a Town Center's morale,
   the hit points of buildings, towers and walls, and the damage of earthquakes - everything Tournament does differently
-  from Standard. 100% is the Standard game; two buttons set all rules as Standard or as Tournament has them. In
+  from Standard. Two boxes leave out Priests or Prophets altogether, with everything the Temple researches for them.
+  100% is the Standard game; two buttons set all rules as Standard or as Tournament has them. In
   multiplayer everyone plays the host's rules, and a saved game keeps its own. The rules are also in ageofai.ini
   (`[game_rules]`).
 - **Skirmish setup:** up to 16 players instead of 8, and the players of the last skirmish are there again - who plays,

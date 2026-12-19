@@ -48,7 +48,7 @@ internal void rul_place(const struct opt_place *c) {
 internal int rul_set_as(int variant) {   // every rule as one of the game's variants has it
     int v[GR_N];
     if (!game_rules_of(variant, v)) return 0;
-    for (int i = 0; i < GR_N; i++) { g_rul.o.v[i] = v[i]; opt_box_set(i); }
+    for (int i = 0; i < GR_N; i++) { g_rul.o.v[i] = v[i]; if (g_rul.o.row[i].box) opt_box_set(i); }
     opt_changed();
     return 1;
 }

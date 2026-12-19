@@ -1753,7 +1753,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     // RESEARCH BUILDINGS), while BD_TEMPLE_OPEN at most go up, a Temple by the building of the territory with the most
     // left out of their reach - one the bank can't pay is saved for (priority.c's row "temples": its price held from
     // the soldiers and buildings after it), nothing else laid meanwhile by this step.
-    if (!type && !placed && have_rb[2] && open_temple < BD_TEMPLE_OPEN && ut_has(rb[2]) && prio_buildable(pl, rb[2]) &&
+    if (!type && !placed && have_rb[2] && open_temple < BD_TEMPLE_OPEN && ut_has(rb[2]) && temples_protect() && prio_buildable(pl, rb[2]) &&
         (!b->temple_t || now < b->temple_t || now - b->temple_t >= BD_TEMPLE_EVERY)) {
         b->temple_t = now ? now : 1;
         ivec2 tc;

@@ -325,6 +325,11 @@ internal inline int tt_epoch_get_done(const ee_tt_epoch *o) { return *(int *)((u
 internal inline void tt_epoch_set_done(ee_tt_epoch *o, int v) { *(int *)((uint8_t *)o + of_tt_epoch_done) = v; }
 internal inline int *tt_epoch_done_at(const ee_tt_epoch *o) { return (int *)((uint8_t *)o + of_tt_epoch_done); }
 
+// class holy_tech (enum holy_tech)
+// the techs of the priests and the prophets: dbtechtree.dat's ids, the same in both builds (15022 on and the last three
+// of the priests' objects AoC's only: none in the 2017 update's tree). By their effects (dbeffects.dat): the unit's hit
+// points, speed, range, power and what it can convert; the Temple's are its area's, which keeps calamities out
+
 // static class tech
 // tech's data of the game, places in its code and numbers
 // the call of tech.fn_epoch_upgrades
