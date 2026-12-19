@@ -80,7 +80,8 @@ typedef struct {
     double born;             // the game time its wreck starts (ms)
     float lean[3], sink;     // how it comes to lie: turned about the world's axes (radians), down (tiles)
     float jolt;              // its jump (tiles/s)
-    float dir[2], v0, slow, slew;   // rolling on: which way, how fast at first, how much slower each s, its turn by the end
+    float dir[2], v0, slow, drag;   // rolling on: which way, how fast at first, how it slows down (uc_rolled)
+    float way, took, slew;   // ... how far, how long (s), its turn by the end
     uint8_t mode, state;     // its turret: UT_STAYS ..., UT_SITS ...
     uint8_t down, done;      // ... it has touched down; the whole wreck lies still
     uint8_t np;
@@ -451,6 +452,7 @@ internal void uc_corpses_walk(const uc_copy *c, uint8_t *recs, uint32_t *n, uint
             float at[2] = { k->t[3], k->t[7] };
             if (k->ship) at[0] = 0.25f * (k->sp[0][0] + k->sp[1][0] + k->sp[2][0] + k->sp[3][0]),
                          at[1] = 0.25f * (k->sp[0][1] + k->sp[1][1] + k->sp[2][1] + k->sp[3][1]);
+            else if (k->settled) uc_machine_run(k), at[0] = k->mw.pose[3], at[1] = k->mw.pose[7];   // (one that drove rolls far)
             int x = (int)floorf(at[0]) - c->x0, y = (int)floorf(at[1]) - c->y0;
             const uc_ctile *ct = x >= 0 && y >= 0 && x < c->w && y < c->h ? &c->tiles[y * c->w + x] : NULL;
             if (ct && ct->t && (ct->explored || free_cam) && uc_fill_corpse(k, recs + (size_t)*n * DRAW_REC, maps, d, !free_cam && !ct->seen))

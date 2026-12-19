@@ -24,12 +24,13 @@
 #define UC_SETTLE_ROCK 13.0f
 #define UC_JOLT 0.45f           // the jump up (tiles/s)
 #define UC_G 1.8f               // what it falls by (tiles/s2)
-#define UC_COAST 0.35f          // how fast one that drove slows down (tiles/s2; a tank drives 0.4 - 0.7 tiles/s)
-#define UC_COAST_MOST 1.5f      // tiles it rolls at most
+#define UC_COAST 0.3f           // how fast one that drove slows down (tiles/s2; a tank drives 0.4 - 0.8 tiles/s)
+#define UC_DRAG 0.15f           // ... and by its speed's square (1/tiles): one of 50 tiles/s rolls 24 tiles in 7 s, not 4000
+#define UC_CRASH 1.0f           // still this fast (tiles/s) at what stands in its way: it stops dead there
 #define UC_COAST_LEAST 0.08f    // ... less than this: it stops where it is
 #define UC_SLEW 0.5f            // it slews by up to this (radians, over half a tile and more)
 #define UC_LATE 1000.0          // met this long after its death (ms): it lies as it ended, nothing seen of the way
-#define UC_HULL_S 3.2f          // s until its hull is still for certain (UC_COAST_MOST at UC_COAST: 2.9 s)
+#define UC_HULL_S 1.5f          // s until its hull lies still, one that rolls on later (its `took`)
 // ITS TURRET: the model the game turns as its first part (draw_record_part_models; a Sherman's and a Mk V's is part of the
 // hull's mesh: none). By the wreck's id a third is blown off, a third only comes off its ring and lies crooked in it, the
 // rest stay. One blown off is a body of its own until it lies: its corners (the model's outermost points, UT_PTS) against
@@ -53,10 +54,11 @@ internal int g_ut_mode;         // the pipe's (wreck turrets): 1 all blown off, 
 // HOW FAST IT DROVE: kept while it lives, by its serial - the game stops a unit within the step it dies in, so that step's
 // way gave a tank of 0.8 tiles/s 0.1 - 0.3, and the roll goes by its square: most rolled not at all, the rest a little and
 // after a stop (the player, the same day: "the roll dosnt seem to work, never seen a tank roll on"; traced frame by frame).
-// And where it was last drawn alive, and when: one that drove rolls on from there, without the stop of that step
+// And where it was last drawn alive, and when: one that drove rolls on from there, without the stop of that step. What was a
+// jump goes by its own top speed (us_fastest): over a fixed 3 tiles/s one of the scenario editor's speed 1000 (50 tiles/s)
+// stopped dead (the player, the same day: "the tanks going speed 1000 dont seem to make it happy")
 #define UC_DRIVES 1024
 #define UC_DRIVE_MS 1500.0      // how old it may be at the death (a step is 0.2 - 0.6 s by the game's speed)
-#define UC_DRIVE_MOST 3.0f      // tiles/s: faster was a jump
 typedef struct { int32_t serial; double at; float v[2], p[2]; } uc_drive;
 internal uc_drive g_uc_drive[UC_DRIVES];
 internal void uc_machine_alive(const uc_obj *o, const float *t) {   // (a living machine's, at each walk; t: its record's pose)
@@ -66,7 +68,8 @@ internal void uc_machine_alive(const uc_obj *o, const float *t) {   // (a living
     a->serial = o->serial, a->at = g_uc_now, a->v[0] = a->v[1] = 0.0f, a->p[0] = t[3], a->p[1] = t[7];
     if (!o->has_was || dt <= 0.0f || dt > 1.0f) return;
     float x = (now[3] - o->was[3]) / dt, y = (now[7] - o->was[7]) / dt;
-    if (x * x + y * y < UC_DRIVE_MOST * UC_DRIVE_MOST) a->v[0] = x, a->v[1] = y;
+    float fast = us_fastest(o);
+    if (x * x + y * y < fast * fast) a->v[0] = x, a->v[1] = y;
 }
 internal int uc_machine(int f) {
     return f == KIND_TANK || f == KIND_TANK_STRONG || f == KIND_ANTI_TANK || f == KIND_MACHINES || f == KIND_LAND_AA ||
@@ -101,13 +104,32 @@ internal int uc_ground_up(const void *mesh, float x, float y, float *n) {
     for (int j = 0; j < 3; j++) n[j] *= l;
     return 1;
 }
+// how far it has rolled s seconds on (tiles), and how fast it still goes: slowed by a->slow + a->drag x its speed's square
+internal float uc_rolled(const uc_machine_wreck *a, float s, float *speed) {
+    if (speed) *speed = 0.0f;
+    if (s >= a->took) return a->way;
+    float first = atanf(a->v0 * sqrtf(a->drag / a->slow)), now = first - sqrtf(a->slow * a->drag) * s;
+    if (speed) *speed = sqrtf(a->slow / a->drag) * tanf(now);
+    return fminf(logf(cosf(now) / cosf(first)) / a->drag, a->way);
+}
+// its roll from the speed v with `open` tiles free before it: to its end, dead at what it runs into fast, else so much harder
+// slowed down that it ends short of it
+internal void uc_roll_plan(uc_machine_wreck *a, float v, float open) {
+    float all = logf(1.0f + UC_DRAG * v * v / UC_COAST) / (2.0f * UC_DRAG), harder = 1.0f;
+    float left = (v * v + UC_COAST / UC_DRAG) * expf(-2.0f * UC_DRAG * open) - UC_COAST / UC_DRAG;   // its speed's square there
+    int crash = open < all && left > UC_CRASH * UC_CRASH;
+    if (open < all && !crash) harder = all / open;
+    a->v0 = v, a->way = fminf(all, open), a->slow = UC_COAST * harder, a->drag = UC_DRAG * harder;
+    float first = atanf(v * sqrtf(a->drag / a->slow)), last = crash ? acosf(fminf(cosf(first) * expf(a->drag * open), 1.0f)) : 0.0f;
+    a->took = (first - last) / sqrtf(a->slow * a->drag);
+}
 // the hull's pose s seconds on, from the one it died in (a->died_at)
 internal void uc_hull_at(const uc_corpse *k, const void *mesh, float s, float *t) {
     static const float ex[3] = { 1, 0, 0 }, ey[3] = { 0, 1, 0 }, ez[3] = { 0, 0, 1 };
     const uc_machine_wreck *a = &k->mw;
     memcpy(t, a->died_at, sizeof a->died_at);
     t[12] = t[13] = t[14] = 0.0f, t[15] = 1.0f;
-    float took = a->v0 > 0.0f ? a->v0 / a->slow : 0.0f, q = fminf(s, took), way = a->v0 * q - 0.5f * a->slow * q * q;
+    float way = uc_rolled(a, s, NULL);
     float x0 = t[3], y0 = t[7], f = 1.0f - expf(-UC_SETTLE_FAST * s) * cosf(UC_SETTLE_ROCK * s), n[3];
     t[3] += a->dir[0] * way, t[7] += a->dir[1] * way;
     if (way > 0.0f && us_ground_at(mesh, x0, y0) && us_ground_at(mesh, t[3], t[7])) t[11] += mesh_z(mesh, t[3], t[7]) - mesh_z(mesh, x0, y0);
@@ -119,7 +141,7 @@ internal void uc_hull_at(const uc_corpse *k, const void *mesh, float s, float *t
             uc_turn_about(t, x, fminf(asinf(fminf(l, 1.0f)), 0.6f) * f);
         }
     }
-    if (took > 0.0f) uc_turn_about(t, ez, a->slew * way * a->slow * 2.0f / (a->v0 * a->v0));
+    if (a->way > 0.0f) uc_turn_about(t, ez, a->slew * way / a->way);
     uc_turn_about(t, ez, a->lean[2] * f), uc_turn_about(t, ey, a->lean[1] * f), uc_turn_about(t, ex, a->lean[0] * f);
     t[11] -= a->sink * f;
     float up = a->jolt, at = s;   // its jump, and a smaller one after
@@ -129,8 +151,15 @@ internal void uc_hull_at(const uc_corpse *k, const void *mesh, float s, float *t
         at -= over;
     }
 }
+// how far a tree stands off the line from x, y along d (it stands on its tile by its id, as the walk draws it: collect.c)
+internal float uc_tree_off(const uc_obj *b, float x, float y, const float *d) {
+    float size = (float)unit_type_get_size(b->ty), shift = (float)tree_shift();
+    float tx = b->x + size * (0.5f + (float)(b->serial % 3 - 1) * shift), ty = b->y + size * (0.5f + (float)(b->serial / 3 % 3 - 1) * shift);
+    return fabsf((tx - x) * d[1] - (ty - y) * d[0]);
+}
 // how far it may roll along d from x, y (tiles, at most `most`): up to another tile that it can't stand on or with something on
-// it that stays there - a building, a tree, a mine -, the water, a step in the ground, the copy's edge. reach: its front before its middle
+// it that stays there - a building (no foundation: it is driven over, another player's not even seen), a mine, a tree it
+// would touch (not one beside its way) -, the water, a step in the ground, the copy's edge. reach: its front before its middle, about half its width too
 internal float uc_coast_free(const uc_copy *c, const uc_obj *o, const void *mesh, float x, float y, const float *d, float reach, float most) {
     float z = mesh_z(mesh, x, y);
     int sx = (int)floorf(x), sy = (int)floorf(y);
@@ -143,7 +172,8 @@ internal float uc_coast_free(const uc_copy *c, const uc_obj *o, const void *mesh
         int other = tx != sx || ty != sy, stop = pz < 0.0f || fabsf(pz - z) > 0.12f || !ct->t || (other && !unit_type_terrain_ok(o->ty, tile_get_kind(ct->t)));
         for (uint32_t i = 0; other && i < ct->n_obj && !stop; i++) {
             const uc_obj *b = &c->objs[c->seq[ct->obj_at + i]];
-            stop = !b->rotting && !b->dead && (b->tree || class_is_building(unit_type_get_class_id(b->ty)) || unit_type_get_family(b->ty) == KIND_RESOURCE);
+            int beside = b->tree && uc_tree_off(b, x, y, d) > reach;
+            stop = !b->rotting && !b->dead && !b->foundation && !beside && (b->tree || class_is_building(unit_type_get_class_id(b->ty)) || unit_type_get_family(b->ty) == KIND_RESOURCE);
         }
         if (stop) return free_way;
         z = pz;
@@ -297,10 +327,10 @@ internal void uc_machine_look(uc_corpse *k, const uc_copy *c, const uc_obj *o, d
     float fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
     if (fast > 0.01f && us_ground_at(mesh, k->t[3], k->t[7]) && us_ground_at(mesh, b->p[0], b->p[1])) {
         a->dir[0] = v[0] / fast, a->dir[1] = v[1] / fast;
-        fast = fminf(fast, sqrtf(2.0f * UC_COAST_MOST * UC_COAST));
-        float way = uc_coast_free(c, o, mesh, b->p[0], b->p[1], a->dir, 0.6f * r, fast * fast / (2.0f * UC_COAST));
+        float way = uc_coast_free(c, o, mesh, b->p[0], b->p[1], a->dir, 0.6f * r, logf(1.0f + UC_DRAG * fast * fast / UC_COAST) / (2.0f * UC_DRAG));
         if (way >= UC_COAST_LEAST) {
-            a->v0 = fast, a->slow = fast * fast / (2.0f * way), a->slew = slew * fminf(2.0f * way, 1.0f), a->born = b->at;
+            uc_roll_plan(a, fast, way);
+            a->slew = slew * fminf(2.0f * way, 1.0f) * fmaxf(way / 2.0f, 1.0f), a->born = b->at;   // (a long way: round and round)
             a->died_at[3] = b->p[0], a->died_at[7] = b->p[1], a->died_at[11] += mesh_z(mesh, b->p[0], b->p[1]) - mesh_z(mesh, k->t[3], k->t[7]);
         }
     }
@@ -373,6 +403,9 @@ internal void ut_step(uc_corpse *k, const void *mesh, const float *p, int seen) 
     const float dt = (float)US_DT;
     float turn = sqrtf(a->w[0] * a->w[0] + a->w[1] * a->w[1] + a->w[2] * a->w[2]), deep = 0.0f, out[3] = { 0, 0, 0 }, q[16], up[3];
     a->v[2] -= UC_G * dt;
+    float thin = 1.0f / (1.0f + UC_DRAG * sqrtf(a->v[0] * a->v[0] + a->v[1] * a->v[1]) * dt);   // (off a fast one: no further than its hull)
+    if (!us_ground_at(mesh, a->c[0] + a->v[0] * dt, a->c[1] + a->v[1] * dt)) thin = 0.0f;   // (the map's edge)
+    a->v[0] *= thin, a->v[1] *= thin;
     for (int j = 0; j < 3; j++) a->c[j] += a->v[j] * dt;
     if (turn > 1e-5f) {
         const float ax[3] = { a->w[0] / turn, a->w[1] / turn, a->w[2] / turn };
@@ -405,14 +438,15 @@ internal void uc_machine_run(uc_corpse *k) {
     uc_machine_wreck *a = &k->mw;
     if (a->done) return;   // (it lies: nothing of it changes)
     const void *mesh = map_mesh_at(game_map());
-    float now = fmaxf((float)((g_uc_now - a->born) / 1000.0), 0.0f), p[16];
+    float now = fmaxf((float)((g_uc_now - a->born) / 1000.0), 0.0f), lies = fmaxf(UC_HULL_S, a->took), p[16];
     while (a->mode == UT_FLIES && a->state != UT_LIES && a->s + (float)US_DT <= now) {
         a->s += (float)US_DT;
         int seen = now - a->s < 0.5f;
         if (a->s < a->at) continue;
-        uc_hull_at(k, mesh, fminf(a->s, UC_HULL_S), p);
+        uc_hull_at(k, mesh, fminf(a->s, lies), p);
         if (a->state == UT_SITS) {
-            float on = fmaxf(a->v0 - a->slow * a->s, 0.0f);
+            float on;
+            uc_rolled(a, a->s, &on);
             a->state = UT_IN_AIR;
             memcpy(a->from, p, sizeof a->from), ut_put(p, a->mid, a->c);
             memset(a->r, 0, sizeof a->r), a->r[0] = a->r[5] = a->r[10] = 1.0f;
@@ -422,11 +456,11 @@ internal void uc_machine_run(uc_corpse *k) {
         ut_step(k, mesh, p, seen);
         if (a->s > a->at + UT_LONGEST) a->state = UT_LIES;
     }
-    float s = fminf(now, UC_HULL_S);
+    float s = fminf(now, lies);
     uc_hull_at(k, mesh, s, a->pose);
     if (a->mode == UT_LEANS) ut_lean_at(a, s, a->pose, a->seat);
     else if (a->state != UT_SITS) ut_fly_at(a, a->seat);
-    a->done = now >= UC_HULL_S && (a->mode != UT_FLIES || a->state == UT_LIES);
+    a->done = now >= lies && (a->mode != UT_FLIES || a->state == UT_LIES);
 }
 // its pose for its record
 internal void uc_machine_pose(uc_corpse *k, float *t) {

@@ -23,6 +23,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Computer players expand earlier.** Their first Settlements at mines no longer wait until the research is paid, and
   they claim free land from 20 citizens on instead of 40. On large land maps from a later age they have about a tenth
   more citizens after 25 minutes and a tenth more income after 30.
+- **Computer players build a bigger army.** They bought attack, hit point and range improvements for a unit type as soon
+  as they had one soldier of it, and spent more on them than on soldiers for 50 minutes. Now an improvement waits until
+  enough units of the type are there to be worth its price. In tests they had half again as many soldiers after 50
+  minutes, and about a quarter more land after 100, than computer players without the change.
 - **Computer players build Wonders.** First the ones that help them: a Temple of Zeus once their army is big enough for
   its healing to pay, a Coliseum at the population limit. And where the game can be won by Wonders, the rest of them at
   once when they think their army can hold them for the 30 minutes: you are told as each is begun, as with a player's,
@@ -274,7 +278,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   two keeps on each half the masts that stand on it.
 - **Destroyed tanks lose their turret.** About a third blow it off: it spins up out of the explosion - or a moment later,
   with a blast of its own - and comes to lie beside the wreck, any way up. On others it hangs crooked in its ring, the rest
-  keep it. A tank destroyed while driving rolls on a little instead of stopping dead, and every wreck jolts and settles
+  keep it. A tank destroyed while driving rolls on a little instead of stopping dead (a very fast one a long way, or into what
+  stands there), and every wreck jolts and settles
   onto the ground as it lies there. The Sherman, Mk V and A7V have no turret of their own and keep it.
 
 ### Interface

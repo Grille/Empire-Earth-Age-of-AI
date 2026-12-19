@@ -602,6 +602,10 @@ internal void us_leaks(uc_corpse *k, int32_t serial, int late, int seesaw) {
     for (int i = 0; i < US_PTS; i++) k->dig[i] = us_rnd(&s);   // its share of US_DIG (drawn last: the leaks stay as they were)
     if (late) for (int i = 0; i < 4; i++) k->leak[i][1] = -1000.0f, k->leak[i][2] = 0.01f;
 }
+// how fast it can have gone between its poses (tiles/s): faster was a jump
+internal float us_fastest(const uc_obj *o) {
+    return fmaxf(US_FAST * fmaxf(o->st ? unit_stats_get_speed(o->st) : 0.0f, o->cst ? unit_stats_get_speed(o->cst) : 0.0f), US_JUMP);
+}
 // its velocity at its death (tiles/s) into v: its newest move between the poses the collection kept of it (the game may
 // stop it in the step it dies: then the one before), none if it is met already sinking; along the water - an aircraft's
 // up or down too (the player, 2026-11-12: "can it be that airplanes lose speed when they die?" - "its espacialy
@@ -610,8 +614,7 @@ internal void us_leaks(uc_corpse *k, int32_t serial, int late, int seesaw) {
 internal void us_velocity(const uc_obj *o, float *v, int air, int *pair) {
     v[0] = v[1] = v[2] = 0.0f, *pair = -1;
     const float *now = (const float *)o->pm;
-    float top = fmaxf(o->st ? unit_stats_get_speed(o->st) : 0.0f, o->cst ? unit_stats_get_speed(o->cst) : 0.0f);
-    float fast = fmaxf(US_FAST * top, US_JUMP);
+    float fast = us_fastest(o);
     for (int i = 0; i < 2; i++) {
         const float *a = i ? o->was2 : o->was, *b = i ? o->was : now;
         float dt = (o->ms[i] - o->ms[i + 1]) / 1000.0f;

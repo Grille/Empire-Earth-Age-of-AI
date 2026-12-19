@@ -1032,12 +1032,19 @@ and dug in; the Panzer and Sherman turned and dug in, burnt by the game as befor
 Not still any more (2026-12-19, the player: "next the tanks, they are still very static, what do you think of making their
 turret fly off on death?"; dll/engine/collect_remains_machines.c A MACHINE'S WRECK): the turn and the sinking come as a
 spring's over half a second, with a small jump (UC_JOLT) of what blows up (tanks, anti-tank guns, machines, mobile AA);
-one killed driving rolls on until it has slowed down (UC_COAST 0.35 tiles/s2: 0.5 tiles at 0.6 tiles/s, 0.9 at 0.8), from
+one killed driving rolls on until it has slowed down (UC_COAST 0.3 tiles/s2 and UC_DRAG 0.15 times its speed's square: 0.5 tiles at 0.6 tiles/s, 0.9 at 0.8), from
 where it was last drawn alive with the speed it had then (uc_machine_alive; by the step it died in, which the game stops
 halfway, a tank of 0.8 tiles/s seemed to drive 0.1 - 0.3 and rolled on hardly or not at all - the player, the same day:
 "the roll dosnt seem to work, never seen a tank roll on"; traced frame by frame since: an even slowing down from the
-driving speed, at game speed 1 and 2.5), slewing a little, and stops before another tile with a building, a tree or a mine on it, the water or a
-step in the ground (asked of the walk's copy of the world); the wreck lies as the ground does where it ends. The game's
+driving speed, at game speed 1 and 2.5), slewing a little, and stops before another tile with a building (a foundation is driven over) or a mine on it, a tree it would touch, the water or a
+step in the ground (asked of the walk's copy of the world). A fast one too (the same day, the player: "the tanks going
+speed 1000 dont seem to make it happy" - the scenario editor's 1000 is 50.85 tiles/s): over 3 tiles/s a move was taken for
+a jump, its speed none, and the roll ended at 1.5 tiles; what is a jump goes by the unit's own top speed now (us_fastest,
+the ships' rule), and the drag ends any speed's roll (uc_rolled: 50 tiles/s after 24 tiles and 7 s). One still over 1
+tile/s at what it runs into stops dead there, a slower one is slowed down to end short of it; its turret flies on with
+its speed through the same drag, not off the map, and a wreck the game's corpse is out of the view of is drawn by where
+it has rolled to. Traced frame by frame at top speeds of 5 and 50.85: from 4 and 25 tiles/s an even slowing down, or the
+dead stop at a wood's first tree. The wreck lies as the ground does where it ends. The game's
 corpse stays where it died; its unit has the wreck's pose for its matrix during the effects' step, as the ships' have, so
 its explosion goes with it. The turret is the model the game turns as the record's first part; the A7V's is a single
 triangle (none), the Sherman's and the Mk V's is in the hull's mesh (none), the Skywatcher plays a death of its own (left
