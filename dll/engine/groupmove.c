@@ -1382,6 +1382,11 @@ internal float ff_queue(const struct ff_group *gr, const struct ff_unit *e, vec2
 // 57.3, howitzers through a gap 137.4 for 141.5; slow_back's second leg 74.5 for 64.4 - one gun -, its mean 53.1
 // for 54.9), an open-water fleet's last ship over 9 seeds 143.8 for 159.7 s out and 121.4 for 131.9 back, its
 // ships standing 9.2 and 6.5 s each for 11.9 and 8.4; 2-10% less turning (the queued leg into the pond 2% more)
+// On the way (a column spreading out again: on_the_way) the leader keeps its place: the anchor follows the leader's
+// route to the leader's spot, and a leader given a spot elsewhere led the whole march there. Out of a bowl of walls to
+// a point in a rock (tests/probes/march_bowl.eeai: half the spots lie beyond the rock), the leader traded onto a spot
+// beyond it took the anchor round the rock through a crack one tile wide - "narrowed to a column (room 0.2 of its
+// 8.9 tiles)", the column given up after 61 s, the march 155-168 s long; 80 s with its place kept
 internal unsigned g_ff_traded;   // units given another unit's place
 internal int ff_on_this(const struct ff_unit *e, ee_unit *u);
 // u of gr given its march's move to its spot (e->home) again, in place of what it does - an attack-move's for one
@@ -1400,7 +1405,7 @@ internal int ff_send_home(struct ff_group *gr, struct ff_unit *e, ee_unit *u) {
     if (e->id == gr->leader) ff_set_goal(gr, unit_get_goal(u));
     return 1;
 }
-internal void ff_trade(struct ff_group *gr) {
+internal void ff_trade(struct ff_group *gr, int on_the_way) {
     static int idx[FF_UNITS], slot[FF_UNITS];
     static float prog[FF_UNITS], side[FF_UNITS];
     static struct { vec2 off, home; uint32_t yaw; int order; float w; } was[FF_UNITS];
@@ -1409,6 +1414,7 @@ internal void ff_trade(struct ff_group *gr) {
     for (int i = 0; i < FF_UNITS; i++) {
         struct ff_unit *e = &g_ff_u[i];
         if (!e->id || e->g != gi || e->out || e->rel) continue;
+        if (on_the_way && e->id == gr->leader) continue;
         ee_unit *u = unit_by_id(e->id);
         if (!u || !unit_alive(u) || unit_orders(u) != 1 || !ff_on_this(e, u)) continue;
         vec3 p = unit_get_pos(u);
@@ -1529,7 +1535,7 @@ internal void ff_narrow(struct ff_group *gr, ee_unit *l, vec2 q, int qi) {
         fprintf(g_log, "# formation: %d units at %.1f,%.1f %s (room %.1f of its %.1f tiles%s)\n", gr->n, gr->anchor.x, gr->anchor.y,
                 cols ? "narrowed to a column" : "as laid out again", room, gr->fw, cols ? "" : "");
     if (cols && g_log && cols != gr->cols) fprintf(g_log, "# formation: the column %.1f wide, %.1f tiles deep\n", gr->col_w, gr->front - gr->col_rear);
-    if (!cols && gr->cols) ff_trade(gr);
+    if (!cols && gr->cols) ff_trade(gr, 1);
     gr->cols = cols;
     if (cols) g_ff_narrowed++;
 }
@@ -2092,7 +2098,7 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
         if (gr->cols) ff_narrow(gr, l, q, qi);   // the narrow as it lies from the anchor where it stands now (as measured a step before it lay a step's travel back)
         if (gr->cols && gr->col_w < gr->fw * FF_TIGHT_AT && ff_held(gr)) {   // narrowed to a tight column: the anchor stands here, the column drains (above); a loose one's units find their spots as an unnarrowed formation's do
             gr->drain = gr->rel_at = step ? step : 1;
-            ff_trade(gr);
+            ff_trade(gr, 0);
             if (g_log) fprintf(g_log, "# formation: %d units at %.1f,%.1f: at its end narrowed, the column drains past the narrow %.1f tiles back\n", gr->n, gr->anchor.x, gr->anchor.y, -gr->narrow_to);
             gr->vel_from = gr->vel = 0;
             gr->way_from = gr->way;
@@ -2110,7 +2116,7 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
         // 10-50% more (a march rarely arrives facing its final facing: the places turn under the units), only a
         // fleet in open water a little better. What helps everywhere is the places traded here (ff_trade), and
         // spots the units can reach (fo_spots_fit)
-        ff_trade(gr);
+        ff_trade(gr, 0);
         gr->on = gr->live = 0;
         gr->linger = step ? step : 1;
         return NULL;

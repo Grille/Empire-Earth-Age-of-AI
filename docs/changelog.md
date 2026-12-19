@@ -481,6 +481,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - A unit that its neighbours press off its spot when a formation has arrived no longer turns out of the press and
   circles back to the spot again and again (a howitzer among infantry did so three times, 12 seconds each, and
   stood where it had stood before).
+- A formation whose column spreads out again on the way no longer hands its leader another place. The march follows
+  its leader's way, and a leader with a new place elsewhere led the whole formation there: a group sent to a point
+  beside a rock went round the rock through a crack one tile wide and was twice as long on the way.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
