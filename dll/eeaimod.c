@@ -761,6 +761,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "voice/llm.c"
 #include "screens/screen.c"      // what the mod's own screens are made of: their controls, scale, scrolling columns
 #include "screens/diplomacy.c"   // the mod's own diplomacy screen
+#include "screens/options.c"     // a screen of options: a section's keys in rows
 #include "screens/map_options.c" // the Age of AI map's options with their preview
 #include "test/testcmd.c"
 #include "test/testopp.c"

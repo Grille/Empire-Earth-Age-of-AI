@@ -4,7 +4,7 @@
 // database), pushed on the UI's thread as the game pushes its own (not modal: the game, a lobby go on), made the first
 // time it opens and kept, in the look of the game's own diplomacy screen: a dark see-through backdrop, a thin light
 // frame, white text. Here: the scale, the fonts, a control made, placed, its text set; the columns that scroll, cut at
-// their edges, with the game's scroll bar. The screens: diplomacy.c, map_options.c.
+// their edges, with the game's scroll bar. The screens: diplomacy.c; options.c - map_options.c, rule_options.c.
 #define SCR_TEXT 256   // a text's room
 
 // THE SCALE, as the game's own screens have theirs: designed for 1024 x 768 (dbuiforms' size of the diplomacy screen
