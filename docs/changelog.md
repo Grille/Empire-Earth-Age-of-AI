@@ -441,6 +441,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   went through a gap or waited for stragglers arrives in another order than it set out in. The last unit mostly
   stands 4 to 9 seconds sooner, a fleet's last ship 10 to 16. (Before, only a formation that arrived narrowed to a
   column did this.)
+- A group whose way to its goal first leads away from it - round a river, out of a walled yard - no longer stands
+  for up to half a minute before it sets out, a few units creeping along while the rest wait. The formation was
+  laid out as far behind the group as the goal lay behind its way, and every unit waited for its place to come up
+  to it (85 archers sent across a river 20 tiles off: 25 seconds at a standstill, now moving within a second).
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the

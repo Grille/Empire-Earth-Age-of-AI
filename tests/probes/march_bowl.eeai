@@ -1,0 +1,28 @@
+// A march whose route sets out away from its goal: army_march.eeai's army (Continental seed 101, start_epoch 12; 40
+// doughboys, 20 dragoons, 10 Mark V) at 46,44 in a bowl of walls open to the west (y 37 and y 51 from x 38 to 54, x 54
+// between them), sent 18 tiles east to 64,44 behind the bowl's wall - its way out leads west first, then round the
+// bowl. `fmove watch` logs every unit; `fmove stat`'s "marching off their points" is how far the formation's places
+// lie from the units. Found (2026-12-19, game_seeds 1-3): the march's start put its anchor no further ahead than the
+// end lay along the way - here behind it, so the anchor was thrown back onto the end and the march was over at its
+// first step, each unit on its own route (the last in after 98.8 s, 72.4 the mean; 20 of 153 ended more than a tile
+// off their spots). On the player's save (85 archers, a river, the end 21 tiles off and the way 16 of them back) the
+// anchor lay 16 tiles behind the group instead and all stood 25 s waiting for their places. With the cap by the
+// distance to the end the army marches out of the bowl as a formation (140.4 s, mean 109.4, 4 of 153 off): slower
+// than each by itself, as every march at its slowest unit's speed is - and round the wall's end it narrows to a
+// column and spreads out again three times within 5 tiles (the room across its line jumps between 2.3 and 6.9
+// tiles there): the next thing to look at here.
+wait_until(0.1min)
+spawnline(1, unit.b_wall_bronze, 38, 37, 54, 37)
+spawnline(1, unit.b_wall_bronze, 38, 51, 54, 51)
+spawnline(1, unit.b_wall_bronze, 54, 38, 54, 50)
+spawn(1, unit.inf10_doughboy, 45, 44, 40)
+spawn(1, unit.cav09_dragoon_gun, 47, 42, 20)
+spawn(1, unit.tank10_mk_v, 47, 46, 10)
+wait_until(0.4min)
+cmd("fmove go 1 46 44 8 64 44")
+cmd("fmove watch 1")
+every(2s, 0.4min, 3.9min, (run) => {
+    cmd("fmove stat")
+})
+wait_until(3.95min)
+cmd("fmove sum")

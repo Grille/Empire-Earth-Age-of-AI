@@ -1917,7 +1917,17 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
                 float dl = vec2_len(d0);
                 if (route && dl > 0.5f) gr->way = gr->face = vec2_scale(d0, 1.0f / dl);
                 int gi = (int)(gr - g_ff), cnt = 0;
-                float lag = 0, most = vec2_dot(vec2_sub(gr->end, gr->anchor), gr->way) - FF_END;
+                // never past the end: no further ahead than the end is away - as the crow flies, the least its route
+                // can be long. Measured along the way it was wrong for a route that sets out away from the end (round
+                // a river, out of a walled bowl): the end lay behind the way, the "most" came out far below zero and
+                // threw the anchor that far back - the player's 85 archers sent 20 tiles north across a river, their
+                // route south-east round it first: the anchor 16 tiles behind them, every one ahead of its place and
+                // waiting for it, 25 s at a standstill ("they seem stuck, only a few moving very slowly", 2026-12-19:
+                // on his save the last archer in after 142 for 160 s, 8 for 32 s standing each). A way straight away
+                // from the end threw it onto the end itself: the march over at its first step, every unit on its own
+                // route (tests/probes/march_bowl.eeai - sooner there, 99 for 140 s, as units by themselves are: no
+                // waiting for the slowest, no formation either)
+                float lag = 0, most = vec2_len(vec2_sub(gr->end, gr->anchor)) - FF_END;
                 vec2 right = v2(gr->way.y, -gr->way.x);
                 for (int i = 0; i < FF_UNITS; i++) {
                     struct ff_unit *e = &g_ff_u[i];

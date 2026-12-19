@@ -349,7 +349,9 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   outermost unit further than `formation_wheel` tiles); a shift-queued turn within that keeps the formation. A fleet turns together: its formation swings to the
   new course at once and every ship turns on its own circle to its new place, instead of the whole fleet wheeling
   round in one wide arc; a ship ahead of its place slows for it instead of turning back, one beside it merges at a
-  shallow angle. From rest the formation is laid over the group where it fits best along the way and sets out at
+  shallow angle. From rest the formation is laid over the group where it fits best along the way (also where the
+  way first leads away from the goal: it was laid as far behind the group as the goal lay behind the way then, and
+  the group stood until its places had come up to it) and sets out at
   once: a unit standing behind its place closes on it, one standing ahead of its place faces the way and waits for
   it to come up (the inner flank of a wheel) - nobody walks back through the formation, and the slowest units are
   in their places within half the formation's depth.
