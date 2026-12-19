@@ -338,8 +338,10 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   counted, so a fleet of large ships stays one); a spot the layout puts on ground its unit can't enter, or can't
   reach from the clicked point without leaving such ground (a ship's on the island its fleet is sent beside, a
   soldier's in a pond, on an islet in it or behind a wall), is moved to the nearest free ground beside the spots
-  that fit - the game gave such a unit up wherever it was when the march ended; near the goal each goes to its own
-  spot, and one the game gives up on short of it (its route cut by its detour round a blocker) walks back to it.
+  that fit - the game gave such a unit up wherever it was when the march ended; near the goal the spots are handed
+  out anew among the units of one type by where each is (the front spots to those furthest along, a row's left to
+  right as they stand: nobody crosses the others to the spot of the order's layout) and each goes to its own, and
+  one the game gives up on short of it (its route cut by its detour round a blocker) walks back to it.
   The formation goes at the slowest unit's speed, turning like a ship (no unit walks backwards in a turn: it slows
   in a turn so its outermost units keep up, eased in and out over a few seconds - a bend in the route costs a little,
   only a sustained turn the whole), facing

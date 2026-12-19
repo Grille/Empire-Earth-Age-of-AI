@@ -8,7 +8,9 @@
 // 52 at y 63-67). Found (2026-12-19, game_seeds 1-9): 51 of 144 ships ended more than a tile from their spots, up to
 // 10.5 tiles, idle - the game gives a move to a spot on land up within seconds of the march's end, wherever the ship
 // is then. With the spots moved onto the water beside the others (fo_spots_fit) 13 of 144, the worst 6 tiles
-// (`fmove watch 1` and scripts/results/fleet_strait.py: "off their spots").
+// (`fmove watch 1` and scripts/results/fleet_strait.py: "off their spots"). With the places traded at the march's
+// end (ff_trade) the last ship is in after 143.8 s out and 121.4 s back (159.7 and 131.9 without), 17 and 4 of 144
+// more than a tile off - those left lie in pockets of deep water among the shallows by the island.
 wait_until(0.1min)
 spawn(1, unit.s10_dreadnought_battleship, 58, 11, 6)
 spawn(1, unit.s10_cruiser, 64, 15, 6)

@@ -433,6 +433,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   now also heed the water's depth while steering whatever moved before them (a fleet with deep ships goes round
   shallows in a column instead of steering onto them), and a large formation's search for a wide way no longer
   narrows what the units steered after it may enter.
+- When a formation arrives, its spots are handed out anew among the units of one type by where each of them is, so
+  nobody walks or sails through the others to the spot it was given at the order - a march that turned on its way,
+  went through a gap or waited for stragglers arrives in another order than it set out in. The last unit mostly
+  stands 4 to 9 seconds sooner, a fleet's last ship 10 to 16. (Before, only a formation that arrived narrowed to a
+  column did this.)
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the

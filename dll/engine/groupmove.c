@@ -1348,7 +1348,15 @@ internal float ff_queue(const struct ff_group *gr, const struct ff_unit *e, vec2
 // its places are given out anew among the units of one type - the type's places front to back, row by row, to its
 // units as far along the line as they are now, a row's left to right as they stand - so the layout stays and nobody
 // walks through the others to an old place. A unit with a new place gets its offset in the march, its spot at the
-// goal and a move there in place of its own (one with orders queued after this move keeps its place)
+// goal and a move there in place of its own (one with orders queued after this move keeps its place).
+// At every march's end since 2026-12-19, narrowed or not (the player: "yes keep units in the march until they are on
+// their spots" - tried six ways, below at the end's test, and this is what came of it): a march that turned on its
+// way, ran through a gap or waited for stragglers arrives in another order than it was laid out in, and from the
+// end each unit crossed the others to the spot of the order's layout. Against none at the end, 3 game_seeds each:
+// the last unit in 4-9 s sooner on land (march_gap 82.0 for 86.9 s, army_march 95.1 for 103.9, march_back 52.4 for
+// 57.3, howitzers through a gap 137.4 for 141.5; slow_back's second leg 74.5 for 64.4 - one gun -, its mean 53.1
+// for 54.9), an open-water fleet's last ship over 9 seeds 143.8 for 159.7 s out and 121.4 for 131.9 back, its
+// ships standing 9.2 and 6.5 s each for 11.9 and 8.4; 2-10% less turning (the queued leg into the pond 2% more)
 internal unsigned g_ff_traded;   // units given another unit's place
 internal int ff_on_this(const struct ff_unit *e, ee_unit *u);
 // u of gr given its march's move to its spot (e->home) again, in place of what it does - an attack-move's for one
@@ -2013,6 +2021,16 @@ internal ee_unit *ff_leader(struct ff_group *gr, uint32_t step) {
             gr->dt = dt;
             return l;
         }
+        // KEPT IN THE MARCH TO THEIR SPOTS (the player, 2026-12-19; tried, not kept): the march ends FF_END short of
+        // its end and each unit goes on by itself. Held to their marching places till they came up to them, the anchor
+        // gone on to its end or standing: no sooner in, and a march sent behind itself with a drag facing stood for
+        // minutes - its places are its spots mirrored, some beyond the end on ground no unit enters. The anchor on
+        // to its end with each place turned into its spot over that stretch: the time after the march halved, the
+        // time in all the same or more (the fast ones no longer go ahead over the last tiles), land units turning
+        // 10-50% more (a march rarely arrives facing its final facing: the places turn under the units), only a
+        // fleet in open water a little better. What helps everywhere is the places traded here (ff_trade), and
+        // spots the units can reach (fo_spots_fit)
+        ff_trade(gr);
         gr->on = gr->live = 0;
         gr->linger = step ? step : 1;
         return NULL;
