@@ -92,7 +92,7 @@ typedef struct {
     float c[3], v[3], w[3], r[12];   // its middle, its way and spin, its turn since (3 x 4 by row; a crooked one: v which
                              // way and its jump, w its tilt and turn)
     float still;             // how long it has hardly moved (s)
-    float died_at[16], pose[16], seat[16];   // the pose the hull died in, its pose now, the turret's: of a hull it would sit on
+    float died_at[16], pose[16], seat[16];   // the pose it died in, the hull's now, the turret's: of a hull it would sit on
 } uc_machine_wreck;
 typedef struct {
     ee_unit *u;              // the object as it was (only compared)

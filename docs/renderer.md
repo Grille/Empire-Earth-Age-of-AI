@@ -1032,8 +1032,11 @@ and dug in; the Panzer and Sherman turned and dug in, burnt by the game as befor
 Not still any more (2026-12-19, the player: "next the tanks, they are still very static, what do you think of making their
 turret fly off on death?"; dll/engine/collect_remains_machines.c A MACHINE'S WRECK): the turn and the sinking come as a
 spring's over half a second, with a small jump (UC_JOLT) of what blows up (tanks, anti-tank guns, machines, mobile AA);
-one killed driving rolls on until it has slowed down (UC_COAST 0.35 tiles/s2; logged: 38 that drove
-rolled 0.1 - 0.9 tiles), slewing a little, and stops before another tile with a building, a tree or a mine on it, the water or a
+one killed driving rolls on until it has slowed down (UC_COAST 0.35 tiles/s2: 0.5 tiles at 0.6 tiles/s, 0.9 at 0.8), from
+where it was last drawn alive with the speed it had then (uc_machine_alive; by the step it died in, which the game stops
+halfway, a tank of 0.8 tiles/s seemed to drive 0.1 - 0.3 and rolled on hardly or not at all - the player, the same day:
+"the roll dosnt seem to work, never seen a tank roll on"; traced frame by frame since: an even slowing down from the
+driving speed, at game speed 1 and 2.5), slewing a little, and stops before another tile with a building, a tree or a mine on it, the water or a
 step in the ground (asked of the walk's copy of the world); the wreck lies as the ground does where it ends. The game's
 corpse stays where it died; its unit has the wreck's pose for its matrix during the effects' step, as the ships' have, so
 its explosion goes with it. The turret is the model the game turns as the record's first part; the A7V's is a single

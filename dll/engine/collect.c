@@ -1158,6 +1158,7 @@ internal void uc_fill(ee_ro_units *ro, const uc_copy *c, uc_obj *o, uint8_t *rec
         uc_space_rot(o->ty), uc_space_rot(o->cty);   // (THE SPACE CARRIER AND THE BUILDINGS IN SPACE)
     if (cu && o->cu_hp > 0 && g_set.remains_sink && g_set.remains_physics && uc_is_aircraft(unit_type_get_class_id(o->ty)))
         uc_air_alive(o->serial, t);   // (ITS LAST POSE ALIVE: its wreck's start)
+    if (cu && o->cu_hp > 0 && g_set.remains_sink && uc_machine(unit_type_get_family(o->ty))) uc_machine_alive(o, t);   // (HOW FAST IT DROVE)
     if (cu && (o->rotting || ship) && g_set.remains_sink && (ship || !uc_game_sinks(o->ty))) {   // after the ground's height under it: that stays the ground's
         double d = uc_dead_ms(o);
         if (o->rot_t > 0 || ship) uc_corpse_saw(c, o, rec, t, d, ship);

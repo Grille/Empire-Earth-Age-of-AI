@@ -50,6 +50,24 @@
 #define UT_LONGEST 12.0f        // s in the air and rolling at most
 #define UT_TRIS 12              // a part of fewer triangles is no turret (an A7V's is one, of no size)
 internal int g_ut_mode;         // the pipe's (wreck turrets): 1 all blown off, 2 all crooked, -1 none, 0 drawn
+// HOW FAST IT DROVE: kept while it lives, by its serial - the game stops a unit within the step it dies in, so that step's
+// way gave a tank of 0.8 tiles/s 0.1 - 0.3, and the roll goes by its square: most rolled not at all, the rest a little and
+// after a stop (the player, the same day: "the roll dosnt seem to work, never seen a tank roll on"; traced frame by frame).
+// And where it was last drawn alive, and when: one that drove rolls on from there, without the stop of that step
+#define UC_DRIVES 1024
+#define UC_DRIVE_MS 1500.0      // how old it may be at the death (a step is 0.2 - 0.6 s by the game's speed)
+#define UC_DRIVE_MOST 3.0f      // tiles/s: faster was a jump
+typedef struct { int32_t serial; double at; float v[2], p[2]; } uc_drive;
+internal uc_drive g_uc_drive[UC_DRIVES];
+internal void uc_machine_alive(const uc_obj *o, const float *t) {   // (a living machine's, at each walk; t: its record's pose)
+    uc_drive *a = &g_uc_drive[(uint32_t)o->serial % UC_DRIVES];
+    float dt = (o->ms[0] - o->ms[1]) / 1000.0f;
+    const float *now = (const float *)o->pm;
+    a->serial = o->serial, a->at = g_uc_now, a->v[0] = a->v[1] = 0.0f, a->p[0] = t[3], a->p[1] = t[7];
+    if (!o->has_was || dt <= 0.0f || dt > 1.0f) return;
+    float x = (now[3] - o->was[3]) / dt, y = (now[7] - o->was[7]) / dt;
+    if (x * x + y * y < UC_DRIVE_MOST * UC_DRIVE_MOST) a->v[0] = x, a->v[1] = y;
+}
 internal int uc_machine(int f) {
     return f == KIND_TANK || f == KIND_TANK_STRONG || f == KIND_ANTI_TANK || f == KIND_MACHINES || f == KIND_LAND_AA ||
            f == KIND_SIEGE || f == KIND_ARTILLERY || f == KIND_RAM || f == KIND_MEDIEVAL_FIELD_WEAPON ||
@@ -83,11 +101,11 @@ internal int uc_ground_up(const void *mesh, float x, float y, float *n) {
     for (int j = 0; j < 3; j++) n[j] *= l;
     return 1;
 }
-// the hull's pose s seconds on, from the one it died in (k->t)
+// the hull's pose s seconds on, from the one it died in (a->died_at)
 internal void uc_hull_at(const uc_corpse *k, const void *mesh, float s, float *t) {
     static const float ex[3] = { 1, 0, 0 }, ey[3] = { 0, 1, 0 }, ez[3] = { 0, 0, 1 };
     const uc_machine_wreck *a = &k->mw;
-    memcpy(t, k->t, 16 * sizeof(float));
+    memcpy(t, a->died_at, sizeof a->died_at);
     t[12] = t[13] = t[14] = 0.0f, t[15] = 1.0f;
     float took = a->v0 > 0.0f ? a->v0 / a->slow : 0.0f, q = fminf(s, took), way = a->v0 * q - 0.5f * a->slow * q * q;
     float x0 = t[3], y0 = t[7], f = 1.0f - expf(-UC_SETTLE_FAST * s) * cosf(UC_SETTLE_ROCK * s), n[3];
@@ -268,19 +286,23 @@ internal void uc_machine_look(uc_corpse *k, const uc_copy *c, const uc_obj *o, d
     a->sink = r * (UC_SETTLE_SINK + UC_SETTLE_SINK_RND * us_rnd(&h));
     k->settled = uc_death_named(names[4]) || uc_death_named(names[5]) ? 1 : 2;
     a->born = d > UC_LATE ? g_uc_now - d : g_uc_now;
+    memcpy(a->died_at, k->t, sizeof a->died_at);
     if (!uc_explodes(unit_type_get_family(k->ty))) return;
     uint32_t s = us_seed(k->serial, 0x7F4A7C15u);
     const void *mesh = map_mesh_at(game_map());
-    float v[3], slew = (2.0f * us_rnd(&s) - 1.0f) * UC_SLEW;
-    int pair;
+    const uc_drive *b = &g_uc_drive[(uint32_t)k->serial % UC_DRIVES];
+    float v[2] = { 0, 0 }, slew = (2.0f * us_rnd(&s) - 1.0f) * UC_SLEW;
+    if (b->serial == k->serial && g_uc_now >= b->at && g_uc_now - b->at <= UC_DRIVE_MS) memcpy(v, b->v, sizeof v);   // (not an earlier game's)
     a->jolt = UC_JOLT * (0.7f + 0.3f * us_rnd(&s));
-    us_velocity(o, v, 0, &pair);
     float fast = sqrtf(v[0] * v[0] + v[1] * v[1]);
-    if (fast > 0.01f && us_ground_at(mesh, k->t[3], k->t[7])) {
+    if (fast > 0.01f && us_ground_at(mesh, k->t[3], k->t[7]) && us_ground_at(mesh, b->p[0], b->p[1])) {
         a->dir[0] = v[0] / fast, a->dir[1] = v[1] / fast;
         fast = fminf(fast, sqrtf(2.0f * UC_COAST_MOST * UC_COAST));
-        float way = uc_coast_free(c, o, mesh, k->t[3], k->t[7], a->dir, 0.6f * r, fast * fast / (2.0f * UC_COAST));
-        if (way >= UC_COAST_LEAST) a->v0 = fast, a->slow = fast * fast / (2.0f * way), a->slew = slew * fminf(2.0f * way, 1.0f);
+        float way = uc_coast_free(c, o, mesh, b->p[0], b->p[1], a->dir, 0.6f * r, fast * fast / (2.0f * UC_COAST));
+        if (way >= UC_COAST_LEAST) {
+            a->v0 = fast, a->slow = fast * fast / (2.0f * way), a->slew = slew * fminf(2.0f * way, 1.0f), a->born = b->at;
+            a->died_at[3] = b->p[0], a->died_at[7] = b->p[1], a->died_at[11] += mesh_z(mesh, b->p[0], b->p[1]) - mesh_z(mesh, k->t[3], k->t[7]);
+        }
     }
     ut_plan(k, &s);
 }
@@ -381,7 +403,7 @@ internal void ut_step(uc_corpse *k, const void *mesh, const float *p, int seen) 
 // the wreck on to now: its turret's steps, its hull's pose
 internal void uc_machine_run(uc_corpse *k) {
     uc_machine_wreck *a = &k->mw;
-    if (a->done && !memcmp(a->died_at, k->t, sizeof a->died_at)) return;   // (it lies: nothing of it changes)
+    if (a->done) return;   // (it lies: nothing of it changes)
     const void *mesh = map_mesh_at(game_map());
     float now = fmaxf((float)((g_uc_now - a->born) / 1000.0), 0.0f), p[16];
     while (a->mode == UT_FLIES && a->state != UT_LIES && a->s + (float)US_DT <= now) {
@@ -405,7 +427,6 @@ internal void uc_machine_run(uc_corpse *k) {
     if (a->mode == UT_LEANS) ut_lean_at(a, s, a->pose, a->seat);
     else if (a->state != UT_SITS) ut_fly_at(a, a->seat);
     a->done = now >= UC_HULL_S && (a->mode != UT_FLIES || a->state == UT_LIES);
-    memcpy(a->died_at, k->t, sizeof a->died_at);
 }
 // its pose for its record
 internal void uc_machine_pose(uc_corpse *k, float *t) {
