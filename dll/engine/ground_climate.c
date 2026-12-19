@@ -11,8 +11,12 @@ enum gc_rock { GC_OWN, GC_ROCKY, GC_SANDSTONE, GC_RED, GC_GRANITE, GC_BASALT, GC
 // A SET OF ROCKS (the player 2026-12-19: "some rock types dont mix well, what do you think of limiting continets/islands to
 // sets of rocks?"): three that lie on each other, the lowest first - above the third the second and the third in turn
 // (render_3d.c rock). A point's rock byte: under GC_ROCKS one rock alone (the moons', and all of the maps made on the
-// first day), from GC_SET0 on a set times 8 and how far its layers are shifted down there, 0 .. 7 (GC_SHIFT steps each)
+// first day), from GC_SET0 on how the set lies there, times the sets, the set, times 8, and a draw 0 .. 7 - how far its
+// layers are shifted down (GC_SHIFT steps each), which of its rocks it is where not all of them are there
 enum gc_set { GC_CANYON, GC_PALE, GC_GREY, GC_ALPINE, GC_VOLCANIC, GC_SETS };
+// ... HOW IT LIES (the player, the same day: "maybe the layers should be a sometimes thing?"): all three in layers; one of
+// them alone; two of them - the upper a cap on the lower, or thin bands in it, or the lowest a foot under the second
+enum gc_form { GC_LAYERED, GC_PLAIN, GC_PARTLY, GC_FORMS };
 #define GC_SET0 16
 #define GC_SHIFT 0.6f
 internal const struct { const char *name; uint8_t rock[3]; } k_gc_set[GC_SETS] = {
@@ -22,9 +26,19 @@ internal const struct { const char *name; uint8_t rock[3]; } k_gc_set[GC_SETS] =
     [GC_ALPINE]   = { "alpine",   { GC_SLATE, GC_GRANITE, GC_LIMESTONE } },
     [GC_VOLCANIC] = { "volcanic", { GC_BASALT, GC_ROCKY, GC_RED } },
 };
-internal inline int gc_rock_ok(int v) { return v < GC_ROCKS || (v >= GC_SET0 && v < GC_SET0 + 8 * GC_SETS); }
+internal inline int gc_rock_ok(int v) { return v < GC_ROCKS || (v >= GC_SET0 && v < GC_SET0 + 8 * GC_SETS * GC_FORMS); }
 // the rock of layer k (0 the lowest) at a point of rock byte v
-internal int gc_layer(int v, int k) { return v < GC_SET0 ? v : k_gc_set[(v - GC_SET0) / 8].rock[k]; }
+internal int gc_layer(int v, int k) {
+    static const uint8_t plain[8] = { 0, 1, 1, 1, 2, 2, 2, 0 }, two[4][3] = { { 1, 1, 2 }, { 0, 1, 1 }, { 1, 1, 2 }, { 1, 1, 0 } };
+    if (v < GC_SET0) return v;
+    int d = (v - GC_SET0) % 8, set = (v - GC_SET0) / 8 % GC_SETS, form = (v - GC_SET0) / 8 / GC_SETS;
+    return k_gc_set[set].rock[form == GC_PLAIN ? plain[d] : form == GC_PARTLY ? two[d & 3][k] : k];
+}
+// what lies over the third layer: -1 no layers at all, 0 the third goes on (a cap, a foot), 1 the second and the third in turn
+internal int gc_over(int v) {
+    int form = v < GC_SET0 ? GC_PLAIN : (v - GC_SET0) / 8 / GC_SETS;
+    return form == GC_PLAIN ? -1 : form == GC_LAYERED || ((v - GC_SET0) & 2);
+}
 typedef struct {
     int side, step, n;     // points a side (0: the map has no climate), tiles from one to the next, the map's tiles a side
     int8_t temp[GC_SIDE * GC_SIDE];

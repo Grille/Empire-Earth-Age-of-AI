@@ -1501,9 +1501,16 @@ pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <
   less likely (mapgen.c mg_climate_keep; the log's `# mapgen: climate and rock` line gives the sets' shares). The record
   holds a rock byte a point: a set and how far the region's layers are shifted, or one rock alone (the moons', and
   the maps of the first hours, which keep theirs).
-- The layers (render_3d.c `rock`, `rkl`): the height above the sea picks the rock, in bands of 2 to 5 height steps, tilted
-  and waved by noise, their edges going round the picture's stones; over the third layer the second and the third in
-  turn. Thin lighter and darker bands lie in what water and wind laid down, none in granite and basalt.
+- How a set lies (the player, the same evening: "maybe the layers should be a sometimes thing? also more varirety in
+  height, including section where a layer fades out fully"): a region is plain (one rock of its set), partly layered (two:
+  a cap, a foot or thin bands) or layered (all three), by shares of its set - canyon mostly layered, the grey ones mostly
+  plain -, one the map has already a little less likely. In the rock byte beside the set (gc_form; a byte of that day's
+  first maps reads as layered). `picture layers <0 layered | 1 plain | 2 partly><draw 0..7>`, then `picture rock <a set>`.
+- The layers (render_3d.c `rock`, `rkl`): each starts at a height of its own, 3.4 height steps apart and up to 0.8 of that
+  off by noise over 22 tiles, the highest that has started is seen: thick here, thin there, and where the next one starts
+  under it, it has run out to a point. In quiet stretches of 40 tiles the third starts later still and the second goes on
+  alone. The whole tilted and waved by noise, the edges going round the picture's stones; over the third layer the
+  second and the third in turn. Thin lighter and darker bands lie in what water and wind laid down, none in granite and basalt.
 - engine/render_rock.c: the pictures read from the player's data.ssa at the first frame that needs them (50 ms), the
   ground's textures known for cliffs' pieces by their pixels (24 of a map's 88), whichever of the six sets a tile has drawn
   alike; the shader (render_3d.c `rock`) reads the grid between its points at a place shifted by noise. Frost by the
@@ -1514,7 +1521,8 @@ pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <
 - Checked: the generator's maps unchanged (the log's lines the same, 152 and 440 tiles a side), a save and its load, a
   Continental map without a climate, Art of Conquest's planets and moons. With the sets: the 440 tiles map's lines the same
   again, the planets; the record written and read back in a program of its own (six map sizes, single rocks and sets); over
-  eight huge maps all five sets come up, volcanic on about a tenth of the land.
+  eight huge maps all five sets come up, volcanic on about a tenth of the land. With the layers of changing thickness a frame of cliffs takes 0.5 to
+  1.6 ms more of the graphics card than the game's cliffs (RTX 3080 with test games beside it; the ground 2.2 to 5.9 ms).
 
 ## Shadows
 

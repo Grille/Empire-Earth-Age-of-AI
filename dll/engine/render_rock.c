@@ -49,6 +49,7 @@ internal struct {
     ID3D11Texture2D *pic, *grid;
     ID3D11ShaderResourceView *pic_srv, *grid_srv;   // Cliff_1's and _2's pictures, their alpha the order they freeze in, then the ice of each; the map's points, RK_SLICES slices
     void *samp;
+    int form, draw;                // the pipe's: how a set it shows lies (gc_form), its draw 0 .. 7
     LONG ver;                      // the climate (g_gc_ver) the grid's texture is of, and what the pipe set for it then
     int was_rock;
     int side, step;
@@ -191,7 +192,7 @@ internal int rk_pictures(void) {
     return ok;
 }
 // the map's points for the shader when they changed, a slice each: temperature, moisture, how far its
-// layers are shifted; then for each layer from the lowest on the dark colour and the share of the picture's colours, the
+// layers are shifted, what lies over the third (gc_over); then for each layer from the lowest on the dark colour and the share of the picture's colours, the
 // middle one and the bands' strength, the light one, the second tone
 internal int rk_grid(void) {
     if (g_rk.grid && g_rk.ver == g_gc_ver && g_rk.was_rock == g_rk.rock) return 1;
@@ -206,7 +207,7 @@ internal int rk_grid(void) {
     for (int i = 0; i < k; i++) {
         int v = g_rk.rock >= 0 ? g_rk.rock : g_gc.rock[i];
         float *p = o + i * 4;
-        p[0] = (float)g_gc.temp[i] / GC_TEMP; p[1] = (float)g_gc.wet[i] / 255; p[2] = v < GC_SET0 ? 0 : (float)((v - GC_SET0) % 8) * GC_SHIFT; p[3] = 0;
+        p[0] = (float)g_gc.temp[i] / GC_TEMP; p[1] = (float)g_gc.wet[i] / 255; p[2] = v < GC_SET0 ? 0 : (float)((v - GC_SET0) % 8) * GC_SHIFT; p[3] = (float)gc_over(v);
         for (int l = 0; l < 3; l++) {
             int r = gc_layer(v, l);
             float *d = p + k * 4 * (1 + 4 * l), *m = d + k * 4, *h = m + k * 4, *t = h + k * 4;
@@ -243,7 +244,7 @@ internal int rk_consts(float *o) {
     rk_ramp(GC_OWN, o + 8, o + 12, o + 16);
     return 1;
 }
-// the pipe: picture rock [on | off | map | <a rock's or a set's name>], picture frost [map | <0..1>]
+// the pipe: picture rock [on | off | map | <a rock's or a set's name>], picture layers <form><draw>, picture frost [map | <0..1>]
 internal int rk_pipe(char *out, const char *mode, const char *arg) {
     if (!strcmp(mode, "frost")) {
         float e = (float)atof(arg);
@@ -252,7 +253,7 @@ internal int rk_pipe(char *out, const char *mode, const char *arg) {
     } else if (!strcmp(mode, "rock")) {
         int k = 0;
         while (k < GC_ROCKS && strcmp(arg, k_rock[k].name)) k++;
-        for (int s = 0; k == GC_ROCKS && s < GC_SETS; s++) if (!strcmp(arg, k_gc_set[s].name)) k = GC_SET0 + 8 * s;
+        for (int s = 0; k == GC_ROCKS && s < GC_SETS; s++) if (!strcmp(arg, k_gc_set[s].name)) k = GC_SET0 + 8 * (g_rk.form * GC_SETS + s) + g_rk.draw;
         if (k != GC_ROCKS) g_rk.rock = k;
         else if (!strcmp(arg, "map")) g_rk.rock = -1;
         else if (!strcmp(arg, "on") || !strcmp(arg, "off")) g_rk.force = arg[1] == 'n';
@@ -263,11 +264,15 @@ internal int rk_pipe(char *out, const char *mode, const char *arg) {
             REPLY("\n");
             return 1;
         }
+    } else if (!strcmp(mode, "layers")) {   // for the next picture rock <a set>
+        int f = arg[0] - '0', d = arg[0] ? arg[1] - '0' : -1;
+        if (f < 0 || f >= GC_FORMS || d < 0 || d > 7) { REPLY("error: usage: picture layers <0 layered | 1 plain | 2 partly><draw 0..7>, as 23\n"); return 1; }
+        g_rk.form = f; g_rk.draw = d;
     } else return 0;
     int marks = 0;
     for (int m = 0; m < g_rg.nmat; m++) marks += g_rg.inv_n[RG_MATERIALS + m] > 0;
     REPLY("the cliffs' rock %s: the map %s, %d of its %d textures cliffs'; rock %s, frost ", rk_on() ? "on" : "off", g_gc.side ? "has a climate" : "has no climate", marks, g_rg.nmat,
-          g_rk.rock < 0 ? "the map's" : g_rk.rock < GC_SET0 ? k_rock[g_rk.rock].name : k_gc_set[(g_rk.rock - GC_SET0) / 8].name);
+          g_rk.rock < 0 ? "the map's" : g_rk.rock < GC_SET0 ? k_rock[g_rk.rock].name : k_gc_set[(g_rk.rock - GC_SET0) / 8 % GC_SETS].name);
     if (g_rk.frost < 0) REPLY("by the climate\n");
     else REPLY("%.2f\n", (double)g_rk.frost);
     return 1;

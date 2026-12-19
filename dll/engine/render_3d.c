@@ -421,8 +421,8 @@ internal const char k_rd3_shader[] =
     // height (gc_cooling), a wider step between frozen and not the smaller the picture is drawn - a pixel then has the share
     "float3 rkr(float u, float3 a, float3 b, float3 c) { return u < 0.5 ? lerp(a, b, u * 2) : lerp(b, c, u * 2 - 1); }\n"
     // ... a layer of rock at the grid's place q: i counts the bands from the sea up - the first layer, the second, the third, then
-    // the second and the third in turn; rest the picture's own colours, tp the second tone's share, bd the thin bands
-    "float3 rkl(float2 q, int i, float u, float3 rest, float tp, float bd) { float L = 1 + 4 * (i <= 0 ? 0 : 1 + ((i - 1) & 1));"
+    // the second and the third in turn, or (over 0) the third on; rest the picture's own colours, tp the second tone's share, bd the thin bands
+    "float3 rkl(float2 q, int i, float over, float u, float3 rest, float tp, float bd) { float L = 1 + 4 * (i <= 0 ? 0 : i > 2 && over < 0.5 ? 2 : 1 + ((i - 1) & 1));"
     " float4 d = rkg.SampleLevel(ghw, float3(q, L), 0), m = rkg.SampleLevel(ghw, float3(q, L + 1), 0); float3 l = rkg.SampleLevel(ghw, float3(q, L + 2), 0).rgb;"
     " return (rkr(u, d.rgb, m.rgb, l) + rest * d.w) * lerp(float3(1, 1, 1), rkg.SampleLevel(ghw, float3(q, L + 3), 0).rgb, tp) * (1 + m.w * bd); }\n"
     "float3 rock(float2 uv, float2 dx, float2 dy, uint k, float3 p, float3 n, float sk) { float4 b = rkp.SampleGrad(rks, float3(uv, k), dx, dy);"
@@ -435,12 +435,18 @@ internal const char k_rd3_shader[] =
     " float bl = dot(rkp.SampleLevel(rks, float3(uv, k), 4).rgb, float3(0.299, 0.587, 0.114));"
     " float tp = smoothstep(0.32, 0.8, gbn(p.xy * 0.22 + 7.7) * 0.65 + gbn(p.xy * 0.9 + 23) * 0.35 + (0.608 - bl) * 2);"
     // THE LAYERS: the height in steps over the sea, the region's shift, tilted and waved by noise over 20 and 3 tiles, the
-    // stones of the picture whole on either side; bands of 2 to 5 steps, the next one within the last eighth
+    // stones of the picture whole on either side. Layer j starts at a height of its own, j steps of 3.4 and a noise over 22
+    // tiles - up to 0.8 of a step off -, the highest that has started is seen: so a layer is as thick as it comes, and where the
+    // next one starts under it, it has run out to a point and the rocks over and under it meet. In quiet stretches (40
+    // tiles) the third and its repeats start later still, the second goes on alone. (The player 2026-12-19: "more varirety in
+    // height, including section where a layer fades out fully".) The edge to the one under it: an eighth of a step
     " float h = p.z * gck[0].z + A.z + (gbn(p.xy * 0.05 + 3.1) - 0.5) * 5 + (gbn(p.xy * 0.3 + 9.4) - 0.5) * 1.6 + (0.608 - bl) * 4;"
-    " float lv = h * 0.29 + 0.24 * sin(h * 0.85 + gbn(p.xy * 0.02) * 6), li = floor(lv), lt = smoothstep(0.87, 1, lv - li);"
+    " float lu = h * 0.29, lm = 1; int ia = 1, ib = -99; [branch] if (A.w > -0.99) { ia = -99; float qt = 1.3 * smoothstep(0.42, 0.72, gbn(p.xy * 0.026 + 51.7));"
+    "  for (int j = 0; j < 5; j++) { int c = (int)floor(lu + 0.8) - j; float B = c + clamp((gbn(p.xy * 0.045 + c * 17.31) - 0.5) * 2.8, -0.8, 0.8) + ((c & 1) ? 0 : qt);"
+    "   if (lu > B) { if (ia == -99) { ia = c; lm = lu - B; } else if (ib == -99) ib = c; } } }"
     " float bd = gbn(float2(h * 3.1, dot(p.xy, float2(0.11, 0.07)))) * 2 - 1;"
-    " float3 o = rkl(q, (int)li, saturate(u + 0.5), b.rgb - own, tp, bd);"
-    " [branch] if (lt > 0) o = lerp(o, rkl(q, (int)li + 1, saturate(u + 0.5), b.rgb - own, tp, bd), lt);"
+    " float3 o = rkl(q, ia, A.w, saturate(u + 0.5), b.rgb - own, tp, bd);"
+    " [branch] if (lm < 0.13) o = lerp(rkl(q, ib, A.w, saturate(u + 0.5), b.rgb - own, tp, bd), o, smoothstep(0, 0.13, lm));"
     " o = saturate(o);"
     " float T = A.x - max(0, p.z * gck[0].z - 5) * 0.07 * (1 - 0.67 * smoothstep(0, 0.6, A.x));"
     " float f = gck[1].x >= 0 ? gck[1].x : p.z > 0 ? 0.9 * smoothstep(0.15, 1.15, -T) : 0;"

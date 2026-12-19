@@ -5563,7 +5563,7 @@ internal void mg_climate_keep(const struct mg *g) {
         }
     }
     for (int p = 0; p < np; p++) way[p] = 1e9f;
-    static struct { int at, land, n; float t, w; unsigned beside; int set, shift, body; } reg[MG_ROCK_REGIONS];
+    static struct { int at, land, n; float t, w; unsigned beside; int set, form, shift, body; } reg[MG_ROCK_REGIONS];
     memset(reg, 0, sizeof reg);
     static const int8_t near8[8][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
     int lands = 0;
@@ -5622,7 +5622,7 @@ internal void mg_climate_keep(const struct mg *g) {
         reg[r].t += (float)c->temp[p] / GC_TEMP;
         reg[r].w += (float)c->wet[p] / 255;
     }
-    int used[GC_SETS] = { 0 };
+    int used[GC_SETS] = { 0 }, lies[GC_FORMS] = { 0 };
     for (int r = 0; r < nr; r++) {
         float along, rim;
         int x = reg[r].at % side * step, y = reg[r].at / side * step;
@@ -5637,19 +5637,27 @@ internal void mg_climate_keep(const struct mg *g) {
         float k = 1.0f / (float)(reg[r].n ? reg[r].n : 1);
         reg[r].set = mg_rock_set(reg[r].t * k, reg[r].w * k, reg[r].body == 1, reg[r].beside, used, mg_hash01(g->seed + 8131, r));
         reg[r].shift = (int)(mg_hash01(g->seed + 8141, r) * 8) & 7;
-        if (reg[r].n * step * step > 400) used[reg[r].set]++;   // (an islet's set is no share of the map)
+        // how it lies, in shares of 100 (layered, plain, partly): water's and wind's rocks in layers the most, granite and
+        // basalt seldom; one the map has already the less
+        static const uint8_t form[GC_SETS][GC_FORMS] = { [GC_CANYON] = { 40, 25, 35 }, [GC_PALE] = { 20, 45, 35 }, [GC_GREY] = { 10, 58, 32 }, [GC_ALPINE] = { 12, 55, 33 }, [GC_VOLCANIC] = { 12, 55, 33 } };
+        float of[GC_FORMS], sum = 0;
+        for (int f = 0; f < GC_FORMS; f++) sum += of[f] = (float)form[reg[r].set][f] / (1 + 0.3f * (float)lies[f]);
+        float d = mg_hash01(g->seed + 8151, r) * sum;
+        for (reg[r].form = 0; reg[r].form < GC_FORMS - 1 && (d -= of[reg[r].form]) >= 0;) reg[r].form++;
+        if (reg[r].n * step * step > 400) used[reg[r].set]++, lies[reg[r].form]++;   // (an islet's set is no share of the map)
     }
-    int tiles[GC_SETS] = { 0 }, all = 0;
+    int tiles[GC_SETS] = { 0 }, forms[GC_FORMS] = { 0 }, all = 0;
     for (int p = 0; p < np; p++) {
         int r = region[p] - 1, x = p % side * step, y = p / side * step;
-        c->rock[p] = r < 0 ? GC_OWN : (uint8_t)(GC_SET0 + 8 * reg[r].set + reg[r].shift);
+        c->rock[p] = r < 0 ? GC_OWN : (uint8_t)(GC_SET0 + 8 * (GC_SETS * reg[r].form + reg[r].set) + reg[r].shift);
         if (mg_moon(g, x < g->n ? x : g->n - 1, y < g->n ? y : g->n - 1)) { c->rock[p] = GC_MOON; c->temp[p] = (int8_t)(1.5f * GC_TEMP); }
-        else if (r >= 0 && land[p]) { tiles[reg[r].set]++; all++; }
+        else if (r >= 0 && land[p]) { tiles[reg[r].set]++; forms[reg[r].form]++; all++; }
     }
     if (g_log) {
         if (!all) all = 1;
-        log_locked("# mapgen: climate and rock kept at %d x %d points, %d tiles apart - %d rock regions on %d lands, of the land in %%: canyon %d, pale %d, grey %d, alpine %d, volcanic %d\n",
-                   side, side, step, nr, lands, 100 * tiles[0] / all, 100 * tiles[1] / all, 100 * tiles[2] / all, 100 * tiles[3] / all, 100 * tiles[4] / all);
+        log_locked("# mapgen: climate and rock kept at %d x %d points, %d tiles apart - %d rock regions on %d lands, of the land in %%: canyon %d, pale %d, grey %d, alpine %d, volcanic %d; plain %d, partly layered %d, layered %d\n",
+                   side, side, step, nr, lands, 100 * tiles[0] / all, 100 * tiles[1] / all, 100 * tiles[2] / all, 100 * tiles[3] / all, 100 * tiles[4] / all,
+                   100 * forms[GC_PLAIN] / all, 100 * forms[GC_PARTLY] / all, 100 * forms[GC_LAYERED] / all);
     }
 out:
     gc_set(c && c->side ? c : NULL);
