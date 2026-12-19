@@ -466,6 +466,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   to it (85 archers sent across a river 20 tiles off: 25 seconds at a standstill, now moving within a second).
 - A formation that narrows to a column for a short tight spot - a few trees beside a wall's end - and spreads out
   again no longer narrows for the same spot a second and a third time, every unit sent to a new place each time.
+- A formation no longer slows down for every bend of its way. It slowed for each change of heading as for a corner,
+  so that its outer wing could keep up - also for the small bends of a route, and for an S-bend, where the wing has
+  nothing to make up. Now it slows only once the outer wing is further behind than its units catch up by themselves.
+  A group sent 40 tiles through a corridor has its first unit there after 58 seconds instead of 65 and half of them
+  after 61 instead of 74; howitzers with infantry through a gap arrive 17 to 21 seconds sooner. (On the way its
+  units are a little further behind their places for it: two thirds of a tile to a tile instead of a third to two
+  thirds.)
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the
