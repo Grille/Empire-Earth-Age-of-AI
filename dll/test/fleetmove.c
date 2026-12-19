@@ -132,18 +132,21 @@ internal void fm_sample(char *out, int quiet) {
           off_most, pairs, n_pt, n_pt ? pt_off / (float)n_pt : 0.0f, pt_most);
 }
 
-// pipe `fmove go P x y r tx ty [together [facing [attack]]]`: P's units within r tiles of x, y (no buildings) selected and sent to tx, ty
+// pipe `fmove go P x y r tx ty [together [facing [attack]]]`: P's units within r tiles of x, y (no buildings) selected and sent to tx, ty (a tile's middle; with a decimal point the point itself)
 // by the right-click's message (together 1: its +0x1F set - the group's speed for all; facing in degrees: as a right-button
-// drag that way, 0 as a click; r -1: only the unit nearest x,y's middle); `fmove stat`: a sample (above); `fmove sum`: per unit its type, first moving, done, time
+// drag that way, 0 as a click; r -1: only the unit nearest x,y's middle; r 0: the units P has selected); `fmove stat`: a sample (above); `fmove sum`: per unit its type, first moving, done, time
 // standing short of the goal, repaths, state changes - and the slowest of each
 internal void cmd_fmove(char *out, const char *args) {
     char what[8] = "";
     int p = 0, x = 0, y = 0, r = 0, tx = 0, ty = 0, together = 0, attack = 0;
     float facing = 0;
-    if (sscanf(args, "%7s %d %d %d %d %d %d %d %f %d", what, &p, &x, &y, &r, &tx, &ty, &together, &facing, &attack) < 1 || !game_map()) {
+    char stx[16] = "", sty[16] = "";
+    if (sscanf(args, "%7s %d %d %d %d %15s %15s %d %f %d", what, &p, &x, &y, &r, stx, sty, &together, &facing, &attack) < 1 || !game_map()) {
         REPLY("fmove go P x y r tx ty [together] | stat | sum\n");
         return;
     }
+    tx = atoi(stx);
+    ty = atoi(sty);
     if (!strcmp(what, "trace")) {   // fmove trace i: the order's unit i (0-based) logged every step, -1 off
         int i = p;
         g_fm_trace = i >= 0 && i < g_fm_n ? g_fm[i].id : 0;
@@ -230,14 +233,19 @@ internal void cmd_fmove(char *out, const char *args) {
         vec2 m = v2((float)x + 0.5f, (float)y + 0.5f);
         if (!one || vec2_dist2(v2(q.x, q.y), m) < vec2_dist2(v2(b.x, b.y), m)) one = u;
     }
-    for (struct grid_it it = grid_it_box(x, y, r < 0 ? 2 : r, 1); g_fm_n < FM_MAX && grid_it_next(&it); ) {
-        ee_unit *u = it.u;
-        if (unit_get_owner(u) != pl || !unit_alive(u) || unit_type_get_class_id(it.td) == CLS_BUILDING) continue;
-        if (r < 0 ? u != one : (abs(unit_get_x(u) - x) > r || abs(unit_get_y(u) - y) > r)) continue;
+    // r 0: the units P has selected, whatever x and y (a save keeps its player's selection: an order of the player's
+    // given again to just the units he gave it - a box round his 91 archers held 11 other units of his)
+    void *chosen = !r ? player_get_selected_group(pl) : NULL;
+    unsigned nc = chosen ? group_count(chosen) : 0, ci = 0;
+    for (struct grid_it it = grid_it_box(x, y, r < 0 ? 2 : r, 1); g_fm_n < FM_MAX && (r ? grid_it_next(&it) : ci < nc); ) {
+        ee_unit *u = r ? it.u : group_get(chosen, ci++);
+        ee_unit_type *td = r ? it.td : u ? unit_get_type_data(u) : NULL;
+        if (!u || !td || unit_get_owner(u) != pl || !unit_alive(u) || unit_type_get_class_id(td) == CLS_BUILDING) continue;
+        if (r < 0 ? u != one : r > 0 && (abs(unit_get_x(u) - x) > r || abs(unit_get_y(u) - y) > r)) continue;
         struct fm_unit *f = &g_fm[g_fm_n];
         memset(f, 0, sizeof *f);
         f->id = (unsigned)unit_get_serial(u);
-        f->type = unit_type_get_id(it.td);
+        f->type = unit_type_get_id(td);
         f->moved = f->done = -1;
         f->state = unit_ai_state_id(u);
         vec3 q = unit_get_pos(u);
@@ -250,8 +258,10 @@ internal void cmd_fmove(char *out, const char *args) {
     uint32_t *sel[3] = { NULL, ids + first, ids + g_fm_n };   // a select message's selection: its ids at +4 .. +8 (only the units just added)
     msg_as_select(pl, sel);
     memset(mem, 0, sizeof mem);
-    g_fm_tx = (float)tx + 0.5f;
-    g_fm_ty = (float)ty + 0.5f;
+    // tx, ty with a decimal point: that very point - an order of the player's as his log has it ("to 252.8,276.1": the
+    // point clicked; half a tile off it a march through a tight place took another course); whole: the tile's middle
+    g_fm_tx = strchr(stx, '.') ? (float)atof(stx) : (float)tx + 0.5f;
+    g_fm_ty = strchr(sty, '.') ? (float)atof(sty) : (float)ty + 0.5f;
     path_msg_make((ee_path_msg *)mem, msg_as_begin(pl), g_fm_tx, g_fm_ty, together, 0);
     path_msg_set_facing((ee_path_msg *)mem, facing * 0.01745329f);
     if (attack) path_msg_set_forced((ee_path_msg *)mem, 0);   // attack 1: an attack-move (the goal not forced: the units take on enemies they spot)
@@ -259,5 +269,5 @@ internal void cmd_fmove(char *out, const char *args) {
     msg_as_end(pl);
     if (!also) g_fm_t0 = g_fm_last = game_time();
     int *grp = player_get_selected_group(pl);
-    REPLY("fmove: %d units of P%d sent to %d,%d%s%s (%u in the selected group)\n", g_fm_n - first, p, tx, ty, together ? " together" : "", attack ? " as an attack-move" : "", grp ? group_count(grp) : 0);
+    REPLY("fmove: %d units of P%d sent to %.1f,%.1f%s%s (%u in the selected group)\n", g_fm_n - first, p, g_fm_tx, g_fm_ty, together ? " together" : "", attack ? " as an attack-move" : "", grp ? group_count(grp) : 0);
 }
