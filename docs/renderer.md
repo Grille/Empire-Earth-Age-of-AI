@@ -1485,7 +1485,11 @@ pipe: `picture rock on | off | map | <a rock>`, `picture frost map | <0..1>` - o
 - The game's six cliff textures are one 256 x 256 picture: Cliff_2 is Cliff_1 turned by 90 degrees; Cliff_11 / _12
   (CliffRock) the same through one colour matrix (0.4 of 255 left over); the Cliffwinters through another on 84% of their
   texels, ice painted on the rest. Cliff_1's colour goes by its brightness but for 4.9 of 255 (three colours between dark
-  and light): so a rock is three colours, a contrast and a share of what the picture's colour differs from that ramp.
+  and light): so a rock is its middle colour, that ramp's steps into dark and light scaled to its brightness, a share of
+  what the picture's colour differs from the ramp, and a second tone in soft patches (ochre in limestone, rust in basalt).
+  The first ones had dark and light colours of their own, the light half as far off as the game's: "flater than the games
+  own" (the player, the same day). Measured on one cliff, the spread of the brightness over its mean: the game's 0.19, the
+  rocks' 0.20 to 0.25.
 - The map's climate (engine/ground_climate.c): the generator's temperature before the height cools it, its moisture and a
   rock at a point every 4 tiles (8 past 528 tiles a side), in the map file's block as record CLIM. A range has one
   rock, the rest goes by regions of 48 to 96 tiles; which, is drawn by the climate there (mapgen.c mg_rock_of). A map
@@ -1495,6 +1499,8 @@ pipe: `picture rock on | off | map | <a rock>`, `picture frost map | <0..1>` - o
   alike; the shader (render_3d.c `rock`) reads the grid between its points at a place shifted by noise. Frost by the
   temperature at the pixel's height, as the generator's ground is cooled (gc_cooling): the picture's alpha is the order its
   texels freeze in - the game's own ice first, then bright faces - spread evenly, so a frost of f covers the share f.
+  Its colour goes from blue ice to white snow by patches; over it lies the ice the game painted (the teal pools, the white
+  icicles: what in Cliffwinter isn't Cliff_1's rock), and frozen rock turns a little bluer.
 - Checked: the generator's maps unchanged (the log's lines the same, 152 and 440 tiles a side), a save and its load, a
   Continental map without a climate, Art of Conquest's planets and moons.
 
