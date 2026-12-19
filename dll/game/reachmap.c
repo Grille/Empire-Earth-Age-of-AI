@@ -484,8 +484,7 @@ internal int rm_walks_like_citizen(ee_unit *u) {
         }
         if (!asked) return 0;
     }
-    const uint8_t *a = unit_type_terrain_ok_at(td), *b = unit_type_terrain_ok_at(walker);
-    for (int k = 0; k < 18; k++) if (g_reach.kind_on_map[k] && !a[k] != !b[k]) return 0;   // only the kinds this map has
+    for (int k = 0; k < terrain_kinds(); k++) if (g_reach.kind_on_map[k] && unit_type_terrain_ok(td, k) != unit_type_terrain_ok(walker, k)) return 0;   // only the kinds this map has
     return 1;
 }
 internal int rm_corridor(int sx, int sy, int tx, int ty, ee_unit *u, const uint8_t *dm) {   // dm: the search's danger map, NULL none

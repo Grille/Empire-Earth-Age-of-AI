@@ -4075,6 +4075,7 @@ internal uint32_t of_upgrade_table_factors;
 internal uint32_t of_upgrade_table_max_level;
 internal uint32_t data_unit_type_upgrade_tables;
 internal uint32_t data_unit_type_bonus_table;
+internal uint32_t value_unit_type_terrain_kinds;
 internal uint32_t value_unit_type_slot_type_assign;
 internal uint32_t value_unit_type_slot_type_can_carry;
 internal uint32_t value_unit_type_type_airport;

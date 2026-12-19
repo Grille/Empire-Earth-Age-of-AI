@@ -684,6 +684,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - Still blocked by default (`multiplayer=1` on every PC to try it). The host's Start now waits until every PC has
   the same mod build, personalities and settings and names what differs; a PC that differs gets a "Host's settings"
   button in the lobby. Age of AI map options are sent to every PC.
+- Fixed a cause of games falling out of sync: citizens sent to the same place could take different ways on each PC.
 - `[general] vanilla_compatible=1`: the game plays as the original (its AI, no simulation changes, its map types),
   only what this PC sees stays - for playing with players who don't have the mod. Not tried against one yet.
 

@@ -94,12 +94,14 @@ internal struct {
 // (its own way there plus the route's rest), and takes the route on from there, pulled straight as one. Not met: a
 // search of its own, kept in turn. Nor one near only as the crow flies (SR_JOIN_WAY, 2026-12-15): a citizen beside its
 // goal but for a cliff walked 45 tiles to a kept route and 120 on along it, where its own way round was 95 in all.
-#define SR_KINDS 18                     // the type's terrain bytes (unit_type +0x5D6 .. +0x5E7)
+// The terrain kinds are compared by the bytes the game sets (terrain_kinds()): until 2026-12-19 by 18, five of them
+// whatever the heap had held - a man and a woman on their way to one place shared a route in one game and not in the
+// same game played again, and the PCs of a multiplayer game fell out of sync over it.
 typedef struct {
     ee_map *map;
     ee_player *owner;
     const uint8_t *danger;
-    uint8_t kinds[SR_KINDS];
+    uint8_t kinds[TERRAIN_KINDS_MAX];
     int ship, sea_mode, n;              // n: tiles, start to goal
     float radius;
     uint32_t goal, at, mark;            // at: game time kept; mark: its tiles' stamp in on_path
@@ -361,7 +363,7 @@ internal sr_shared *sr_kept_for(ee_map *map, ee_unit *u, ee_unit_type *td, uint3
     for (int k = 0; k < SR_SHARED; k++) {   // the one that passes nearest: an army's units come from all over the map
         sr_shared *e = &g_sr_kept[k];
         if (!(e->n > 0 && e->goal == goal && e->map == map && e->owner == owner && e->danger == g_sr_danger && e->ship == g_sr_ship &&
-              e->sea_mode == mode && e->radius == g_sr_radius && !memcmp(e->kinds, unit_type_terrain_ok_at(td), SR_KINDS) &&
+              e->sea_mode == mode && e->radius == g_sr_radius && !memcmp(e->kinds, unit_type_terrain_ok_at(td), (size_t)terrain_kinds()) &&
               now >= e->at && now - e->at <= SR_SHARED_MS)) continue;
         for (int i = 0; i < e->n; i++) {
             int dx = abs((int)(e->tiles[i] % (uint32_t)size) - sx), dy = abs((int)(e->tiles[i] / (uint32_t)size) - sy);
@@ -384,7 +386,7 @@ internal void sr_keep(ee_map *map, ee_unit *u, ee_unit_type *td, uint32_t goal, 
     for (int k = 0; k < n; k++) { e->tiles[k] = path[n - 1 - k]; e->g[k] = g_sr.g[path[n - 1 - k]]; }
     e->map = map; e->owner = unit_get_owner(u); e->danger = g_sr_danger; e->ship = g_sr_ship;
     e->sea_mode = g_sr_ship ? unit_get_sea_mode(u) : 0; e->radius = g_sr_radius;
-    memcpy(e->kinds, unit_type_terrain_ok_at(td), SR_KINDS);
+    memcpy(e->kinds, unit_type_terrain_ok_at(td), (size_t)terrain_kinds());
     e->goal = goal; e->at = game_time(); e->n = n;
     e->mark = 0;   // marked when first joined
 }
@@ -953,7 +955,7 @@ internal float g_st_aim_dist, g_st_aim_x, g_st_aim_y;
 #define ST_KINDS 64
 internal void st_stamp_step(ee_unit *u) {
     static unsigned last = ~0u;
-    static struct { ee_player *owner; int ship, mode; uint8_t kinds[SR_KINDS]; } kind[ST_KINDS];
+    static struct { ee_player *owner; int ship, mode; uint8_t kinds[TERRAIN_KINDS_MAX]; } kind[ST_KINDS];
     static int kinds;
     static ee_unit_type *last_td;   // the unit before's type and owner: the same kind again
     static ee_player *last_owner;
@@ -968,10 +970,10 @@ internal void st_stamp_step(ee_unit *u) {
     if (td && td == last_td && owner == last_owner) { g_sr_kind = last_kind; return; }
     int ship = g_sr_ship, mode = ship ? unit_get_sea_mode(u) : 0, k = 0;
     for (; td && k < kinds; k++)
-        if (kind[k].owner == owner && kind[k].ship == ship && kind[k].mode == mode && !memcmp(kind[k].kinds, unit_type_terrain_ok_at(td), SR_KINDS)) break;
+        if (kind[k].owner == owner && kind[k].ship == ship && kind[k].mode == mode && !memcmp(kind[k].kinds, unit_type_terrain_ok_at(td), (size_t)terrain_kinds())) break;
     if (td && k == kinds && kinds < ST_KINDS) {
         kind[k].owner = owner; kind[k].ship = ship; kind[k].mode = mode;
-        memcpy(kind[k].kinds, unit_type_terrain_ok_at(td), SR_KINDS);
+        memcpy(kind[k].kinds, unit_type_terrain_ok_at(td), (size_t)terrain_kinds());
         kinds++;
     }
     g_sr_kind = td && k < kinds ? (uint8_t)(k + 1) : ST_KIND_NONE;

@@ -1,7 +1,7 @@
 # Handoff: a same-seed game that is not repeatable (Continental huge, from epoch 5)
 
-Found 2026-11-14 while checking a change with "option off = the same game". Not looked into further. Nobody is
-working on it.
+Found 2026-11-14 while checking a change with "option off = the same game". One cause found and fixed 2026-12-19
+(Findings, 2026-12-19 below); the setup here has not been played again since.
 
 ## What happens
 
@@ -110,6 +110,23 @@ behind +0x6C). A check that would settle it without reading the search: two game
 (e.g. no other thread allocating - not found how yet), or a pointer-free tie-break hooked in and the branches gone.
 Also seen: player stock slot 1 (not a resource) holds 0 or 0x827820 (an address in the game's data) in different runs
 at 0.1 min - memory never set, logged, not used; harmless, but a sign the game reads memory it hasn't set.
+
+## Findings, 2026-12-19: one cause, the mod's shared routes
+
+- **The case**: multiplayer games of two PCs (scripts/test/mp.sh, its Continental, game_seed 777, priests and prophets
+  ruled out) fell out of sync: from 107419 ms on two seeds of the random generator, 13 of about 25 PCs with the second.
+  The draw was the citizens' one named above (0x61B677's question 0x2328: a blocked unit's patience is a random share),
+  asked once more on one PC - the consequence, not the cause.
+- **How it was found**: each unit's memory written out at every step, the games sorted by their seed at the end, the
+  first field that differs between the two groups and not within them: a citizen's heading at 103.5 s. Its route,
+  asked at 102.476 s, differed: joined to the route kept for the citizen before it, or its own.
+- **The cause**: shiproute.c's kept routes (share_routes) are for units that pass the same terrain kinds, compared by
+  the type's 18 bytes from terrain_ok on. The 2017 update's type loader fills 12 of them; five hold what the heap held
+  (bits of text in one process, 0 in the next). A man's type (32) and a woman's (480) so were the same kind or not by
+  chance. Now the bytes the game sets are compared (spec unit_type.terrain_kinds). 12 games after it: all 24 PCs alike.
+- It fits what is written above - citizens, few branches, the vanilla AI too, nothing without the mod known - but that
+  setup's games were not played again. **Still open**: a first-second difference (1056 ms, stock and units) in 2 of
+  about 40 multiplayer games, with and without the rules.
 
 ## Why it matters
 

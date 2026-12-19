@@ -7,8 +7,11 @@
 // +0x470 a collision sphere (dreadnought 4, cruiser 3): half of it is about a ship's hull radius in tiles (a dreadnought
 // is stopped 1.7 tiles from the coast)
 // +0x5D6 a byte per terrain kind (tile_get_kind): may the type enter it (0 land, 1 water - a guess; AoC asks a
-// unit's stats instead, its own copy of the path search's tile test)
-internal inline int unit_type_terrain_ok(const ee_unit_type *td, int kind) { return FIELD_AT(td, of_unit_type_terrain_ok)[kind] != 0; }
+// unit's stats instead, its own copy of the path search's tile test). Only the first terrain_kinds() of the bytes are
+// set, the rest is what the heap held: not read here
+#define TERRAIN_KINDS_MAX 17
+internal inline int terrain_kinds(void) { return (int)value_unit_type_terrain_kinds; }
+internal inline int unit_type_terrain_ok(const ee_unit_type *td, int kind) { return kind >= 0 && kind < terrain_kinds() && FIELD_AT(td, of_unit_type_terrain_ok)[kind] != 0; }
 // THE BUILDING CLASSES (a type's class_id, enum sm_class - scripts/build/dup_check.py: the sets live here, one class
 // alone is tested as itself): a building - the land's buildings and the fortresses (towers, castles) ...
 internal inline int class_is_building(int c) { return c == CLS_BUILDING || c == CLS_FORTRESS; }
