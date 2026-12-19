@@ -2235,7 +2235,7 @@ internal int unit_cost(ee_player *pl, int type, int r) {
     ee_tech *tech = tech_tree_lookup(tt, unit_type_get_tech(obj));
     if (!tech || !tech_get_data(tech)) return 0;
     float c = (float)tech_price(tech, r, UNIT_COST_MAKER, 1.0f);
-    if (player_get_cheat(pl)) {
+    if (!player_is_human(pl) && player_get_cheat(pl)) {   // the cheat and its prices are the computer player's alone: a human's object ends before them (read past it, a crash where the next page is free: a human's dead unit priced, 2026-12-19)
         int d = player_get_difficulty(pl);
         float pct = d == 0 ? (float)player_get_cost_easy(pl) : d == 2 ? (float)player_get_cost_hard(pl) : player_get_cost_medium(pl);
         c = c * pct * 0.01f;
