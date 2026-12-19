@@ -275,6 +275,21 @@ internal int wk_citizen_target(unsigned idx, int *mines, int *fw) {
 }
 internal int creep_mode(unsigned idx);   // creep.c THE MODE: a stalemate
 internal int wk_food_places(ee_player *pl, ee_resource_mgr *rm);   // IN A STALEMATE, below
+// THE NEEDS EVENED OUT (2026-12-19): the need jumps with the bank (a half more under 150, half of it over plenty, a fifth
+// over far more), and each jump sent citizens from one resource to another and back: 15 changes of work a minute, each a
+// walk with empty hands. The shares follow the need's average of the last WK_EVEN. Measured with THE PATCHES FIRST's end
+// at the farms, gigantic maps, 4 AIs, seeds 811-816, 150 minutes: changes of work halved (1099 to 543 and 1025 to 559
+// by minute 140); Plains: 13% more gold and iron income at minute 120, the army worth 5% more at 148; Continental
+// level. Head-to-head (12 games each, seeds 841-846, seats swapped): soldiers level (-2 (13), -2 (11), large +9 (11)),
+// kills +6 (24), +48 (16), +57 (38), buildings razed +12 (13), +19 (16), +23 (21)
+#define WK_EVEN 120000
+internal struct { uint32_t t; float v[7]; } g_wkeven[PLAYER_SLOTS];
+internal void wk_even(unsigned idx, uint32_t now, float cits[7]) {
+    uint32_t t = g_wkeven[idx].t;
+    float a = !t || now < t || now - t > WK_EVEN / 2 ? 1.0f : (float)(now - t) / (float)WK_EVEN;
+    g_wkeven[idx].t = now ? now : 1;
+    for (int r = 2; r < 7; r++) cits[r] = g_wkeven[idx].v[r] += (cits[r] - g_wkeven[idx].v[r]) * a;
+}
 internal int wk_needs(ee_player *pl, ee_resource_mgr *rm, unsigned idx, struct wk_st *w, uint32_t now, float cits[7]) {
     struct wk_need *q = &g_wn[idx];
     if (!q->t || now < q->t) {
@@ -1001,6 +1016,8 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     {   // the shares: by what it needs - at first the plain rule, pushed towards what the bank lacks -, the mines' cut to their places
         float wt[7] = { 0 }, sum = 0, cut = 0;
         w->by_need = wk_needs(pl, rm, idx, w, now, wt);
+        if (w->by_need) wk_even(idx, now, wt);
+        int farms = w->by_need && current_epoch(pl) >= FARM_EPOCH;   // THE PATCHES FIRST: no more than the need, never off the mines
         for (int r = 2; r < 7; r++) {
             int bank = player_get_stock(pl, r);
             float k = 600.0f / ((float)(bank > 0 ? bank : 0) + 300.0f);
@@ -1081,7 +1098,15 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         if (fplaces > nc) fplaces = nc;
         if (player_get_stock(pl, 2) >= WK_PATCH_BANK) fplaces = 0;
         int wood_keep = nc / 4 > 3 ? nc / 4 : 3;
-        for (int r = 3; r < 7 && w->want[2] < fplaces; r++) {
+        // ONCE IT FARMS the rule is for no more places than food needs, and nobody leaves a mine for them (the player 2026-12-19, of
+        // filling the mines before anything else: "Should be the case already, something went wrong?"): each finished field counts as a
+        // place, up to 88 on Plains, so every time the food fell under WK_PATCH_BANK most miners were called to the
+        // fields, and back a minute later
+        if (farms) {
+            if (fplaces > w->need_c[2]) fplaces = w->need_c[2];
+            if (wood_keep > w->need_c[3]) wood_keep = w->need_c[3];
+        }
+        for (int r = 3; r < (farms ? 4 : 7) && w->want[2] < fplaces; r++) {
             int spare = r == 3 ? w->want[r] - wood_keep : w->want[r];
             int take = fplaces - w->want[2] < spare ? fplaces - w->want[2] : spare;
             if (take <= 0) continue;
@@ -1251,7 +1276,7 @@ internal int work_idle(unsigned idx) {
 // the drop-offs by serial, the trees' and the lands' tables too: work_tick's time-went-back reset never fires once g_wk
 // is cleared, so a load found the last game's serials (another object behind one) and territory numbers of another map
 internal void work_new_game(void) {
-    memset(g_wk, 0, sizeof g_wk); memset(g_wn, 0, sizeof g_wn); memset(g_wkd, 0, sizeof g_wkd); memset(g_wkfree, 0, sizeof g_wkfree);
+    memset(g_wk, 0, sizeof g_wk); memset(g_wn, 0, sizeof g_wn); memset(g_wkeven, 0, sizeof g_wkeven); memset(g_wkd, 0, sizeof g_wkd); memset(g_wkfree, 0, sizeof g_wkfree);
     memset(g_wkdrop, 0, sizeof g_wkdrop); memset(g_wkd_sent, 0, sizeof g_wkd_sent); memset(g_wkd_moved, 0, sizeof g_wkd_moved);
     memset(g_wkd_lapsed, 0, sizeof g_wkd_lapsed); memset(g_wkd_full, 0, sizeof g_wkd_full); memset(g_wkt, 0, sizeof g_wkt); memset(g_wkl, 0, sizeof g_wkl);
 }
