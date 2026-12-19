@@ -70,6 +70,7 @@ typedef struct {
     float wet_at, fill;      // when its top first touched the water (< 0 not yet), how long its float takes to fill (s)
     float lift, side, fore;  // what it lifts under water now (g's); its push: to which side, how far fore or aft
     float still;             // how long it has hardly moved (s)
+    float down;              // how stiff its hinge has got since it came down (0 .. 1)
 } uc_mast;
 typedef struct {
     ee_unit *u;              // the object as it was (only compared)

@@ -10,7 +10,10 @@
 // water, rises against the ship that goes down under it, and sinks after it. The ground stops it, and the ship's own side:
 // over it it lies on the rail, along the ship on the deck (UM_REST over it). The ship feels nothing of it. As it goes over,
 // its foot comes up out of the hull to where it stood on the deck (by UM_OUT radians): turning about a foot down at the
-// keel it would go through the deck and the side. Each PC its own picture: nothing of it reaches the game
+// keel it would go through the deck and the side. The hinge resists its turning against the ship (the player, the same day:
+// "the hinges should get some resitance i think, elsewise thy flap around to much"): a little as it goes over
+// (UM_STIFF), much once it has come down on the ship, the water or the ground (UM_STIFF_DOWN, over UM_STIFFEN s) - torn
+// wood and ropes: from then on it goes with the ship's rolling, rises and sinks slowly. Each PC its own picture: nothing of it reaches the game
 #define UM_SHARE 0.75f     // of the masts break by themselves
 #define UM_AT 1.0f         // s after the death at the earliest, and up to this much later
 #define UM_AT_RND 6.0f
@@ -27,6 +30,9 @@
 #define UM_RANGE 0.12f     // tiles from dry to fully under
 #define UM_REST 0.04f      // the least slope over the ship's deck
 #define UM_OUT 0.7f
+#define UM_STIFF 0.5f      // the hinge's hold (1/s of the turning against the ship)
+#define UM_STIFF_DOWN 6.0f
+#define UM_STIFFEN 0.6f
 internal int g_um_fall;    // the pipe's: 1 every mast breaks, -1 none, 0 drawn
 // the masts of ship k set up (its model's m, box lo .. hi; late: met already going down - they break as any)
 internal void um_start(uc_corpse *k, ee_model *m, int x_long, const float *lo, const float *hi, float s) {
@@ -112,12 +118,16 @@ internal void um_step(uc_corpse *k, float now, const void *mesh) {
         a->lift = UM_FLOAT + (UM_SUNK - UM_FLOAT) * full * full * (3.0f - 2.0f * full);
         for (int j = 0; j < 3; j++) v[j] = (a->p[j] - a->q[j]) * drag;
         v[2] += US_G * (a->lift * under - 1.0f) * dt * dt;
-        for (int j = 0; j < 3; j++) a->q[j] = a->p[j], a->p[j] += v[j];
+        // ... and the hinge's hold: toward where it would be had it gone with the ship
+        float held[3], hold = expf(-(UM_STIFF + (UM_STIFF_DOWN - UM_STIFF) * a->down) * dt);
+        um_turn(t, a->dir, held, 1);
+        for (int j = 0; j < 3; j++) held[j] = hw[j] + len * held[j], a->q[j] = a->p[j], a->p[j] = held[j] + (a->p[j] + v[j] - held[j]) * hold;
+        int met = under > 0.0f;
         a->on_ground = 0;
         if (us_ground_at(mesh, a->p[0], a->p[1])) {
             float g = mesh_z(mesh, a->p[0], a->p[1]);
             if (a->p[2] < g) {   // lying on the ground: dragged along it
-                a->p[2] = g, a->on_ground = 1;
+                a->p[2] = g, a->on_ground = met = 1;
                 for (int j = 0; j < 2; j++) a->q[j] += 0.2f * (a->p[j] - a->q[j]);
             }
         }
@@ -132,7 +142,9 @@ internal void um_step(uc_corpse *k, float now, const void *mesh) {
             for (int j = 0; j < 2; j++) a->dir[j] *= cosf(rest) / flat;
             a->dir[2] = sinf(rest);
             um_turn(t, a->dir, d, 1);
+            met = 1;
         }
+        if (met || a->down > 0.0f) a->down = fminf(a->down + dt / UM_STIFFEN, 1.0f);
         float way = 0.0f;
         for (int j = 0; j < 3; j++) a->p[j] = hw[j] + len * d[j], way = fmaxf(way, fabsf(a->p[j] - a->q[j]));
         // at rest: the ship is, its float is full (or never met water), and it hardly moved for two seconds
