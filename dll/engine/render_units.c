@@ -890,6 +890,7 @@ internal int ud_cuts(void) { return g_sil_hooked && ud_mode() == 1 && in_on() &&
                            // along the cargo ship isnt broken up")
 #define UH_WIDE 0.5f       // ... or under the hull's top across this share of its beam: a hull of rings, the Nautilus's (cut in
                            // one 0.04 of its length long, its halves parted at a seam, unfilled)
+#define UH_THIN 0.005f     // an outline of less area than this times its length round squared has no width (a square: 0.06)
 #define UH_CAP_SHADE 0.8f  // the filling's colour over the death texture
 #define UH_CAP_UV 2.0f     // ... and its texture's repeats over the ship's length
 enum { UH_NEW, UH_OK, UH_NOT };
@@ -917,7 +918,7 @@ internal struct {
     uh_half *cur; int take;                 // the half drawn; its parts being taken
     uh_taken t[UH_PARTS]; int nt;
     float seg[UH_SEGS][6]; int nseg;        // the cut's edges (root space), the way the triangles kept run along them
-    uint8_t segb[UH_SEGS];                  // ... at which of the two cuts (0 the stern-ward, 1 the bow-ward)
+    uint8_t segb[UH_SEGS];                  // ... at which of the two cuts (0 the stern-ward, 1 the bow-ward), + 2 of a piece standing out of the hull
     LONG made, failed, caps, parts_cut, too_big, full;
 } g_uh;
 internal void uh_piece_free(uh_piece *pc) {
@@ -1085,7 +1086,7 @@ internal int uh_part(const in_ctx *c, ee_model *m, ee_material *mat, void *tex, 
 // the cut's frame in the root model's space: F(q) = n . q + d along the ship bow-ward, the piece the stretch cut[0] <= F <
 // cut[1] (an end piece open on its end: +- 1e30); up and across in the planes; the length along n, the beam
 #define UH_OPEN 1e29f
-typedef struct { float n[3], d, up[3], across[3], cut[2], len, beam, deck; } uh_frame;
+typedef struct { float n[3], d, up[3], across[3], cut[2], len, beam, mid, deck; } uh_frame;
 internal uint32_t uh_cell(float x) { return (uint32_t)(int32_t)lrintf(x / UH_KEY); }
 internal int uh_same(const float *a, const float *b) { return uh_cell(a[0]) == uh_cell(b[0]) && uh_cell(a[1]) == uh_cell(b[1]) && uh_cell(a[2]) == uh_cell(b[2]); }
 // a point of the world into the root's space (w: the root's world, inv its 3 x 3's inverse)
@@ -1167,7 +1168,7 @@ internal int uh_cut(const uh_frame *f, const uh_taken *e, const float *q, const 
                 WORD ca = nx[out_at], cb = nx[(out_at + 1) % nn2];                   // (uh_make turns it into the root's)
                 float *sg = g_uh.seg[g_uh.nseg];
                 memcpy(sg, v + ca * 8, 3 * sizeof(float)), memcpy(sg + 3, v + cb * 8, 3 * sizeof(float));
-                g_uh.segb[g_uh.nseg++] = (uint8_t)b;
+                g_uh.segb[g_uh.nseg++] = (uint8_t)(b | (hull[c3[0]] & 2));
             }
             memcpy(poly, nx, (size_t)nn2 * sizeof *nx), np = nn2;
         }
@@ -1227,7 +1228,7 @@ internal void uh_fill(uh_half *h, const uh_frame *f, float way) {
     int *next = malloc((size_t)nseg * 2 * sizeof *next), *has_prev = calloc((size_t)nseg * 2, sizeof *has_prev);
     int *done = calloc((size_t)nseg * 2, sizeof *done), *loop = malloc(UH_LOOP * sizeof *loop), *tri = malloc(3 * UH_LOOP * sizeof *tri);
     int *chain = malloc((size_t)nseg * 2 * sizeof *chain), *start = malloc(((size_t)nseg * 2 + 1) * sizeof *start), *open = malloc((size_t)nseg * 2 * sizeof *open);
-    uint8_t *pb = malloc((size_t)nseg * 2);   // a corner's cut
+    uint8_t *pb = malloc((size_t)nseg * 2);   // a corner's cut (+ 2: g_uh.segb)
     float *cv = malloc((size_t)nseg * 2 * 8 * sizeof *cv);
     WORD *ci = malloc((size_t)nseg * 6 * sizeof *ci);
     uint32_t cni = 0;
@@ -1278,8 +1279,16 @@ internal void uh_fill(uh_half *h, const uh_frame *f, float way) {
             for (int k = start[best]; k < start[best + 1] && n < UH_LOOP; k++) loop[n++] = chain[k];
         }
         if (n < 3) continue;
+        if (pb[chain[start[c]]] & 2) {   // (a piece standing out of the hull: an oar bank's edge is no outline, a sheet's of two sides one of no width)
+            float area = 0.0f, round = 0.0f;
+            for (int k = 0; k < n; k++) {
+                const float *x = p2[loop[k]], *y = p2[loop[(k + 1) % n]];
+                area += 0.5f * (x[0] * y[1] - y[0] * x[1]), round += sqrtf((y[0] - x[0]) * (y[0] - x[0]) + (y[1] - x[1]) * (y[1] - x[1]));
+            }
+            if (open[c] || fabsf(area) < UH_THIN * round * round) continue;
+        }
         int made = uh_ears((const float (*)[2])p2, n, loop, tri, 3 * UH_LOOP);
-        float sgn = pb[chain[start[c]]] ? 1.0f : -1.0f, out[3] = { sgn * f->n[0], sgn * f->n[1], sgn * f->n[2] };   // (out of the piece)
+        float sgn = pb[chain[start[c]]] & 1 ? 1.0f : -1.0f, out[3] = { sgn * f->n[0], sgn * f->n[1], sgn * f->n[2] };   // (out of the piece)
         for (int k = 0; k + 2 < made; k += 3) {
             const float *a = pt[tri[k]], *b = pt[tri[k + 1]], *d = pt[tri[k + 2]];
             float e1[3] = { b[0] - a[0], b[1] - a[1], b[2] - a[2] }, e2[3] = { d[0] - a[0], d[1] - a[1], d[2] - a[2] };
@@ -1291,7 +1300,7 @@ internal void uh_fill(uh_half *h, const uh_frame *f, float way) {
     if (cni && np <= MO_MAX_VERTS) {
         for (int i = 0; i < np; i++) {
             float *x = cv + i * 8;
-            float sgn = pb[i] ? 1.0f : -1.0f;
+            float sgn = pb[i] & 1 ? 1.0f : -1.0f;
             memcpy(x, pt[i], 3 * sizeof(float));
             for (int j = 0; j < 3; j++) x[3 + j] = sgn * f->n[j];
             x[6] = p2[i][0] / f->len * UH_CAP_UV, x[7] = p2[i][1] / f->len * UH_CAP_UV;
@@ -1317,9 +1326,15 @@ internal void uh_fail(uh_half *h, const char *why) {
 // a gap, or in another material, was a piece of its own: shorter than the hull, kept whole by the half its middle lies
 // in, it stood out over the break). By its piece each vertex is cut or kept whole (mode: 1 kept, 0 left out, 2 cut), and
 // its cut's edges fill the break only when the piece reaches under the hull's top (hull: the rigging joined to the hull
-// is cut where it crosses, its edges no filling). Each part's list (its bottom filled) into L, cn. The pieces across the
+// is cut where it crosses, its edges no filling). A bank of oars is a sheet at the hull's side, joined to it by the
+// distance: cut with it, its edge was closed as the hull's own - a wooden face from the hull to the oars' tips (the
+// player, 2026-12-19: "the rudders are alsoclosed of with a face on breaking up, wich looks wrong"). So the triangles'
+// own pieces (joined by SP_WELD, as ship_masts.c takes a ship apart) tell them: one that reaches over UH_OUT of the hull's
+// own half beam out has its edges apart (hull: 3), filled only where they close by themselves (a wing is a body, its cut
+// an outline). Each part's list (its bottom filled) into L, cn. The pieces across the
 // break kept whole; -1: no memory
 #define UH_WELD 0.01f
+#define UH_OUT 1.15f
 internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, const WORD **L, DWORD *cn, uint8_t **mode, uint8_t **hull) {
     int nt = g_uh.nt, whole = 0;
     uint32_t at[UH_PARTS + 1], N = 0;
@@ -1327,24 +1342,25 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
     at[nt] = N;
     uint32_t hn = 1;
     while (hn < 2 * N) hn <<= 1;
-    int *up = malloc(N * sizeof *up), *head = malloc(hn * sizeof *head), *next = malloc(N * sizeof *next);
+    int *up = malloc(N * sizeof *up), *own = malloc(N * sizeof *own), *head = malloc(hn * sizeof *head), *next = malloc(N * sizeof *next);
     int32_t (*key)[3] = malloc(hn * sizeof *key), (*cellv)[3] = malloc(N * sizeof *cellv);
     float *st = malloc((size_t)N * 6 * sizeof *st);   // a piece's: lowest, across lo / hi, F lo / hi / sum
     uint32_t *cnt = calloc(N, sizeof *cnt);
     const float **qq = malloc(N * sizeof *qq), **ff = malloc(N * sizeof *ff);
-    int ok = up && head && next && key && cellv && st && cnt && qq && ff;
+    float (*ob)[5] = malloc(N * sizeof *ob);   // an own piece's: lowest, across lo / hi, F lo / hi
+    int ok = up && own && ob && head && next && key && cellv && st && cnt && qq && ff;
     for (int i = 0; ok && i < nt; i++) {
         mode[i] = malloc(g_uh.t[i].n), hull[i] = malloc(g_uh.t[i].n);
         if (!mode[i] || !hull[i]) ok = 0;
     }
     const sm_ship *ms = g_smd ? g_smd->ship : NULL;
     if (ok) {
-        float wd = UH_WELD * f->len;
+        float wd = UH_WELD * f->len, wo = SP_WELD * f->len;
         for (uint32_t h = 0; h < hn; h++) head[h] = -1;
         for (int i = 0; i < nt; i++)
             for (uint32_t j = 0; j < g_uh.t[i].n; j++) qq[at[i] + j] = q[i] + j * 3, ff[at[i] + j] = F[i] + j;
         for (uint32_t v = 0; v < N; v++) {   // each vertex joined to those before it within wd (a grid of wd: the 27 cells round)
-            up[v] = (int)v;
+            up[v] = own[v] = (int)v;
             int32_t c[3];
             for (int a = 0; a < 3; a++) c[a] = (int32_t)floorf(qq[v][a] / wd), cellv[v][a] = c[a];
             for (int dx = -1; dx <= 1; dx++)
@@ -1358,6 +1374,7 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
                                 float d2 = 0.0f;
                                 for (int a = 0; a < 3; a++) d2 += (qq[v][a] - qq[o][a]) * (qq[v][a] - qq[o][a]);
                                 if (d2 <= wd * wd) up[uf_find(up, (int)v)] = uf_find(up, o);
+                                if (d2 <= wo * wo) own[uf_find(own, (int)v)] = uf_find(own, o);
                             }
                             break;
                         }
@@ -1379,8 +1396,11 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
                 int a = uf_find(up, (int)(at[i] + L[i][t]));
                 up[uf_find(up, (int)(at[i] + L[i][t + 1]))] = a;
                 up[uf_find(up, (int)(at[i] + L[i][t + 2]))] = uf_find(up, a);
+                // (not over the filled bottom's: an oar bank's could be tied to the hull)
+                for (int k = 1; k < 3 && t < e->ni; k++) own[uf_find(own, (int)(at[i] + L[i][t + k]))] = uf_find(own, (int)(at[i] + L[i][t]));
             }
         }
+        for (uint32_t v = 0; v < N; v++) ob[v][0] = ob[v][1] = ob[v][3] = 1e30f, ob[v][2] = ob[v][4] = -1e30f;
         for (uint32_t v = 0; v < N; v++) {
             int r = uf_find(up, (int)v);
             const float *y = qq[v];
@@ -1388,6 +1408,13 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
             float z = y[0] * f->up[0] + y[1] * f->up[1] + y[2] * f->up[2], Fv = *ff[v];
             if (!cnt[r]++) p[0] = z, p[1] = p[2] = a, p[3] = p[4] = Fv, p[5] = 0.0f;
             p[0] = fminf(p[0], z), p[1] = fminf(p[1], a), p[2] = fmaxf(p[2], a), p[3] = fminf(p[3], Fv), p[4] = fmaxf(p[4], Fv), p[5] += Fv;
+            float *b = ob[uf_find(own, (int)v)];
+            b[0] = fminf(b[0], z), b[1] = fminf(b[1], a), b[2] = fmaxf(b[2], a), b[3] = fminf(b[3], Fv), b[4] = fmaxf(b[4], Fv);
+        }
+        float hmid = 0.0f, hout = 1e30f, best = 0.0f;   // the hull's own piece: the longest across the middle under its top
+        for (uint32_t v = 0; v < N; v++) {
+            const float *b = ob[v];
+            if (b[0] < f->deck && b[1] < f->mid && b[2] > f->mid && b[4] - b[3] > best) best = b[4] - b[3], hmid = 0.5f * (b[1] + b[2]), hout = UH_OUT * 0.5f * (b[2] - b[1]);
         }
         for (int i = 0; i < nt; i++)
             for (uint32_t j = 0; j < g_uh.t[i].n; j++) {
@@ -1404,11 +1431,12 @@ internal int uh_pieces(const uh_frame *f, float *const *q, float *const *F, cons
                     mid = f->n[0] * ft[0] + f->n[1] * ft[1] + f->n[2] * ft[2] + f->d;
                 }
                 mode[i][j] = (uint8_t)(cut ? 2 : mid >= f->cut[0] && mid < f->cut[1]);
-                hull[i][j] = (uint8_t)(p[0] < f->deck);
+                const float *b = ob[uf_find(own, (int)(at[i] + j))];
+                hull[i][j] = (uint8_t)(p[0] < f->deck ? b[2] - hmid > hout || hmid - b[1] > hout ? 3 : 1 : 0);
                 if (crosses && !cut && r == (int)(at[i] + j)) whole++;
             }
     }
-    free(up), free(head), free(next), free(key), free(cellv), free(st), free(cnt), free(qq), free(ff);
+    free(up), free(own), free(ob), free(head), free(next), free(key), free(cellv), free(st), free(cnt), free(qq), free(ff);
     return ok ? whole : -1;
 }
 // the half's model of the parts taken (g_uh.t), the break's plane in the world (cl): UH_OK, UH_NOT - or UH_NEW again when
@@ -1470,7 +1498,7 @@ internal void uh_make(uh_half *h, const ud_clip *cl) {
                 way += x[0] * (p0[3] + p1[3] + p2[3]) + x[1] * (p0[4] + p1[4] + p2[4]) + x[2] * (p0[5] + p1[5] + p2[5]);
             }
     }
-    fr.len = fhi > flo ? fhi - flo : 1.0f, fr.beam = bhi > blo ? bhi - blo : 0.0f;
+    fr.len = fhi > flo ? fhi - flo : 1.0f, fr.beam = bhi > blo ? bhi - blo : 0.0f, fr.mid = bhi > blo ? 0.5f * (blo + bhi) : 0.0f;
     const WORD *L[UH_PARTS];
     DWORD cn[UH_PARTS];
     uint8_t *mode[UH_PARTS], *hull[UH_PARTS];
