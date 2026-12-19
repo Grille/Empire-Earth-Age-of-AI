@@ -406,6 +406,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   march until its last ship is through: its ships stood about half as long on the way. Before, the ships behind
   waited for places that lay across the land after each bend, and those still in the strait when the lead arrived
   went on each by itself.
+- Units waiting to enter a gap or a strait queue up behind each other instead of running together into one heap
+  before it (ships passed through each other's sides there): a unit that goes in later no longer closes on the one
+  straight ahead of it, and one that loses sight of its place no longer runs ahead at full speed. A ship or soldier
+  whose march ends short of its spot goes there from where it stands - one could sail a long way back to a point of
+  its old route first.
 - Where the game draws through its own DirectDraw - `renderer = wrapper`, the fullscreen mode, and NeoEE until now
   (below) - the game no longer crashes in the scenario editor or a game
   (`DX7HRDisplay.dll` / `DX7HRTnLDisplay.dll`): the camera sees at most 50 tiles there (`camera_view_distance`; the

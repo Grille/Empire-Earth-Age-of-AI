@@ -331,7 +331,8 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   has it, and down the middle of a corridor narrower than itself; its rear ranks follow the path its head took, so a
   column snakes through a channel and round its corners instead of the whole body swinging as one (a fleet's too,
   with the drain and the places traded at the goal, since 2026-12-19: its column was a straight line behind the lead
-  ship that swung across the land at each bend of a strait, and its march ended as the lead arrived), and it turns on
+  ship that swung across the land at each bend of a strait, and its march ended as the lead arrived; units waiting
+  before a gap queue behind the one that goes in before them instead of running together at its mouth), and it turns on
   its width, not its depth; a group whose route sets out another way than straight for the point forms up facing the
   route's first stretch and sets out along its leader's route from the first step, no turn on the spot; units march as one formation when the gaps between them are under 4 tiles (their sizes
   counted, so a fleet of large ships stays one); near the goal each goes to its own spot, and one the game gives up on
