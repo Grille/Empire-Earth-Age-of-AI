@@ -92,9 +92,14 @@ static unsafe class game
     [address((ee)0x008AE0A0, (aoc)0x008C47B0)]
     static block editor_file_buttons;
 
-    /// tech effects, 0x44 each
+    /// tech effects, effect_size each (2000 of them)
     [address((ee)0x00919E70, (aoc)0x00931FF8)]
     static block effects;
+
+    /// a tech effect's record (dbeffects.dat's, its 2000 loaded as they lie there: 136000 bytes, AoC 176000 - 0x5CA7CF
+    /// reads them with `* 0x58`); AoC's five more numbers are at its end, the fields before them where they were
+    [value((ee)0x44, (aoc)0x58)]
+    static uint32 effect_size;
 
     /// the game's end epoch
     [address((ee)0x009187F4, (aoc)0x00931234)]

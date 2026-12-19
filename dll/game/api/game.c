@@ -32,9 +32,9 @@ internal inline uintptr_t local_player_index_at(void) { return data_game_local_p
 internal inline ee_unit_type **type_table(void) { return (ee_unit_type **)data_game_types; }              // [type] its data (world.c type_data)
 internal inline int type_table_count(void) { return (int)value_game_types_count; }   // its slots: 0x300, AoC 0x367 (world.c G_TYPES_N)
 internal inline int epoch_lists(void) { return (int)value_game_epoch_lists; }   // a computer player's per-epoch lists: 14, AoC 15 (its Space Age)
-// the tech data's tables: an epoch's tech lists (0x10 each), the tech effects (0x44 each)
+// the tech data's tables: an epoch's tech lists (0x10 each), the tech effects (0x44 each, Art of Conquest's 0x58)
 internal inline ee_epoch_techs *epoch_tech_list(int e) { return (ee_epoch_techs *)((uint8_t *)data_game_epoch_techs + e * 0x10); }
-internal inline ee_effect *tech_effect(int id) { return (ee_effect *)((uint8_t *)data_game_effects + id * 0x44); }
+internal inline ee_effect *tech_effect(int id) { return (ee_effect *)((uint8_t *)data_game_effects + id * (int)value_game_effect_size); }
 // the combat tables: the hit table (by game mode: the table and its two variants), [attacker class + target class x 6]
 // the damage factors, the unit behaviours (stances)
 internal inline uint8_t *hit_table(void) { return *(uint8_t **)data_game_hit_table; }

@@ -1040,6 +1040,7 @@ internal uint32_t data_game_draw_n;
 internal uint32_t data_game_draw_small_n;
 internal uint32_t data_game_editor_file_buttons;
 internal uint32_t data_game_effects;
+internal uint32_t value_game_effect_size;
 internal uint32_t data_game_end_epoch;
 internal uint32_t data_game_epoch_techs;
 internal uint32_t data_game_free_camera;

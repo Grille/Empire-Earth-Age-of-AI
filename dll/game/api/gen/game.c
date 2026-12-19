@@ -53,8 +53,10 @@ internal inline uint8_t *game_draw_n_at(void) { return (uint8_t *)(uintptr_t)dat
 internal inline uint8_t *game_draw_small_n_at(void) { return (uint8_t *)(uintptr_t)data_game_draw_small_n; }
 // the scenario editor's file buttons: 6 of {id, x, y, u0, v0, u1, v1, tooltip}
 internal inline uint8_t *game_editor_file_buttons_at(void) { return (uint8_t *)(uintptr_t)data_game_editor_file_buttons; }
-// tech effects, 0x44 each
+// tech effects, effect_size each (2000 of them)
 internal inline uint8_t *game_effects_at(void) { return (uint8_t *)(uintptr_t)data_game_effects; }
+// a tech effect's record (dbeffects.dat's, its 2000 loaded as they lie there: 136000 bytes, AoC 176000 - 0x5CA7CF
+// reads them with `* 0x58`); AoC's five more numbers are at its end, the fields before them where they were
 // the game's end epoch
 internal inline uint8_t *game_end_epoch_at(void) { return (uint8_t *)(uintptr_t)data_game_end_epoch; }
 // per epoch 0x10: the tech lists
@@ -460,6 +462,7 @@ internal int spec_game_select(int build) {
         data_game_draw_small_n = 0x0091253C;
         data_game_editor_file_buttons = 0x008AE0A0;
         data_game_effects = 0x00919E70;
+        value_game_effect_size = 68;
         data_game_end_epoch = 0x009187F4;
         data_game_epoch_techs = 0x0093B1B8;
         data_game_free_camera = 0x0091986C;
@@ -625,6 +628,7 @@ internal int spec_game_select(int build) {
         data_game_draw_small_n = 0x00928CDC;
         data_game_editor_file_buttons = 0x008C47B0;
         data_game_effects = 0x00931FF8;
+        value_game_effect_size = 88;
         data_game_end_epoch = 0x00931234;
         data_game_epoch_techs = 0x0095CF80;
         data_game_free_camera = 0x009319E8;

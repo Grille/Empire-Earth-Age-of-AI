@@ -270,6 +270,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   ally's part of the fighting and by its own greed ("... sends you your share of the tribute"); what it keeps, its
   AI allies hold against it ("Why: took the spoils alone"). Take a vassal yourself and the computer players allied
   with you that fought it tell you so - a tribute to them mends it.
+- **Art of Conquest: computer players understand their technologies.** The mod misread what a technology does there, so
+  they couldn't tell which ones speed up gathering or improve the units they have, and researched in a poor order.
 
 ### Graphics
 
