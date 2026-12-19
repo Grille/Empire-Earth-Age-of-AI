@@ -173,14 +173,14 @@ def prepare(j):   # what can be wrong with a run, said before it queues
     # the test ini = tests/config/autotest.ini + -IniExtra; an extra key replaces the same key from the file (the DLL
     # reads the first occurrence)
     extra = [x for x in j.ini.split(',') if x]
-    # the game mode (dll/test/randmap.c): game_mode one of three; map_size, the key that wrote the mode under a map
+    # the game mode (dll/test/randmap.c): game_mode one of four; map_size, the key that wrote the mode under a map
     # size's name until 2026-11-30 (a test without it played Scenarios, map_size=1 Tournament), refused
     for x in extra:
         m = re.match(r'\s*(map_size|game_mode)\s*=\s*(.*?)\s*$', x)
         if m and m.group(1) == 'map_size':
-            return 'map_size is gone: game_mode=standard|tournament|scenarios (default standard) for the mode, map_scale for the size'
-        if m and m.group(2).lower() not in ('standard', 'tournament', 'scenarios'):
-            return 'game_mode must be standard, tournament or scenarios'
+            return 'map_size is gone: game_mode=standard|tournament|scenarios|age_of_ai (default standard) for the mode, map_scale for the size'
+        if m and m.group(2).lower() not in ('standard', 'tournament', 'scenarios', 'age_of_ai'):
+            return 'game_mode must be standard, tournament, scenarios or age_of_ai'
     for i, x in enumerate(extra):
         m = re.match(r'\s*setup\s*=(.*)$', x)
         if not m:

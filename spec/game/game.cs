@@ -195,6 +195,10 @@ static unsafe class game
     [address((ee)0x008CF52C, (aoc)0x008E7F7C)]
     static block game_variants;
 
+    /// the unit sets: a static object, its vtable first
+    [address((ee)0x00917570, (aoc)0x0092F660)]
+    static EEUnitSetManager unit_sets;
+
     /// GEWindow* (+0 HWND)
     [address((ee)0x009197A4, (aoc)0x00931920)]
     static block game_window;
@@ -601,14 +605,102 @@ unsafe struct FSFile
     extern int32 set_position(int32 offset, uint32 origin, int8 p3);
 }
 
-/// a game variant (game.game_variants: Scenarios, Tournament, Standard - dbgamevariant.dat's records): what a game of
-/// that variant plays with
-unsafe struct ee_game_variant
+/// sets of unit types by their ids (game.unit_sets, dbunitset.dat's records) the variants' values are for
+[c_prefix("USET")]
+enum unit_set_id : int32
 {
+    /// the towers, as Tournament's price (EEGameVariant.cost_set) is for them
+    towers_price = 108,
+    /// the Wonders: Standard's
+    wonders = 132,
+    /// the towers, the buildings and the walls of Tournament's hit points (EEGameVariant.hp_sets)
+    towers = 141,
+    buildings = 143,
+    walls = 144,
+}
+
+/// the unit sets (game.unit_sets)
+[vtable((ee)0x0082C838, (aoc)0x00841FD4), c_type("ee_type_set_mgr")]
+unsafe struct EEUnitSetManager
+{
+    /// the set of that id, null none
+    [address((ee)0x0040DD73, (aoc)0x0040D150)]
+    extern EEUnitSet* by_id(int32 id);
+}
+
+/// a set of unit types: a family's, one type's, another set's, less a set's
+[c_type("ee_type_set")]
+unsafe struct EEUnitSet
+{
+    /// a unit type in it
+    [address((ee)0x0052BFA4, (aoc)0x00536EA5)]
+    extern char8 holds(int32 type);
+}
+
+/// a game variant (game.game_variants: Scenarios, Tournament, Standard - dbgamevariant.dat's records): what a game of
+/// that variant plays with. All the game does differently between its variants is read from here: no code asks which
+/// variant it is. The exe's readers get the world's variant's (0x5BE772) as they need a value - the hit points only
+/// when a game starts or is loaded (0x610090: each unit type's). [autotest] `rules` prints them (test/control.c)
+[size((ee)0x84, (aoc)0x84), vtable((ee)0x00825AC0, (aoc)0x0083E51C), c_type("ee_game_variant")]
+unsafe struct EEGameVariant
+{
+    /// the hit points of a set of unit types (sets below, the same place): x 1 + this (Standard 0; Tournament -0.5
+    /// towers, -0.7 walls, -0.4 buildings)
+    [offset(0x4), found(v)]
+    fixed float32 hp_factors[10];
+
+    /// x a resource deposit's amount (1 in every variant)
+    [offset(0x2C), found(c)]
+    float32 deposit;
+
+    /// x every epoch's price (Standard 2.64, Tournament 1)
+    [offset(0x30), found(c)]
+    float32 epoch_cost;
+
+    /// x the time a load of food, wood, gold or iron takes to gather (Standard 1.66, Tournament 1)
+    [offset(0x34), found(c)]
+    float32 work_time;
+
+    /// the first epoch's price, a share of the full one (Standard 0.5, Tournament 0.2)
+    [offset(0x38), found(c)]
+    float32 first_epoch;
+
+    /// ... and the second's (0.8, 0.5)
+    [offset(0x3C), found(c)]
+    float32 second_epoch;
+
+    /// x the price of the types of cost_set (Standard 2: the Wonders; Tournament 1.2: the towers)
+    [offset(0x40), found(c)]
+    float32 cost_set_factor;
+
+    /// x an earthquake's damage (Standard 2.86, Tournament 1)
+    [offset(0x44), found(c)]
+    float32 earthquake;
+
+    /// the sets of unit types hp_factors are for, by their ids (0 none)
+    [offset(0x48), found(v)]
+    fixed int32 hp_sets[10];
+
+    /// its place in game_variants
+    [offset(0x70), found(v)]
+    int32 index;
+
     /// the Houses a Town Center's and a Capitol's morale takes beyond its area effect's own levels: the effect's
     /// constructor (EEAEMoraleFromBuildings, 0x6641CA, AoC 0x67B911) sets its most (+0x20) to its data's +0x3C
     /// (dbareaeffect.dat "TC Morale Bonus Rng 10" 2, "Capitol Morale Bonus Rng 10" 4) plus this, the world's
     /// variant's (0x5BE772)
     [offset(0x74), found(c)]
     int32 morale_houses;
+
+    /// its name's number in the language's strings (31254 Standard, 31255 Tournament)
+    [offset(0x78), found(v)]
+    int32 name_string;
+
+    /// the set of unit types cost_set_factor is for (132 the Wonders, 108 the towers)
+    [offset(0x7C), found(c)]
+    int32 cost_set;
+
+    /// listed on the game setup screen (Scenarios isn't)
+    [offset(0x80), found(v)]
+    uint8 selectable;
 }

@@ -442,6 +442,7 @@ internal int unit_types_load(void);   // unitnames.c
 internal void crash_box_again(void);   // engine/crash_box.c
 internal void day_night_new_game(int mode);   // engine/day_night.c
 internal void game_ai_new_game(int mode, int loading);   // ai/econ.c: the game's computer player in a scenario
+internal void game_rules_new_game(int mode, const ee_setup *setup, int loading);   // engine/game_rules.c: the Age of AI variant's rules
 internal void civ_powers_new_game(int mode, int loading);   // engine/civ_powers.c: AoC's civilization powers in a skirmish
 internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, void *p2) {
     char *name = (char *)string_text(setup_map_name_at(setup));   // the UString's characters
@@ -573,11 +574,13 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     counter_fire_new_game();
     sites_new_game();
     int sim = !g_set.vanilla_compatible;   // (vanilla_compatible: the game's own)
+    if (sim) game_rules_new_game(mode, setup, 1);
     if (sim) civ_powers_new_game(mode, 1);   // civ_powers.c: the same - a saved game's from its file
     if (sim) game_ai_new_game(mode, 1);   // econ.c: the game's computer player in a scenario (game_ai_scenarios) - a save's from its file:
     if (mode == 2) { persist_load(name); personas_loaded(); takeover_loaded(); }   // a saved game: the mod's state from its .ageofai file
     if (sim) game_ai_new_game(mode, 0);
     if (sim) civ_powers_new_game(mode, 0);
+    if (sim) game_rules_new_game(mode, setup, 0);   // ... in force before the world is made: its units' hit points
     char r = game_state_start(state, setup, p2);
     day_night_new_game(setup_get_mode(setup));   // a random map's light at its first step (a test's random map: mode 0 now)
     // counted again once the new world is there: the render thread can draw the old one between the load's steps and
@@ -755,6 +758,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/map_file.c"
 #include "engine/setup_rows.c"     // the skirmish setup: 16 players, and the last one's players again
 #include "engine/mapgen.c"         // the mod's own map types in the game's list, their maps made here whole
+#include "engine/game_rules.c"     // the mod's own game variant, its rules ([game_rules])
 #include "engine/map_sizes.c"      // map sizes past Gigantic in the game's lists
 #include "engine/mapgen_ask.c"     // the mod's map type's options asked for, in the editor and on the game setup screen
 #include "engine/mapgen_button.c"  // ... and on the game setup screen: its options button
@@ -763,6 +767,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "screens/diplomacy.c"   // the mod's own diplomacy screen
 #include "screens/options.c"     // a screen of options: a section's keys in rows
 #include "screens/map_options.c" // the Age of AI map's options with their preview
+#include "screens/rule_options.c"   // the Age of AI game variant's rules
 #include "test/testcmd.c"
 #include "test/testopp.c"
 #include "test/fleetmove.c"
@@ -1184,8 +1189,10 @@ internal void install(HMODULE self) {
     if (sim) {
         if (g_log) fprintf(g_log, "# messages: the mod's own kind %s\n", mod_msg_install() ? "put in after the game's table is filled (hooked)" : "- the table's fill NOT hooked: only from a game's start on");
         mapgen_install();
+        game_rules_install();
         mapgen_button_install();
         map_options_install();
+        rule_options_install();
     }
     if (!g_set.vanilla_compatible) neutral_install(g_log);
     diplomacy_screen_install();

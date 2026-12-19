@@ -94,6 +94,7 @@ typedef int (__thiscall *tech_price_fn)(ee_tech *, int, int, float);
 internal inline int tech_price(ee_tech *tech, int resource, int maker, float factor) { return ((tech_price_fn)(*(void ***)tech)[slot_tech_price])(tech, resource, maker, factor); }
 internal tech_price_fn fn_ee_tech_tree_node_price;
 internal inline int ee_tech_tree_node_price(ee_tech *tech, int resource, int maker, float factor) { return fn_ee_tech_tree_node_price(tech, resource, maker, factor); }
+internal inline int patch_tech_price(tech_price_fn h) { return patch_vtable(vt_ee_tech_tree_node, (int)slot_tech_price, (uintptr_t)fn_ee_tech_tree_node_price, (void *)h); }
 // AoC's takes an argument: called in the 2017 update only
 typedef int (__thiscall *tech_grant_fn)(ee_tech *);
 internal tech_grant_fn fn_tech_grant;
@@ -293,6 +294,7 @@ internal int spec_tech_select(int build) {
         of_effect_attr = 0x2C;
         of_epoch_techs_ids = 0x4;
         of_epoch_techs_count = 0x8;
+        vt_ee_tech_tree_node = 0x0083085C;
         of_tech_researched = 0x4;
         of_tech_available = 0x6;
         of_tech_data = 0x8;
@@ -363,6 +365,7 @@ internal int spec_tech_select(int build) {
         of_effect_attr = 0x2C;
         of_epoch_techs_ids = 0x4;
         of_epoch_techs_count = 0x8;
+        vt_ee_tech_tree_node = 0x00846150;
         of_tech_researched = 0x4;
         of_tech_available = 0x6;
         of_tech_data = 0x8;
@@ -434,7 +437,9 @@ internal const char *const k_spec_tech_missing[ADDR_BUILDS] = { "tech.space_dock
 // the load-time check: what the spec says of the running build's exe (spec_check): the failures
 internal int spec_tech_check(void) {
     int bad = 0;
+    bad += spec_vtable(vt_ee_tech_tree_node, ".?AVEETechTreeNode@@", "EETechTreeNode [vtable]");
     bad += spec_code((uintptr_t)fn_ee_tech_tree_node_price, "EETechTreeNode.price");
+    bad += spec_slot(vt_ee_tech_tree_node, slot_tech_price, (uintptr_t)fn_ee_tech_tree_node_price, "EETechTreeNode.price [slot]");
     bad += spec_code((uintptr_t)fn_tech_grant, "EETechTreeNode.grant");
     bad += spec_code((uintptr_t)fn_tech_apply, "EETechTreeNode.apply");
     bad += spec_code((uintptr_t)fn_tech_tree_epoch_next, "EETechTree.epoch_next");

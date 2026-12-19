@@ -279,6 +279,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Interface
 
+- **Your own game rules: the game variant "Age of AI".** The game setup has a third choice beside Standard and
+  Tournament. Its Options button opens a screen of rules: what epochs cost (all of them, and the discount on the first
+  two), how fast resources are gathered, what Wonders and towers cost, how many Houses raise a Town Center's morale,
+  the hit points of buildings, towers and walls, and the damage of earthquakes - everything Tournament does differently
+  from Standard. 100% is the Standard game; two buttons set all rules as Standard or as Tournament has them. In
+  multiplayer everyone plays the host's rules, and a saved game keeps its own. The rules are also in ageofai.ini
+  (`[game_rules]`).
 - **Skirmish setup:** up to 16 players instead of 8, and the players of the last skirmish are there again - who plays,
   your colour, the teams, the citizens (kept in `ageofai\skirmish.ini` when a game starts; delete it for the game's
   own). A multiplayer lobby keeps its 8. With more than 8 on a small island map the islands lie closer together.

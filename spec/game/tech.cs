@@ -31,7 +31,7 @@ unsafe struct ee_epoch_techs
 }
 
 /// a tech, tech_tree_lookup
-[c_type("ee_tech")]
+[c_type("ee_tech"), vtable((ee)0x0083085C, (aoc)0x00846150)]
 unsafe struct EETechTreeNode
 {
     /// (vf6 sets it)
@@ -91,7 +91,7 @@ unsafe struct EETechTreeNode
     /// x 1 + record 80 for every epoch since its own; AoC x the space mines' bonus of a space yard's. Every payment
     /// (EEPlayer::vf45) and can it pay (0x556FAA) asks it: a building site with maker 0x20, a queue with its building's
     /// type +0x4B8
-    [slot(3), address((ee)0x005BE8B4, (aoc)0x005CEF26)]
+    [slot(3), address((ee)0x005BE8B4, (aoc)0x005CEF26), vtable_site("tech_price")]
     extern int32 price(int32 resource, int32 maker, float32 factor);
 
     /// AoC's takes an argument: called in the 2017 update only

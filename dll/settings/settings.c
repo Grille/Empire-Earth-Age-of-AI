@@ -147,6 +147,18 @@ internal int setting_pct(float share) {
     return (int)(x < 0 ? x - 0.5f : x + 0.5f);
 }
 
+// a row's value in force as a whole number, and set from one: a factor's and a share's in percent (a screen's and a
+// message's way to them)
+internal int setting_whole(int id) {
+    const uint8_t *at = (const uint8_t *)&g_set + k_settings[id].off;
+    return k_settings[id].kind == SETK_FACTOR || k_settings[id].kind == SETK_SHARE ? setting_pct(*(const float *)at) : *(const int *)at;
+}
+internal void setting_whole_set(int id, int v) {
+    uint8_t *at = (uint8_t *)&g_set + k_settings[id].off;
+    if (k_settings[id].kind == SETK_FACTOR || k_settings[id].kind == SETK_SHARE) *(float *)at = (float)(v / 100.0);
+    else *(int *)at = v;
+}
+
 internal const char *settings_section(int id) {   // the section a row's value was read from (not for a row of [ai_base])
     return g_set_from[id] == 2 ? "autotest" : k_settings[id].sec;
 }

@@ -12,7 +12,7 @@
 //   difficulty (1 medium), +0x400 option bytes.
 //   Map seed: world (0x91977C) +0x54.
 // Ini keys: random_map=<script name>, map_scale (tiny|small|medium|large|huge|gigantic|enormous|colossal|titanic or 0..8, default small - the
-//   real map size), game_mode (standard|tournament|scenarios, default standard - what a skirmish is played in; the
+//   real map size), game_mode (standard|tournament|scenarios|age_of_ai - the mod's, its rules [game_rules]'s keys -, default standard - what a skirmish is played in; the
 //   player 2026-11-30, finding the hero tests in Tournament mode: "that you didnt know is a red flag for the test
 //   setup". Until then the key map_size wrote the mode, its name a leftover of a misread field: a test without it
 //   played Scenarios, map_size=1 Tournament - the test server refuses map_size now), ai_count (1..15), start_epoch, end_epoch (default 13), seed, teams=ffa|pairs,
@@ -40,7 +40,7 @@ internal struct {
     int reveal;                // the setup's reveal map (+0x403: every player starts with the map explored; fog stays)
     int humans;                // the idle humans, players 1 .. humans (a multiplayer test's every PC's, alike on each)
 } g_rm = { "", 2, 1, 3, 0, 13, 0, 0, 5, 500, -1, -1, 0, 0, 1, -1, -1, 1, 1 };
-internal const char *const k_rm_mode[3] = { "scenarios", "tournament", "standard" };   // the game mode's index (+0x3E8)
+internal const char *const k_rm_mode[4] = { "scenarios", "tournament", "standard", "age_of_ai" };   // the game mode's index (+0x3E8)
 internal const char *const k_rm_scale[9] = { "tiny", "small", "medium", "large", "huge", "gigantic", "enormous", "colossal", "titanic" };
 
 internal unsigned sr_slots(void);   // engine/setup_rows.c: the players a skirmish can have
@@ -62,9 +62,9 @@ internal void randmap_load(const char *ini) {
     char gm[16];
     os_ini_get("autotest", "game_mode", "standard", gm, sizeof gm, ini);
     g_rm.mode = -1;
-    for (int k = 0; k < 3; k++) if (!os_strcmpi(gm, k_rm_mode[k])) g_rm.mode = k;
+    for (int k = 0; k < 4; k++) if (!os_strcmpi(gm, k_rm_mode[k])) g_rm.mode = k;
     if (g_rm.mode < 0) {   // the test server refuses it first (testd.py); a hand-written ini: told, and Standard
-        if (g_log) log_locked("# random map: game_mode '%s' is none of standard, tournament, scenarios - Standard played\n", gm);
+        if (g_log) log_locked("# random map: game_mode '%s' is none of standard, tournament, scenarios, age_of_ai - Standard played\n", gm);
         g_rm.mode = 2;
     }
     char sc[16];
@@ -99,10 +99,12 @@ internal void randmap_load(const char *ini) {
     g_rm.v_cheat = ini_int("autotest", "vanilla_cheat", -1, ini);
 }
 
-// A multiplayer test's host before its Start (netgame.c mp_lobby): the test's map type in the lobby's setup, as the
+// A multiplayer test's host before its Start (netgame.c mp_lobby): the test's map type (and the mod's game variant: its
+// rules go with the Start - game_rules.c) in the lobby's setup, as the
 // player's choice in the list puts it there - what the Start sees (the Age of AI options go with it: mapgen.c)
 internal void randmap_lobby_map(ee_setup *lobby) {
     if (g_rm.map[0]) ustring_set(setup_map_name_at(lobby), g_rm.map);
+    if (g_rm.mode == 3) setup_set_variant(lobby, g_rm.mode);
 }
 
 // Called from hook_game_start before the original runs. A multiplayer test (netgame.c): on every PC alike, whatever

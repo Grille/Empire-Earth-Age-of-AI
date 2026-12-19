@@ -12,7 +12,8 @@
 // and the keys, and a byte per key (its values' hash: the keys that differ named). The host's Start (mapgen.c
 // hook_lobby_check) is refused while another human's PC hasn't sent one - a PC without the mod, or with
 // vanilla_compatible on - or its differs: the game's error box names the PC and what differs, and nobody's game starts.
-// The Age of AI map options are the host's alone (mapgen.c's own message at its Start), [random_map] is left out here.
+// The Age of AI map options and game rules are the host's alone (mapgen.c's and game_rules.c's own messages at its
+// Start), [random_map] and [game_rules] are left out here.
 // Not with vanilla_compatible (the mod changes nothing of the game then; a PC without the mod knows no such message).
 #define MPS_FORMAT 1
 #define MPS_KEYS 400               // the per-key bytes a fingerprint holds
@@ -319,7 +320,7 @@ internal int mps_host_start(int humans) {
 internal int mps_refused(void) { return g_mps.refused[0] != 0; }
 
 internal void mps_install(void) {
-    for (int i = 0; i < SETTING_N; i++) g_mps_row[i] = os_strcmp(k_settings[i].sec, "random_map") != 0;   // (the map options: mapgen.c's)
+    for (int i = 0; i < SETTING_N; i++) g_mps_row[i] = os_strcmp(k_settings[i].sec, "random_map") && os_strcmp(k_settings[i].sec, "game_rules");   // (the host's: mapgen.c, game_rules.c)
 #define MPS_LOCAL(key) g_mps_row[SETTING_##key] = 0;
     SETTING_LOCAL(MPS_LOCAL)
 #undef MPS_LOCAL

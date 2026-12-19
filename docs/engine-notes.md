@@ -711,6 +711,23 @@ docs/testing.md "Multiplayer test games") does by hand, 2026-10-27:
   about a broken .rmv: a pasted path after `#define (Is2Players, ...)` in Common Conditions.rmv made every
   two-player random map end during map generation (exit 3).
 
+## Game variants (Standard, Tournament, the mod's)
+
+- **A variant is one record** of dbgamevariant.dat (3 of 0x114 bytes, the same file in both builds), in memory an
+  EEGameVariant (spec/game/game.cs: its fields with both variants' values) in the vector game.game_variants; the
+  setup's variant (+0x3E8) is its index: 0 Scenarios, 1 Tournament, 2 Standard. No code asks for the number: every
+  reader takes the world's variant's record. Prices (epochs 0x5BD5D2, a set's types 0x5BE8B4), gathering, earthquakes
+  and the Town Centers' morale read it as they need it; the hit points are worked out once, when the world is made or a
+  save loaded (type HP x (1 + the set's factor)).
+- **An index past the list** becomes 0 in the setup's copy (0x524B8F) and in the save's reader: a save or a kept setup
+  of the mod's variant still opens without the mod, as Scenarios (every factor 1, the Standard earthquakes).
+- **The mod's variant** (2026-12-19, engine/game_rules.c) is a fourth record, 3, its name a made-up string number the
+  language hook answers (engine/game_strings.c), filled from [game_rules] before each game's start. The setup screen's
+  list fills itself with every selectable record. One set of types has a price factor per record: the Wonders' here,
+  the towers' goes through the price function's vtable slot. Checked 2026-12-19 by the sync trace, Plains, 3 AIs, seed
+  and game_seed 101, 15 minutes: the default rules play Standard's game step for step, Tournament's rules Tournament's
+  (runs of one and the same game part now and then: Standard's own at 145.6 s).
+
 ## Random maps
 
 Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen.c).
@@ -1279,8 +1296,8 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   edge cuts shown cut (a window region of the part within it, md_cut) - PrintWindow draws a child whole whatever
   its region, so a capture shows it uncut: GetWindowRgnBox says what the screen shows. The dialog at most 85 % of
   the game's window high (the player: "in the games menu its taking the whole screen height alredy"). Since
-  2026-12-17 the options are a screen of the game's own interface instead of that dialog (dll/screens/map_options.c, of
-  the diplomacy screen's parts), the groups and the folding kept. The menus draw only what changed, over the last
+  2026-12-17 the options are a screen of the game's own interface instead of that dialog (dll/screens/map_options.c over
+  options.c, of the diplomacy screen's parts), the groups and the folding kept. The menus draw only what changed, over the last
   picture (a game draws the world under its interface each frame): the screen marks all it has as changed every
   frame, its ground opaque. The scenario editor's Create Map with the type chosen opens it
   first (dll/engine/mapgen_ask.c, from the hook of EESEACreateRandomMap.run - its map_type +0x10 the type's index):

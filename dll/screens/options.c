@@ -36,6 +36,7 @@ struct opt_def {
     const char *title, *prefix, *what;    // the title's word, its words' prefix, its name in the log
     const struct opt_values *values;
     int values_n;
+    float label;                          // a row's label: its part of the column (0: OPT_LABEL)
     int (*hidden)(int row);               // not shown for the other choices
     int (*offered)(int row, int v);       // a choice's value in its list
     void (*judge)(void);                  // the rows' bad and idle by the choices
@@ -114,15 +115,6 @@ internal int opt_group_of(int row) {   // -1: none
 internal const struct setting_row *opt_setting(int row) { return &k_settings[g_opt->def->first + row]; }
 internal int opt_is_number(int row) { return opt_setting(row)->kind != SETK_CHOICE; }
 internal int opt_is_percent(int row) { return opt_setting(row)->kind == SETK_FACTOR || opt_setting(row)->kind == SETK_SHARE; }
-internal int opt_get(int row) {   // the value in force; a factor's in percent
-    const uint8_t *at = (const uint8_t *)&g_set + opt_setting(row)->off;
-    return opt_is_percent(row) ? setting_pct(*(const float *)at) : *(const int *)at;
-}
-internal void opt_set(int row, int v) {
-    uint8_t *at = (uint8_t *)&g_set + opt_setting(row)->off;
-    if (opt_is_percent(row)) *(float *)at = (float)(v / 100.0);
-    else *(int *)at = v;
-}
 internal const char *opt_short(int row) {   // a key without its prefix (map_land: land), for the log and the pipe
     const char *key = opt_setting(row)->key, *cut = strchr(key, '_');
     return cut ? cut + 1 : key;
@@ -225,12 +217,18 @@ internal void opt_flow(void) {
     }
     g_opt->total = y;
 }
+internal float opt_column(void) {   // the column's height with every group open and every row shown (design pixels)
+    return (float)(g_opt->rows + g_opt->groups) * g_scr_look->row + (float)g_opt->groups * OPT_GROUP_GAP;
+}
 // the options' rows placed where the column is scrolled to, their texts and colours
 // a row's field in the middle of its height
 internal float opt_field_top(float t) { return scr_whole(t + (scr_px(g_scr_look->high) - scr_px(SCR_FIELD_H)) / 2); }
+internal float opt_field_left(const struct scr_pane *p) {   // ... and where it begins
+    return scr_whole(p->x0 + (p->x1 - p->x0) * (g_opt->def->label > 0 ? g_opt->def->label : OPT_LABEL));
+}
 internal void opt_rows(void) {
     struct scr_pane *p = &g_opt->pane[OPT_P_OPTS];
-    float x0 = p->x0, x1 = p->x1, fx = scr_whole(x0 + (x1 - x0) * OPT_LABEL), bh = scr_px(g_scr_look->high);
+    float x0 = p->x0, x1 = p->x1, fx = opt_field_left(p), bh = scr_px(g_scr_look->high);
     p->total = scr_px(g_opt->total);
     scr_pane_clamp(p);
     float off = scr_pane_off(p), h = scr_pic_px(SCR_PIC_DROP), pad = scr_px(6);   // (h: a field's height, its arrow's side)
@@ -325,7 +323,7 @@ internal void opt_list_open(int row) {
     if (!n) return;
     struct opt_place c = g_opt->def->arrange();
     float pad = scr_px(SCR_PAD), ih = scr_px(g_scr_look->line), h = scr_pic_px(SCR_PIC_DROP);
-    float x0 = scr_whole(o->x0 + (o->x1 - o->x0) * OPT_LABEL), x1 = o->x1, t = opt_field_top(o->top + scr_px(g_opt->row[row].y) - scr_pane_off(o)), b = t + h;
+    float x0 = opt_field_left(o), x1 = o->x1, t = opt_field_top(o->top + scr_px(g_opt->row[row].y) - scr_pane_off(o)), b = t + h;
     float over = t - c.ft, under = c.b - scr_px(8) - b;
     float want = (float)(n < OPT_LIST_MAX ? n : OPT_LIST_MAX) * ih + 2 * pad;
     int up = want > under && over > under;
@@ -392,8 +390,9 @@ internal void opt_place_all(void) {
     scr_put(g_opt->title, c.l + m, c.t + scr_px(16), c.r - m, c.t + scr_px(16 + 40), scr_title_font());
     struct scr_pane *p = &g_opt->pane[OPT_P_OPTS];
     scr_frame_put(p, c.o0, c.ft, c.o1, c.fb);
-    p->x0 = c.o0 + pad, p->x1 = c.o1 - pad - scr_px(SCR_BAR_W + 4), p->top = c.ft + pad, p->bottom = c.fb - pad;
+    p->x0 = c.o0 + pad, p->top = c.ft + pad, p->bottom = c.fb - pad;
     p->shown = p->bottom - p->top, p->step = scr_px(g_scr_look->row);
+    p->x1 = c.o1 - pad - (scr_px(opt_column()) > p->shown + scr_px(0.5f) ? scr_px(SCR_BAR_W + 4) : 0);   // (room for its bar where it can scroll)
     opt_rows();
     g_opt->def->place(&c);
 }
@@ -467,7 +466,7 @@ internal void opt_answer(int ok) {
     if (d->closing) d->closing();
     if (ui_current_form(ui_manager()) == g_opt->form) ui_form_hide_top();
     if (ok) {
-        for (int i = 0; i < g_opt->rows; i++) opt_set(i, g_opt->v[i]);
+        for (int i = 0; i < g_opt->rows; i++) setting_whole_set(d->first + i, g_opt->v[i]);
         opt_keep();
     }
     if (g_log) {
@@ -663,7 +662,7 @@ internal int opt_open(struct opt_screen *o, const struct opt_def *def, const str
     }
     o->open = 1;
     for (int i = 0; i < o->rows; i++) {
-        o->v[i] = opt_get(i);
+        o->v[i] = setting_whole(def->first + i);
         o->row[i].bad = 0;
         if (o->row[i].box) opt_box_set(i);
     }

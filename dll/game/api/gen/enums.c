@@ -8,6 +8,11 @@ enum formation_kind : int32_t {
     FORMATION_DEEP_WEDGE, FORMATION_SHALLOW_WEDGE, FORMATION_INWARD_CIRCLE, FORMATION_OUTWARD_CIRCLE
 };
 
+// sets of unit types by their ids (game.unit_sets, dbunitset.dat's records) the variants' values are for
+enum unit_set_id : int32_t {
+    USET_TOWERS_PRICE = 108, USET_WONDERS = 132, USET_TOWERS = 141, USET_BUILDINGS = 143, USET_WALLS = 144
+};
+
 // the game's functions map.c wraps, by the names the C side gives them
 // EEMap.cliff_type: db\dbcliffterrain.dat's records in their order (the same three in both games' data) -
 // DefaultCliff (the textures Cliff), WinterCliff (Cliffwinter), RockyCliff (CliffRock)

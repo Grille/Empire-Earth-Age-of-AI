@@ -1010,9 +1010,12 @@ internal inline uint32_t eeuiele_game_unit_limit_execute(eeuiele_game_unit_limit
 
 // class EEUIELEGameVariant (eeuiele_game_variant)
 // UIEvent's, the base's
+// the setup screen's game variant chosen: the list's n-th selectable one of game.game_variants into the lobby's
+// setup (ee_setup.variant), sent to the other PCs
 typedef uint32_t (__thiscall *eeuiele_game_variant_execute_fn)(eeuiele_game_variant *, ee_ui_form *, uint32_t);
 internal eeuiele_game_variant_execute_fn fn_eeuiele_game_variant_execute;
 internal inline uint32_t eeuiele_game_variant_execute(eeuiele_game_variant *eeuiele_game_variant, ee_ui_form *form, uint32_t arg) { return fn_eeuiele_game_variant_execute(eeuiele_game_variant, form, arg); }
+internal inline int patch_le_variant(eeuiele_game_variant_execute_fn h) { return patch_vtable(vt_eeuiele_game_variant, (int)slot_ui_event_execute, (uintptr_t)fn_eeuiele_game_variant_execute, (void *)h); }
 
 // class EEUIELEGameWondersForVictory (eeuiele_game_wonders_for_victory)
 // UIEvent's, the base's

@@ -296,8 +296,10 @@ internal inline ee_ui_control *ui_form_control_by_event(const ee_ui_form *f, uns
     return NULL;
 }
 // THE GAME SETUP SCREEN (form 26 - the lobby too: built from the UI database, its controls by their index): its map
-// type list and its Cancel button, found by their events (EEUIELEGameMapType, EEUIELECancel)
+// type list, its list of game variants and its Cancel button, found by their events (EEUIELEGameMapType,
+// EEUIELEGameVariant, EEUIELECancel)
 internal inline ee_ui_control *setup_screen_map_list(const ee_ui_form *f) { return ui_form_control_by_event(f, value_ui_trigger_select, vt_eeuiele_game_map_type); }
+internal inline ee_ui_control *setup_screen_variant_list(const ee_ui_form *f) { return ui_form_control_by_event(f, value_ui_trigger_select, vt_eeuiele_game_variant); }
 internal inline ee_ui_control *setup_screen_cancel(const ee_ui_form *f) { return ui_form_control_by_event(f, value_ui_trigger_button_up, vt_eeuiele_cancel); }
 // a button (Low-Level Engine.dll's UIButton, its vtable) with its three pictures (GEBitmaps, NULL none: the pressed
 // one the normal one), not added to its form yet: id its id (ui_control.id: the form finds its group by it), index

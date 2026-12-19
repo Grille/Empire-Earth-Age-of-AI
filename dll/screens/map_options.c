@@ -252,7 +252,7 @@ internal void map_options_install(void) { g_mapgen_options_open = mop_open; }
 internal void cmd_mapoptions(char *out, const char *args) {
     char what[16] = "", key[48] = "", val[64] = "";
     sscanf(args, "%15s %47s %63[^\n]", what, key, val);
-    if (!what[0]) { cmd_mapbutton(out, args); return; }
+    if (!what[0]) { cmd_mapbutton(out); return; }
     if (!opt_up() || g_opt != &g_mop.o) { REPLY("error: the options' screen is not open\n"); return; }
     if (!strcmp(what, "rows"))
         REPLY("seed %u, %d tiles a side, %d players%s; preview %s %d px\n", g_mop.seed_now, g_mop.n, g_mop.np, g_mop.keep ? ", to play" : "",

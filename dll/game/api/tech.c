@@ -101,6 +101,15 @@ internal int space_buttons_apart(ee_tech_tree *tt) {
     }
     return done == 4;
 }
+// a tech's price as the game's own function has it (a hook of it goes on with this: patch_tech_price)
+internal inline int tech_price_own(ee_tech *tech, int resource, int maker, float factor) { return fn_ee_tech_tree_node_price(tech, resource, maker, factor); }
+// what reaching epoch e costs tt's player of resource r now: the epoch's node's price (EETechTreeEpoch::vf3 - the
+// game variant's factor and, for the first two after the start's epoch, its shares); and as the data has it
+internal inline int epoch_price(ee_tech_tree *tt, int e, int r) { return tech_price((ee_tech *)tech_tree_epoch_rec_at(tt, e), r, 0, 1.0f); }
+internal inline int epoch_list_price(ee_tech_tree *tt, int e, int r) {
+    ee_tech_data *d = tt_epoch_get_tech_data(tech_tree_epoch_rec_at(tt, e));
+    return d ? tech_data_get_cost(d, r) : 0;
+}
 #ifdef EE_MOD_NATIVE
 // OPENEE64: a function (openee64/api/tech.cpp): an epoch node's child i, NULL past the last
 ee_tech *tech_kid_at(const ee_tech *o, int i);

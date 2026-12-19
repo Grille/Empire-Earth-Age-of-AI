@@ -1540,6 +1540,189 @@ map_options_button = {
     ru = "Опции",
 }
 
+// THE GAME VARIANT "Age of AI"'s RULES (screens/rule_options.c; its name is map_age_of_ai's): the title, the line under
+// the rules, the buttons that set them all, the headings (rule_group_), a label per rule
+rule_options = {
+    en = "Age of AI rules",
+    de = "Age-of-AI-Regeln",
+    fr = "Règles Age of AI",
+    es = "Reglas de Age of AI",
+    it = "Regole Age of AI",
+    pt_br = "Regras de Age of AI",
+    pl = "Zasady Age of AI",
+    ru = "Правила Age of AI",
+}
+rule_hint = {
+    en = "100% = the Standard game",
+    de = "100 % = das Standardspiel",
+    fr = "100 % = la partie Standard",
+    es = "100% = la partida Estándar",
+    it = "100% = la partita Standard",
+    pt_br = "100% = o jogo Padrão",
+    pl = "100% = gra standardowa",
+    ru = "100% = стандартная игра",
+}
+rule_as_standard = {
+    en = "As Standard",
+    de = "Wie Standard",
+    fr = "Comme Standard",
+    es = "Como Estándar",
+    it = "Come Standard",
+    pt_br = "Como Padrão",
+    pl = "Jak standardowa",
+    ru = "Как стандартная",
+}
+rule_as_tournament = {
+    en = "As Tournament",
+    de = "Wie Turnier",
+    fr = "Comme Tournoi",
+    es = "Como Torneo",
+    it = "Come Torneo",
+    pt_br = "Como Torneio",
+    pl = "Jak turniejowa",
+    ru = "Как турнирная",
+}
+rule_group_epochs = {
+    en = "Epochs",
+    de = "Epochen",
+    fr = "Époques",
+    es = "Épocas",
+    it = "Epoche",
+    pt_br = "Épocas",
+    pl = "Epoki",
+    ru = "Эпохи",
+}
+rule_group_economy = {
+    en = "Economy",
+    de = "Wirtschaft",
+    fr = "Économie",
+    es = "Economía",
+    it = "Economia",
+    pt_br = "Economia",
+    pl = "Gospodarka",
+    ru = "Экономика",
+}
+rule_group_strength = {
+    en = "Strength",
+    de = "Widerstandskraft",
+    fr = "Résistance",
+    es = "Resistencia",
+    it = "Resistenza",
+    pt_br = "Resistência",
+    pl = "Wytrzymałość",
+    ru = "Прочность",
+}
+rule_epoch_cost = {
+    en = "Epoch cost",
+    de = "Kosten der Epochen",
+    fr = "Coût des époques",
+    es = "Coste de las épocas",
+    it = "Costo delle epoche",
+    pt_br = "Custo das épocas",
+    pl = "Koszt epok",
+    ru = "Стоимость эпох",
+}
+rule_first_epoch = {
+    en = "First new epoch: share of its cost",
+    de = "Erste neue Epoche: Anteil ihrer Kosten",
+    fr = "Première nouvelle époque : part de son coût",
+    es = "Primera época nueva: parte de su coste",
+    it = "Prima nuova epoca: quota del costo",
+    pt_br = "Primeira época nova: parte do custo",
+    pl = "Pierwsza nowa epoka: część kosztu",
+    ru = "Первая новая эпоха: доля стоимости",
+}
+rule_second_epoch = {
+    en = "Second new epoch: share of its cost",
+    de = "Zweite neue Epoche: Anteil ihrer Kosten",
+    fr = "Deuxième nouvelle époque : part de son coût",
+    es = "Segunda época nueva: parte de su coste",
+    it = "Seconda nuova epoca: quota del costo",
+    pt_br = "Segunda época nova: parte do custo",
+    pl = "Druga nowa epoka: część kosztu",
+    ru = "Вторая новая эпоха: доля стоимости",
+}
+rule_gathering_speed = {
+    en = "Gathering speed",
+    de = "Sammelgeschwindigkeit",
+    fr = "Vitesse de récolte",
+    es = "Velocidad de recolección",
+    it = "Velocità di raccolta",
+    pt_br = "Velocidade de coleta",
+    pl = "Szybkość zbierania",
+    ru = "Скорость сбора",
+}
+rule_wonder_cost = {
+    en = "Wonder cost",
+    de = "Kosten der Wunder",
+    fr = "Coût des merveilles",
+    es = "Coste de las maravillas",
+    it = "Costo delle meraviglie",
+    pt_br = "Custo das maravilhas",
+    pl = "Koszt cudów",
+    ru = "Стоимость чудес",
+}
+rule_tower_cost = {
+    en = "Tower cost",
+    de = "Kosten der Türme",
+    fr = "Coût des tours",
+    es = "Coste de las torres",
+    it = "Costo delle torri",
+    pt_br = "Custo das torres",
+    pl = "Koszt wież",
+    ru = "Стоимость башен",
+}
+rule_morale_houses = {
+    en = "Houses that count for a Town Center's morale",
+    de = "Häuser, die für die Moral eines Stadtzentrums zählen",
+    fr = "Maisons comptant pour le moral d'un centre-ville",
+    es = "Casas que cuentan para la moral de un centro urbano",
+    it = "Case che contano per il morale di un centro città",
+    pt_br = "Casas que contam para a moral de um centro da cidade",
+    pl = "Domy liczone do morale centrum miasta",
+    ru = "Дома, дающие боевой дух городскому центру",
+}
+rule_building_hp = {
+    en = "Building hit points",
+    de = "Trefferpunkte der Gebäude",
+    fr = "Points de vie des bâtiments",
+    es = "Puntos de vida de los edificios",
+    it = "Punti ferita degli edifici",
+    pt_br = "Pontos de vida dos edifícios",
+    pl = "Punkty życia budynków",
+    ru = "Прочность зданий",
+}
+rule_tower_hp = {
+    en = "Tower hit points",
+    de = "Trefferpunkte der Türme",
+    fr = "Points de vie des tours",
+    es = "Puntos de vida de las torres",
+    it = "Punti ferita delle torri",
+    pt_br = "Pontos de vida das torres",
+    pl = "Punkty życia wież",
+    ru = "Прочность башен",
+}
+rule_wall_hp = {
+    en = "Wall hit points",
+    de = "Trefferpunkte der Mauern",
+    fr = "Points de vie des murs",
+    es = "Puntos de vida de las murallas",
+    it = "Punti ferita delle mura",
+    pt_br = "Pontos de vida das muralhas",
+    pl = "Punkty życia murów",
+    ru = "Прочность стен",
+}
+rule_earthquake_damage = {
+    en = "Earthquake damage",
+    de = "Schaden durch Erdbeben",
+    fr = "Dégâts des tremblements de terre",
+    es = "Daño de los terremotos",
+    it = "Danni dei terremoti",
+    pt_br = "Dano dos terremotos",
+    pl = "Obrażenia od trzęsień ziemi",
+    ru = "Урон от землетрясений",
+}
+
 // THE MAP SIZES past Gigantic in the game's lists of sizes (map_sizes.c)
 map_size_enormous = {
     en = "Enormous",

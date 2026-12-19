@@ -137,6 +137,8 @@ internal void cmd_mptake(char *out, const char *args);   // engine/mp_settings.c
 internal void cmd_controls(char *out, const char *args);   // below
 internal void cmd_uifire(char *out, const char *args);     // below
 internal void cmd_mapoptions(char *out, const char *args); // screens/map_options.c
+internal void cmd_ruleoptions(char *out, const char *args);   // screens/rule_options.c
+internal void cmd_rules(char *out, const char *args);       // engine/game_rules.c
 internal void cmd_mapkeep(char *out, const char *args);    // engine/mapgen_button.c
 internal void cmd_dscreen(char *out, const char *args);    // screens/diplomacy.c
 internal void cmd_treaty(char *out, const char *args);     // ai/treaty.c
@@ -641,6 +643,8 @@ internal void execute(const char *cmd, char *out) {
     else if (!strcmp(verb, "uifire")) cmd_uifire(out, args);
     else if (!strcmp(verb, "mapoptions")) cmd_mapoptions(out, args);
     else if (!strcmp(verb, "mapkeep")) cmd_mapkeep(out, args);
+    else if (!strcmp(verb, "ruleoptions")) cmd_ruleoptions(out, args);
+    else if (!strcmp(verb, "rules")) cmd_rules(out, args);
     else if (!strcmp(verb, "dscreen")) cmd_dscreen(out, args);
     else if (!strcmp(verb, "treaty")) cmd_treaty(out, args);
     else if (!strcmp(verb, "neutral")) cmd_neutral(out, args);

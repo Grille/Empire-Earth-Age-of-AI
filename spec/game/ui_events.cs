@@ -1157,7 +1157,9 @@ unsafe struct EEUIELEGameUnitLimit
 [@base(typeof(UIEvent)), vtable((ee)0x00830D34, (aoc)0x00846630)]
 unsafe struct EEUIELEGameVariant
 {
-    [address((ee)0x005CF682, (aoc)0x005E0391), overrides(typeof(UIEvent))]
+    /// the setup screen's game variant chosen: the list's n-th selectable one of game.game_variants into the lobby's
+    /// setup (ee_setup.variant), sent to the other PCs
+    [address((ee)0x005CF682, (aoc)0x005E0391), overrides(typeof(UIEvent)), vtable_site("le_variant")]
     extern uint32 execute(UIForm* form, uint32 arg);
 }
 

@@ -50,9 +50,12 @@ internal void mapgen_types_add(void) {
     map_types_add(MG_NAME, os_strcmp(title, "map_age_of_ai") ? title : MG_NAME, "Default");
     if (g_log) log_locked("# mapgen: \"%s\" added to the game's %u map types\n", MG_NAME, map_types_count() - 1);
 }
+internal void game_rules_variant_add(void);                    // game_rules.c: the mod's game variant, as soon as the
+internal void game_rules_host_send(const ee_setup *lobby);     // game's are loaded; a host's rules at its Start
 internal int __cdecl hook_random_map_types_load(void *path) {
     int r = random_map_types_load(path);
     mapgen_types_add();
+    game_rules_variant_add();
     return r;
 }
 
@@ -731,6 +734,7 @@ internal uint8_t __cdecl hook_lobby_check(void) {
     if (ok && net_hosting() && mg_humans(s) > 1 && !mps_host_start(mg_humans(s))) return 0;
     const char *map = ok && net_hosting() && *game_type_var() == 0 && mg_humans(s) > 1 ? string_text(setup_map_name_at(s)) : NULL;   // (the UString's characters)
     if (map && mapgen_is_ours(map)) mg_host_send();
+    if (ok && net_hosting() && mg_humans(s) > 1) game_rules_host_send(s);
     if (ok) sr_save(s);   // (a single-player game starts: its players kept for the next setup - setup_rows.c)
     return ok;
 }

@@ -53,13 +53,42 @@ internal inline ee_game_variant *game_variant_by(int i) {
     return b && i >= 0 && i < (int)(e - b) ? b[i] : NULL;
 }
 internal inline int game_variant_index(void) { return *(int *)data_game_game_variant; }
+#define GAME_VARIANT_TOURNAMENT 1
+#define GAME_VARIANT_STANDARD 2
+#define GAME_VARIANT_HP_SETS 10   // ee_game_variant.hp_sets, hp_factors
+// a game variant more at the list's end, a copy of variant `like`, its name the language's string name_string, listed on
+// the setup screen -> its index, -1 none (no such variant, no memory). The list is the game's own vector, deleted with
+// its records by its destructor: both from its memory
+internal void game_delete(void *p);   // engine_display.c
+internal int game_variant_add(int like, int name_string) {
+    ee_game_variant ***list = (ee_game_variant ***)data_game_game_variants, **b = list[0], *from = game_variant_by(like);
+    int n = b ? (int)(list[1] - b) : 0;
+    ee_game_variant **more = from ? game_new(((uintptr_t)n + 1) * sizeof *b) : NULL, *o = more ? game_new(size_ee_game_variant) : NULL;
+    if (!o) return -1;
+    memcpy(o, from, size_ee_game_variant);
+    game_variant_set_index(o, n);
+    game_variant_set_name_string(o, name_string);
+    game_variant_set_selectable(o, 1);
+    memcpy(more, b, (size_t)n * sizeof *b);
+    more[n] = o;
+    list[0] = more, list[1] = list[2] = more + n + 1;   // (begin, end, capacity)
+    game_delete(b);
+    return n;
+}
+// a unit type in one of the game's sets of them (enum unit_set_id)
+internal inline int game_type_in_set(int set, int type) {
+    ee_type_set *s = type_set_mgr_by_id(game_unit_sets_at(), set);
+    return s && type_set_holds(s, type);
+}
 // the Houses whose morale a Town Center (capitol 0) or a Capitol takes in a game of variant i: its area effect's own
 // levels (dbareaeffect.dat, both builds: 2 and 4) and the variant's more (ee_game_variant.morale_houses: Standard 2,
 // Tournament and Scenarios 0, read in a running game) - the player 2026-12-07: "its even 6 houses for a capitol,, the
 // town center supports 4 ... tournement mode ... reduces houses by 2"
+#define GAME_MORALE_TOWN 2
+#define GAME_MORALE_CAPITOL 4
 internal inline int morale_houses(int variant, int capitol) {
     ee_game_variant *v = game_variant_by(variant);
-    return (capitol ? 4 : 2) + (v ? game_variant_get_morale_houses(v) : 0);
+    return (capitol ? GAME_MORALE_CAPITOL : GAME_MORALE_TOWN) + (v ? game_variant_get_morale_houses(v) : 0);
 }
 internal inline int pop_limit_setting(void) { return *(int *)data_game_pop_limit; }             // the population limit setting
 internal inline int *game_type_var(void) { return (int *)data_game_game_type; }               // 0 random map, 1 scenario, 2 saved ...
