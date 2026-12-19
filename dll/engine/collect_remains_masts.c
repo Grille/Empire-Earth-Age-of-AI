@@ -8,9 +8,9 @@
 // over to the side it leans to, a small push at first (UM_PUSH); at the water its top floats - it lifts UM_FLOAT of its
 // weight, under water slowed by UM_DRAG - and fills from its first touch over UM_FILL seconds down to UM_SUNK: it lies on the
 // water, rises against the ship that goes down under it, and sinks after it. The ground stops it, and the ship's own side:
-// it never falls past lying across it (UM_REST over its deck). The ship feels nothing of it. As it goes over, its foot
-// comes up from the keel to the height of the ship's sides (by UM_OUT radians): turning about a foot down in the hull it
-// would lean on the rail at 30 degrees, or go through the side. Each PC its own picture: nothing of it reaches the game
+// over it it lies on the rail, along the ship on the deck (UM_REST over it). The ship feels nothing of it. As it goes over,
+// its foot comes up out of the hull to where it stood on the deck (by UM_OUT radians): turning about a foot down at the
+// keel it would go through the deck and the side. Each PC its own picture: nothing of it reaches the game
 #define UM_SHARE 0.75f     // of the masts break by themselves
 #define UM_AT 1.0f         // s after the death at the earliest, and up to this much later
 #define UM_AT_RND 6.0f
@@ -25,7 +25,7 @@
 #define UM_FILL 7.0f       // ... over this long (s), up to UM_FILL_RND more
 #define UM_FILL_RND 8.0f
 #define UM_RANGE 0.12f     // tiles from dry to fully under
-#define UM_REST 0.04f      // the least sine over the ship's deck
+#define UM_REST 0.04f      // the least slope over the ship's deck
 #define UM_OUT 0.7f
 internal int g_um_fall;    // the pipe's: 1 every mast breaks, -1 none, 0 drawn
 // the masts of ship k set up (its model's m, box lo .. hi; late: met already going down - they break as any)
@@ -60,7 +60,7 @@ internal float um_line(const uc_corpse *k, int i, float *d) {
     for (int j = 0; j < 3; j++) d[j] /= l;
     return l;
 }
-// where its hinge is now (the model's units): its foot, out to the height of the ship's sides as it goes over
+// where its hinge is now (the model's units): its foot, up to the deck as it goes over
 internal void um_hinge(const uc_corpse *k, int i, const float *dir, float *h) {
     const sm_mast *g = &k->ship_masts->mast[i];
     float d[3], c = 0.0f;
@@ -126,11 +126,11 @@ internal void um_step(uc_corpse *k, float now, const void *mesh) {
         if (l < 1e-6f) continue;
         for (int j = 0; j < 3; j++) d[j] /= l;
         um_turn(t, d, a->dir, 0);
-        if (a->dir[2] < UM_REST) {   // across the ship: no further
-            float flat = sqrtf(a->dir[0] * a->dir[0] + a->dir[1] * a->dir[1]), f = flat > 1e-6f ? sqrtf(1.0f - UM_REST * UM_REST) / flat : 0.0f;
-            if (f > 0.0f) a->dir[0] *= f, a->dir[1] *= f;
-            else for (int j = 0; j < 2; j++) a->dir[j] = a->side * k->across[j] * sqrtf(1.0f - UM_REST * UM_REST);
-            a->dir[2] = UM_REST;
+        float flat = sqrtf(a->dir[0] * a->dir[0] + a->dir[1] * a->dir[1]), over = fabsf(a->dir[0] * k->across[0] + a->dir[1] * k->across[1]);
+        float rest = flat > 1e-6f ? atanf(fmaxf(UM_REST, k->ship_masts->mast[i].rail * over / flat)) : 0.0f;   // (across the ship its rail's slope)
+        if (a->dir[2] < sinf(rest) && flat > 1e-6f) {   // on the deck or the rail: no further
+            for (int j = 0; j < 2; j++) a->dir[j] *= cosf(rest) / flat;
+            a->dir[2] = sinf(rest);
             um_turn(t, a->dir, d, 1);
         }
         float way = 0.0f;

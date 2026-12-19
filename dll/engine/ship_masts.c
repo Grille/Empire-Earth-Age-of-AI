@@ -81,7 +81,8 @@ internal int sp_hull(int a, int l, const float *lo, const float *hi) {
 // their rigging whole, and of no steamer but a fishing boat's one (2026-12-19; the rules tried out on the model files)
 #define SM_MASTS 5
 #define SM_MODELS 128
-typedef struct { float foot[3], hinge[3], top[3]; } sm_mast;   // (the model's units; hinge: on its line at the height of the hull's sides)
+typedef struct { float foot[3], hinge[3], top[3], rail; } sm_mast;   // (the model's units; hinge: on its line at the deck; rail: how steeply
+                                                                    // the ship's side rises from there - sm_deck)
 typedef struct {
     ee_model *m;
     uint32_t sum;   // of its mesh: another model at the same address is not it
@@ -109,6 +110,52 @@ internal float sm_side(int hull, int a, int l, float y, float len) {
     for (int i = 0; i < g_smp.n; i++)
         if (g_smp.piece[i] == hull && fabsf(g_smp.p[i][a] - mid) > 0.25f * beam && fabsf(g_smp.p[i][l] - y) < 0.12f * len) z = fmaxf(z, g_smp.p[i][2]);
     return z > -1e30f ? z : 0.5f * (b[2] + b[5]);
+}
+// mast s's hinge, where its line goes through the deck, and its rail: the ship's own triangles alone (no corner of a mast's:
+// a shroud). The rail is the hull's highest place off its middle in the cut across it at the mast, over the deck, by its
+// distance. The deck: the highest hit no higher than that or the foot (a boom crosses the line too), the foot's height
+// when there is none. (By the highest of the hull's sides within an eighth of the length at first: the bulwarks, a castle beside
+// the mast - the frigate's mainmast turned at 0.25 of its height over a deck at 0.10, the carrack's at 0.38 over 0.20; the
+// player, 2026-12-19: "for many ship the hinge dosnt seem to sit where the mast sits on the deck? it rotates floating a
+// bit above the deck")
+internal void sm_deck(const sm_ship *e, sm_mast *s, int hull, int a, int l, float H) {
+    const float *hb = g_smp.box[hull];
+    float mid = 0.5f * (hb[a] + hb[3 + a]), beam = hb[3 + a] - hb[a], rail = -1e30f, off = 1.0f, deck = -1e30f, o[3], d[3];
+    for (int j = 0; j < 3; j++) d[j] = 1.15f * (s->top[j] - s->foot[j]), o[j] = s->top[j] - d[j];   // (from a little under its foot: it may stand right on the deck)
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < g_smp.nm; i++)
+            for (uint32_t t = 0; t + 2 < g_smp.ni[i]; t += 3) {
+                int nv = g_smp.base[i + 1] - g_smp.base[i], v[3], ours = 1;
+                for (int k = 0; k < 3; k++) {
+                    ours &= g_smp.idx[i][t + k] < nv;
+                    v[k] = ours ? g_smp.base[i] + g_smp.idx[i][t + k] : 0;
+                    ours = ours && !e->group[v[k]];
+                }
+                if (!ours) continue;
+                if (!pass) {   // the cut across the hull
+                    for (int k = 0; k < 3 && g_smp.piece[v[0]] == hull; k++) {
+                        const float *p = g_smp.p[v[k]], *q = g_smp.p[v[(k + 1) % 3]];
+                        if ((p[l] < s->foot[l]) == (q[l] < s->foot[l])) continue;
+                        float u = (s->foot[l] - p[l]) / (q[l] - p[l]), x = fabsf(p[a] + u * (q[a] - p[a]) - mid), z = p[2] + u * (q[2] - p[2]);
+                        if (x > 0.25f * beam && z > rail) rail = z, off = x;
+                    }
+                    continue;
+                }
+                const float *p0 = g_smp.p[v[0]], *p1 = g_smp.p[v[1]], *p2 = g_smp.p[v[2]];   // the line through the triangle
+                float e1[3], e2[3], c[3], w[3], x[3], det = 0.0f, f = 0.0f, g = 0.0f, u = 0.0f;
+                for (int j = 0; j < 3; j++) e1[j] = p1[j] - p0[j], e2[j] = p2[j] - p0[j], w[j] = o[j] - p0[j];
+                c[0] = d[1] * e2[2] - d[2] * e2[1], c[1] = d[2] * e2[0] - d[0] * e2[2], c[2] = d[0] * e2[1] - d[1] * e2[0];
+                x[0] = w[1] * e1[2] - w[2] * e1[1], x[1] = w[2] * e1[0] - w[0] * e1[2], x[2] = w[0] * e1[1] - w[1] * e1[0];
+                for (int j = 0; j < 3; j++) det += e1[j] * c[j], f += w[j] * c[j], g += d[j] * x[j], u += e2[j] * x[j];
+                if (fabsf(det) < 1e-12f) continue;
+                f /= det, g /= det, u /= det;
+                if (f < -1e-3f || g < -1e-3f || f + g > 1.002f) continue;
+                float z = o[2] + u * d[2];
+                if (u >= 0.0f && z > deck && z <= fmaxf(rail, s->foot[2]) + 0.05f * H) deck = z;
+            }
+    float f = clamp01((deck - s->foot[2]) / (s->top[2] - s->foot[2]));
+    for (int j = 0; j < 3; j++) s->hinge[j] = s->foot[j] + f * (s->top[j] - s->foot[j]);
+    s->rail = rail > s->hinge[2] ? (rail - s->hinge[2]) / off : 0.0f;
 }
 internal void sm_make(sm_ship *e, int a, int l, const float *lo, const float *hi) {
     float H = hi[2] - lo[2], len = hi[l] - lo[l];
@@ -148,8 +195,7 @@ internal void sm_make(sm_ship *e, int a, int l, const float *lo, const float *hi
             if (under) continue;
         }
         sm_mast *s = &e->mast[e->n];
-        float f = clamp01((side - foot[2]) / (top[2] - foot[2]));
-        for (int j = 0; j < 3; j++) s->foot[j] = foot[j], s->top[j] = top[j], s->hinge[j] = foot[j] + f * (top[j] - foot[j]);
+        memcpy(s->foot, foot, sizeof s->foot), memcpy(s->top, top, sizeof s->top);
         of[cand[c]] = (int8_t)e->n++;
     }
     if (!e->n) return;
@@ -197,6 +243,7 @@ internal void sm_make(sm_ship *e, int a, int l, const float *lo, const float *hi
                 if (sm_off(p, e->mast[k].foot, e->mast[k].top, l) < 0.05f * len) g = k;
         e->group[i] = (uint8_t)(g + 1);
     }
+    for (int k = 0; k < e->n; k++) sm_deck(e, &e->mast[k], hull, a, l, H);
 }
 // the model's masts (its box lo, hi; x_long: its length along x), NULL when it has none or can't be read
 internal const sm_ship *sm_of(ee_model *m, int x_long, const float *lo, const float *hi) {
