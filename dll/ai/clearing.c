@@ -67,15 +67,29 @@ internal int cg_idle(unsigned idx, ee_unit *u, uint32_t now) {
     return 0;
 }
 // a Settlement with nothing left to gather round it - a granary with no food (fields farmed, bushes, animals): fields
-// nobody has farmed for CG_IDLE are none
+// nobody has farmed for CG_IDLE are none. The trees, mines and bushes lie on the tiles, not in the unit grid (work.c
+// wk_tile_site): looked for there until 2026-12-19, none was ever found, and a Settlement by a busy mine counted as
+// spent (15 of 24 in 36 games; 2 were taken down)
 internal int cg_spent(unsigned idx, ee_unit *s, int fr, uint32_t now) {
     ivec2 p = unit_get_tile(s);
+    ee_map *map = game_map();
+    int size = map ? (int)map_get_size(map) : 0;
+    for (int y = p.y - CG_SITE_R; y <= p.y + CG_SITE_R; y++)
+        for (int x = p.x - CG_SITE_R; x <= p.x + CG_SITE_R; x++) {
+            if (x < 0 || y < 0 || x >= size || y >= size) continue;
+            ee_tile *tile = map_tile_of(map, x, y);
+            for (void *node = tile ? tile_get_objects(tile) : NULL; node; node = tilenode_get_next(node)) {
+                ee_unit *o = tilenode_get_object(node);
+                ee_unit_type *td = o ? unit_get_type_data(o) : NULL;
+                int r = td && unit_get_amount(o) > 0 ? unit_type_get_resource_type(td) : 0;
+                if (r == 2 ? unit_type_get_id(td) == UT(RES_FORAGE_BUSH) : r >= 3 && r <= 6 && unit_type_get_class_id(td) == CLS_RESOURCE && fr == CG_FIELD_R) return 0;   // a granary: food only
+            }
+        }
     for (struct grid_it it = grid_it_box(p.x + 1, p.y + 1, CG_SITE_R, 1); grid_it_next(&it); ) {
         int d = abs(unit_get_x(it.u) - p.x) > abs(unit_get_y(it.u) - p.y) ? abs(unit_get_x(it.u) - p.x) : abs(unit_get_y(it.u) - p.y);
         if (!unit_alive(it.u) && unit_type_get_family(it.td) != KIND_ANIMAL) continue;
         if (is_field_type(unit_type_get_id(it.td)) && d <= fr && !cg_idle(idx, it.u, now)) return 0;
         if (is_field_type(unit_type_get_id(it.td))) continue;
-        if (unit_type_get_class_id(it.td) == CLS_RESOURCE && unit_get_amount(it.u) > 0 && d <= CG_SITE_R && (fr == CG_FIELD_R || unit_get_resource(it.u) == 2)) return 0;   // a granary: food only
         if (unit_type_get_family(it.td) == KIND_ANIMAL && unit_get_resource(it.u) == 2 && unit_get_amount(it.u) > 0 && d <= CG_SITE_R) return 0;
     }
     return 1;
