@@ -9,8 +9,14 @@
 // - the Coliseum: 20% of the game's population limit more for its owner, as much less for his enemies that have none
 //   (record 36); a side whose enemy has one gets its 20% back with its own.
 // - the Ishtar Gates: more hit points for every building, wall and tower (record 50).
-// - the Library (its enemies' sight), the Pharos (a wide sight of its own) and the Tower of Babylon (a priest converts
-//   several at once) are not built for what they give.
+// - the Library (its enemies' buildings' sight), the Pharos (70 tiles of sight of its own, over water) and the Tower of
+//   Babylon (a priest converts several at once) are not built for what they give. The first two measured 2026-12-19, once
+//   an AI sees only what is in sight (intel.c), two AIs of four with it, seats swapped. The Library for nothing at minute
+//   45: no gain (16 games each on Continental and Small Islands; at 119 min territories held -0.8 +- 0.8 and -0.5 +- 0.4) -
+//   perhaps as a push goes at the neighbour with the most enemy buildings, not at the weakest. The Pharos for nothing, Small
+//   Islands, 40 games: at 99 min 1900 +- 1100 less lost, 7 +- 4 soldiers more. Paid for (3300 and more, 15 to 35 minutes
+//   of saving, laid from minute 94 on by 23 AIs of 48), 24 games of 3 hours: level in everything (at 178 min soldiers
+//   -2 +- 9, killed +1800 +- 5200, lost +1500 +- 2800).
 // Built when its worth - a share of what it helps, in resources (wb_worth) - is WB_GAIN times its price.
 // One at a time, the best first, and before any to win: saving for all three at once took 37 minutes of a game in which
 // the Temple of Zeus was worth twice its price all the while. Never the one that starts the countdown unless:
