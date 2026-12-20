@@ -209,7 +209,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Princess Livia."). Modders: `mod/system.eeai` marks such words with `<allied>`, `<war>`, `<neutral>`,
   `<tribute>`. Neutral and peace are teal on the diplomacy screen too (the dot, the legend, the Peace item) - grey
   until now. The talk on the diplomacy screen has the colours too: who speaks, to whom, and every player named in the
-  mod's grey lines.
+  mod's grey lines. And it is saved with the game: after loading, what you and the others said is still there (saves
+  made from now on).
 - **Diplomacy - shorter messages:** the white lines about a computer player's offer say what is offered and no
   more ("Master Builder Hedda offers an alliance against Princess Livia.") - how to answer and what it means is
   on the diplomacy screen. With the game's own screen (`diplomacy_screen = 0`) the line still adds "Set ... to

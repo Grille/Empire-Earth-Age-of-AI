@@ -33,7 +33,7 @@ internal const char *epoch_name(int e) { return e >= 0 && e < 15 ? k_epoch_names
 // and wrote to it, by that player - its chat lines (the game's filter: those that reached him), an AI's lines to him
 // and its lines to others he reads along, the game's line on its change of stance, a hint of the mod about a line he
 // wrote to it (the language model off ...); his own lines in the log of each player they reached. The debug chat is
-// left out. Kept for the game, not saved (a loaded game's starts empty). Written by the simulation's thread and the
+// left out. Kept for the game and in its saves (talk_save). Written by the simulation's thread and the
 // language model's answers (llm_poll: the simulation's too), read by the UI's: a line's text goes in before the count
 // that shows it; a line overwritten while read shows garbled until the next read.
 #define TALK_LINES 64
@@ -44,8 +44,11 @@ internal struct talk_log { volatile LONG n; struct talk_line line[TALK_LINES]; }
 internal volatile LONG g_talk_seq;   // raised by every line: the screen reads again when it changed
 internal int g_talk_alone;            // the player his last chat line reached alone (a hint about it goes there)
 internal int g_talk_skip;            // set around a debug line: not part of the talk
+internal int g_talk_whose;           // after a load: the player whose talk the save held, until looked at (talk_mine; 0: looked at)
+internal void talk_mine(void);
 internal void talk_add(int with, int from, int to, const char *text) {
     if (with < 1 || with > PLAYERS_MAX || !text || !*text) return;
+    talk_mine();
     struct talk_log *t = &g_talk_with[with];
     struct talk_line *l = &t->line[t->n % TALK_LINES];
     l->from = (uint8_t)from, l->to = (uint8_t)to;
@@ -54,11 +57,63 @@ internal void talk_add(int with, int from, int to, const char *text) {
     os_atomic_inc(&t->n);
     os_atomic_inc(&g_talk_seq);
 }
+// IN THE SAVES (the player 2026-12-20: "i just noticed, chat history isnt saved?"; persist.c's block "talk"): a format
+// byte, the player of this PC, then each line {with, from, to, length (2), text}, a player's oldest first
+#define TALK_FORMAT 1
+internal uint8_t *talk_save(uint32_t *size) {
+    uint8_t *p = malloc(2 + PLAYERS_MAX * TALK_LINES * (5 + TALK_LEN));   // (as much as it can hold: a line may come meanwhile)
+    uint32_t o = 0;
+    *size = 0;
+    if (!p) return NULL;
+    p[o++] = TALK_FORMAT, p[o++] = (uint8_t)own_player();
+    for (int with = 1; with <= PLAYERS_MAX; with++) {
+        const struct talk_log *t = &g_talk_with[with];
+        LONG n = t->n;
+        for (LONG e = n > TALK_LINES ? n - TALK_LINES : 0; e < n; e++) {
+            const struct talk_line *l = &t->line[e % TALK_LINES];
+            uint32_t len = (uint32_t)strnlen(l->text, TALK_LEN - 1);
+            p[o++] = (uint8_t)with, p[o++] = l->from, p[o++] = l->to, p[o++] = (uint8_t)(len & 255), p[o++] = (uint8_t)(len >> 8);
+            memcpy(p + o, l->text, len);
+            o += len;
+        }
+    }
+    *size = o;
+    return p;
+}
+internal void talk_load(const uint8_t *p, uint32_t size) {   // (after talk_new_game emptied it; no players yet)
+    int lines = 0;
+    if (size < 2 || p[0] != TALK_FORMAT) { if (g_log) fprintf(g_log, "# talk: the save's is of another format - none restored\n"); return; }
+    for (uint32_t o = 2; o + 5 <= size;) {
+        int with = p[o], from = p[o + 1], to = p[o + 2];
+        uint32_t len = (uint32_t)(p[o + 3] | p[o + 4] << 8);
+        o += 5;
+        if (o + len > size || len >= TALK_LEN) break;
+        char t[TALK_LEN];
+        memcpy(t, p + o, len);
+        t[len] = 0;
+        o += len;
+        if ((from > PLAYERS_MAX && from != TALK_SYSTEM) || to > PLAYERS_MAX) continue;   // a player this build doesn't have
+        talk_add(with, from, to, t);
+        lines++;
+    }
+    g_talk_whose = p[1];
+    if (g_log) fprintf(g_log, "# talk: %d lines restored (P%d's)\n", lines, p[1]);
+}
 internal void talk_note(int with, const char *text) { talk_add(with, TALK_SYSTEM, own_player(), text); }
 internal void talk_new_game(void) {
     for (int i = 0; i < PLAYER_SLOTS; i++) g_talk_with[i].n = 0;
-    g_talk_alone = 0;
+    g_talk_alone = g_talk_whose = 0;
     os_atomic_inc(&g_talk_seq);
+}
+// a loaded game's talk is its player's: another at this PC now (a multiplayer save kept in the game's own file, another
+// seat) begins with none. Asked by who reads it and before the first new line, once there is a player
+internal void talk_mine(void) {
+    int me = g_talk_whose ? own_player() : 0, whose = g_talk_whose;
+    if (!me) return;
+    g_talk_whose = 0;
+    if (me == whose) return;
+    talk_new_game();
+    if (g_log) log_locked("# talk: the save's was P%d's, here plays P%d - begun anew\n", whose, me);
 }
 internal int chat_reaches(void *pm, void *pj);   // (llm.c: the game's chat filter)
 // a chat line of player `from` (hook_ingame_chat, every PC): his own into the log of each player it reached, another's

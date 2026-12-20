@@ -650,6 +650,7 @@ internal void ds_tl_rows(void) {
 }
 // the talk wrapped anew when it, the player or the timeline's width changed; the rows built
 internal void ds_chat_fill(int j) {
+    talk_mine();
     LONG seq = g_talk_seq;
     float width = ds_tl_width();
     if (j != g_ds.chat_with || seq != g_ds.chat_seq || width != g_ds.chat_width) {
