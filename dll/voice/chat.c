@@ -33,14 +33,16 @@ internal const char *epoch_name(int e) { return e >= 0 && e < 15 ? k_epoch_names
 // and wrote to it, by that player - its chat lines (the game's filter: those that reached him), an AI's lines to him
 // and its lines to others he reads along, the game's line on its change of stance, a hint of the mod about a line he
 // wrote to it (the language model off ...); his own lines in the log of each player they reached. The debug chat is
-// left out. Kept for the game and in its saves (talk_save). Written by the simulation's thread and the
-// language model's answers (llm_poll: the simulation's too), read by the UI's: a line's text goes in before the count
-// that shows it; a line overwritten while read shows garbled until the next read.
-#define TALK_LINES 64
-#define TALK_LEN 400
+// left out. Kept whole for the game and in its saves (talk_save) - the last 64 lines until 2026-12-20 (the player: "yes,
+// remove the limit and keep the whole talk"). Written by the simulation's thread and the language model's answers
+// (llm_poll: the simulation's too), read by the UI's: each line is its own piece of memory and stays where it is, put
+// in the chain when it is filled in; a new game's lines begin a new chain (g_talk_gen), the last one's are freed only
+// at the start after it - whoever still reads them is done by then.
+#define TALK_LEN 400   // a line's room where it is taken over: the game's chat line is shorter
 enum { TALK_SYSTEM = 0xFF };   // a line's from: the mod's hint
-struct talk_line { uint8_t from, to; char text[TALK_LEN]; };   // to: the player spoken to (0: everyone)
-internal struct talk_log { volatile LONG n; struct talk_line line[TALK_LINES]; } g_talk_with[PLAYER_SLOTS];
+struct talk_line { struct talk_line *volatile next; uint8_t from, to; char text[]; };   // to: the player spoken to (0: everyone)
+internal struct talk_log { struct talk_line *volatile first, *volatile last; } g_talk_with[PLAYER_SLOTS], g_talk_old[PLAYER_SLOTS];
+internal volatile LONG g_talk_gen;   // raised as all is begun anew: a line kept from before is of another chain
 internal volatile LONG g_talk_seq;   // raised by every line: the screen reads again when it changed
 internal int g_talk_alone;            // the player his last chat line reached alone (a hint about it goes there)
 internal int g_talk_skip;            // set around a debug line: not part of the talk
@@ -50,33 +52,39 @@ internal void talk_add(int with, int from, int to, const char *text) {
     if (with < 1 || with > PLAYERS_MAX || !text || !*text) return;
     talk_mine();
     struct talk_log *t = &g_talk_with[with];
-    struct talk_line *l = &t->line[t->n % TALK_LINES];
-    l->from = (uint8_t)from, l->to = (uint8_t)to;
-    os_strcpyn(l->text, text, sizeof l->text);
+    size_t len = strnlen(text, TALK_LEN - 1);
+    struct talk_line *l = malloc(sizeof *l + len + 1);
+    if (!l) return;
+    l->next = NULL, l->from = (uint8_t)from, l->to = (uint8_t)to;
+    memcpy(l->text, text, len);
+    l->text[len] = 0;
     os_barrier();
-    os_atomic_inc(&t->n);
+    if (t->last) t->last->next = l; else t->first = l;
+    t->last = l;
     os_atomic_inc(&g_talk_seq);
 }
 // IN THE SAVES (the player 2026-12-20: "i just noticed, chat history isnt saved?"; persist.c's block "talk"): a format
 // byte, the player of this PC, then each line {with, from, to, length (2), text}, a player's oldest first
 #define TALK_FORMAT 1
 internal uint8_t *talk_save(uint32_t *size) {
-    uint8_t *p = malloc(2 + PLAYERS_MAX * TALK_LINES * (5 + TALK_LEN));   // (as much as it can hold: a line may come meanwhile)
-    uint32_t o = 0;
+    const struct talk_line *last[PLAYER_SLOTS];   // as far as it goes now: a line may come meanwhile
+    uint32_t cap = 2, o = 0;
     *size = 0;
+    for (int with = 1; with <= PLAYERS_MAX; with++) {
+        last[with] = g_talk_with[with].last;
+        for (const struct talk_line *l = last[with] ? g_talk_with[with].first : NULL; l; l = l == last[with] ? NULL : l->next)
+            cap += 5 + (uint32_t)strlen(l->text);
+    }
+    uint8_t *p = malloc(cap);
     if (!p) return NULL;
     p[o++] = TALK_FORMAT, p[o++] = (uint8_t)own_player();
-    for (int with = 1; with <= PLAYERS_MAX; with++) {
-        const struct talk_log *t = &g_talk_with[with];
-        LONG n = t->n;
-        for (LONG e = n > TALK_LINES ? n - TALK_LINES : 0; e < n; e++) {
-            const struct talk_line *l = &t->line[e % TALK_LINES];
-            uint32_t len = (uint32_t)strnlen(l->text, TALK_LEN - 1);
+    for (int with = 1; with <= PLAYERS_MAX; with++)
+        for (const struct talk_line *l = last[with] ? g_talk_with[with].first : NULL; l; l = l == last[with] ? NULL : l->next) {
+            uint32_t len = (uint32_t)strlen(l->text);
             p[o++] = (uint8_t)with, p[o++] = l->from, p[o++] = l->to, p[o++] = (uint8_t)(len & 255), p[o++] = (uint8_t)(len >> 8);
             memcpy(p + o, l->text, len);
             o += len;
         }
-    }
     *size = o;
     return p;
 }
@@ -101,7 +109,13 @@ internal void talk_load(const uint8_t *p, uint32_t size) {   // (after talk_new_
 }
 internal void talk_note(int with, const char *text) { talk_add(with, TALK_SYSTEM, own_player(), text); }
 internal void talk_new_game(void) {
-    for (int i = 0; i < PLAYER_SLOTS; i++) g_talk_with[i].n = 0;
+    for (int i = 0; i < PLAYER_SLOTS; i++) {
+        struct talk_line *l = g_talk_old[i].first;
+        g_talk_old[i] = g_talk_with[i];
+        g_talk_with[i].first = g_talk_with[i].last = NULL;
+        while (l) { struct talk_line *next = l->next; free(l); l = next; }
+    }
+    os_atomic_inc(&g_talk_gen);
     g_talk_alone = g_talk_whose = 0;
     os_atomic_inc(&g_talk_seq);
 }
