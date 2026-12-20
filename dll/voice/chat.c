@@ -220,8 +220,9 @@ internal void chat_title_piece(eeuic_chat_line *l, ee_text *t, const float clip[
 // maybe green?"). The game's chat line draws its text as one text in one colour, as its title: a system line's text
 // is drawn here in pieces too. What is coloured (line_colours, system_line): every player's name in the line, in
 // that player's colour - found in the text, whatever put it there -, and what the line's own text marks,
-// <allied>alliance</allied>, <war>enemy</war>, <neutral>peace</neutral>, <tribute>200 gold</tribute>: the diplomacy
-// screen's colours for an alliance, a war, a peace (game/neutral.c relation_rgb) and gold (mod/system.eeai's header; the marks never reach the screen or the log: line_plain). A
+// <allied>alliance</allied>, <war>enemy</war>, <neutral>peace</neutral>, <lord>protection</lord>, <vassal>vassal</vassal>,
+// <tribute>200 gold</tribute>: the diplomacy screen's colours for an alliance, a war, a peace, a lord, a vassal
+// (game/neutral.c relation_rgb) and gold (mod/system.eeai's header; the marks never reach the screen or the log: line_plain). A
 // line is known by its text, the last few kept as the titles are; one too long for the screen goes on in a second
 // chat line, whose text is a part of the whole - found in it, the colours by where it lies.
 #define LINE_SPANS 12
@@ -230,7 +231,8 @@ struct line_col { char text[LINE_TEXT]; int n; struct { uint16_t a, b; float rgb
 internal struct line_col g_line_col[8];
 internal volatile LONG g_line_col_n;
 internal const struct { const char *tag; int rel; } k_line_tags[] = {   // rel: its relation's colour, -1 gold
-    { "allied", REL_ALLIED }, { "war", REL_ENEMY }, { "neutral", REL_NEUTRAL }, { "tribute", -1 },
+    { "allied", REL_ALLIED }, { "war", REL_ENEMY }, { "neutral", REL_NEUTRAL },
+    { "lord", REL_LORD }, { "vassal", REL_VASSAL }, { "tribute", -1 },
 };
 internal void line_tag_rgb(int tag, float *rgb) {
     static const float gold[3] = { 1.0f, 0.75f, 0.0f };

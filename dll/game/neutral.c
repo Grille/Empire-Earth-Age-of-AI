@@ -47,15 +47,18 @@
 // them so on purpose). A pair still one-way when they turn on (a save from before, the pipe's one-way neutral) is
 // made two-sided at the next safe point (relation_normalize): at war if either is.
 
-enum { REL_ALLIED = 0, REL_ENEMY = 1, REL_NEUTRAL = 2 };
+enum { REL_ALLIED = 0, REL_ENEMY = 1, REL_NEUTRAL = 2,
+       REL_LORD = 3, REL_VASSAL = 4 };   // only as shown (ai/diplo.c relation_shown): relation_of says allied of both
 // a relation's colour wherever the mod shows one - the diplomacy screen's dots, legend and items, a system line's
-// marked words (voice/chat.c): green allied, red at war, teal neutral and peace (the player 2026-12-15: "do you
-// think teal would be a good color for peace/neutral?" - grey, as it was, read as dimmed in a white line; a teal
-// darker and greener than the game's cyan player's 0, 1, 1, away from the green of an alliance; and asked whether
-// for the screen too, one colour everywhere: "yes")
+// marked words (voice/chat.c), one colour everywhere: green allied, red at war, yellow neutral and peace, purple a
+// lord, teal a vassal (the player 2026-12-20: "i have the idea to use purple for lord and teal for a vassal" - teal
+// was neutral's before, grey before that, which read as dimmed in a white line). The yellow a lemon's, away from a
+// tribute's gold 1, 0.75, 0 beside it; the purple light, a dark one can't be read on the screen's dark; the teal
+// darker and greener than the game's cyan player's 0, 1, 1
 internal void relation_rgb(int rel, float *rgb) {
-    static const float k[3][3] = { { 0.3f, 0.85f, 0.3f }, { 1.0f, 0.3f, 0.3f }, { 0.2f, 0.75f, 0.7f } };
-    memcpy(rgb, k[rel == REL_ALLIED ? 0 : rel == REL_ENEMY ? 1 : 2], sizeof k[0]);
+    static const float k[5][3] = { [REL_ALLIED] = { 0.3f, 0.85f, 0.3f }, [REL_ENEMY] = { 1.0f, 0.3f, 0.3f }, [REL_NEUTRAL] = { 1.0f, 0.95f, 0.3f },
+                                   [REL_LORD] = { 0.75f, 0.5f, 1.0f }, [REL_VASSAL] = { 0.2f, 0.75f, 0.7f } };
+    memcpy(rgb, k[rel >= 0 && rel < 5 ? rel : REL_NEUTRAL], sizeof k[0]);
 }
 
 internal struct {

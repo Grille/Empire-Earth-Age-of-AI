@@ -670,6 +670,13 @@ internal int is_vassal(int ai) {
     ee_player *pl = player_at(ai), *pk = l ? player_at(l) : NULL;
     return pk && pl && !is_out(pk) && !stance_of(pl, l);
 }
+// what b is to a, as it is shown (relation_rgb's colours): its lord or its vassal before their alliance, else their
+// relation - at war with its lord it is no vassal any more (is_vassal)
+internal int relation_shown(int a, int b) {
+    if (g_lord[a] == b && is_vassal(a)) return REL_LORD;
+    if (g_lord[b] == a && is_vassal(b)) return REL_VASSAL;
+    return relation_of(a, b);
+}
 // THE DIPLOMACY SCREEN (form 27; spec EEUIEDSOpen): each other player's row - its name, its civilization's name, its
 // stance towards you ... A vassal's says whose in the civilization's column (wide, and empty for most AIs; the stance
 // column holds no more than the game's word): mod/system.eeai's diplo_vassal for the vassal (me), its lord ({lord})

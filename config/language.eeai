@@ -3447,6 +3447,16 @@ ds_tr_you_propose = {
     pl = "Proponujesz:",
     ru = "Вы предлагаете:",
 }
+ds_lord = {
+    en = "Lord",
+    de = "Lehnsherr",
+    fr = "Suzerain",
+    es = "Señor",
+    it = "Signore",
+    pt_br = "Senhor",
+    pl = "Suweren",
+    ru = "Сюзерен",
+}
 ds_mark_vassal = {
     en = "V",
     de = "V",

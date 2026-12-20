@@ -215,10 +215,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   counter-offers for a while. It is no part of its opinion of you, and a deal ends it. Personalities: the new lines
   `refuse_deal_low`, `refuse_deal_insulted`, `refuse_deal_tired`, `counter_offer`.
 - **Messages in colours:** in the mod's white lines every player's name is in that player's colour, an alliance
-  green, an enemy red, a peace teal, a tribute's amounts gold ("Master Builder Hedda offers an alliance against
+  green, an enemy red, a peace yellow, a vassal teal, a lord purple, a tribute's amounts gold ("Master Builder Hedda offers an alliance against
   Princess Livia."). Modders: `mod/system.eeai` marks such words with `<allied>`, `<war>`, `<neutral>`,
-  `<tribute>`. Neutral and peace are teal on the diplomacy screen too (the dot, the legend, the Peace item) - grey
-  until now. The talk on the diplomacy screen has the colours too: who speaks, to whom, and every player named in the
+  `<vassal>`, `<lord>`, `<tribute>`. The diplomacy screen has the same colours: neutral and peace are yellow (grey
+  until now), and the dot before a player shows the selected player's lord purple and its vassals teal - so who
+  belongs to whom is seen with a click. The talk on the diplomacy screen has the colours too: who speaks, to whom, and every player named in the
   mod's grey lines. The whole talk is kept, not only the last 64 lines, and saved with the game: after loading,
   what you and the others said is still there (saves made from now on).
 - **Diplomacy - shorter messages:** the white lines about a computer player's offer say what is offered and no

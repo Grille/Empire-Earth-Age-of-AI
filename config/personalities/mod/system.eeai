@@ -5,8 +5,9 @@
 // a line says what happened - how to answer an offer, what it costs and how long it stands is the screen's.
 // In colours (the same day: "both player titles in their colors, and alliance maybe green?"): every player's name
 // in a line shown on the screen is in that player's colour by itself, and a line may mark words of its own -
-// <allied>alliance</allied> green, <war>enemy</war> red, <neutral>peace</neutral> teal, <tribute>{tribute}</tribute>
-// gold, the diplomacy screen's colours. Only these four marks; they are taken out before the line is shown or logged.
+// <allied>alliance</allied> green, <war>enemy</war> red, <neutral>peace</neutral> yellow, <lord>lord</lord> purple,
+// <vassal>vassal</vassal> teal, <tribute>{tribute}</tribute> gold, the
+// diplomacy screen's colours. Only these six marks; they are taken out before the line is shown or logged.
 //
 // key = value, a value is an expression: "a string" ({placeholders} and {expressions} in it), ["a list", "of
 // strings"] (one at random), allied ? "a condition", a ?? b, numbers ... The keys the mod reads stand in records
@@ -34,7 +35,7 @@ system = {
     first_contact => "You have met {me}.",
     // your peace offer to a vassal
     // in braces: {me} {lord}
-    vassal_ask_lord => "{me} is a vassal of {lord}: negotiate with {lord}.",
+    vassal_ask_lord => "{me} is a <vassal>vassal</vassal> of {lord}: negotiate with its <lord>lord</lord>.",
     // the diplomacy screen: a vassal's row, in its civilization's column (after the civilization's name, if any)
     // in braces: {me} {lord} {them} (you)
     diplo_vassal => "{lord == them ? word.vassal : word.vassal_of}",
@@ -63,15 +64,15 @@ system = {
     offer_by_stance => "Set {me} to allied to accept.",
     // an AI far ahead of you in a war demands that you become its vassal
     // in braces: {me}
-    vassal_demand => "{me} demands that you become its vassal.",
+    vassal_demand => "{me} demands that you become its <vassal>vassal</vassal>.",
     // ... and asks a share of what you gather with it (its attitude.demand_share)
     // in braces: {me} {share}
-    vassal_demand_share => "{me} demands that you become its vassal and give it {share} of what you gather.",
+    vassal_demand_share => "{me} demands that you become its <vassal>vassal</vassal> and give it {share} of what you gather.",
     // a far stronger computer player you are at peace with offers you its protection: you would be its vassal
     // in braces: {me}
-    protection_offer => "{me} offers you its protection as its vassal.",
+    protection_offer => "{me} offers you its protection as its <vassal>vassal</vassal>.",
     // in braces: {me} {share}
-    protection_offer_share => "{me} offers you its protection as its vassal, for {share} of what you gather.",
+    protection_offer_share => "{me} offers you its protection as its <vassal>vassal</vassal>, for {share} of what you gather.",
     // in braces: {me} {tribute}
     tribute_sent => "{me} sends you a tribute: <tribute>{tribute}</tribute>.",
     // a computer player that took a vassal you fought too passes your share of its tribute on

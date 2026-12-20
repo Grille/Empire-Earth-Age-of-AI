@@ -15,8 +15,8 @@
 // THREE COLUMNS (the player 2026-12-12: one negotiation and chat in the middle, the items to pick on the right, the
 // relations part of the players on the left):
 // THE PLAYERS, left: a row for every player, you too - its name in its colour (the game's exactly, as its own screen has
-// them - the player 2026-12-12: lightened ones looked dull; a dark one of a personality's own and the game's blue lifted: ds_readable), a dot before it the relation of the player selected towards it (green allied, grey neutral, red at war: the
-// same both ways outside scenarios, game/neutral.c), the selected AI's opinion of it in signs, +++ to --- (you selected: each
+// them - the player 2026-12-12: lightened ones looked dull; a dark one of a personality's own and the game's blue lifted: ds_readable), a dot before it the relation of the player selected towards it (green allied, yellow neutral, red at war - the
+// same both ways outside scenarios, game/neutral.c -, purple its lord, teal its vassal: relation_shown), the selected AI's opinion of it in signs, +++ to --- (you selected: each
 // AI's of you), (V) after a vassal's name, a star while it proposes something to you; a legend under them. A click
 // selects the player (its row framed as a button is).
 // THE CONVERSATION, middle: the selected player's name, and a line - its civilization, the relation, a lord or
@@ -69,7 +69,7 @@
 #define DS_SEGS 4         // ... a line's texts at most: before, between and after its three places
 #define DS_UNDER 23.5f    // ... the line under a word to click: this far under the offer's line's top (design pixels)
 #define DS_PAL 7          // the items' buttons: tribute, peace, an alliance, vassalage, an income share, war, an alliance left
-#define DS_LEGEND 4
+#define DS_LEGEND 5
 enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
 // the form's groups: the frames under the others; always; another player selected; its proposal to you. The mouse
 // looks for its control through the groups from the last down and in a group takes the first shown one under it
@@ -243,7 +243,7 @@ internal uint32_t __thiscall ds_on_escape(void *ev, ee_ui_form *form, uint32_t a
 // THE LAYOUT, in the design's pixels (THE SCALE): three columns inside the margin - the players (about a quarter of
 // the panel), the conversation, the items (a fifth) -, on one grid (the player 2026-12-13: "the ui looks a bit messy,
 // noting looks aligned properly"): across the three a head (the title, the name selected and its line), the frames
-// from one top to one bottom, under them two rows of a button's height - the legend's two lines; Propose, What would
+// from one top to one bottom, under them two rows of a button's height - the legend's three lines over both; Propose, What would
 // it take?, Clear over the line to write in and Send; Close
 #define DS_MARGIN 32   // the frame's corner ornaments 28 x 38 in it
 #define DS_GAP 16       // between the columns
@@ -419,9 +419,10 @@ internal void ds_place(void) {
     ui_panel_place(g_ds.panel, fl, ft, fr, fb);
     scr_put(g_ds.title, c.l0, c.top, c.l1, c.top + scr_px(34), scr_name_font());   // the name's line: one font, one middle
     scr_put_button(g_ds.close, c.r0, c.row2, c.r1, c.row2 + scr_px(SCR_BTN_H), scr_btn_font());
-    for (int i = 0; i < DS_LEGEND; i++) {   // two by two in the rows' lines, the dots under the players' dots
-        float t = i < 2 ? c.row1 : c.row2, x = c.l0 + scr_px(SCR_PAD + 4) + (i & 1) * (c.l1 - c.l0) / 2;
-        scr_put(g_ds.legend[i], x, t, i & 1 ? c.l1 : x + (c.l1 - c.l0) / 2, t + scr_px(SCR_BTN_H), scr_small_font());
+    for (int i = 0; i < DS_LEGEND; i++) {   // three lines over both rows, the relations left, lord and vassal right, the dots under the players' dots
+        float lh = (c.row2 + scr_px(SCR_BTN_H) - c.row1) / 3, t = c.row1 + lh * (float)(i % 3);
+        float x = c.l0 + scr_px(SCR_PAD + 4) + (float)(i / 3) * (c.l1 - c.l0) / 2;
+        scr_put(g_ds.legend[i], x, t, i >= 3 ? c.l1 : x + (c.l1 - c.l0) / 2, t + lh, scr_small_font());
     }
     if (g_ds.measure) ui_control_change_font(g_ds.measure, scr_body_font());
     scr_pics_scale();
@@ -1578,6 +1579,7 @@ internal void ds_pal_fill(int j) {
         else if (kind == TI_PEACE) relation_rgb(REL_NEUTRAL, rgb);
         else if (kind == TI_ALLIANCE) relation_rgb(REL_ALLIED, rgb);
         else if (kind == TI_WAR) relation_rgb(REL_ENEMY, rgb);
+        else if (kind == TI_VASSAL) relation_rgb(REL_VASSAL, rgb);
         else if (kind == TI_LEAVE) rgb[0] = 1, rgb[1] = 0.7f, rgb[2] = 0.35f;   // (orange: between an alliance's and war's)
         scr_button_rgb(g_ds.pal[i], rgb[0] * c, rgb[1] * c, rgb[2] * c);
     }
@@ -1658,7 +1660,7 @@ internal void ds_rows_fill(int me) {
         int j = list[i], out = is_out(player_at(j));
         ee_player *pj = player_at(j);
         int known = !me || have_met(me, j);   // FIRST CONTACT: one you have not met is a row without a name, stance or opinion
-        int rel = s && j != s && !out && known && have_met(s, j) ? relation_of(s, j) : -1;   // (nor what the selected one has not met)
+        int rel = s && j != s && !out && known && have_met(s, j) ? relation_shown(s, j) : -1;   // (nor what the selected one has not met)
         g_ds.row[i].rel = rel;
         float rgb[3];
         if (rel >= 0) relation_rgb(rel, rgb), scr_label_rgb(g_ds.row[i].cell[DS_DOT], rgb[0], rgb[1], rgb[2]);
@@ -1814,14 +1816,15 @@ internal int ds_make_players(ee_ui_form *f, int *index) {
             if (!(g_ds.row[i].cell[c] = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
         ui_text_label_set_alignment((ui_text_label *)g_ds.row[i].cell[DS_OPINION], 2);   // the numbers at the right
     }
-    static const int rels[3] = { REL_ALLIED, REL_NEUTRAL, REL_ENEMY };
+    static const int rels[DS_LEGEND] = { REL_ALLIED, REL_NEUTRAL, REL_ENEMY, REL_LORD, REL_VASSAL };
     char t[SCR_TEXT];
     for (int i = 0; i < DS_LEGEND; i++) {
         if (i < 3) snprintf(t, sizeof t, "\x95 %s", ds_relation_word(rels[i]));
-        else snprintf(t, sizeof t, "(%s) %s", word("ds_mark_vassal"), word("vassal"));
+        else if (rels[i] == REL_LORD) snprintf(t, sizeof t, "\x95 %s", word("ds_lord"));
+        else snprintf(t, sizeof t, "\x95 %s (%s)", word("vassal"), word("ds_mark_vassal"));   // (the mark: whosever vassal)
         if (!(g_ds.legend[i] = scr_label(f, index, t, scr_small_font(), DS_G_ALWAYS))) return 0;
-        float rgb[3] = { 1, 1, 1 };
-        if (i < 3) relation_rgb(rels[i], rgb);
+        float rgb[3];
+        relation_rgb(rels[i], rgb);
         scr_label_rgb(g_ds.legend[i], rgb[0], rgb[1], rgb[2]);
     }
     return 1;
@@ -2084,9 +2087,9 @@ internal void cmd_dscreen(char *out, const char *args) {
         return;
     }
     if (!strncmp(args, "rows", 4)) {   // the screen's texts as shown
-        static const char *const rel[3] = { "allied", "WAR", "neutral" };   // by REL_ALLIED, REL_ENEMY, REL_NEUTRAL
+        static const char *const rel[5] = { "allied", "WAR", "neutral", "lord", "vassal" };   // by REL_ALLIED, REL_ENEMY ...
         for (int i = 0; i < g_ds.rows; i++)
-            REPLY("%-7s P%-2d %-30s %5s%s\n", g_ds.row[i].rel >= 0 && g_ds.row[i].rel < 3 ? rel[g_ds.row[i].rel] : "-", g_ds.row[i].player,
+            REPLY("%-7s P%-2d %-30s %5s%s\n", g_ds.row[i].rel >= 0 && g_ds.row[i].rel < 5 ? rel[g_ds.row[i].rel] : "-", g_ds.row[i].player,
                   g_ds.row[i].text[DS_NAME], g_ds.row[i].text[DS_OPINION], g_ds.row[i].player == g_ds.sel ? "   <- selected" : "");
         REPLY("== %s | %s\n", g_ds.name_text, g_ds.info_text);
         if (g_ds.why_text[0]) REPLY("== %s\n", g_ds.why_text);
