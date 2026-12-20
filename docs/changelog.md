@@ -25,6 +25,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Miners stay at the mines.** Each time a computer player's food ran low, it called most of its miners to its
   fields, and sent them back a minute later. Fields now only get the citizens the food needs, and none from a mine.
   Citizens change jobs half as often.
+- **Mines before wood, and gold and iron in the bank.** From the Copper Age on computer players fill their gold and
+  iron mines before they cut wood, and no longer take the miners away as soon as some metal lies in the bank: they save
+  up to ten of the dearest soldier they can train, so they can buy several expensive units at once.
+- **Citizens make room for the army.** At a full population computer players put citizens into Fortresses for as long as
+  they can pay for soldiers. Before, they stopped once soldiers, ships and priests together had 40% of the limit.
 - **Spare food becomes Capitols by the mines.** Citizens inside a Town Center or Capitol raise what its miners bring,
   by up to double. A bug kept computer players from ever sending more than the first five into a Town Center; their
   food piled up instead. They now fill the ones beside worked mines: 6 to 9 Capitols after two and a half hours on a

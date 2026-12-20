@@ -711,16 +711,17 @@ internal int shelf_citizens_out(ee_player *pl) {
     }
     return n;
 }
-// ROOM FOR THE ARMY (citizens.c AS MANY AS ARE USABLE): the map full, the bank pays for soldiers and the units that are no
-// citizens have less than their share of the cap ([ai_base] citizen_army_share): that many citizens - as many as the
-// training claims a look at most - go onto the shelf whatever the work, those of food or wood, of which the bank has
-// more, first; the training has the room for BK_TRAIN_MS before one comes out again (without it 158 in and 153 out in ten
-// minutes). No Fortress stands and none is to be had (the first two epochs, a scenario without it): those past the game's
+// ROOM FOR THE ARMY (citizens.c AS MANY AS ARE USABLE): the map full and the bank pays for soldiers: as many citizens as
+// the training claims a look go onto the shelf whatever the work, those of food or wood, of which the bank has more,
+// first (never the miners; shelf_keep of them stay out); none comes out again while the bank pays, and not for
+// BK_TRAIN_MS (without it 158 in and 153 out in ten minutes). Until 2026-12-20 only up to a share of the cap for all that are
+// no citizens ([ai_base] citizen_army_share, 40%): 120 of 300 with the ships and priests, 112 there when the map was full
+// - the player wanted no such number. The room alone, head-to-head (seeds 861-866, 12 games a map; with -
+// without): soldiers gigantic Continental +17 (se 12), gigantic Plains +8 (12), large Continental +2 (16). No Fortress stands and none is to be had (the first two epochs, a scenario without it): those past the game's
 // share of the cap are let go instead (shelf_let_go) - a place in a Fortress costs 9 wood, a citizen trained again 50 food.
 // The reserve (stations.c) sends no soldiers in meanwhile
 #define BK_FULL 5
 #define BK_TRAIN_MS 120000
-internal float g_cit_army;   // citizens.c
 internal int prio_buildable(ee_player *pl, int t);   // priority.c
 internal int ap_training_pays(ee_player *pl, unsigned idx);   // army.c
 internal int bk_fortress(ee_player *pl, unsigned pi) {   // one stands, or the game offers it now
@@ -728,10 +729,8 @@ internal int bk_fortress(ee_player *pl, unsigned pi) {   // one stands, or the g
 }
 internal int shelf_for_army(ee_player *pl, unsigned pi) {
     if (GAME_AI(pi) || bk_room_free(pl) > BK_FULL || !ap_training_pays(pl, pi)) return 0;
-    int out = shelf_citizens_out(pl), others = unit_limit(pl) - bk_room(pl) - out;
-    int n = (int)((float)unit_limit(pl) * g_cit_army) - others, most = g_res_claim[pi] > BK_FULL ? g_res_claim[pi] : BK_FULL;
-    if (n > most) n = most;
-    if (n > out - shelf_keep(pl)) n = out - shelf_keep(pl);
+    int n = g_res_claim[pi] > BK_FULL ? g_res_claim[pi] : BK_FULL, spare = shelf_citizens_out(pl) - shelf_keep(pl);
+    if (n > spare) n = spare;
     return n > 0 ? n : 0;
 }
 // stations.c THE RESERVE: the shelf has citizens to take in (PLENTY: food and wood lie there, more citizens out than
@@ -770,6 +769,7 @@ internal void shelf_tick(ee_player *pl, unsigned pi, uint32_t now) {
     if (army > pool) { pool = army; sp[2] = sp[3] = army; }   // ROOM FOR THE ARMY
     int plenty = pool > 0, rich = shelf_rich(pl, g_shelve_stock);
     if (shelf_held(pi) <= 0 && !plenty) g_shelf[pi].plenty = 0;
+    if (!GAME_AI(pi) && pool <= 0 && room > 5 && shelf_held(pi) > 0 && ap_training_pays(pl, pi)) return;   // ROOM FOR THE ARMY: the room is the training's
     if (!GAME_AI(pi) && pool <= 0 && g_shelf[pi].t && now >= g_shelf[pi].t && now - g_shelf[pi].t < BK_TRAIN_MS) return;   // ROOM FOR THE ARMY: the training's
     // out again: the fullest of the shelf's, if quiet
     if (GAME_AI(pi) ? !shelf_rich(pl, g_shelve_stock / 2) || out < keep * 3 / 4 : pool <= -5) {

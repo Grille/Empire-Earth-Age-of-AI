@@ -261,6 +261,7 @@ internal struct wk_need {
     int cit[WK_WIN], cit0;   // THE CITIZENS WANTED: the citizens ordered by the minute (their food is no steady need)
     float cm[WK_WIN][7], per_cit[7], need[7], steady[7];   // steady: the need without the food of the citizens still to come (THE CITIZENS WANTED)
     int plenty[7];   // the bank from which half of it is needed only
+    int above[7];    // the bank beyond what is held back (THE MINES BEFORE WOOD)
 } g_wn[PLAYER_SLOTS];
 // the bank of r from which it needs half of it only - as good as never while the needs are not known yet
 internal int wk_plenty(unsigned idx, int r) { struct wk_need *q = &g_wn[pslot(idx)]; return q->n >= 3 ? q->plenty[r] : 1000000000; }
@@ -289,6 +290,31 @@ internal void wk_even(unsigned idx, uint32_t now, float cits[7]) {
     float a = !t || now < t || now - t > WK_EVEN / 2 ? 1.0f : (float)(now - t) / (float)WK_EVEN;
     g_wkeven[idx].t = now ? now : 1;
     for (int r = 2; r < 7; r++) cits[r] = g_wkeven[idx].v[r] += (cits[r] - g_wkeven[idx].v[r]) * a;
+}
+// THE MINES BEFORE WOOD (the player 2026-12-20: "the buildings it wants to build are important, but the mines are more so,
+// with the 300 pop your testing the ai should easely have enough citezens to fill all mines and have spare for wood and
+// food"; "also increse the amount banked, there a units that cost 700 gold and iron, being able to buy stuff like that in
+// bursts is valuable"): from the Copper Age, g_min_workforce citizens there, the free places at the gold and iron mines
+// are filled off the wood cutters - food keeps what it had -, half the citizens at the mines at most. Not for good: past
+// WK_BURST of the dearest soldier it can train in the bank (beyond what is held back; gold and iron alike, the next
+// type may cost the other) a metal's places empty again, down to its need at twice that. Before, the shares by need
+// alone had 41 citizens at 63 places: metal that lay there for a minute took its miners away, and the wood's need is
+// what was spent, which the buildings always are. Taken off food and wood alike it left the food at nothing a fifth of the time
+// Measured with bunker.c's ROOM FOR THE ARMY without its share (head-to-head, 2 AIs of 4 with both, seeds 861-866, seats swapped,
+// 12 games a map; with - without): soldiers gigantic Continental +8 (se 8), gigantic Plains +47 (20), large
+// Continental -1 (18); razed +9 (12), +28 (21), -2 (24); alive level, -0.08 (0.06), -0.04 (0.07)
+#define WK_BURST 10
+internal int ap_mix_ok(int t);   // army.c
+internal int wk_burst(ee_player *pl, unsigned idx, uint32_t now) {   // the gold or iron of WK_BURST of the dearest
+    static struct { uint32_t t; int most; } c[PLAYER_SLOTS];
+    if (!c[idx].t || now < c[idx].t || now - c[idx].t >= 30000) {
+        c[idx].t = now ? now : 1; c[idx].most = 0;
+        for (int t = 0; t < G_TYPES_N; t++) {
+            if (!ap_mix_ok(t) || !can_build(pl, t)) continue;
+            for (int r = 5; r < 7; r++) { int p = unit_cost(pl, t, r); if (p > c[idx].most) c[idx].most = p; }
+        }
+    }
+    return c[idx].most * WK_BURST;
 }
 internal int wk_needs(ee_player *pl, ee_resource_mgr *rm, unsigned idx, struct wk_st *w, uint32_t now, float cits[7]) {
     struct wk_need *q = &g_wn[idx];
@@ -361,6 +387,7 @@ internal int wk_needs(ee_player *pl, ee_resource_mgr *rm, unsigned idx, struct w
         if (r > 2 && need < army[r]) need = army[r];
         float plenty = 1500.0f + 5.0f * spend;
         q->plenty[r] = (int)plenty;
+        q->above[r] = player_get_stock(pl, r) - reserve[r];
         float k = player_get_stock(pl, r) < 150 ? 1.5f
                 : (float)player_get_stock(pl, r) > 4000.0f + 15.0f * spend ? 0.2f
                 : (float)player_get_stock(pl, r) > plenty ? 0.5f : 1.0f;
@@ -1058,6 +1085,18 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // no site for gold 376 times so far): what the shares wanted at the mines beyond their places
         w->mine_short = (int)(cut + 0.5f);
         if (left < 0) left = 0;
+        int food = (int)((float)left * wt[2] / (wt[2] + wt[3]) + 0.5f);   // before the mines take theirs
+        int burst = farms && nc >= g_min_workforce ? wk_burst(pl, idx, now) : 0;
+        if (burst > 0) {   // THE MINES BEFORE WOOD
+            int add[7] = { 0 }, sum_a = 0, room = nc / 2 - w->want[4] - w->want[5] - w->want[6];
+            for (int r = 5; r < 7; r++) {
+                float f = 2.0f - (float)g_wn[idx].above[r] / (float)burst;
+                add[r] = (int)((float)(w->places[r] - w->want[r]) * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f) + 0.5f);
+                sum_a += add[r];
+            }
+            if (room < 0) room = 0;
+            for (int r = 5; r < 7 && sum_a; r++) { int n = sum_a > room ? add[r] * room / sum_a : add[r]; w->want[r] += n; left -= n; }
+        }
         // THE MINES FIRST ([ai_base] mine_places_first (gone 2026-11-27: always on); the player 2026-11-22, his game at minute 157: both AIs short of gold
         // and iron, 26 and 34 thousand food in the bank, P3's gold mines worked by 0 to 4 of 6 - its iron needed 145
         // citizens for 36 places, and the cut went to food and wood): food and wood keep what they need (need_c), the
@@ -1086,6 +1125,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             }
         }
         w->want[2] = (int)((float)left * wt[2] / (wt[2] + wt[3]) + 0.5f);
+        if (farms && w->want[2] < food) w->want[2] = food < left ? food : left;   // THE MINES BEFORE WOOD
         w->want[3] = left - w->want[2];
         // THE PATCHES FIRST (the player 2026-11-14: "the ai has a very slow start right now - the ai should focus a bit more on
         // the natural food resource patches early on, trying to fill them up with 6 citezens all time before anething

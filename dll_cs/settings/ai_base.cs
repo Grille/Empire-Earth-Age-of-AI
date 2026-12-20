@@ -275,8 +275,8 @@ class ai_base
         /// games instead of 45); empty = the game's citizen share. Its parts:
         [advanced, on("mine_slots, food_pays")]
         citizen_plan_fields citizen_plan;
-        /// the population cap's share the army gets when the citizens want more: the map full and soldiers it can pay
-        /// waiting, citizens go into Fortresses until the army has it
+        /// the population cap's share kept for the army when citizen_plan's goal is larger (the home mines always fit);
+        /// room on a full map is made whatever it says, while the bank pays for soldiers
         [advanced, range(0, 0.9), commented]
         share citizen_army_share = 0.4;
         struct workforce_plan_fields
