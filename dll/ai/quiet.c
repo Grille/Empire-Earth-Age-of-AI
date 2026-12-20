@@ -8,30 +8,32 @@
 // QUIET_KILLS units of either were killed by the other in the last QUIET_MIN minutes (diplo.c's ring of the kills by
 // minute; a building counts 3, as in the memory - a scout lost to a tower is no fighting) and no soldiers of one
 // stand at the other's base (g_pressure). What follows:
-//  - NO DEMAND OF VASSALAGE without fighting (diplo.c demand_whom: war_fought - the kills or the soldiers above;
-//    not in a quiet war, and not in the 10 minutes before a war can be called quiet either): nothing was won to
-//    demand it by.
+//  - NO DEMAND OF VASSALAGE without fighting (mod/computer.eeai demand_submission: me.fighting(p), war_fought - the kills
+//    or the soldiers above; not in a quiet war, and not in the 10 minutes before a war can be called quiet either):
+//    nothing was won to demand it by.
 //  - A QUIET WAR ADDS TO THE PEACE IT WOULD MAKE: its personality's attitude.quiet_<role> for how it sees them
 //    (peace_quiet, in the scores' points: those it has no quarrel with - 0 for the ones it would end a peace with
 //    again; a third side about to win by its Wonders adds wonders.c's WN_PEACE, and makes any war of the two that lose by
 //    it a quiet one), in its answer to a treaty's peace (treaty.c treaty_score; peace alone - an alliance takes more than
 //    not having fought) and in its terms (diplo.c peace_terms).
-//  - AN AI OFFERS PEACE (quiet_pass: each minute, diplo.c diplo_initiative, when it did nothing else): to the player
-//    of its quiet wars it has a quiet_<role> above 0 for and would make peace with by its own score (peace_score
-//    and that), the highest first; not a vassal (its lord decides), not one its side can't stand (block_veto), not
-//    while an offer or a proposal stands between the two; one offer to a player per 10 minutes, 20 and 40 after
-//    offers refused or left unanswered in a row (g_offer_last, g_offer_ignored: an alliance offer's). Its line
+//  - AN AI OFFERS PEACE (its deed offer_peace, ai/deeds.c; whom: its personality's - the shipped rules,
+//    mod/computer.eeai offer_quiet_peace, to the player of its quiet wars it has a quiet_<role> above 0 for and would
+//    make peace with by its own score, peace_will and that, the highest first): not as a vassal (its lord decides), not
+//    one its side can't stand (block_veto), not while an offer or a proposal stands between the two; one offer to a
+//    player per 10 minutes, 20 and 40 after offers refused or left unanswered in a row (g_offer_last, g_offer_ignored:
+//    an alliance offer's) - peace_offer_refused. Its line
 //    offer_peace. A computer player answers at once, as to any treaty's peace (treaty_proposed: its own score with
 //    its own quiet term; its lines accept_peace, refuse_peace). A human gets it as a standing offer (diplo.c
 //    STANDING OFFERS, g_offer_kind 4: the system line peace_offer, the diplomacy screen's card with Accept and
 //    Reject) - accepted: at peace (the neutral stance); off without a line once the war is no longer quiet;
 //    withdrawn unanswered after OFFER_HUMAN_MS (its line they_ignore_offer).
-//  - PROTECTION OFFERED AT PEACE (the same pass, when it offered no peace): what it demands of the beaten in a war
-//    it offers to a weaker friend in peace - to one it has been at peace with (neutral, not allied) for
-//    PEACE_HOLD_MS, would have as a vassal for nothing (attitude.vassal_<role> above 0: by default its wards and
-//    friends) and is attitude.demand_vassal times as strong as; the weakest such first; not a vassal's, not one its
-//    side can't stand, not while anything stands between the two (a threat too); one to a player per DEMAND_MS (the
-//    demand's clock), 20 and 40 minutes after offers not taken. They become its vassal - allied with it, under its
+//  - PROTECTION OFFERED AT PEACE (its deed offer_protection; whom: the shipped rules, protect_weaker, when it offers no
+//    peace): what it demands of the beaten in a war it offers to a weaker friend in peace - to one it has been at
+//    peace with (neutral, not allied) for 10 minutes, would have as a vassal for nothing (attitude.vassal_<role> above
+//    0: by default its wards and friends) and is attitude.demand_vassal times as strong as; the weakest such first.
+//    What the mod keeps (protect_refused): at peace both ways, not a vassal's, not one its side can't stand, not while
+//    anything stands between the two (a threat too); one to a player per DEMAND_MS (the demand's clock), 20 and 40
+//    minutes after offers not taken. They become its vassal - allied with it, under its
 //    protection - and give it the share of what they gather its attitude.demand_share asks. Its line
 //    offer_protection. A computer player answers as to a treaty's "becomes vassal" (treaty_proposed: its
 //    treaty_vassal_score and the share's - and, the two not at war, PROTECT_NEED points when it is at war with
@@ -42,8 +44,8 @@
 //    (OFFER_HUMAN_MS) it costs nothing but the wait until the next; off without a line once the two are at war,
 //    one of them is a vassal or the offerer is no longer 3/4 of demand_vassal times as strong.
 // Nothing is saved for it: the kills by minute, the offers and the peace's time are diplo.c's.
-// Tests: diplo quiet A (AI A's wars - quiet or why not, its score for peace, whether it would offer it - and its
-// peaces - whether it would offer protection), diplo quiet A B (A offers B peace now: the war must be quiet and
+// Tests: diplo quiet A (AI A's wars - quiet or why not, its will for peace, whether its deed may offer it - and its
+// peaces - whether it may offer protection), diplo quiet A B (A offers B peace now: the war must be quiet and
 // nothing stand between the two - its score, its role for them and the offers' clock are not asked), diplo
 // protect A B (A offers B its protection now: the two must be at peace, neither a vassal, nothing between them).
 #define QUIET_MIN 10
@@ -101,15 +103,20 @@ internal const char *quiet_between(int ai, int j) {
     if (g_tr_pend[j][ai].at || g_tr_pend[ai][j].at) return "a proposal between the two waits for an answer";
     return NULL;
 }
-// why AI ai offers j no peace now (NULL: it would - *score: its peace score with the quiet war's part)
-internal const char *peace_offer_why(ee_player *pl, int ai, int j, uint32_t now, float *score) {
+// the ally of AI ai's side that can't stand j, under the quiet's rule (0: none)
+internal int quiet_veto(int ai, int j, uint32_t now) {
+    g_veto_quiet = 1;
+    int veto = block_veto(ai, j, now, NULL);
+    g_veto_quiet = 0;
+    return veto;
+}
+// why AI ai can't offer j peace now (NULL: it can) - whether it would is its personality's (offer_quiet_peace)
+internal const char *peace_offer_refused(int ai, int j, uint32_t now) {
     static char why[160];
     ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     const char *w;
-    double q;
-    *score = 0;
     if (!pj || j == ai || is_out(pj)) return "no player in the game";
-    if ((w = war_quiet_why(ai, j, now)) != NULL) return w;
+    if (relation_of(ai, j) != REL_ENEMY || relation_of(j, ai) != REL_ENEMY) return "not at war both ways";
     if (is_vanilla_idx(j)) return "the game's own computer player";
     if (is_vassal(ai) || is_vassal(j)) return "a vassal: its lord decides";
     if ((w = quiet_between(ai, j)) != NULL) return w;
@@ -117,20 +124,7 @@ internal const char *peace_offer_why(ee_player *pl, int ai, int j, uint32_t now,
         snprintf(why, sizeof why, "its last offer to them under %u minutes ago", quiet_gap(ai, j) / 60000u);
         return why;
     }
-    if (!regard_attitude(pl, ai, j, "quiet", &q)) q = 0;
-    q += wn_peace(ai, j) / 100;
-    if (q <= 0) {
-        snprintf(why, sizeof why, "not one it sees as %s (quiet 0)", regard_role_key(ai, j));
-        return why;
-    }
-    *score = peace_score(pl, ai, j, now) + (float)(q * 100);
-    if (*score <= 0) {
-        snprintf(why, sizeof why, "its peace score %.0f (the quiet war %+.0f in it, its %s)", *score, q * 100, regard_role_key(ai, j));
-        return why;
-    }
-    g_veto_quiet = 1;
-    int veto = block_veto(ai, j, now, NULL);
-    g_veto_quiet = 0;
+    int veto = quiet_veto(ai, j, now);
     if (veto) {
         snprintf(why, sizeof why, "its ally P%d stands in the way", veto);
         return why;
@@ -138,8 +132,9 @@ internal const char *peace_offer_why(ee_player *pl, int ai, int j, uint32_t now,
     return NULL;
 }
 // AI ai offers j peace (AN AI OFFERS PEACE)
-internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now, float score) {
+internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now) {
     ee_player *pj = player_at(j);
+    float score = peace_score(pl, ai, j, now) + peace_quiet(pl, ai, j, now);   // (the log's)
     g_offer_last[ai][j] = now ? now : 1;
     persona_say(pl, L_OFFER_PEACE, pj, NULL);
     if (!mod_ai(j)) {   // a human: it stands (diplo.c STANDING OFFERS)
@@ -186,30 +181,16 @@ internal const char *protect_can(int ai, int j) {
     if (threat_open(ai, j) || threat_open(j, ai)) return "a threat between the two stands";
     return quiet_between(ai, j);
 }
-// why AI ai offers j no protection now (NULL: it would)
-internal const char *protect_why(ee_player *pl, int ai, int j, uint32_t now) {
+// why AI ai can't offer j its protection now (NULL: it can) - whether it would is its personality's (protect_weaker)
+internal const char *protect_refused(int ai, int j, uint32_t now) {
     static char why[160];
-    ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     const char *w = protect_can(ai, j);
-    double at, v;
     if (w) return w;
-    if (!g_peace_since[ai][j] || now - g_peace_since[ai][j] < PEACE_HOLD_MS) return "at peace under 10 minutes";
     if (g_demand_last[ai][j] && now - g_demand_last[ai][j] < (DEMAND_MS << (g_offer_ignored[ai][j] < 2 ? g_offer_ignored[ai][j] : 2))) {
         snprintf(why, sizeof why, "its last offer or demand to them under %u minutes ago", (DEMAND_MS << (g_offer_ignored[ai][j] < 2 ? g_offer_ignored[ai][j] : 2)) / 60000u);
         return why;
     }
-    if (persona_value(pl, pj, "attitude.demand_vassal", &at, NULL, 0) != 1 || at <= 0) return "it takes no vassals (demand_vassal 0)";
-    if (power_of(ai) < (float)at * power_of(j)) {
-        snprintf(why, sizeof why, "not %.1f times as strong (power %.0f vs %.0f)", at, power_of(ai), power_of(j));
-        return why;
-    }
-    if (!regard_attitude(pl, ai, j, "vassal", &v) || v <= 0) {
-        snprintf(why, sizeof why, "not one it sees as %s (vassal 0)", regard_role_key(ai, j));
-        return why;
-    }
-    g_veto_quiet = 1;
-    int veto = block_veto(ai, j, now, NULL);
-    g_veto_quiet = 0;
+    int veto = quiet_veto(ai, j, now);
     if (veto) {
         snprintf(why, sizeof why, "its ally P%d stands in the way", veto);
         return why;
@@ -255,19 +236,6 @@ internal void protect_offer(ee_player *pl, int ai, int j, uint32_t now) {
     if (g_lord[j] == ai) g_offer_ignored[ai][j] = 0;
     else if (g_offer_ignored[ai][j] < 250) g_offer_ignored[ai][j]++;
 }
-// AI ai's minute (diplo.c diplo_initiative, when it did nothing else): 1 when it offered someone peace or its
-// protection
-internal int quiet_pass(ee_player *pl, int ai, uint32_t now) {
-    int best = 0;
-    float bs = 0, s;
-    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++)
-        if (!peace_offer_why(pl, ai, j, now, &s) && (!best || s > bs)) best = j, bs = s;
-    if (best) { peace_propose(pl, ai, best, now, bs); return 1; }
-    for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++)
-        if (!protect_why(pl, ai, j, now) && (!best || power_of(j) < power_of(best))) best = j;
-    if (best) protect_offer(pl, ai, best, now);
-    return best != 0;
-}
 // diplo quiet A [B], diplo protect A B (the header's tests): 1 when args was one of them
 internal int quiet_cmd(char *out, const char *args) {
     int a = 0, b = 0;
@@ -275,24 +243,23 @@ internal int quiet_cmd(char *out, const char *args) {
     if (sscanf(args, "protect %d %d", &a, &b) == 2) {
         const char *w = mod_ai(a) ? protect_can(a, b) : "no AI of the mod";
         if (w) { REPLY("P%d offers P%d no protection: %s\n", a, b, w); return 1; }
-        const char *self = protect_why(player_at(a), a, b, now);
+        const char *self = protect_refused(a, b, now);
         protect_offer(player_at(a), a, b, now);
-        REPLY("P%d offers P%d its protection: %s (by itself now: %s)\n", a, b, g_lord[b] == a ? "taken - its vassal" : g_offer_t[a][b] ?
-              "it stands" : "refused", self ? self : "yes");
+        REPLY("P%d offers P%d its protection: %s (its deed now: %s)\n", a, b, g_lord[b] == a ? "taken - its vassal" : g_offer_t[a][b] ?
+              "it stands" : "refused", self ? self : "it may");
         return 1;
     }
     int n = sscanf(args, "quiet %d %d", &a, &b);
     if (n < 1) return 0;
     ee_player *pl = mod_ai(a) ? player_at(a) : NULL;
-    float s;
     if (!pl) { REPLY("error: diplo quiet A [B] - P%d is no AI of the mod\n", a); return 1; }
     if (n == 2) {
-        const char *w = war_quiet_why(a, b, now), *self = peace_offer_why(pl, a, b, now, &s);
+        const char *w = war_quiet_why(a, b, now), *self = peace_offer_refused(a, b, now);
         if (!w) w = quiet_between(a, b);
         if (w) { REPLY("P%d offers P%d no peace: %s\n", a, b, w); return 1; }
-        peace_propose(pl, a, b, now, s);
-        REPLY("P%d offers P%d peace: %s (by itself now: %s)\n", a, b, relation_of(a, b) != REL_ENEMY ? "made" : g_offer_t[a][b] ? "it stands" :
-              "refused", self ? self : "yes");
+        peace_propose(pl, a, b, now);
+        REPLY("P%d offers P%d peace: %s (its deed now: %s)\n", a, b, relation_of(a, b) != REL_ENEMY ? "made" : g_offer_t[a][b] ? "it stands" :
+              "refused", self ? self : "it may");
         return 1;
     }
     REPLY("P%d (ai/quiet.c A QUIET WAR):\n", a);
@@ -300,14 +267,15 @@ internal int quiet_cmd(char *out, const char *args) {
         ee_player *pj = player_at(j);
         if (j == a || !pj || is_out(pj)) continue;
         if (at_war(a, j)) {
-            const char *w = war_quiet_why(a, j, now), *o = peace_offer_why(pl, a, j, now, &s);
-            REPLY("  at war with P%d (its %s, %u units lost between the two in %d min): %s%s - %s%s\n", j, regard_role_key(a, j),
-                  fought_within(a, j, QUIET_MIN), QUIET_MIN, w ? "not quiet: " : "quiet", w ? w : "", o ? "no peace offered: " :
-                  "would offer peace", o ? o : "");
+            const char *w = war_quiet_why(a, j, now), *o = peace_offer_refused(a, j, now);
+            REPLY("  at war with P%d (its %s, %u units lost between the two in %d min): %s%s, will for peace %.0f%s, the quiet %+.0f - %s%s\n", j,
+                  regard_role_key(a, j), fought_within(a, j, QUIET_MIN), QUIET_MIN, w ? "not quiet: " : "quiet", w ? w : "",
+                  peace_score(pl, a, j, now), peace_score(pl, a, j, now) <= -1000 ? " (none)" : "", peace_quiet(pl, a, j, now),
+                  o ? "no peace offer: " : "it may offer peace", o ? o : "");
         } else if (relation_of(a, j) == REL_NEUTRAL) {
-            const char *o = protect_why(pl, a, j, now);
+            const char *o = protect_refused(a, j, now);
             REPLY("  at peace with P%d (its %s) since %.1f min - %s%s\n", j, regard_role_key(a, j), g_peace_since[a][j] / 60000.0,
-                  o ? "no protection offered: " : "would offer its protection", o ? o : "");
+                  o ? "no protection offer: " : "it may offer its protection", o ? o : "");
         }
     }
     return 1;

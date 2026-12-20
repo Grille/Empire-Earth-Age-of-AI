@@ -103,8 +103,9 @@ attitude = {
     betray_protector = 0, betray_threat = 0, betray_danger = 0,
     betray_friend = 0, betray_rival = 0, betray_enemy = 50%,
     betray_ward = 0, betray_nobody = 50%, betray_prey = 100%,
-    // ally: added to my peace_score and ally_score (decide, below) for them - whom I make peace with, whose alliance
-    // I take, whom I ask. Their strength is in peace_score already: this is what the role adds
+    // ally: added to my peace_score (decide, below) and my ally_score (WHAT I DO OF MY OWN ACCORD, at the end) for
+    // them - whom I make peace with, whose alliance I take, whom I ask. Their strength is in peace_score already: this
+    // is what the role adds
     ally_protector = 20%, ally_threat = 0, ally_danger = 0,
     ally_friend = 10%, ally_rival = 0, ally_enemy = -10%,
     ally_ward = 10%, ally_nobody = 0, ally_prey = -20%,
@@ -235,12 +236,6 @@ decide = {
         + max(-40%, min(40%, 25% * log2(max(1, them.strength) / max(1, me.strength))))
         + 40% * (50% - aggression) - 30% * (pride - 50%)
         + (enemy && enemy != them && them.hostile(enemy) ? 15% : 0)),
-
-    // Look for an ally against my strongest enemy (every minute from minute 10): when it is half again as strong as me.
-    seek_ally => enemy && enemy.strength > 1.5 * max(1, me.strength),
-
-    // Which of my strongest enemy's other enemies to ask: the highest score, if above -20%.
-    ally_score => opinion,
 }
 
 lines = {
@@ -475,11 +470,14 @@ lines = {
     defeated => "We have been defeated.",
 }
 
-// WHAT I DO OF MY OWN ACCORD: on_second() runs once a second. These are the mod's rules - whom I turn on, threaten or
-// leave, by the numbers of my attitude, above. A personality changes a number there, one of the functions here
-// (override second_front() => false), or writes its own: override on_second() { ...  by_attitude() }, with the mod's
-// rules after it or without them. A chance is meant for a minute (chance(10%, 1min)): however often it is asked.
+// WHAT I DO OF MY OWN ACCORD: on_second() runs once a second. These are the mod's rules - whom I turn on, threaten,
+// leave, ask for an alliance, demand vassalage of, offer peace or my protection, by the numbers of my attitude, above.
+// A personality changes a number there, one of the functions here (override second_front() => false), or writes its
+// own: override on_second() { ...  by_attitude() }, with the mod's rules after it or without them. A chance is meant
+// for a minute (chance(10%, 1min)): however often it is asked. A deed the mod can't do now (I asked them lately, an
+// offer between us stands, an ally of mine can't stand them ...) gives false: the next one is asked then.
 on_second() { by_attitude() }
+last_offer = -1   // the minute of my last offer or demand: one a minute
 
 by_attitude() {
     if minutes < 10 { return }
@@ -494,12 +492,18 @@ by_attitude() {
     }
     for p in players {
         if p == me || !p.alive { continue }
-        if me.allied(p) {
+        if me.wins_by_wonders(p) && me.peace_minutes(p) != null {   // whatever I think of them: else I lose the game
+            me.declare_war(p)
+        } else if me.allied(p) {
             if would_betray(p) { me.declare_war(p) } else if would_leave(p) { me.leave_alliance(p) }
         } else if (me.peace_minutes(p) ?? 0) >= 10 {
             end_peace(p)
         }
     }
+    // one offer or demand a minute: an alliance against my strongest enemy, else vassalage of the beaten, else peace
+    // where nobody fights, else my protection
+    if minutes == last_offer { return }
+    if seek_ally() || demand_submission() || offer_quiet_peace() || protect_weaker() { last_offer = minutes }
 }
 // true about as often within a minute as x says, whenever it is asked each second
 within_a_minute(x) => x > 0 && chance(min(100%, x), 1min)
@@ -540,6 +544,105 @@ end_peace(p) {
     if !within_a_minute(often) { return }
     if chance(min(100%, me.attitude(p, "threaten"))) && me.threaten(p, chance(bluff)) { return }
     me.declare_war(p)
+}
+
+// my strongest enemy half again as strong as I am: an alliance against it, asked of its other enemies I am at war with -
+// not one whose army is in my town, nor an ally's ally (the mod makes peace with them for our ally's sake first) -, the
+// one I think most of first, ally_score above -20%
+seek_ally() {
+    if !enemy || enemy.strength <= 1.5 * max(1, me.strength) { return false }
+    let ps = []
+    let ss = []
+    for p in players {
+        if p == me || p == enemy || !p.alive || !me.hostile(p) || !p.hostile(enemy) || p.in_town(me) || me.same_side(p) { continue }
+        if ally_score(p) > -20% {
+            ps = [ps, p]
+            ss = [ss, ally_score(p)]
+        }
+    }
+    for p in by_score(ps, ss) {
+        if me.offer_alliance(p, enemy) { return true }
+    }
+    return false
+}
+ally_score(p) => me.opinion(p) + me.attitude(p, "ally")
+
+// attitude.demand_vassal and vassal: vassalage demanded of an enemy I fight - in a war where nobody fights nothing was
+// won to demand it by -, the weakest first
+demand_submission() {
+    let ps = []
+    let ss = []
+    for p in players {
+        if p != me && p.alive && me.at_war(p) && me.fighting(p) && could_be_my_vassal(p) {
+            ps = [ps, p]
+            ss = [ss, -max(1, p.strength)]
+        }
+    }
+    for p in by_score(ps, ss) {
+        if me.demand_vassalage(p) { return true }
+    }
+    return false
+}
+// attitude.quiet: peace offered in a war where nobody fights, to one I would make it with, the highest
+// quiet_peace_score first
+offer_quiet_peace() {
+    let ps = []
+    let ss = []
+    for p in players {
+        if p != me && p.alive && quiet_peace_score(p) > 0 {
+            ps = [ps, p]
+            ss = [ss, quiet_peace_score(p)]
+        }
+    }
+    for p in by_score(ps, ss) {
+        if me.offer_peace(p) { return true }
+    }
+    return false
+}
+// my will for peace and what the quiet war adds to it, when it adds something - above 0 I offer it
+quiet_peace_score(p) => ((me.quiet(p) ?? 0) > 0 ? me.peace_will(p) + (me.quiet(p) ?? 0) : 0)
+// my protection offered to a weaker friend at peace with me for 10 minutes - as a demand of vassalage, the weakest first
+protect_weaker() {
+    let ps = []
+    let ss = []
+    for p in players {
+        if p != me && p.alive && (me.peace_minutes(p) ?? 0) >= 10 && could_be_my_vassal(p) {
+            ps = [ps, p]
+            ss = [ss, -max(1, p.strength)]
+        }
+    }
+    for p in by_score(ps, ss) {
+        if me.offer_protection(p) { return true }
+    }
+    return false
+}
+// one I would have as my vassal: I am attitude.demand_vassal times as strong as they are (0: I take none), and it is
+// worth it to me for nothing (attitude.vassal above 0)
+could_be_my_vassal(p) => (me.attitude(p, "demand_vassal") > 0 && me.attitude(p, "vassal") > 0
+    && max(1, me.strength) >= me.attitude(p, "demand_vassal") * max(1, p.strength))
+// the players ps in the order of their scores, the highest first
+by_score(ps, scores) {
+    let left = ps
+    let s = scores
+    let out = []
+    while len(left) > 0 {
+        let k = 1
+        for i in 2..len(left) {
+            if s[i] > s[k] { k = i }
+        }
+        out = [out, left[k]]
+        let l2 = []
+        let s2 = []
+        for i in 1..len(left) {
+            if i != k {
+                l2 = [l2, left[i]]
+                s2 = [s2, s[i]]
+            }
+        }
+        left = l2
+        s = s2
+    }
+    return out
 }
 
 // attitude.freedom: my lord of 10 minutes, once I have outgrown its side - sooner the prouder I am

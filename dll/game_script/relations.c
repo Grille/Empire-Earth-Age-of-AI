@@ -198,6 +198,13 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
         r = (double)((now - g_attack_sent[a][b]) / 60000u);
     }
     else if (!strcmp(n, "kills")) r = kl_count(a, b, sel, whole ? 0 : win);
+    else if (!strcmp(n, "fighting")) r = war_fought(a, b);   // ai/quiet.c A QUIET WAR
+    else if (!strcmp(n, "quiet")) {   // ... an AI's alone
+        if (!g_players[a] || war_quiet_why(a, b, now)) return;
+        r = peace_quiet(pa, a, b, now) / 100.0;
+    }
+    else if (!strcmp(n, "peace_will")) { if (!g_players[a]) return; r = peace_score(pa, a, b, now) / 100.0; }   // diplo.c: the answers' score
+    else if (!strcmp(n, "wins_by_wonders")) r = g_players[a] && wn_holder(a, b);   // ai/wonders.c DIPLOMACY
 
     xnum(v, r);
 }
@@ -431,11 +438,18 @@ internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xv
     if (dot) name = dot + 1;
     if (c->script || !c->game || !pa || pa != c->pl) { x_host_fail(c, "%s(...): an AI's own, in its personality's handlers - a script has p.war(q), p.ally(q)", name); return; }
     if (!pb) { x_host_fail(c, "%s(%.40s): not a player", name, xtext_of(&a[0])); return; }
-    int more = na > 1 && a[1].n != 0;   // (bluff; to be set free: threat)
+    int more = na > 1 && a[1].n != 0, vs = 0;   // (bluff; to be set free: threat)
+    if (!strcmp(name, "offer_alliance")) {   // against whom
+        void *pv = na > 1 ? x_player_of(&a[1]) : NULL;
+        if (!pv) { x_host_fail(c, "offer_alliance(%.40s, ...): against whom - a player", xtext_of(&a[0])); return; }
+        vs = pidx(pv);
+    }
     int what = !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE
+             : !strcmp(name, "offer_alliance") ? DEED_ALLY : !strcmp(name, "demand_vassalage") ? DEED_DEMAND
+             : !strcmp(name, "offer_peace") ? DEED_PEACE : !strcmp(name, "offer_protection") ? DEED_PROTECT
              : strcmp(name, "demand_freedom") ? (more ? DEED_BLUFF : DEED_THREAT)
              : !more ? DEED_FREE : na > 2 && a[2].n != 0 ? DEED_FREE_BLUFF : DEED_FREE_THREAT;
-    xnum(v, deed_ask(pidx(pa), what, pidx(pb)));
+    xnum(v, deed_ask(pidx(pa), what, pidx(pb), vs));
 }
 // relation m of player pa (who: as written, pa NULL - none there) with the arguments a - the count checked before
 internal int x_method_of(struct xctx *c, void *pa, const char *who, const char *name, const struct xmember *m,

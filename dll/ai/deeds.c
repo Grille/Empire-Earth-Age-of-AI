@@ -2,25 +2,57 @@
 // where with the help of functions like on_step() { if (foo) { me.declare_war(them) } } the ais behavior can be
 // scripted?"; "maybe move it to on_second? on_minute could feel to slow to react to certain events"). Each AI's
 // personality has a handler on_second(), run once a second (voice/persona.c persona_second); in it - as in any
-// handler - the AI acts by four deeds, methods of me:
+// handler - the AI acts by deeds, methods of me:
 //   me.declare_war(p)      an ally: its alliance betrayed - war on p and all on its side (line betray); its lord: it
 //                          rebels, the same; at peace with p: the peace broken, war on p alone (line break_peace)
 //   me.threaten(p [, bluff])   a tribute or war (ai/treaty.c AN AI THREATENS: what it asks, the answer, what follows)
 //   me.leave_alliance(p)   the alliance ended, the two at peace (line end_alliance)
 //   me.demand_freedom(lord [, threat, bluff])   its lord asked to set it free, the two allied on - or else war (ai/treaty.c A
 //                          VASSAL'S FREEDOM: the answer, what follows)
+//   me.offer_alliance(p, against)   an alliance against a common enemy (diplo.c offer_alliance: an AI answers at once, a
+//                          human gets a standing offer)
+//   me.demand_vassalage(p)  of an enemy (diplo.c AN AI DEMANDS VASSALAGE)
+//   me.offer_peace(p)      to an enemy (ai/quiet.c AN AI OFFERS PEACE)
+//   me.offer_protection(p)   to one at peace with it: p its vassal (ai/quiet.c PROTECTION OFFERED AT PEACE)
 // WHETHER to is the personality's alone: the shipped rules (a weak ally betrayed, a peace broken, a pointless alliance
-// left, a vassal's rebellion) are config/personalities/mod/computer.eeai's on_second, not C any more. What the mod keeps
-// is what can't be done at all (deed_refused: teams locked, a scenario, a player not met, an offer between the two ...):
-// there the method gives false and nothing happens.
+// left, a vassal's rebellion or freedom, an alliance against the strongest enemy, vassalage demanded of the beaten,
+// peace where nobody fights, protection for a weaker friend, war on the holder of Wonders about to win) are
+// config/personalities/mod/computer.eeai's on_second, not C any more (until 2026-12-20 the last four were the minute's
+// in diplo.c diplo_initiative: one of them a minute, in that order). What the mod keeps is what can't be done at all
+// (deed_refused: teams locked, a scenario, a player not met, an offer between the two, the offers' clocks, an ally that
+// can't stand them ...): there the method gives false and nothing happens.
 // A deed is noted as it is asked for and carried out once the handler is through (the lines it says run handlers and
 // expressions of their own): after on_second at once, from another handler at the AI's next update, within the second -
 // one towards each player at a time. Towards the player at this PC with the language model deciding a betrayal and a
 // rebellion are put to the model as before (llm_propose).
-internal struct { uint32_t at[PLAYER_SLOTS]; uint8_t what[PLAYER_SLOTS][PLAYER_SLOTS]; } g_deeds;   // [ai]: on_second last run; [ai][j]: the deed asked for - saved
+internal struct {   // [ai]: on_second last run; [ai][j]: the deed asked for, against whom (an alliance's) - saved
+    uint32_t at[PLAYER_SLOTS];
+    uint8_t what[PLAYER_SLOTS][PLAYER_SLOTS], vs[PLAYER_SLOTS][PLAYER_SLOTS];
+} g_deeds;
 
-// why AI ai can't do this deed towards player j now (NULL: it can)
-internal const char *deed_refused(int ai, int what, int j, uint32_t now) {
+// why AI ai can't offer j an alliance against vs now (NULL: it can)
+internal const char *ally_refused(int ai, int j, int vs, uint32_t now) {
+    static char why[96];
+    ee_player *pl = player_at(ai), *pv = vs > 0 && vs < PLAYER_SLOTS ? player_at(vs) : NULL;
+    if (!pv || vs == ai || vs == j || is_out(pv)) return "against no other player in the game";
+    if (!stance_of(pl, vs)) { snprintf(why, sizeof why, "not at war with P%d", vs); return why; }
+    if (allied_with(ai, j)) return "allied with it already";
+    if (is_vanilla_idx(j)) return "the game's own computer player";
+    if (is_vassal(j)) return "another's vassal";
+    if (allied_with(j, vs)) { snprintf(why, sizeof why, "allied with P%d", vs); return why; }
+    const char *w = quiet_between(ai, j);
+    if (w) return w;
+    if (g_offer_last[ai][j] && now - g_offer_last[ai][j] < quiet_gap(ai, j)) {
+        snprintf(why, sizeof why, "its last offer to them under %u minutes ago", quiet_gap(ai, j) / 60000u);
+        return why;
+    }
+    int veto = block_veto(ai, j, now, NULL);
+    if (veto) { snprintf(why, sizeof why, "its ally P%d stands in the way", veto); return why; }
+    return NULL;
+}
+
+// why AI ai can't do this deed towards player j now (NULL: it can) - vs: an alliance's enemy
+internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now) {
     ee_player *pl = ai > 0 && ai < PLAYER_SLOTS ? player_at(ai) : NULL, *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     if (!pl || !mod_ai(ai) || is_out(pl)) return "no AI of the mod's in the game";
     if (!pj || j == ai || is_out(pj)) return "no other player in the game";
@@ -32,7 +64,11 @@ internal const char *deed_refused(int ai, int what, int j, uint32_t now) {
         return freedom_may(ai, now) ? freedom_wont(ai, what != DEED_FREE) : "it asked for its freedom lately";
     }
     if (is_vassal(ai) && !own_lord) return "a vassal: its lord decides";
-    if (threat_open(ai, j) || (what == DEED_LEAVE && threat_open(j, ai))) return "a threat between the two stands";
+    if (threat_open(ai, j) || ((what == DEED_LEAVE || what == DEED_PROTECT) && threat_open(j, ai))) return "a threat between the two stands";
+    if (what == DEED_ALLY) return ally_refused(ai, j, vs, now);
+    if (what == DEED_DEMAND) return demand_refused(ai, j, now);
+    if (what == DEED_PEACE) return peace_offer_refused(ai, j, now);
+    if (what == DEED_PROTECT) return protect_refused(ai, j, now);
     if (what == DEED_LEAVE) {
         if (!allied_with(ai, j)) return "not allied with it";
         return own_lord || g_lord[j] == ai ? "lord and vassal" : NULL;
@@ -43,9 +79,10 @@ internal const char *deed_refused(int ai, int what, int j, uint32_t now) {
     return threat_may(ai, j, now) ? threat_wont(ai, j) : "it threatened them lately";
 }
 // asked for by its personality (game_script/relations.c): 1 it will be done, 0 it can't be
-internal int deed_ask(int ai, int what, int j) {
-    if (deed_refused(ai, what, j, game_time()) || g_deeds.what[ai][j]) return 0;
+internal int deed_ask(int ai, int what, int j, int vs) {
+    if (deed_refused(ai, what, j, vs, game_time()) || g_deeds.what[ai][j]) return 0;
     g_deeds.what[ai][j] = (uint8_t)what;
+    g_deeds.vs[ai][j] = (uint8_t)vs;
     return 1;
 }
 internal void deed_war(ee_player *pl, int ai, int j, uint32_t now) {
@@ -64,11 +101,15 @@ internal void deed_war(ee_player *pl, int ai, int j, uint32_t now) {
 }
 internal void deeds_do(ee_player *pl, int ai, uint32_t now) {
     for (int j = 1; j < PLAYER_SLOTS; j++) {
-        int what = g_deeds.what[ai][j];
-        g_deeds.what[ai][j] = 0;
-        if (!what || deed_refused(ai, what, j, now)) continue;   // (another deed of this second changed it)
+        int what = g_deeds.what[ai][j], vs = g_deeds.vs[ai][j];
+        g_deeds.what[ai][j] = g_deeds.vs[ai][j] = 0;
+        if (!what || deed_refused(ai, what, j, vs, now)) continue;   // (another deed of this second changed it)
         if (what == DEED_WAR) deed_war(pl, ai, j, now);
         else if (what == DEED_LEAVE) exit_now(pl, ai, j, now);
+        else if (what == DEED_ALLY) { if (!llm_propose(ai, j, P_ALLY, vs, now)) offer_alliance(ai, j, vs, now); }   // (the model decides: towards the local player)
+        else if (what == DEED_DEMAND) demand_vassalage(ai, j, now);
+        else if (what == DEED_PEACE) peace_propose(pl, ai, j, now);
+        else if (what == DEED_PROTECT) protect_offer(pl, ai, j, now);
         else if (what >= DEED_FREE) freedom_make(ai, now, what != DEED_FREE, what == DEED_FREE_BLUFF, NULL);
         else threat_make(ai, j, now, what == DEED_BLUFF, NULL);
     }

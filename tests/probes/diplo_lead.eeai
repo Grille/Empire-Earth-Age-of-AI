@@ -1,0 +1,14 @@
+// diplo_lead.eeai: an AI's own diplomacy with a clear leader - the alliances offered against it, the vassalage it
+// demands, peace and protection (mod/computer.eeai on_second: seek_ally, demand_submission, offer_quiet_peace,
+// protect_weaker; ai/deeds.c). Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=11..16,game_seed=<seed>,
+// dice_seed=<seed>,first_contact=0,ai_diplomacy=1,quit_minutes=50 (a test has no diplomacy without it). At 8 min P2
+// gets 40 War Elephants at its town: the strongest by far, the others' strongest enemy, and its army goes out. What to
+// read: "# diplomacy: P.. offers P.. (AI) an alliance against P2: score ...", "demands vassalage of", "quiet: ... offers
+// ... peace", "its protection"; none of them before minute 10.
+using aoai.game
+
+wait_until(8min)
+let p2 = player(2)
+let home = p2.units([unit.b_capitol, unit.b_town_center])[1].pos
+p2.spawn(unit.cav04_war_elephant, vec(home.x + 6, home.y + 6), 40)
+ping("lead: P2 has {p2.soldiers} soldiers, strength {p2.strength}")

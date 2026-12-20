@@ -33,22 +33,21 @@
 //   in mod/computer.eeai); the pride/20 minutes are the rule's.
 // Power = sum of soldier hit points + 30 per building (scan every 10 s).
 //
-// AI INITIATIVE ([ai_base] ai_diplomacy, default 1; not in scenarios/campaigns, not with locked teams), per AI every
-// 60 s from minute 10:
-//   alliance: at war with a leader (power > 1.5 x own; decide seek_ally) - offer an alliance to another enemy of
-//     the leader it is at war with, the one it likes best (opinion; decide ally_score; plus
-//     its attitude.ally_<role> for the one, as its peace score) if above -20: an AI decides like a peace offer (+15 common enemy); a human gets the offer as a
-//     line - the AI fights on and turns allied when the player does, whenever that is, as long as the leader is
-//     still their common enemy (STANDING OFFERS below).
-//   a weak ally betrayed, a peace ended (or a tribute demanded for it), a pointless alliance left, a vassal's
-//     rebellion: its personality's own rules (mod/computer.eeai on_second, ai/deeds.c) - carried out by betray_now,
-//     peace_break, exit_now, rebel_now below.
-//   before all of those, an ally that is allied with its enemy (ALLIES OF ENEMIES below): its opinion of the ally
-//     sinks each minute; peace with that enemy when both want it for the ally's sake; else, after its patience, the
-//     ultimatum - the ally leaves them, or the AI leaves the ally.
+// AI INITIATIVE ([ai_base] ai_diplomacy, default 1; not in scenarios/campaigns, not with locked teams): what an AI
+// starts itself is its personality's (mod/computer.eeai on_second, ai/deeds.c), carried out here and in treaty.c /
+// quiet.c - an alliance offered against its strongest enemy (offer_alliance below: an AI answers like a peace offer,
+// +15 for the common enemy; a human gets the offer as a line - the AI fights on and turns allied when the player does,
+// whenever that is, as long as the leader is still their common enemy: STANDING OFFERS below), vassalage demanded
+// (demand_vassalage), peace in a quiet war and protection at peace (ai/quiet.c), a weak ally betrayed, a peace ended
+// (or a tribute demanded for it), a pointless alliance left, a vassal's rebellion or its freedom asked for (betray_now,
+// peace_break, exit_now, rebel_now below; treaty.c). What stays the mod's, every 60 s (diplo_initiative): a threat
+// refused carried out, the Wonders' lines (ai/wonders.c), and before it an ally that is allied with its enemy (ALLIES
+// OF ENEMIES below): its opinion of the ally sinks each minute; peace with that enemy when both want it for the ally's
+// sake; else, after its patience, the ultimatum - the ally leaves them, or the AI leaves the ally.
 //   Threat: per AI and player, that player's soldiers within 20 tiles of the AI's base, summed over the 10-s scans
-//   (x0.8 each scan: ~5 x the soldiers there now). An alliance is never offered to a player whose army is in the
-//   AI's base (threat 10+) - the strongest player isn't always the one doing the damage.
+//   (x0.8 each scan: ~5 x the soldiers there now) - them.in_town(me) in a personality's rules: the shipped ones offer no
+//   alliance to a player whose army is in the AI's base (threat 10+) - the strongest player isn't always the one doing
+//   the damage.
 //
 // CAPITULATION (with ai_diplomacy, from minute 10, at most every 10 minutes per AI): when the writing is on the wall -
 // the attacker (highest threat) has 5+ soldiers in its base and threat 15+, the AI has lost over 10% of its peak
@@ -69,8 +68,9 @@
 // enemy's buildings count by the role it sees them in (attitude.attack_<role>) where its force stands and where a
 // push goes.
 //
-// VASSALAGE DEMANDED (demand_vassalage): an AI asks it of an enemy itself - one it would have
-// as a vassal for nothing (attitude.vassal_<role> above 0) once it is attitude.demand_vassal times as strong. Of a
+// VASSALAGE DEMANDED (demand_vassalage): an AI asks it of an enemy itself (its personality's rules: the shipped ones
+// of one it would have as a vassal for nothing - attitude.vassal_<role> above 0 - once it is attitude.demand_vassal
+// times as strong, and fights). Of a
 // human it is a standing offer (below; kind 3): accepted, the human is its vassal - allied, "Your lord" on the
 // screen, free again by declaring war on it (a betrayal like any). With it the AI asks a share of what they gather
 // (attitude.demand_share; ai/treaty.c INCOME SHARES) - no vassal pays by itself.
@@ -533,7 +533,8 @@ __attribute__((naked, used)) void kill_stat_thunk(void) {
 // the strongest player the AI is at war with (or 0)
 internal int wn_lead(int ai);   // ai/wonders.c: the enemy about to win by its Wonders
 internal int wn_win(int ai, int j);
-internal int wn_diplo(ee_player *pl, int ai, uint32_t now);
+internal int wn_holder(int ai, int j);
+internal void wn_diplo(ee_player *pl, int ai);
 internal int strongest_enemy(ee_player *pl, int ai) {
     int best = wn_lead(ai);
     if (best) return best;
@@ -579,11 +580,12 @@ internal int lc_demand(ee_player *pl, int ai, uint32_t now);     // ... a demand
 internal int lc_res(int ai, int j);                              // ... the resource AI ai claims a mine of from j (0: none)
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
-enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF };       // ... its deeds (saved: new ones at the end)
-internal int deed_ask(int ai, int what, int j);
+enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF,   // ... its deeds (saved: new ones at the end)
+       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT };
+internal int deed_ask(int ai, int what, int j, int vs);
 internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
 internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);
-internal const char *deed_refused(int ai, int what, int j, uint32_t now);   // ... why it can't be done now (NULL: it can)
+internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now);   // ... why it can't be done now (NULL: it can)
 internal void deeds_new_game(void);
 internal int lc_target(int ai);                                  // ... the territory its pushes go for first (-1)
 internal int lc_of(int ai, int *res);                            // ... its claim's holder and resource
@@ -597,7 +599,6 @@ internal int lc_cmd(char *out, const char *args);
 internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c A QUIET WAR: why the war of a and b is none (NULL: it is)
 internal int war_fought(int a, int b);   // ... the two fight: units lost between them lately, soldiers at the other's base
 internal float peace_quiet(ee_player *pl, int ai, int j, uint32_t now);   // ... what a quiet war adds to its will for peace
-internal int quiet_pass(ee_player *pl, int ai, uint32_t now);    // ... its minute: peace offered where nobody fights, its protection at peace
 internal int quiet_cmd(char *out, const char *args);
 internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why);   // ai/treaty.c THE ULTIMATUM
 internal int leave_due(int ai);
@@ -1353,11 +1354,11 @@ internal void peace_break(ee_player *pl, int ai, int j, uint32_t now, int kept) 
     declare_war(ai, j, now);
     g_peace_since[ai][j] = 0;
 }
-// AN AI DEMANDS VASSALAGE (every 60 s in diplo_initiative when it has done nothing
-// else that minute, of one player at most every DEMAND_MS): of an enemy it would have as a vassal for nothing
-// (attitude.vassal_<role> above 0) once it is attitude.demand_vassal times as strong as they are (0: it never
-// demands) - the weakest such first; not one its side can't stand (block_veto), not while an offer stands between
-// the two, and only of one it is fighting (ai/quiet.c A QUIET WAR, war_fought: Livia demanded it four times of a
+// AN AI DEMANDS VASSALAGE (its deed demand_vassalage, ai/deeds.c - of one player at most every DEMAND_MS, not one its
+// side can't stand: block_veto, not while an offer stands between the two). Of whom is its personality's: the shipped
+// rules (mod/computer.eeai demand_submission) of an enemy it would have as a vassal for nothing (attitude.vassal_<role>
+// above 0) once it is attitude.demand_vassal times as strong as they are (0: it never demands) - the weakest such
+// first, and only of one it is fighting (ai/quiet.c A QUIET WAR, war_fought: Livia demanded it four times of a
 // player she had never fought - in a war nobody fights it offers peace, and at peace its protection). The asked
 // AI answers as to the diplomacy screen's "becomes vassal" (treaty.c treaty_vassal_score: the
 // demander's strength against its own, times its yield for the role it sees the demander in; above 0 yes): yes -
@@ -1414,23 +1415,19 @@ internal void demand_vassalage(int ai, int j, uint32_t now) {
         persona_say(pj, L_REFUSE_VASSALAGE, pl, NULL);
     }
 }
-// whom AI ai would demand vassalage of now (0 no one): see demand_vassalage
-internal int demand_whom(ee_player *pl, int ai, uint32_t now) {
-    int best = 0;
-    for (int j = 1; j < nplayers(); j++) {
-        ee_player *pj = player_at(j);
-        double at, v;
-        if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, ai) || is_vanilla_idx(j) || is_vassal(j)) continue;
-        if (g_offer_t[ai][j] || g_offer_t[j][ai]) continue;
-        if (g_demand_last[ai][j] && now - g_demand_last[ai][j] < DEMAND_MS) continue;
-        if (!war_fought(ai, j)) continue;   // no fighting between the two: nothing won to demand it by (ai/quiet.c)
-        if (persona_value(pl, pj, "attitude.demand_vassal", &at, NULL, 0) != 1 || at <= 0) continue;
-        if (power_of(ai) < (float)at * power_of(j)) continue;
-        if (!regard_attitude(pl, ai, j, "vassal", &v) || v <= 0) continue;
-        if (block_veto(ai, j, now, NULL)) continue;
-        if (!best || power_of(j) < power_of(best)) best = j;
-    }
-    return best;
+// why AI ai can't demand vassalage of j now (NULL: it can): see demand_vassalage
+internal const char *demand_refused(int ai, int j, uint32_t now) {
+    static char why[80];
+    ee_player *pl = player_at(ai), *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
+    if (!pl || !pj || j == ai || is_out(pj)) return "no player in the game";
+    if (!stance_of(pl, j) || !stance_of(pj, ai)) return "not at war both ways";
+    if (is_vanilla_idx(j)) return "the game's own computer player";
+    if (is_vassal(j)) return "another's vassal";
+    if (g_offer_t[ai][j] || g_offer_t[j][ai]) return "an offer stands between the two";
+    if (g_demand_last[ai][j] && now - g_demand_last[ai][j] < DEMAND_MS) return "it demanded it of them under 10 minutes ago";
+    int veto = block_veto(ai, j, now, NULL);
+    if (veto) { snprintf(why, sizeof why, "its ally P%d stands in the way", veto); return why; }
+    return NULL;
 }
 // THE EXIT (the player 2026-12-15: "yes, start with the exit, then 6 and 3"): an AI ends an alliance it sees no reason
 // for any more - no war: the two at peace (treaty.c tr_leave; the other thinks worse of it, memory.c
@@ -1495,11 +1492,11 @@ internal void pairs_dump(char *out, int ai, int allies) {
         if (allies) {
             regard_attitude(pl, ai, j, "betray", &a);
             regard_attitude(pl, ai, j, "leave", &b);
-            const char *no = deed_refused(ai, DEED_LEAVE, j, now);
+            const char *no = deed_refused(ai, DEED_LEAVE, j, 0, now);
             REPLY("betray %.0f%%, leave %.0f%%, %s%s%s\n", a * 100, b * 100, cause_holds(ai, j) ? "a common cause" : "no common cause", no ? " - can't leave: " : "", no ? no : "");
         } else {
             regard_attitude(pl, ai, j, "war", &a);
-            const char *no = deed_refused(ai, DEED_WAR, j, now);
+            const char *no = deed_refused(ai, DEED_WAR, j, 0, now);
             REPLY("war %.0f%%%s%s%s%s\n", a * 100, same_side(ai, j) ? ", on its side (an ally's ally)" : "", threat_paid(ai, j, now) ? ", gave in to its threat lately" : "",
                   no ? " - can't break it: " : "", no ? no : "");
         }
@@ -1521,33 +1518,8 @@ internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
         if (now >= 600000 && regard_dislikes(ai, l) && g_mem.part[ai][l][OP_SERVITUDE] <= -5) persona_say(pl, L_RESENT_LORD, player_at(l), NULL);   // (its cooldown)
         return;
     }
-    if (now < 600000) return;
-    if (wn_diplo(pl, ai, now)) return;   // another side about to win by its Wonders (ai/wonders.c)
-    int lead = strongest_enemy(pl, ai);
-    // alliance against the leader (decide seek_ally: me = pl, enemy = the leader; ally_score: them = the candidate)
-    ee_player *pe = lead ? player_at(lead) : NULL;
-    if (lead && persona_decide(pl, D_SEEK_ALLY, NULL, pe) != 0) {
-        int best = 0;
-        double bs = -20;
-        for (int j = 1; j < nplayers(); j++) {
-            void *pj = player_at(j);
-            if (!pj || j == ai || j == lead || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, lead) || is_vanilla_idx(j) || is_vassal(j) || !have_met(ai, j)) continue;
-            if (g_pressure[ai][j] >= 10) continue;   // not the one whose army is in its base right now
-            if (g_offer_t[ai][j] || (g_offer_last[ai][j] &&
-                                     now - g_offer_last[ai][j] < (600000u << (g_offer_ignored[ai][j] < 2 ? g_offer_ignored[ai][j] : 2))))
-                continue;
-            double sc = persona_decide(pl, D_ALLY_SCORE, pj, pe) + regard_ally(pl, ai, j);
-            if (sc <= bs || block_veto(ai, j, now, NULL)) continue;   // not with someone its side can't stand
-            bs = sc; best = j;
-        }
-        if (best) {
-            if (!llm_propose(ai, best, P_ALLY, lead, now)) offer_alliance(ai, best, lead, now);
-            return;
-        }
-    }
-    int whom = demand_whom(pl, ai, now);
-    if (whom) { demand_vassalage(ai, whom, now); return; }
-    quiet_pass(pl, ai, now);   // A QUIET WAR (ai/quiet.c): peace offered where nobody fights, its protection to a weaker friend at peace
+    if (now >= 600000) wn_diplo(pl, ai);   // another side about to win by its Wonders: its lines (ai/wonders.c)
+    // the alliances it offers, the vassalage it demands, peace and protection: its personality's on_second (ai/deeds.c)
 }
 
 // situations worth a line (every 10 s, after the scan)
@@ -2756,7 +2728,7 @@ internal void cmd_diplo(char *out, const char *args) {
     }
     if (sscanf(args, "exit %d %d", &a, &b) == 2) {   // diplo exit A B: AI A ends its alliance with B now, without the chance (THE EXIT)
         if (!mod_ai(a) || b < 1 || b > PLAYERS_MAX) { REPLY("error: diplo exit A B - A an AI of the mod, B a player\n"); return; }
-        const char *why = deed_refused(a, DEED_LEAVE, b, game_time());
+        const char *why = deed_refused(a, DEED_LEAVE, b, 0, game_time());
         if (!why) exit_now(player_at(a), a, b, game_time());
         if (why) REPLY("P%d doesn't leave: %s\n", a, why);
         else REPLY("P%d ends its alliance with P%d (now %s)\n", a, b, allied_with(a, b) ? "STILL ALLIED" : "not allied");
@@ -2776,7 +2748,7 @@ internal void cmd_diplo(char *out, const char *args) {
     if (sscanf(args, "exit %d", &a) == 1) { pairs_dump(out, a, 1); return; }   // diplo exit A: its allies, what its rules see of each (THE EXIT)
     if (sscanf(args, "rebel %d", &a) == 1) {   // diplo rebel A: AI A's rebellion against its lord, now, without the dice
         if (!g_players[pslot(a)]) { REPLY("error: P%d is no AI\n", a); return; }
-        const char *why = !mod_ai(a) || !is_vassal(a) ? "no vassal of anyone's" : deed_refused(a, DEED_WAR, g_lord[a], game_time());
+        const char *why = !mod_ai(a) || !is_vassal(a) ? "no vassal of anyone's" : deed_refused(a, DEED_WAR, g_lord[a], 0, game_time());
         if (!why) rebel_now(player_at(a), a, game_time());
         REPLY("P%d %s%s\n", a, why ? "doesn't rebel: " : "rebels", why ? why : "");
         return;
@@ -2822,7 +2794,7 @@ internal void cmd_diplo(char *out, const char *args) {
     if (sscanf(args, "threat %d %d", &a, &b) == 2) { threat_dump(out, a, b); return; }   // diplo threat A B: what B makes of a threat of A's
     if (sscanf(args, "break %d %d", &a, &b) == 2) {   // diplo break A B: AI A ends its peace with B, now, without the dice - or why not
         if (!mod_ai(a)) { REPLY("error: P%d is no AI of the mod\n", a); return; }
-        const char *why = relation_of(pslot(a), pslot(b)) != REL_NEUTRAL ? "not at peace with it (peace is the neutral stance)" : deed_refused(a, DEED_WAR, b, game_time());
+        const char *why = relation_of(pslot(a), pslot(b)) != REL_NEUTRAL ? "not at peace with it (peace is the neutral stance)" : deed_refused(a, DEED_WAR, b, 0, game_time());
         if (why) { REPLY("P%d doesn't end its peace with P%d: %s\n", a, b, why); return; }
         peace_break(player_at(a), a, b, game_time(), 0);
         REPLY("P%d ends its peace with P%d - now %s\n", a, b, relation_of(a, b) == REL_ENEMY ? "at war" : "NOT at war");
@@ -2860,10 +2832,10 @@ internal void cmd_diplo(char *out, const char *args) {
     }
     if (sscanf(args, "demand %d %d", &a, &b) == 2) {   // diplo demand A B: AI A demands that B become its vassal, now (tests)
         if (a == b || !mod_ai(a) || !player_at(b) || is_vanilla_idx(b) || is_vassal(a) || is_vassal(b)) { REPLY("error: P%d one of the mod's AIs, P%d one of them or a human, neither a vassal\n", a, b); return; }
-        int would = demand_whom(player_at(a), a, game_time());
+        const char *self = demand_refused(a, b, game_time());
         demand_vassalage(a, b, game_time());
-        REPLY("P%d demands vassalage of P%d: %s (by itself now: %s%d)\n", a, b, g_lord[b] == a ? "it submits" : g_offer_t[a][b] ? "it stands" : "refused",
-              would ? "of P" : "of no one ", would);
+        REPLY("P%d demands vassalage of P%d: %s (its deed now: %s)\n", a, b, g_lord[b] == a ? "it submits" : g_offer_t[a][b] ? "it stands" : "refused",
+              self ? self : "it may");
         return;
     }
     if (sscanf(args, "capitulate %d %d", &a, &b) == 2) {   // diplo capitulate P A: AI P capitulates to A now (tests)

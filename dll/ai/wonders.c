@@ -23,12 +23,13 @@
 // countdown on until it is down (a push on its way was called off for another Wonder 12 tiles further, 8 minutes left).
 // DEFENDED: the Wonders of its own side, one short or with the countdown on, are defend targets as a scenario's: a share
 // of the main force stands at them.
-// DIPLOMACY (its move of the minute, diplo.c diplo_initiative), against any side but its own, one at peace with it too:
+// DIPLOMACY (each minute, diplo.c diplo_initiative), against any side but its own, one at peace with it too:
 // - one short: it says so to the one who owns the most of those Wonders (line wonder_threat), as it does again when the
 //   countdown begins; an ally whose Wonders are one short hears that it will help (wonder_help).
 // - the countdown on: WAR on whoever holds them if it was at peace with them, whatever it thinks of them - it loses the
-//   game otherwise; no peace with them until it is over (wn_win); they are its strongest enemy for its alliances
-//   (wn_lead: those it offers are against them).
+//   game otherwise (its personality's: mod/computer.eeai on_second, me.wins_by_wonders(p) - wn_holder); no peace with
+//   them until it is over (wn_win); they are its strongest enemy for its alliances (wn_lead: those it offers are
+//   against them).
 // - PEACE ELSEWHERE: a war between two who both lose by that countdown is a quiet one (ai/quiet.c), with WN_PEACE more for
 //   peace in its scores, so it offers it and takes it.
 #define WN_MAX 64
@@ -194,10 +195,12 @@ internal void wonders_tick(ee_player *pl, uint32_t now) {
 // DIPLOMACY: j's side wins by its Wonders, the countdown on, and AI ai loses by it
 internal int wn_win(int ai, int j) { const struct wn_ai *a = &g_wna[pslot(ai)]; return a->dphase == WN_COUNT && (a->dside >> j & 1); }
 internal int wn_lead(int ai) { const struct wn_ai *a = &g_wna[pslot(ai)]; return a->dphase == WN_COUNT && relation_of(ai, a->dj) == REL_ENEMY ? a->dj : 0; }
+// j holds Wonders of the side whose countdown runs against AI ai (its rule's war on them)
+internal int wn_holder(int ai, int j) { return j > 0 && j < PLAYER_SLOTS && wn_win(ai, j) && wn_of(1u << j, 0); }
 // what the common danger adds to AI ai's will for peace with j, in the scores' points
 internal float wn_peace(int ai, int j) { const struct wn_ai *a = &g_wna[pslot(ai)]; return a->dphase == WN_COUNT && j > 0 && !(a->dside >> j & 1) ? WN_PEACE : 0.0f; }
-// its move of the minute (1: made)
-internal int wn_diplo(ee_player *pl, int ai, uint32_t now) {
+// its lines of the minute
+internal void wn_diplo(ee_player *pl, int ai) {
     struct wn_ai *a = &g_wna[pslot(ai)];
     if (a->dphase < WN_NEAR) a->told = 0;
     else if (a->dphase > a->told) { a->told = a->dphase; persona_say(pl, L_WONDER_THREAT, player_at(a->dj), NULL); }
@@ -206,15 +209,6 @@ internal int wn_diplo(ee_player *pl, int ai, uint32_t now) {
         a->told_own = 1;
         for (int j = 1; j < PLAYER_SLOTS; j++) if (j != ai && (a->own >> j & 1) && wn_of(1u << j, 0)) { persona_say(pl, L_WONDER_HELP, player_at(j), NULL); break; }
     }
-    for (int j = 1; a->dphase == WN_COUNT && j < nplayers() && j < PLAYER_SLOTS; j++) {
-        if (!(a->dside >> j & 1) || !wn_of(1u << j, 0) || relation_of(ai, j) != REL_NEUTRAL) continue;
-        if (g_log) log_locked("# wonder: P%d at %.1f min: war on P%d, at peace until now - its side's Wonders are about to win\n", ai, now / 60000.0, j);
-        persona_say(pl, L_BREAK_PEACE, player_at(j), NULL);
-        declare_war(ai, j, now);
-        g_peace_since[ai][j] = 0;
-        return 1;
-    }
-    return 0;
 }
 // the Wonder the AI wants down now and the seconds left (-1: no countdown); NULL: none
 internal ee_unit *wn_target(int idx, ivec2 *at, int *left) {

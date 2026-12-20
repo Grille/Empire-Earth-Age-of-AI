@@ -198,6 +198,25 @@ class player
     /// units), me.kills(them, 10, kind.tank), them.kills(me, 20, buildings)
     [relation]
     extern int kills(player b, float minutes = 0, filter of = default);
+    /// 1 while A and B fight: 3 units or more lost between them in the last 10 minutes (a building counts 3), or
+    /// soldiers of one at the other's base
+    [relation]
+    extern bool fighting(player b);
+    /// what AI A's quiet war with B adds to its will for peace with it: attitude.quiet_<role> for how A sees B, and 40%
+    /// more while both lose by a third side's Wonders - nothing while the war is no quiet one (at war and known to each
+    /// other for 10 minutes, fewer than 3 units lost between them in the last 10, no soldiers at each other's base; or
+    /// that third side's countdown on)
+    [relation]
+    extern float? quiet(player b);
+    /// AI A's will for peace with B, as its answers weigh it: its personality's decide.peace_score and attitude.ally_<role>
+    /// for B - above 0 it would make peace (or an alliance) with B; far below within pride x 5 minutes of B's declaration of
+    /// war and while B's side is about to win by its Wonders
+    [relation]
+    extern float peace_will(player b);
+    /// 1 when B holds Wonders of a side about to win by them - the countdown on - that AI A is not on: A loses the game
+    /// unless one comes down
+    [relation]
+    extern bool wins_by_wonders(player b);
     /// I go to war with B: on an ally - the alliance betrayed - and on all on its side (my line betray); on my lord - I
     /// rebel - the same; at peace with B on B alone (my line break_peace). true: it will be done - towards you, with the
     /// language model deciding, a betrayal and a rebellion are put to the model; false: not now - at war with B
@@ -219,6 +238,32 @@ class player
     /// refusals)
     [deed]
     extern bool demand_freedom(player b, bool threat = false, bool bluff = false);
+    /// I offer B an alliance against `against`, whom I am at war with (my line offer_alliance): a computer player answers at
+    /// once, by its peace_will for me and 15% for the common enemy; you get the offer to accept on the diplomacy screen.
+    /// false: allied already, B a vassal or the game's own computer player, B allied with `against`, an offer, a proposal or a
+    /// threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my
+    /// side's allies can't stand B
+    [deed]
+    extern bool offer_alliance(player b, player against);
+    /// I demand that B, at war with me, become my vassal - with attitude.demand_share of what they gather (my line
+    /// demand_vassalage): a computer player answers at once, by its strength against mine and how it sees me; you get the
+    /// demand on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer
+    /// stands between us, my last demand of B under 10 minutes ago, one of my side's allies can't stand B
+    [deed]
+    extern bool demand_vassalage(player b);
+    /// I offer B, at war with me, peace (my line offer_peace): a computer player answers as to a treaty's peace, its quiet
+    /// war counted; you get the offer on the diplomacy screen. false: not at war both ways, B a vassal or the game's own
+    /// computer player, an offer or a proposal stands between us, my last offer to B under 10 minutes ago (20 and 40 after
+    /// offers not taken), one of my side's allies can't stand B
+    [deed]
+    extern bool offer_peace(player b);
+    /// I offer B, at peace with me, my protection: B my vassal, allied with me, paying attitude.demand_share of what they
+    /// gather (my line offer_protection) - a computer player answers as to a treaty's "becomes vassal", and counts its need
+    /// of protection; you get the offer on the diplomacy screen. false: not at peace both ways, one of us a vassal, B the
+    /// game's own computer player, an offer, a proposal or a threat between us stands, my last offer or demand to B under
+    /// 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B
+    [deed]
+    extern bool offer_protection(player b);
     /// a script's: p.win() - the player is victorious, as a scenario's Victory: the game is over, the others lose
     [effect]
     extern void win();

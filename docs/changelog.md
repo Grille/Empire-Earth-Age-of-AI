@@ -595,6 +595,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **A vassal's freedom:** `me.demand_freedom(lord)`, with `true` as "or else war"; `attitude` has `freedom` (its chance a
   minute) and `freedom_threat`, `memory` has `freed`. New lines: `ask_freedom`, `demand_freedom`, `they_grant_freedom`,
   `they_refuse_freedom` and, as the lord, `grant_freedom`, `refuse_freedom`. A personality without them uses the mod's.
+- **All of an AI's own diplomacy is scripted now.** Alliance offers, demands for vassalage, peace offers in a quiet war,
+  protection offers and the war on a player whose Wonders are about to win moved into `on_second()` too: new
+  `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)`, and in
+  conditions `me.fighting(p)`, `me.quiet(p)`, `me.peace_will(p)`, `me.wins_by_wonders(p)`. The `decide` keys `seek_ally`
+  and `ally_score` are gone: `seek_ally()` and `ally_score(p)` in `mod/computer.eeai` do their work (to be replaced with
+  `override`).
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one
   that starts with `they_` what the other player did (`they_accept_vassalage`). The handlers (`on_<key>`) and the
   language model's texts (`sit_<key>`, `pair_<key>`) changed with them. An old name in a personality of yours is a

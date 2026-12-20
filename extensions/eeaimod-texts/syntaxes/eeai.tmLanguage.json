@@ -324,7 +324,7 @@
           "include": "#comment"
         },
         {
-          "begin": "^\\s*((?:peace_score|ally_score|seek_ally))\\s*(=>|=(?!=))",
+          "begin": "^\\s*((?:peace_score))\\s*(=>|=(?!=))",
           "beginCaptures": {
             "1": {
               "name": "support.type.property-name.eeaimod"
@@ -386,7 +386,7 @@
           "include": "#comment"
         },
         {
-          "begin": "^\\s*((?:protection_offer_share|vassal_demand_share|protection_offer|vassal_ask_lord|offer_by_stance|spoils_resented|victory_vassals|victory_not_yet|chat_unanswered|alliance_offer|first_contact|vassal_demand|chat_filtered|llm_wait_down|diplo_vassal|capitulation|tribute_sent|spoils_share|victory_none|now_neutral|block_peace|block_unity|peace_offer|chat_unread|chat_nobody|veto_block|llm_failed|now_enemy|chat_down|chat_busy|now_ally|veto_own|chat_who|llm_down|llm_wait|opinion1|opinion2|opinion3|opinion4|opinion5|nothing|stone|food|wood|gold|iron))\\s*(=>|=(?!=))",
+          "begin": "^\\s*((?:protection_offer_share|vassal_demand_share|protection_offer|vassal_ask_lord|offer_by_stance|spoils_resented|victory_vassals|victory_not_yet|chat_unanswered|alliance_offer|first_contact|vassal_demand|chat_filtered|llm_wait_down|vassal_peace|diplo_vassal|capitulation|tribute_sent|spoils_share|victory_none|now_neutral|block_peace|block_unity|peace_offer|chat_unread|chat_nobody|vassal_war|veto_block|llm_failed|now_enemy|chat_down|chat_busy|now_ally|veto_own|chat_who|llm_down|llm_wait|opinion1|opinion2|opinion3|opinion4|opinion5|nothing|stone|food|wood|gold|iron))\\s*(=>|=(?!=))",
           "beginCaptures": {
             "1": {
               "name": "support.type.property-name.eeaimod"
@@ -815,7 +815,7 @@
           "match": "\\b(?:and|or|not)\\b"
         },
         {
-          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|gave_in_minutes|attack_minutes|leave_alliance|demand_freedom|peace_minutes|side_strength|claim_minutes|common_cause|income_share|war_minutes|declare_war|same_side|betrayals|dislikes|attitude|refusals|threaten|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
+          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|demand_vassalage|offer_protection|gave_in_minutes|wins_by_wonders|attack_minutes|leave_alliance|demand_freedom|offer_alliance|peace_minutes|side_strength|claim_minutes|common_cause|income_share|war_minutes|declare_war|offer_peace|peace_will|same_side|betrayals|dislikes|attitude|refusals|fighting|threaten|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|quiet|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
           "captures": {
             "1": {
               "name": "variable.language.game-value.eeaimod"
@@ -1120,7 +1120,7 @@
           "match": "\\b(?:and|or|not)\\b"
         },
         {
-          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|gave_in_minutes|attack_minutes|leave_alliance|demand_freedom|peace_minutes|side_strength|claim_minutes|common_cause|income_share|war_minutes|declare_war|same_side|betrayals|dislikes|attitude|refusals|threaten|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
+          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|demand_vassalage|offer_protection|gave_in_minutes|wins_by_wonders|attack_minutes|leave_alliance|demand_freedom|offer_alliance|peace_minutes|side_strength|claim_minutes|common_cause|income_share|war_minutes|declare_war|offer_peace|peace_will|same_side|betrayals|dislikes|attitude|refusals|fighting|threaten|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|quiet|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
           "captures": {
             "1": {
               "name": "variable.language.game-value.eeaimod"

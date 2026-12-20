@@ -655,6 +655,10 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.in_town(B)` | 1 when A's army is in B's town: its soldiers have stayed near B's base for a while (an AI's base) |
 | `A.attack_minutes(B)` | minutes since A's last attack set out against B - nothing if none (an AI's: its pushes, the game's attack waves) |
 | `A.kills(B)` | B's units and buildings A has destroyed - (B, minutes): in the last minutes (whole minutes, the current one counts); a filter last picks which, as count's: unit.&lt;identifier&gt;, kind.&lt;kind&gt;, a list of them - or one of mod/units.eeai's lists (units, army, airforce, marine, military, civilians, buildings): them.kills(me, units), me.kills(them, 10, kind.tank), them.kills(me, 20, buildings) |
+| `A.fighting(B)` | 1 while A and B fight: 3 units or more lost between them in the last 10 minutes (a building counts 3), or soldiers of one at the other's base |
+| `A.quiet(B)` | what AI A's quiet war with B adds to its will for peace with it: attitude.quiet_&lt;role&gt; for how A sees B, and 40% more while both lose by a third side's Wonders - nothing while the war is no quiet one (at war and known to each other for 10 minutes, fewer than 3 units lost between them in the last 10, no soldiers at each other's base; or that third side's countdown on) |
+| `A.peace_will(B)` | AI A's will for peace with B, as its answers weigh it: its personality's decide.peace_score and attitude.ally_&lt;role&gt; for B - above 0 it would make peace (or an alliance) with B; far below within pride x 5 minutes of B's declaration of war and while B's side is about to win by its Wonders |
+| `A.wins_by_wonders(B)` | 1 when B holds Wonders of a side about to win by them - the countdown on - that AI A is not on: A loses the game unless one comes down |
 
 **Deeds** - what I do, only in a handler's `{ }` or a function's with statements ("What an AI does of its own accord"). Each gives whether it can be done now:
 
@@ -664,6 +668,10 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `me.threaten(B)` | I threaten B, at peace with me: a tribute - or a share of what they gather - or war (attitude's threat_tribute and threat_share, my line threaten; refused, I declare the war - not with bluff true). false: as declare_war, or I threatened B in the last 10 minutes, or they have nothing to give |
 | `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
 | `me.demand_freedom(B)` | as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after refusals) |
+| `me.offer_alliance(B)` | I offer B an alliance against `against`, whom I am at war with (my line offer_alliance): a computer player answers at once, by its peace_will for me and 15% for the common enemy; you get the offer to accept on the diplomacy screen. false: allied already, B a vassal or the game's own computer player, B allied with `against`, an offer, a proposal or a threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
+| `me.demand_vassalage(B)` | I demand that B, at war with me, become my vassal - with attitude.demand_share of what they gather (my line demand_vassalage): a computer player answers at once, by its strength against mine and how it sees me; you get the demand on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer stands between us, my last demand of B under 10 minutes ago, one of my side's allies can't stand B |
+| `me.offer_peace(B)` | I offer B, at war with me, peace (my line offer_peace): a computer player answers as to a treaty's peace, its quiet war counted; you get the offer on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer or a proposal stands between us, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
+| `me.offer_protection(B)` | I offer B, at peace with me, my protection: B my vassal, allied with me, paying attitude.demand_share of what they gather (my line offer_protection) - a computer player answers as to a treaty's "becomes vassal", and counts its need of protection; you get the offer on the diplomacy screen. false: not at peace both ways, one of us a vassal, B the game's own computer player, an offer, a proposal or a threat between us stands, my last offer or demand to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
 
 **The situation** (`using aoai.situation`):
 
@@ -865,26 +873,24 @@ The rows:
 
 ## decide: what the AI wants
 
-The AI's diplomacy decides by numbers worked out from expressions - the same ones as in its lines, with `me` the AI,
+The AI's answers decide by a number worked out from an expression - the same kind as in its lines, with `me` the AI,
 `them` the other player and `enemy` its strongest enemy (there may be none: check it, `enemy && ...`). eeaimod's
-are in `mod/computer.eeai`; a personality that writes one of them in its own `decide = { }` decides that its own way:
+is in `mod/computer.eeai`; a personality that writes it in its own `decide = { }` decides that its own way:
 
 | Key | When | The AI ... |
 |---|---|---|
 | `peace_score` | someone offers peace, or an alliance is weighed (by either side) | accepts when it is above 0 (opinion is -100%..100%: a score on that scale) |
-| `seek_ally` | every minute from minute 10, at war with a strongest enemy | looks for an ally against it when true |
-| `ally_score` | for each of that enemy's other enemies (`them`) | asks the one with the highest score, if above -20% |
 
 ```
 decide = {
-    // a fox: an alliance as soon as anyone gets ahead - and with the strongest when it can
-    seek_ally => enemy && enemy.strength > me.strength,
-    ally_score => them.rank == 1 ? 100% : opinion,
+    // a fox: peace with whoever leads, whatever it thinks of them
+    peace_score => them.rank == 1 ? 50% : opinion,
 }
 ```
 
-What stays the mod's: who can be asked at all (not someone whose army is in its town, not twice in a row too soon),
-how long an offer stands, how it is answered - and no peace within pride x 5 minutes of a declaration of war. A
+Whom it asks for an alliance itself (`seek_ally`, `ally_score` until 2026-12-20) is its `on_second()`'s, below. What
+stays the mod's: how long an offer stands, how it is answered - and no peace within pride x 5 minutes of a declaration
+of war. A
 mistake in one (or a value that is no number) is logged once and the next layer's decides instead - eeaimod's in
 `mod/computer.eeai` last; when one of those fails the answer is no (no peace, no ally). `chance()` and random choices here draw from the game's own generator, so every PC of a
 multiplayer game decides alike. Every PC must have the same files then.
@@ -988,8 +994,8 @@ What a role means for what the AI does is the `attitude` record: a number per de
   vassal it refuses a plain request but mostly gives in to a threat, at half the vassal's strength it agrees. Lines:
   `they_grant_freedom`, `they_refuse_freedom`, the lord's `grant_freedom`, `refuse_freedom`. Freed for nothing the vassal
   thinks 30 points more of its former lord (`memory.freed`), bought 15, under a threat 10.
-- `ally` - peace and alliances: the role's number is added to the AI's `peace_score` and `ally_score` for that
-  player (`decide`, above) - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
+- `ally` - peace and alliances: the role's number is added to the AI's `peace_score` (`decide`, above) and its
+  `ally_score` (`on_second`, below) for that player - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
   deal. eeaimod's: `ally_protector = 20%`, `ally_friend = 10%`, `ally_ward = 10%`, `ally_enemy = -10%`, `ally_prey =
   -20%`, the others 0 (`peace_score` has the other's strength already: this is what the role adds).
 - `yield` - giving in: the superiority that makes the AI capitulate to an attacker (1.5 + pride / 20% - caution /
@@ -1196,8 +1202,10 @@ merge attitude = {
 ## on_second: what an AI does of its own accord
 
 Once a second each AI's `on_second()` runs. eeaimod's (`mod/computer.eeai`, at the end) is the rules of the `attitude`
-record above - when it betrays an ally, ends a peace or threatens first, leaves an alliance, rebels against its lord.
-Change a number in `attitude` and they follow it; or write rules of your own:
+record above - when it betrays an ally, ends a peace or threatens first, leaves an alliance, rebels against its lord
+or asks it for its freedom, whom it asks for an alliance against its strongest enemy, of whom it demands vassalage,
+to whom it offers peace or its protection, and its war on the holder of Wonders about to win. Change a number in
+`attitude` and they follow it; or write rules of your own:
 
 ```
 darling: player?   // fields: the one I stand by, and the promises I have broken for them
@@ -1217,7 +1225,8 @@ override on_second() {
 }
 ```
 
-- **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)`, `me.demand_freedom(lord)` (the
+- **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)`, `me.demand_freedom(lord)`,
+  `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)` (the
   table "Deeds" above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
   betrayal, on my lord the rebellion - with the line (`break_peace`, `betray`), the war on those on their side and the
   memory of it that go with each. They work in every handler (`on_refuse_peace() { me.threaten(them) }`) and in the
@@ -1230,9 +1239,13 @@ override on_second() {
   meant for the minute: 10% of the minutes, whenever in them.
 - **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
 - `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
-  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()` -, each to be replaced with `override`.
-- Alliances offered, demands for vassalage, peace in a quiet war and what an AI does about Wonders are the mod's
-  yet, once a minute.
+  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()`, `seek_ally()` with `ally_score(p)`,
+  `demand_submission()`, `offer_quiet_peace()` with `quiet_peace_score(p)`, `protect_weaker()`, `could_be_my_vassal(p)` -, each to be replaced
+  with `override`. The offers and demands are one a minute (the field `last_offer`), in that order: each asks its candidates the best first
+  (`by_score(players, scores)`), and one the mod refuses (asked lately, an ally of its can't stand them) passes the
+  question to the next.
+- What stays the mod's own, once a minute: what an AI says about Wonders, a refused threat carried out, and an ally
+  allied with its enemy (the ultimatum).
 
 Every PC of a multiplayer game runs it alike. A mistake in it ends that second's run - told in the log, with the code it stopped at.
 

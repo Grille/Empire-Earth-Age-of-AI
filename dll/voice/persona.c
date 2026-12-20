@@ -126,7 +126,7 @@ internal void line_unknown(struct tlex *l, const char *key, size_t n, const char
 // its layers that has the key (mod/computer.eeai the last); a mistake (or no number) passes it to the next layer, and
 // with none left the answer is no (told once). The rules around them (who may be asked, timers, the offers) stay
 // diplo.c's.
-internal const char *const k_decide_keys[D_N] = { "peace_score", "seek_ally", "ally_score" };
+internal const char *const k_decide_keys[D_N] = { "peace_score" };
 internal int decide_key(const char *key) { int k = 0; while (k < D_N && strcmp(key, k_decide_keys[k])) k++; return k; }
 
 #define MAX_PERSONAS 32
@@ -599,7 +599,7 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
         if (p->nprio < 16) { p->prio_key[p->nprio] = os_strdup(key); p->prio_val[p->nprio++] = os_strdup(v->src); }
     } else if (!strcmp(sec, "decide")) {
         int k = decide_key(key);
-        if (k == D_N) { tl_error(l, "an unknown decision (peace_score, seek_ally, ally_score)"); return; }
+        if (k == D_N) { tl_error(l, "an unknown decision (peace_score; seek_ally and ally_score are mod/computer.eeai's on_second rules now)"); return; }
         free(p->decide[k]);
         p->decide[k] = os_strdup(v->src);
     } else if (!strcmp(sec, "lines")) {
@@ -1001,7 +1001,7 @@ internal void persona_priorities(ee_player *pl, unsigned idx) {
     }
 }
 internal double persona_decide(ee_player *pl, int k, ee_player *them, ee_player *enemy) {
-    static const double no[D_N] = { -100, 0, -100 };   // peace refused, no ally sought, nobody asked
+    static const double no[D_N] = { -100 };   // peace refused
     const struct persona *p = persona_of(pl);
     if (!p && g_has_computer) p = &g_computer;
     const char *tried[LAYERS_MAX + 1];
@@ -1028,7 +1028,7 @@ internal double persona_decide(ee_player *pl, int k, ee_player *them, ee_player 
             x_error("decide %s of %s: not a number - the next layer's instead", k_decide_keys[k], q->file);
             continue;
         }
-        return k == D_SEEK_ALLY ? x.n : x.n * 100;   // a score: the language's shares, the code's points (opinion -100..100)
+        return x.n * 100;   // a score: the language's shares, the code's points (opinion -100..100)
     }
     return no[k];
 }

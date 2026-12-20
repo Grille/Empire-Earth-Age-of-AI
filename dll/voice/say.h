@@ -24,7 +24,7 @@ enum line_kind {
 };
 
 // what an AI wants, from its personality's texts (persona_decide) - the rules around them are diplo.c's
-enum decide { D_PEACE_SCORE, D_SEEK_ALLY, D_ALLY_SCORE, D_N };
+enum decide { D_PEACE_SCORE, D_N };   // (seek_ally and ally_score until 2026-12-20: on_second's rules now)
 
 // the debug chat's kinds (ai_say), each with its cooldown (chat.c)
 enum chat_kind { CHAT_SAY, CHAT_EPOCH, CHAT_ATTACK, CHAT_ROUTE, CHAT_TOWER, CHAT_WALL, CHAT_SIEGE, CHAT_COUNTER,

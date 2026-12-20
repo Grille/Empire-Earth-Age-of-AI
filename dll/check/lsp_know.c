@@ -523,13 +523,11 @@ internal const char *const k_lsp_rec_doc[][2] = {
     { "lines", "What it says: a line per situation, `greeting => [...]` - worked out each time it is said." },
     { "style", "ageofai.ini settings for this AI (ai_style=1): read once." },
     { "priorities", "What this AI saves for (ai_style=1): worked out every 10 s." },
-    { "decide", "Its decisions as numbers: peace_score, seek_ally, ally_score - worked out at each." },
+    { "decide", "Its decisions as numbers: peace_score - worked out at each." },
     { "prompt", "What its language model is told, instead of mod\\prompt.eeai's texts." },
 };
 internal const char *const k_lsp_decide_doc[D_N] = {
     "Whether it takes peace with them: a score, above 0 yes (opinion and more - mod\\computer.eeai's rule the base)",
-    "Whether it looks for an ally now: above 0 yes",
-    "Whom it asks: the score of them as an ally, the highest asked",
 };
 internal void lsp_keys(struct lsp_items *it, const char *text, const char *path, const char *rec) {
     char present[2000] = " ";   // the keys the record has already
