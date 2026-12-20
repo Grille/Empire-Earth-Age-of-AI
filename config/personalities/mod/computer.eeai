@@ -525,9 +525,11 @@ would_leave(p) {
 }
 
 // attitude.war, and claim_war for a mine of theirs I have claimed for 10 minutes: a peace ended - announced by a threat
-// first, as often as attitude.threaten says. Where I can't afford the war I only threaten, if I bluff at all
+// first, as often as attitude.threaten says. Where I can't afford the war I only threaten, if I bluff at all. A vassal's war
+// is its lord's: not on one whose side is stronger than I am
 end_peace(p) {
     if me.same_side(p) || p.income_share(me) > 0 || (p.gave_in_minutes(me) ?? 10) < 10 { return }
+    if p.lord != null && p.lord.alive && p.side_strength(me) > me.strength { return }
     let for_the_mine = (me.claim_minutes(p) ?? 0) >= 10 ? me.attitude(p, "claim") * me.attitude(p, "claim_war") : 0
     let often = faithless * (max(0, me.attitude(p, "war")) + for_the_mine)
     let bluff = max(0, min(100%, me.attitude(p, "bluff")))

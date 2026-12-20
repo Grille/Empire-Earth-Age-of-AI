@@ -1006,7 +1006,9 @@ What a role means for what the AI does is the `attitude` record: a number per de
   answers as to the diplomacy screen's "becomes vassal" (the demander four times as strong, by its `yield`), with
   `accept_vassalage` or `refuse_vassalage`. You get the demand as a standing offer - a line in the chat and a card on the
   diplomacy screen with Accept and Reject (or set the AI to allied): accepted, you are its vassal - allied, "Your
-  lord" on the screen, and its line `they_accept_vassalage`; declaring war on it frees you again (a betrayal like any).
+  lord" on the screen, and its line `they_accept_vassalage`; declaring war on it frees you again (a betrayal like any). Until then its wars and peaces are
+  yours, as they are any vassal's: at war with whom it is at war with, at peace with the others, no war, peace or
+  alliance of your own - and whoever attacks a vassal is at war with its lord.
   The war goes on until you accept, and the demand is off once the AI is no longer 3/4 of `demand_vassal` times
   as strong. With the demand it asks `demand_share` of what its vassal gathers from then on (one number: 25%, 50%
   or 75%, 0 none - an income share as the diplomacy screen's, running until a treaty of the two changes it or the
@@ -1041,7 +1043,8 @@ What a role means for what the AI does is the `attitude` record: a number per de
   an alliance left),
   not while an offer stands between the two, not while the peace is paid for (they pay it
   a share of their income, or gave in to its threat in the last 10 minutes), and not while it is at
-  war with someone no weaker than itself. eeaimod's: `war_prey
+  war with someone no weaker than itself, and not on a vassal whose lord's side is stronger than the AI (it would be
+  at war with the lord too). eeaimod's: `war_prey
   = 200%`, `war_enemy = 100%`, `war_nobody = 50%`, the others 0.
 - `leave` - ending an alliance without a war: an AI allied with a player for 10 minutes leaves by the role's number
   times its chance a minute ((100% - loyalty) / 10), 0 never - the two are at peace from then on, with its line

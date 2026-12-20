@@ -15,7 +15,7 @@
 struct text_key { const char *key, *ph; };
 // k_sys: the system lines the player reads (mod/system.eeai)
 internal const struct text_key k_sys[] = {
-    { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "vassal_ask_lord", "" }, { "diplo_vassal", "" }, { "first_contact", "" }, { "offer_by_stance", "" },
+    { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "vassal_ask_lord", "" }, { "vassal_war", "names" }, { "vassal_peace", "names" }, { "diplo_vassal", "" }, { "first_contact", "" }, { "offer_by_stance", "" },
     { "block_peace", "ally" }, { "block_unity", "ally" }, { "veto_own", "ally" }, { "veto_block", "ally" },
     { "alliance_offer", "" }, { "capitulation", "tribute" }, { "peace_offer", "" }, { "protection_offer", "" }, { "protection_offer_share", "share" }, { "vassal_demand", "" }, { "vassal_demand_share", "share" }, { "tribute_sent", "tribute" }, { "spoils_share", "tribute" }, { "spoils_resented", "" },
     { "victory_vassals", "" }, { "victory_none", "" }, { "victory_not_yet", "names" }, { "chat_unread", "" },
@@ -142,7 +142,7 @@ internal const char *x_code_placeholders(const char *file, const char *sec, cons
 internal const char *x_code_has(const char *file, const char *sec, const char *key) {
     (void)file;
     if (!*sec && !strcmp(key, "on_second()")) return " !them ";   // of no one (persona.c ON_SECOND)
-    if (!strcmp(sec, "system") && (!strcmp(key, "vassal_ask_lord") || !strcmp(key, "diplo_vassal"))) return " lord ";
+    if (!strcmp(sec, "system") && (!strcmp(key, "vassal_ask_lord") || !strcmp(key, "vassal_war") || !strcmp(key, "vassal_peace") || !strcmp(key, "diplo_vassal"))) return " lord ";
     if (!strcmp(sec, "prompt") && !strcmp(key, "terms_vassal")) return " lord ";
     if (!os_strcmpi(file, "language.eeai") && !strcmp(sec, "vassal_of")) return " lord ";   // used in diplo_vassal only
     return NULL;

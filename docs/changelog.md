@@ -264,7 +264,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   ally's sake - an AI at war with you offers it to you. Else, after 5 to 15 minutes, the AI tells its ally to
   choose: "leave your alliance with them, or I leave ours" - another AI answers by how strong and how believable
   the one asking is, you get it as a card on the diplomacy screen with 3 minutes to answer. Refused, it leaves the
-  alliance (no war). A vassal is simply ordered out of its old alliances by its lord.
+  alliance (no war). A vassal has no say in it: its lord's wars and peaces are its own (below).
+- **Diplomacy - vassals follow their lord:** a vassal was only allied with its lord and kept its own wars: it sent you
+  to its lord when you asked it for peace, and fought on when the lord made peace with you. Now whoever its lord is
+  at war with, it is at war with too, and its lord's peace or alliance with someone is peace with the vassal. Attack a
+  vassal and you are at war with its lord. The same goes for you as a vassal - the price of it: you take over your
+  lord's wars, also on an ally of yours, and its peaces; a message says with whom. You declare no war and make no
+  peace or alliance of your own any more, only war on your lord sets you free. Computer players think twice
+  before they break the peace with a vassal whose lord's side is stronger than they are.
 - **Diplomacy screen - an offer's lines are sentences:** a line of your offer reads as a sentence now - "You give
   100 (140) Gold", "Temur declares war on Benedict", "Hedda gives 25% of all income" - in place of a row of buttons.
   The underlined words in colour are the ones to click: who gives or declares it, the resource, the other player,

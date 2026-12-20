@@ -703,8 +703,13 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   P2 allied with P3 again: P2-P4 peace at once, P2 offers P1 peace; ignored for 2 min: block split, P3/P4 with P1.
 - Veto: P3+P4 a block, P2 pays P3 3000 (opinion 35) and offers peace (score 47). P2 had just declared war on P4:
   refused, refuse_peace_my_ally names P4. Without that: accepted, P2-P4 peace through the block at once.
-- Vassal: P3 capitulates to P4, P2 declares war on P3, then pays P4 and offers peace: P4 accepts (the vassal has no
-  say), P3 makes peace with P2 and says grumble_at_lord. P2 offers the vassal P3 peace itself: refuse_peace_as_vassal ("talk to
+- Vassals follow their lord (ai/vassals.c, "# vassals:" in the log; the human too with `block_observer=1`):
+  `diplo capit 6 5`, then `neutral 3 5 enemy` / `neutral` / `allied` - P3-P6 at war / at peace / at peace by the next
+  `neutral`; `diplo break 3 6` at peace - P3 at war with P5 too; `neutral 1 4 enemy`, `diplo demand 4 1`, `dscreen select 4`,
+  `dscreen tr accept` - P1 has P4's wars and peaces, the system lines vassal_war and vassal_peace, Peace and Alliance grey
+  (lord); its own `neutral 1 6 enemy` is undone at once.
+- Vassal: P3 capitulates to P4, P2 declares war on P3 (so on P4), then pays P4 and offers peace: P4 accepts (the vassal has
+  no say), P3 makes peace with P2 and says grumble_at_lord. P2 offers the vassal P3 peace itself: refuse_peace_as_vassal ("talk to
   P4"); P4 declares war on P3: no longer a vassal, P3 answers the war.
 - Reputation: P2 breaks its alliance with P5: P3 (loyalty 70) -10.5, P4 (loyalty 95) -14 towards P2. P3 capitulates
   to P4, P4 attacks it at once: P2 (loyalty 35) -26, P5 (loyalty 60) -45 towards P4 (x5), P3 itself -78.

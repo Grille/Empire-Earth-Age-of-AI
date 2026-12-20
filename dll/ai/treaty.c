@@ -365,10 +365,12 @@ internal const char *treaty_check(const struct treaty *t) {
             break;
         case TI_PEACE:
             if (relation_of(t->from, t->to) != REL_ENEMY && relation_of(t->to, t->from) != REL_ENEMY) return "ds_tr_r_peace";
+            if (is_vassal(t->from) || is_vassal(t->to)) return "ds_tr_r_lord";   // (its lord's to make: ai/vassals.c)
             calm = 1;
             break;
         case TI_ALLIANCE:
             if (relation_of(t->from, t->to) == REL_ALLIED && relation_of(t->to, t->from) == REL_ALLIED) return "ds_tr_r_allied";
+            if (is_vassal(t->from) || is_vassal(t->to)) return "ds_tr_r_lord";
             calm = 1;
             break;
         case TI_SHARE: {   // a step, another than runs now, once a giver; all of by's takers' together SHARE_MAX at most
@@ -383,6 +385,7 @@ internal const char *treaty_check(const struct treaty *t) {
         }
         case TI_WAR: {
             ee_player *px = player_at(it->third);
+            if (is_vassal(by) && it->third != g_lord[by]) return "ds_tr_r_lord";   // (on its lord: its rebellion)
             if (it->third == other) {   // war on the other side: the proposer's declaration or threat
                 if (by != t->from || against) return "ds_tr_r_player";
                 if (relation_of(by, other) == REL_ENEMY || relation_of(other, by) == REL_ENEMY) return "ds_tr_r_at_war";
@@ -395,7 +398,7 @@ internal const char *treaty_check(const struct treaty *t) {
             break;
         }
         case TI_VASSAL:
-            if (!mod_ai(by) || is_vassal(by) || g_lord[other] == by) return "ds_tr_r_vassal";
+            if (!mod_ai(by) || is_vassal(by) || vassal_top(other) == by) return "ds_tr_r_vassal";
             calm = 1;
             break;
         case TI_FREE:   // by's own vassal, the other side

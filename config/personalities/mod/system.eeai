@@ -36,6 +36,11 @@ system = {
     // your peace offer to a vassal
     // in braces: {me} {lord}
     vassal_ask_lord => "{me} is a <vassal>vassal</vassal> of {lord}: negotiate with its <lord>lord</lord>.",
+    // you are a vassal: whom your lord's war or peace has put you at war or at peace with
+    // in braces: {me} (you) {lord} {names}
+    vassal_war => "As a <vassal>vassal</vassal> of {lord} you are now at <war>war</war> with {names}.",
+    // in braces: {me} (you) {lord} {names}
+    vassal_peace => "As a <vassal>vassal</vassal> of {lord} you are now at <neutral>peace</neutral> with {names}.",
     // the diplomacy screen: a vassal's row, in its civilization's column (after the civilization's name, if any)
     // in braces: {me} {lord} {them} (you)
     diplo_vassal => "{lord == them ? word.vassal : word.vassal_of}",
