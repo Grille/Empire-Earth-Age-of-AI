@@ -414,6 +414,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- **Computer players no longer lose count in big games.** Many of their lists stopped at a fixed number: 128 soldiers
+  and 256 enemies in the defence of a town, 64 towers, 16 enemy docks, the first 16 Hospitals. Whatever came after
+  that was ignored. The lists now grow as needed. With more than 64 Hospitals and Temples the game could even crash.
 - **A crash when a unit was priced for a human player.** The mod read the computer players' cheat setting there, which a
   human player doesn't have: mostly harmless, rarely a crash.
 - Turning the camera over a large map no longer fills the game's memory until its picture stands still. Every plant in

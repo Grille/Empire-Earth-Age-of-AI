@@ -76,7 +76,7 @@ internal int unit_fighting(ee_unit *u) {
     return t && unit_alive(t);
 }
 
-struct threat_scan { ee_player *pl; int nb; ivec2 b[512]; int ne; ivec2 e[512]; };   // own buildings, enemy soldiers
+struct threat_scan { ee_player *pl; int nb; ivec2 *b; int ne; ivec2 *e; };   // own buildings, enemy soldiers
 internal void home_threat_unit(ee_unit *u, void *ctx) {
     struct threat_scan *h = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -84,9 +84,9 @@ internal void home_threat_unit(ee_unit *u, void *ctx) {
     if (!o || !unit_alive(u)) return;
     int fam = unit_type_get_class_id(td);
     if (o == h->pl) {
-        if ((class_is_building(fam)) && !is_wall(unit_type_get_id(td)) && h->nb < 512) h->b[h->nb++] = unit_get_tile(u);
+        if ((class_is_building(fam)) && !is_wall(unit_type_get_id(td))) list_add(h->b, h->nb, unit_get_tile(u));
     } else if (player_get_index(o) > 0 && is_enemy(h->pl, o) && (is_soldier(td) || is_siege(unit_type_get_id(td))) &&
-               seen_by(u, h->pl) && h->ne < 512) h->e[h->ne++] = unit_get_tile(u);
+               seen_by(u, h->pl)) list_add(h->e, h->ne, unit_get_tile(u));
 }
 // enemy soldiers and siege the AI sees within 20 tiles of any of its buildings: an army in its territory
 internal int home_threat(ee_player *pl) {

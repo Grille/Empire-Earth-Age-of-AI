@@ -924,7 +924,6 @@ internal void sq_hunt(ee_player *pl, unsigned idx, int i, uint32_t now) {
 #define SQ_STRIKE_AREA 5
 #define SQ_STRIKE_MIN 600.0f
 #define SQ_STRIKE_FLEE 14
-#define SQ_STRIKE_N 128
 internal float sq_strike_worth(ee_unit *u, ee_unit_type *td) {
     int t = unit_type_get_id(td), cl = unit_type_get_class_id(td);
     float w = (float)unit_get_hp(u);
@@ -936,14 +935,14 @@ internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
     struct sq_st *z = &g_sq[idx];
     struct sq *q = &z->s[i];
     static unsigned char sel[FL_ES];
-    static struct { ee_unit *u; ivec2 p; float w; } e[SQ_STRIKE_N];
+    static struct { ee_unit *u; ivec2 p; float w; } *e;
     ivec2 c = sq_center(q);
     int subs = 0;
     for (int k = 0; k < q->n; k++) subs += nv_role(unit_get_type_data(q->u[k])) == NR_MSUB;
     if (sq_enemies(q->ocean, c, SQ_STRIKE_FLEE, sel) && sq_ratio(q, sel) < 1.0f) { sq_state(q, SQS_FLEE, now); sq_go(pl, q, sq_to_main(z, q, c), 0, now); return; }
     int ne = 0;
     if (subs)
-        for (struct grid_it it = grid_it_box(c.x, c.y, SQ_STRIKE_R + SQ_STRIKE_RANGE, 1); grid_it_next(&it) && ne < SQ_STRIKE_N; ) {
+        for (struct grid_it it = grid_it_box(c.x, c.y, SQ_STRIKE_R + SQ_STRIKE_RANGE, 1); grid_it_next(&it) && list_room(e, ne + 1); ) {
             ee_unit *u = it.u;
             ee_unit_type *td = it.td;
             ee_player *o = unit_get_owner(u);
@@ -1097,7 +1096,7 @@ internal void sq_tick(ee_player *pl, unsigned idx, struct fleet *f, uint32_t now
         int oc = fl_ship_ocean(f->u[k]), o = 0;
         if (!oc) continue;
         while (o < noc && oceans[o] != oc) o++;
-        if (o == noc) { if (noc == 4) continue; oceans[noc++] = oc; }
+        if (o == noc) { if (noc == 4) continue; oceans[noc++] = oc; }   // LIMIT: rows per sea
         int role = nv_role(unit_get_type_data(f->u[k]));
         nship[o]++; nfrig[o] += role == NR_FRIG; nsub[o] += sq_hunter(role); nmsub[o] += role == NR_MSUB;
     }

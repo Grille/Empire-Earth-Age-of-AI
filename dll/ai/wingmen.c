@@ -50,7 +50,6 @@
 #define WM_ESC_R 10.0f       // the enemy's aircraft within this of the position, their stage or a bomber of the wing are theirs
 #define WM_ESC_LAG 2.0f      // they come into the guns' reach this long after the wing's first bomber
 #define WM_ESC_NEAR 4.0f     // a bomber of the wing in the air within this of the guns' reach: they stay
-#define WM_FOES 24
 enum { WMP_NONE, WMP_GATHER, WMP_OUT };
 struct wm_fit { ivec2 q; float ein, fhp, fsp, fprice; int nmax, ri[WM_MAX]; uint8_t cov[AD_THREATS]; };
 internal struct wm_st {
@@ -248,11 +247,11 @@ internal void wm_watch(ee_player *pl, unsigned idx, struct as_st *s, uint32_t no
     float est = remb >= 0 ? remb : w->lb / sp + AT_UP_S - (float)(now - w->t0) / 1000.0f;
     int up = !w->up && (w->phase == WMP_GATHER || est <= w->td + AT_STAGE_S), again = w->up && now - w->o_t >= 2000, off = 0, there = w->n >= w->need;
     // the enemy's aircraft seen near the position, the stage or a bomber of the wing, and how many of the escort are on each
-    ee_unit *foe[WM_FOES];
-    uint8_t fon[WM_FOES];
+    static ee_unit **foe;
+    static uint8_t *fon;
     int nfoe = 0;
     if (w->up && again) {
-        for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nfoe < WM_FOES; ) {
+        for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(foe, nfoe + 1) && list_room(fon, nfoe + 1); ) {
             ee_unit *u = it.u;
             ee_player *o = unit_get_owner(u);
             if (!o || player_get_index(o) <= 0 || !is_enemy(pl, o) || !unit_alive(u) || !is_air_class(unit_type_get_class_id(it.td)) || !unit_on_map(u) || !seen_by(u, pl)) continue;

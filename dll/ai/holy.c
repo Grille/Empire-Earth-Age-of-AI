@@ -76,7 +76,6 @@
 #define HL_ALONE 5
 #define HL_HURT 0.6f
 #define HL_UNITS 64
-#define HL_SEEN 512
 internal const int k_hl_tech[6] = { 1018, 1013, 1017, 1019, 1022, 1016 };   // dbtechtree: earthquake, fire, volcano, plague, hurricane, malaria
 enum { HLP_QUAKE, HLP_FIRE, HLP_VOLCANO, HLP_PLAGUE, HLP_HURRICANE, HLP_MALARIA, HLP_N };
 internal struct hl_st {
@@ -277,7 +276,7 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
     if (h->t && now - h->t < HL_EVERY) return;
     h->t = now ? now : 1;
     static ee_unit *pro[HL_UNITS], *pri[HL_UNITS];
-    static ivec2 town[64];
+    static ivec2 *town;
     int npro = 0, npri = 0, ntown = 0, temple = 0, making = 0;
     FOR_PLAYER_UNITS(u, pl) {
         ee_unit_type *td = unit_get_type_data(u);
@@ -298,7 +297,7 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
                     making |= d && tech_data_get_is_object(d);
                 }
             }
-            else if (ntown < 64) town[ntown++] = unit_get_tile(u);
+            else list_add(town, ntown, unit_get_tile(u));
         }
     }
     // THE LOST (the player 2026-11-16, agreeing to it: one AI trained 14 priests in an hour, their conversions walking
@@ -347,7 +346,7 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
     // PROPHETS
     struct { int id; ivec2 strike; uint32_t strike_t; } keep[HL_UNITS];
     int nk = 0;
-    static ee_unit *seen[HL_SEEN];
+    static ee_unit **seen;
     int escorted = 0;   // one prophet's strike escorted a look
     for (int i = 0; i < npro; i++) {
         ee_unit *u = pro[i];
@@ -448,10 +447,10 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
         // where its own stand by to finish them, else the plague; ships a hurricane (its own Temple's protection is
         // against the enemy's powers, not its own).
         if (!casting && ivec2_dist2(p, home) <= HL_HOME_R * HL_HOME_R) {
-            static ivec2 es[HL_SEEN];
-            static uint8_t ek[HL_SEEN];
+            static ivec2 *es;
+            static uint8_t *ek;
             int ne = 0;
-            for (struct grid_it it = grid_it_box(p.x, p.y, HL_DEFEND, 1); grid_it_next(&it) && ne < HL_SEEN; ) {
+            for (struct grid_it it = grid_it_box(p.x, p.y, HL_DEFEND, 1); grid_it_next(&it) && list_room(es, ne + 1) && list_room(ek, ne + 1); ) {
                 ee_player *o = unit_get_owner(it.u);
                 int kd = o && hl_foe(pl, o) && unit_alive(it.u) && seen_by(it.u, pl) ? hl_kind(it.td) : -1;
                 if (kd == HLK_SOLDIERS && land && bk_land_of(unit_get_tile(it.u)) != land) continue;   // A PROPHET'S WAY: soldiers on its land
@@ -516,7 +515,7 @@ internal void holy_tick(ee_player *pl, uint32_t now) {
         if (!casting) {
             // what it knows within HL_REACH: the best place for each kind of power
             int nseen = 0;
-            for (struct grid_it it = grid_it_box(p.x, p.y, HL_REACH, 1); grid_it_next(&it) && nseen < HL_SEEN; ) {
+            for (struct grid_it it = grid_it_box(p.x, p.y, HL_REACH, 1); grid_it_next(&it) && list_room(seen, nseen + 1); ) {
                 ee_player *o = unit_get_owner(it.u);
                 if (!o || !hl_foe(pl, o) || !unit_alive(it.u) || !seen_by(it.u, pl) || ivec2_dist2(unit_get_tile(it.u), p) > HL_REACH * HL_REACH) continue;
                 if (land && hl_kind(it.td) != HLK_SHIPS && bk_land_of(unit_get_tile(it.u)) != land) continue;   // A PROPHET'S WAY: on its land (ships on the water by it)

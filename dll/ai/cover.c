@@ -24,7 +24,7 @@
 // the Hospitals, the Docks, elsewhere; Hospitals and Docks standing; what fall_back did.
 //
 // fall_back ([ai_base], bits; [autotest] v_fall_back for the variant players; per unit, never an attack called back):
-// 1 HEAL: a land unit worth fall_back_value (100) or more below fall_back_hp (40%) of its hit points walks to the
+// 1 HEAL: a land unit worth fall_back_value (100) or more below fall_back_hp (60%) of its hit points walks to the
 //   nearest own Hospital on its land within fall_back_dist (60) tiles (none seen near it) and stays until 90% (4
 //   minutes at most) - its attack subgroup's orders refused meanwhile (landing.c hook_asg_give_goal) - then rejoins.
 // 2 BREAK: a land unit with enemies seen near (its cell or the cells around) whose fight is clearly lost - the
@@ -46,8 +46,6 @@ internal int g_fb_ratio = 50, g_fb_hp = 40, g_fb_value = 100, g_fb_dist = 60, g_
 #define FALL_BACK(idx) PV(idx, g_v_fall_back, g_fall_back)
 #define CV_N 8192
 #define CV_TOMB ((ee_unit *)1)
-#define CV_HOLD 128
-#define CV_MIL 2048
 #define CV_CELL 8
 #define CV_CELLS 64
 // IN ITS REACH (the player 2026-11-30: "i belive the curently selected unit is suposed to heal, but its standing outside
@@ -78,8 +76,8 @@ internal struct cv_pl {
     unsigned samples, mil, dmg, dmgq;
     float heal_h, heal_d, heal_o;
     int nhs, ndk, ncv, base;
-    ivec2 b, h[16], dk[16], cv[64];   // the base; own Hospitals, Docks, defences
-    struct cv_hold hold[CV_HOLD]; int nh;
+    ivec2 b, *h, *dk, *cv;   // the base; own Hospitals, Docks, defences: all of them (base/list.h)
+    struct cv_hold *hold; int nh;
     unsigned heal_sent, heal_done, broke, back, refused, judged;   // since the last line
     struct cv_brk brk[256];
     uint32_t end_t;
@@ -87,7 +85,11 @@ internal struct cv_pl {
 } g_cv[PLAYER_SLOTS];
 internal uint8_t g_cv_foe[CV_CELLS][CV_CELLS], g_cv_seen[CV_CELLS][CV_CELLS];   // enemy fighters per 8-tile cell (all / seen)
 internal struct st_side g_cvs_own, g_cvs_foe;
-internal void cover_new_game(void) { memset(g_cvr, 0, sizeof g_cvr); g_cvr_n = 0; g_cvr_purge = 0; memset(g_cv, 0, sizeof g_cv); }
+internal void cover_new_game(void) { 
+    memset(g_cvr, 0, sizeof g_cvr); g_cvr_n = 0; g_cvr_purge = 0;
+    for (int i = 0; i < PLAYER_SLOTS; i++) { list_free(g_cv[i].h); list_free(g_cv[i].dk); list_free(g_cv[i].cv); list_free(g_cv[i].hold); }
+    memset(g_cv, 0, sizeof g_cv);
+}
 
 // The tables are keyed by the unit's serial, not its address (lockstep: an address is the PC's allocator's - its probe
 // path, and a new unit at a dead one's address taking over its record, made the table fill differently on each PC)
@@ -386,7 +388,7 @@ internal int cv_held(struct cv_pl *c, ee_unit *u) {
 }
 
 // THE SCAN: own Hospitals, Docks and defences (finished), the enemy fighters by cell, and the own military units
-internal ee_unit *g_cv_units[CV_MIL];
+internal ee_unit **g_cv_units;
 internal int g_cv_nu;
 internal void cv_scan(ee_player *pl, struct cv_pl *c) {
     c->nhs = c->ndk = c->ncv = 0; g_cv_nu = 0;
@@ -403,10 +405,10 @@ internal void cv_scan(ee_player *pl, struct cv_pl *c) {
             if (class_is_building(fam)) {
                 float rg, at;
                 if (!unit_is_built(u)) continue;
-                if (t == UT(B_HOSPITAL) && c->nhs < 16) c->h[c->nhs++] = p;
-                else if (t == UT(B_DOCK) && c->ndk < 16) c->dk[c->ndk++] = p;
-                else if (defence_stats(u, &rg, &at) && at > 0 && c->ncv < 64) c->cv[c->ncv++] = p;
-            } else if (cv_mil(td) && g_cv_nu < CV_MIL) g_cv_units[g_cv_nu++] = u;
+                if (t == UT(B_HOSPITAL)) list_add(c->h, c->nhs, p);
+                else if (t == UT(B_DOCK)) list_add(c->dk, c->ndk, p);
+                else if (defence_stats(u, &rg, &at) && at > 0) list_add(c->cv, c->ncv, p);
+            } else if (cv_mil(td)) list_add(g_cv_units, g_cv_nu, u);
             continue;
         }
         if (!is_enemy(pl, o)) continue;
@@ -535,7 +537,7 @@ internal int cv_cover(ee_player *pl, struct cv_pl *c, ivec2 p, unsigned a, ivec2
 }
 internal void cv_take(struct cv_pl *c, ee_unit *u, int kind, ivec2 t, uint32_t now, ee_attack_group *g, uint32_t gid,
                       int home) {
-    if (c->nh >= CV_HOLD) return;
+    if (!list_room(c->hold, c->nh + 1)) return;
     if (!cl_take(u, kind == 1 ? CLP_REPAIR : CLP_SURVIVE, kind == 1 ? CLW_HEAL : CLW_COVER, CL_SURVIVE_T)) return;   // ORDERS BY PRIORITY (claims.c): nobody sends it back out meanwhile
     if (kind == 1) cl_stance(u, 1);   // stand ground while it heals
     struct cv_hold *h = &c->hold[c->nh++];

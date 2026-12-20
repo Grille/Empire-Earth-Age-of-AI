@@ -190,7 +190,7 @@ internal int can_place_open(ee_player *pl, int type, ivec2 p) {
     return (!g_ground_rule || ground_unlevelled(type) || ground_keeps(p.x, p.y, sz)) && tb_access_ok(pl, p.x, p.y, sz);
 }
 
-struct def_scan { ee_player *pl; int bx, by; int d2[PLAYER_SLOTS], x[PLAYER_SLOTS], y[PLAYER_SLOTS]; int towers, tx[64], ty[64]; };
+struct def_scan { ee_player *pl; int bx, by; int d2[PLAYER_SLOTS], x[PLAYER_SLOTS], y[PLAYER_SLOTS]; int towers, *tx, *ty; };
 internal void def_scan_unit(ee_unit *u, void *ctx) {
     struct def_scan *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -198,7 +198,7 @@ internal void def_scan_unit(ee_unit *u, void *ctx) {
     int fam = unit_type_get_class_id(td), x = unit_get_x(u), y = unit_get_y(u);
     if (!class_is_building(fam)) return;
     if (owner == s->pl) {
-        if (is_tower_type(unit_type_get_id(td)) && s->towers < 64) { s->tx[s->towers] = x; s->ty[s->towers++] = y; }
+        if (is_tower_type(unit_type_get_id(td)) && list_room(s->tx, s->towers + 1) && list_room(s->ty, s->towers + 1)) { s->tx[s->towers] = x; s->ty[s->towers++] = y; }
         return;
     }
     if (!owner || !is_enemy(s->pl, owner) || !seen_by(u, s->pl)) return;
@@ -220,8 +220,7 @@ internal void def_refresh(ee_player *pl, unsigned idx, uint32_t now) {
     // the layout's centre: the base point - its main town (econ.c citizens_home moves it there, TOWNS BY WORTH)
     p->bx = build_mgr_get_base_x(bm); p->by = build_mgr_get_base_y(bm);
     struct def_scan *s = &g_scan;
-    memset(s, 0, sizeof *s);
-    s->pl = pl; s->bx = p->bx; s->by = p->by;
+    *s = (struct def_scan){ .pl = pl, .bx = p->bx, .by = p->by, .tx = s->tx, .ty = s->ty };
     for (int i = 0; i < PLAYER_SLOTS; i++) s->d2[i] = 0x7FFFFFFF;
     grid_each(def_scan_unit, s);
     for (int k = 0; k < 2; k++) {   // the two nearest enemies
@@ -440,7 +439,7 @@ internal int tower_crowds(ee_player *pl, int x, int y) {   // ONE RING AN AREA: 
 internal ivec2 g_tn_main[PLAYER_SLOTS];   // TOWNS BY WORTH: the main town's anchor (the base point while there is none)
 internal int16_t g_tn_cl[2048];   // the last scan's building i: its town (-1: a tower)
 
-struct encl_scan { ee_player *pl; unsigned hc; int nb, enemy; ivec2 b[2048]; uint8_t bs[2048], btower[2048], bw[2048]; int16_t bt[2048]; int nd; ivec2 d[16]; int nfoe; ivec2 foe[8]; int neb; ivec2 eb[512]; };
+struct encl_scan { ee_player *pl; unsigned hc; int nb, enemy; ivec2 b[2048]; uint8_t bs[2048], btower[2048], bw[2048]; int16_t bt[2048]; int nd; ivec2 *d; int nfoe; ivec2 foe[8]; int neb; ivec2 *eb; };
 internal void encl_scan_unit(ee_unit *u, void *ctx) {   // own buildings and docks, an enemy building on the continent
     struct encl_scan *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -454,7 +453,7 @@ internal void encl_scan_unit(ee_unit *u, void *ctx) {   // own buildings and doc
     if (!o || (!class_is_building(fam)) || !unit_alive(u) || is_wall(t)) return;
     ivec2 p = unit_get_tile(u);
     if (o == s->pl) {
-        if (t == UT(B_DOCK) && s->nd < 16) s->d[s->nd++] = p;
+        if (t == UT(B_DOCK)) list_add(s->d, s->nd, p);
         if (s->nb < 2048) {   // its tile is its footprint's corner (packing.c), size its side
             int sz = unit_type_get_size(td);
             s->bs[s->nb] = (uint8_t)(sz < 1 ? 1 : sz > 16 ? 16 : sz);
@@ -465,7 +464,7 @@ internal void encl_scan_unit(ee_unit *u, void *ctx) {   // own buildings and doc
         }
     } else if (player_get_index(o) > 0 && ((is_enemy(s->pl, o) && seen_by(u, s->pl)) || ally_untrusted(s->pl, o))) {   // diplo.c TRUST: an ally not trusted yet as an enemy here
         if (area_id(p, 2) == s->hc) s->enemy = 1;
-        if (s->neb < 512) s->eb[s->neb++] = p;   // the town ring keeps halfway to them
+        list_add(s->eb, s->neb, p);   // the town ring keeps halfway to them
     }
 }
 internal int encl_walled(int x, int y);
@@ -746,7 +745,9 @@ internal void encl_plan(ee_player *pl, unsigned idx, struct def_plan *p, uint32_
         else if (waited[idx] < 12) { waited[idx]++; e->t = now > 55000 ? now - 55000 : 1; return; }
     }
     static struct encl_scan s;
+    ivec2 *d0 = s.d, *eb0 = s.eb;   // the lists kept
     memset(&s, 0, sizeof s);
+    s.d = d0; s.eb = eb0;
     s.pl = pl; s.hc = hc;
     grid_each(encl_scan_unit, &s);
     ivec2 mt = ring_assign(&s, idx, b, now);   // TOWNS BY WORTH: the main town's land, not the start's
@@ -949,7 +950,7 @@ internal int coast_spot(ee_player *pl, unsigned idx, struct def_plan *p, struct 
     void *cm = player_get_civ_mgr(pl);
     ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;
     if (!rm) return 0;
-    static struct { int x, y, n; } c[64];
+    static struct { int x, y, n; } *c;
     int nc = 0;
     for (int r = 2; r < 7; r++) {
         uint8_t *list = resource_mgr_list_at(rm, r);
@@ -960,7 +961,7 @@ internal int coast_spot(ee_player *pl, unsigned idx, struct def_plan *p, struct 
             if (!site || unit_type_get_class_id(unit_get_type_data(u)) == CLS_NAVAL_CITIZEN) continue;   // not the fishing boats
             int sx = unit_get_x(site), sy = unit_get_y(site), j = 0;
             while (j < nc && (c[j].x / CT_CELL != sx / CT_CELL || c[j].y / CT_CELL != sy / CT_CELL)) j++;
-            if (j == nc) { if (nc == 64) continue; c[nc].x = sx; c[nc].y = sy; c[nc++].n = 0; }
+            if (j == nc) { if (!list_room(c, nc + 1)) continue; c[nc].x = sx; c[nc].y = sy; c[nc++].n = 0; }
             c[j].n++;
         }
     }
@@ -1492,7 +1493,7 @@ internal int rf_free_pocket(ee_player *pl, unsigned idx, struct encl *e, uint32_
         }
     if (piece) {   // no gate fits there (a corner, a short stretch between trees and buildings): the piece goes
         unit_destroy(piece, 0, 0, 0);
-        if (e->nopen < 32) { e->open_x[e->nopen] = (int16_t)qx; e->open_y[e->nopen++] = (int16_t)qy; }   // built again it shut the pocket again (4 times a game)
+        if (e->nopen < 32) { e->open_x[e->nopen] = (int16_t)qx; e->open_y[e->nopen++] = (int16_t)qy; }   // built again it shut the pocket again (4 times a game) - LIMIT: a ring's record
         if (g_log) fprintf(g_log, "# enclose: P%u wall piece at %d,%d taken down: it shut in a pocket of %d tiles (its unit at %d,%d), no gate fits (town %d's, box %d,%d %dx%d)\n",
                            idx, qx, qy, size, px, py, e->slot, g_shut.x0, g_shut.y0, g_shut.w, g_shut.h);
         return 1;
@@ -1644,7 +1645,7 @@ internal void encl_lay(ee_player *pl, unsigned idx, struct encl *e, ivec2 base, 
             if (rf_run_ok(ax, ay, bx, by)) break;
             if (rf_run_ok(x, y, x, y)) { ax = bx = x; ay = by = y; break; }   // the run would shut something in: this piece alone
             e->skip_shut++;   // even that one would: the next tile
-            if (nskip < 64) { skip[nskip][0] = (int16_t)x; skip[nskip++][1] = (int16_t)y; }
+            if (nskip < 64) { skip[nskip][0] = (int16_t)x; skip[nskip++][1] = (int16_t)y; }   // LIMIT: tiles tried a look
             ax = -1;
         }
         if (ax < 0) return;
@@ -1693,7 +1694,7 @@ internal int sf_pick(ee_player *pl, unsigned idx, uint32_t now) {   // a new for
     void *bmv = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     ee_build_mgr *bm = bmv;
     if (!rm || !build_mgr_has_base(bm)) return 0;
-    static struct { ee_unit *s; int n; } c[64];
+    static struct { ee_unit *s; int n; } *c;
     int nc = 0;
     for (int r = 4; r < 7; r++) {
         uint8_t *list = resource_mgr_list_at(rm, r);
@@ -1704,7 +1705,7 @@ internal int sf_pick(ee_player *pl, unsigned idx, uint32_t now) {   // a new for
             if (!site) continue;
             int j = 0;
             while (j < nc && c[j].s != site) j++;
-            if (j == nc) { if (nc == 64) continue; c[nc].s = site; c[nc++].n = 0; }
+            if (j == nc) { if (!list_room(c, nc + 1)) continue; c[nc].s = site; c[nc++].n = 0; }
             c[j].n++;
         }
     }
@@ -1922,14 +1923,14 @@ internal unsigned g_csiege_orders[PLAYER_SLOTS], g_csiege_skipped[PLAYER_SLOTS];
 #define CS_SEND 40   // the most soldiers one enemy siege weapon or defence going up is answered with
 struct cs_scan {
     ee_player *pl;
-    int nb, bx[256], by[256];           // own buildings
-    int ns; ee_unit *sold[128];          // own soldiers
-    int ne; ee_unit *esiege[16];         // enemy siege weapons seen
-    int nx; int ex[256], ey[256];        // enemy soldiers (positions)
-    int nc; int cx[128], cy[128];        // own citizens (positions)
-    ee_unit *civ[128];                   // own citizens
-    int nu; ee_unit *eu[128];            // enemy soldiers and citizens (militia)
-    int nt; ee_unit *etow[16];           // enemy defences under construction, seen
+    int nb, *bx, *by;           // own buildings
+    int ns; ee_unit **sold;          // own soldiers
+    int ne; ee_unit **esiege;         // enemy siege weapons seen
+    int nx; int *ex, *ey;        // enemy soldiers (positions)
+    int nc; int *cx, *cy;        // own citizens (positions)
+    ee_unit **civ;                   // own citizens
+    int nu; ee_unit **eu;            // enemy soldiers and citizens (militia)
+    int nt; ee_unit **etow;              // enemy defences under construction, seen
 };
 internal void cs_unit(ee_unit *u, void *ctx) {
     struct cs_scan *s = ctx;
@@ -1938,17 +1939,17 @@ internal void cs_unit(ee_unit *u, void *ctx) {
     if (!unit_alive(u) || !owner) return;
     int fam = unit_type_get_class_id(td), type = unit_type_get_id(td), x = unit_get_x(u), y = unit_get_y(u);
     if (owner == s->pl) {
-        if ((class_is_building(fam)) && s->nb < 256) { s->bx[s->nb] = x; s->by[s->nb++] = y; }
-        else if (is_soldier(td) && s->ns < 128) s->sold[s->ns++] = u;
-        else if (is_citizen_type(type) && s->nc < 128) { s->civ[s->nc] = u; s->cx[s->nc] = x; s->cy[s->nc++] = y; }
+        if ((class_is_building(fam)) && list_room(s->bx, s->nb + 1) && list_room(s->by, s->nb + 1)) { s->bx[s->nb] = x; s->by[s->nb++] = y; }
+        else if (is_soldier(td)) list_add(s->sold, s->ns, u);
+        else if (is_citizen_type(type) && list_room(s->civ, s->nc + 1) && list_room(s->cx, s->nc + 1) && list_room(s->cy, s->nc + 1)) { s->civ[s->nc] = u; s->cx[s->nc] = x; s->cy[s->nc++] = y; }
     } else if (is_enemy(s->pl, owner)) {
         ee_unit *bs = unit_get_physics(u);
         float r, a;
-        if ((is_soldier(td) || is_citizen_type(type)) && s->nu < 128 && seen_by(u, s->pl)) s->eu[s->nu++] = u;
-        if ((is_siege(type) || is_ram(type)) && s->ne < 16 && seen_by(u, s->pl)) s->esiege[s->ne++] = u;
-        else if ((class_is_building(fam)) && bs && !unit_is_built(u) && s->nt < 16 && defence_stats(u, &r, &a) &&
-                 seen_by(u, s->pl)) s->etow[s->nt++] = u;
-        else if (is_soldier(td) && s->nx < 256) { s->ex[s->nx] = x; s->ey[s->nx++] = y; }
+        if ((is_soldier(td) || is_citizen_type(type)) && seen_by(u, s->pl)) list_add(s->eu, s->nu, u);
+        if ((is_siege(type) || is_ram(type)) && seen_by(u, s->pl)) list_add(s->esiege, s->ne, u);
+        else if ((class_is_building(fam)) && bs && !unit_is_built(u) && defence_stats(u, &r, &a) &&
+                 seen_by(u, s->pl)) list_add(s->etow, s->nt, u);
+        else if (is_soldier(td) && list_room(s->ex, s->nx + 1) && list_room(s->ey, s->nx + 1)) { s->ex[s->nx] = x; s->ey[s->nx++] = y; }
     }
 }
 // CITIZEN MILITIA (no switch since 2026-11-27; it was [ai_base] citizen_militia). A player answers citizens that walk up to his mine or
@@ -2255,7 +2256,7 @@ internal void counter_siege(ee_player *pl, unsigned idx, uint32_t now) {
     if (g_def_off[idx] || (now >= last[idx] && now - last[idx] < 2000)) return;
     last[idx] = now;
     static struct cs_scan s;
-    memset(&s, 0, sizeof s);
+    s.nb = s.ns = s.ne = s.nx = s.nc = s.nu = s.nt = 0;
     s.pl = pl;
     grid_each(cs_unit, &s);
     militia(pl, idx, &s, now);
@@ -2444,7 +2445,7 @@ internal struct { int on, moves; float rx, ry; uint32_t since, cool, cool_len; u
 struct mus_scan {
     ee_player *pl; int bx, by, en, no, ne;
     float epow, opow, tpow, ex, ey;
-    ee_unit *own[256], *enemy[128];
+    ee_unit **own, **enemy;
     struct st_side *os, *es;   // fight_estimate: own soldiers and towers, the enemies (dll/ai/stats.c)
 };
 internal struct mus_scan g_ms;
@@ -2464,7 +2465,7 @@ internal void mus_unit(ee_unit *u, void *ctx) {
     if (!is_soldier(td)) return;
     if (o == m->pl) {
         if (d2 > 35 * 35) return;
-        if (m->no < 256) m->own[m->no++] = u;
+        list_add(m->own, m->no, u);
         m->opow += unit_power(u);
         if (m->os) st_side_add(m->os, u);
     } else if (o && player_get_index(o) > 0 && is_enemy(m->pl, o) && d2 <= 22 * 22) {
@@ -2474,7 +2475,7 @@ internal void mus_unit(ee_unit *u, void *ctx) {
         m->ex += (float)x * p;
         m->ey += (float)y * p;
         m->en++;
-        if (m->ne < 128) m->enemy[m->ne++] = u;
+        list_add(m->enemy, m->ne, u);
     }
 }
 internal void mus_rally(unsigned idx, struct mus_scan *s) {
@@ -2525,8 +2526,7 @@ internal void muster(ee_player *pl, unsigned idx, uint32_t now) {
     ee_build_mgr *bm = cm ? civ_mgr_get_build_mgr(cm) : NULL;
     if (!build_mgr_has_base(bm)) { g_mus[idx].on = 0; return; }
     struct mus_scan *s = &g_ms;
-    memset(s, 0, sizeof *s);
-    s->pl = pl;
+    *s = (struct mus_scan){ .pl = pl, .own = s->own, .enemy = s->enemy };
     s->bx = build_mgr_get_base_x(bm);
     s->by = build_mgr_get_base_y(bm);
     st_side_clear(&g_ms_own); st_side_clear(&g_ms_foe);
@@ -2742,7 +2742,7 @@ internal void cmd_ringmap(char *out, const char *args) {
                     if (ch) { c = ch; break; }
                     if (c == '^') {   // in the way, none of the above: x, the first few named after the map
                         c = 'x';
-                        if (nx < 8) { xt[nx] = t; xc[nx++] = cls; }
+                        if (nx < 8) { xt[nx] = t; xc[nx++] = cls; }   // LIMIT: for the log
                     }
                 }
             }
@@ -2951,13 +2951,13 @@ internal void aa_scan_unit(ee_unit *u, void *ctx) {   // anti_air: own AA, enemy
             if (f == KIND_LAND_AA && !aa_named_unit(t)) a->have_u++;
             if (f == KIND_AA_BUILDING && !aa_named_bldg(t)) {
                 a->have_b++;
-                if (a->nbx < 256) { a->bxy[a->nbx][0] = unit_get_x(u); a->bxy[a->nbx++][1] = unit_get_y(u); }
+                if (a->nbx < 256) { a->bxy[a->nbx][0] = unit_get_x(u); a->bxy[a->nbx++][1] = unit_get_y(u); }   // LIMIT: more than any player's guns
             }
         }
         for (size_t k = 0; k < sizeof k_aa_bldgs / sizeof *k_aa_bldgs; k++)
             if (t == g_ut[k_aa_bldgs[k].type]) {
                 a->have_b++;
-                if (a->nbx < 256) { a->bxy[a->nbx][0] = unit_get_x(u); a->bxy[a->nbx++][1] = unit_get_y(u); }
+                if (a->nbx < 256) { a->bxy[a->nbx][0] = unit_get_x(u); a->bxy[a->nbx++][1] = unit_get_y(u); }   // LIMIT: more than any player's guns
             }
         return;
     }
@@ -3219,7 +3219,7 @@ internal void aa_strong(ee_player *pl, unsigned idx, uint32_t now, const struct 
         cand[ncand].p = d->p; cand[ncand++].town = du ? aa_is_town(du) : 0;
     }
     if (AA_APART(idx)) {
-        FOR_PLAYER_UNITS(u, pl) if (ncand < 64 && unit_type_id(u) == UT(B_AIRPORT) && unit_alive(u) && unit_is_built(u)) { cand[ncand].p = unit_get_tile(u); cand[ncand++].town = 1; }
+        FOR_PLAYER_UNITS(u, pl) if (ncand < 64 && unit_type_id(u) == UT(B_AIRPORT) && unit_alive(u) && unit_is_built(u)) { cand[ncand].p = unit_get_tile(u); cand[ncand++].town = 1; }   // LIMIT: places a look, each with its rows below
     }
     // AA units
     int lim = (int)game_unit_limit(pl) / 4, want_u = 2 + (int)(sized + 0.5f);
@@ -3642,6 +3642,7 @@ internal void defence_new_game(void) {
     g_inland.map = NULL;   // INLAND WATER: the next game's map may sit at the same address
     memset(g_wall_next, 0, sizeof g_wall_next); memset(g_wall_next_none, 0, sizeof g_wall_next_none); g_aw_n = 0;
     memset(g_plan, 0, sizeof g_plan);
+    list_free(g_scan.tx); list_free(g_scan.ty);
     memset(&g_scan, 0, sizeof g_scan);
     memset(g_def_towers, 0, sizeof g_def_towers);
     memset(g_csiege_orders, 0, sizeof g_csiege_orders);

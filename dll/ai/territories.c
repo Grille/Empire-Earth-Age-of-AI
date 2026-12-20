@@ -167,9 +167,8 @@ internal struct tv_st {
 internal struct st_side g_tv_own, g_tv_foe;
 internal void tv_border_towers(ee_player *pl, unsigned idx, uint32_t now);   // BORDER TOWERS (below)
 // THE SEAS (below): an AI's waters by sea
-#define TVS_N 8
 struct tv_sea { unsigned ocean; int waters, closed, area, shore, fish, need; };
-internal struct tv_seas { int n; struct tv_sea s[TVS_N]; unsigned version; int land_front, held; } g_tvs[PLAYER_SLOTS];   // land_front: tiles of its held land's border with land nobody of its side holds; held: land territories it holds
+internal struct tv_seas { int n; struct tv_sea *s; unsigned version; int land_front, held; } g_tvs[PLAYER_SLOTS];   // land_front: tiles of its held land's border with land nobody of its side holds; held: land territories it holds
 internal int g_v_sea_island = -1;   // [autotest] v_sea_island=0: without THE SEAS' island rule (the variant players)
 internal void tv_seas(unsigned idx);   // THE SEAS (below)
 internal void tv_border_walls(ee_player *pl, unsigned idx, uint32_t now);   // BORDER WALLS (below)
@@ -554,7 +553,7 @@ internal void tv_seas(unsigned idx) {
         if (!oc) continue;
         int open = s->t[w].role == TVR_FRONT, k = 0;
         while (k < v->n && v->s[k].ocean != oc) k++;
-        if (k == v->n) { if (v->n >= TVS_N) continue; memset(&v->s[k], 0, sizeof v->s[k]); v->s[k].ocean = oc; v->n++; }
+        if (k == v->n) { if (!list_room(v->s, v->n + 1)) continue; memset(&v->s[k], 0, sizeof v->s[k]); v->s[k].ocean = oc; v->n++; }
         struct tv_sea *e = &v->s[k];
         e->waters++; e->shore += s->t[w].coast; e->fish += s->t[w].fish;
         if (open) e->area += g_ter.t[w].area; else e->closed++;
@@ -1281,5 +1280,7 @@ internal void territories_install(const char *autotest_ini) {
 }
 internal void territories_new_game(void) {
     for (int i = 0; i < PLAYER_SLOTS; i++) { free(g_tv[i].t); memset(&g_tv[i], 0, sizeof g_tv[i]); }
-    memset(g_bwl, 0, sizeof g_bwl); memset(g_bwl_ring, 0, sizeof g_bwl_ring); memset(g_bw, 0, sizeof g_bw); memset(g_tvs, 0, sizeof g_tvs); memset(g_tv_ways, 0, sizeof g_tv_ways);
+    memset(g_bwl, 0, sizeof g_bwl); memset(g_bwl_ring, 0, sizeof g_bwl_ring); memset(g_bw, 0, sizeof g_bw);
+    for (int i = 0; i < PLAYER_SLOTS; i++) list_free(g_tvs[i].s);
+    memset(g_tvs, 0, sizeof g_tvs); memset(g_tv_ways, 0, sizeof g_tv_ways);
 }

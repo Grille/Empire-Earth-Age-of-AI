@@ -225,10 +225,10 @@ internal void food_camp(ee_player *pl, unsigned idx, uint32_t now) {
     }
     if (!can_build(pl, UT(B_SETTLEMENT))) return;
     ivec2 base = build_mgr_get_base(bm);
-    static ivec2 fp[512];   // the food's tiles, ff its amounts
-    static int ff[512];
+    static ivec2 *fp;   // the food's tiles, ff its amounts
+    static int *ff;
     int n = 0;
-    for (struct grid_it it = grid_it_box(base.x, base.y, 30, 1); grid_it_next(&it) && n < 512; ) {   // animals
+    for (struct grid_it it = grid_it_box(base.x, base.y, 30, 1); grid_it_next(&it) && list_room(fp, n + 1) && list_room(ff, n + 1); ) {   // animals
         ee_unit *a = it.u;
         ee_unit_type *td = it.td;
         if (!td || unit_get_resource(a) != 2 || unit_get_amount(a) <= 0 || unit_type_get_family(td) != KIND_ANIMAL || food_fierce(unit_type_get_id(td))) continue;
@@ -237,7 +237,7 @@ internal void food_camp(ee_player *pl, unsigned idx, uint32_t now) {
     ee_zone **zb = player_get_zones_begin(pl); ee_zone **ze = player_get_zones_end(pl);   // bushes
     for (int z = 0; zb && zb + z < ze && z < 256; z++) {
         void **sb = zb[z] ? zone_get_sites_begin(zb[z]) : NULL, **se = zb[z] ? zone_get_sites_end(zb[z]) : NULL;
-        for (int k = 0; sb && sb + k < se && k < 4096 && n < 512; k++) {
+        for (int k = 0; sb && sb + k < se && k < 4096 && list_room(fp, n + 1) && list_room(ff, n + 1); k++) {
             ee_unit *st = sb[k];
             ee_unit_type *td = st ? unit_get_type_data(st) : NULL;
             if (!td || unit_get_resource(st) != 2 || unit_type_get_id(td) != UT(RES_FORAGE_BUSH) || unit_get_amount(st) <= 0) continue;

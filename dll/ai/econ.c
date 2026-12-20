@@ -670,7 +670,7 @@ internal void citizens_home(ee_player *pl, unsigned idx, uint32_t now) {
         if ((why == 1 && nd <= 15 * 15) || landing_has_unit(pl, u) || expand_has(pl, u) || tn_has_cit(idx, u)) continue;
         if (why == 1) {
             int k = 0;
-            if (nnow < 64) now_idle[nnow++] = unit_get_serial(u);
+            if (nnow < 64) now_idle[nnow++] = unit_get_serial(u);   // LIMIT: the next ones at the next pass
             while (k < nwas[idx] && was_idle[idx][k] != unit_get_serial(u)) k++;
             if (k == nwas[idx]) continue;
         }
@@ -696,7 +696,7 @@ internal void citizens_home(ee_player *pl, unsigned idx, uint32_t now) {
     int removed = 0;
     {
         static struct { ivec2 p; int type; } seen[256];
-        static ee_unit *extra[512];
+        static ee_unit **extra;
         int ns = 0, ne = 0;
         for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {   // collected first: removing one changes the grid
             ee_unit *u = it.u;
@@ -705,7 +705,7 @@ internal void citizens_home(ee_player *pl, unsigned idx, uint32_t now) {
             ivec2 p = unit_get_tile(u);
             int type = unit_type_get_id(it.td), k = 0;
             while (k < ns && (seen[k].type != type || seen[k].p.x != p.x || seen[k].p.y != p.y)) k++;
-            if (k < ns) { if (ne < 512) extra[ne++] = u; continue; }
+            if (k < ns) { list_add(extra, ne, u); continue; }
             if (ns < 256) { seen[ns].p = p; seen[ns].type = type; ns++; }
         }
         for (int k = 0; k < ne; k++) { foundation_take_up(extra[k]); removed++; }
@@ -1991,7 +1991,7 @@ internal void econ_fields(ee_resource_mgr *rm) {   // before the citizen assignm
         if (raiders_near(pl, unit_get_tile(f), unit_is_built(f) ? 6 : 8))
             continue;
         if (!unit_is_built(f)) todo[nt++] = f;
-        else if (nd < 16 && !field_worked(rm, f)) done[nd++] = f;
+        else if (nd < 16 && !field_worked(rm, f)) done[nd++] = f;   // LIMIT: the next ones at the next pass
     }
     g_fields_open[idx] = nt;
     farm_plan(pl, idx, um, dq, nt, now);

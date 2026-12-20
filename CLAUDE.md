@@ -47,6 +47,9 @@ and the runners, eectl, the MCP server), `results/` (log readers, scorers), `re/
   A table by player number is `[PLAYER_SLOTS]` (nature's and PLAYERS_MAX players', base/players.h), indexed through
   `pslot(i)`, a set of players a `player_set`: never a literal 15, 16 or 17 for players (the player 2026-12-18: the
   count in one place). A saved one keeps its old saves loading by itself (scripts/build/persist_layout.py ERAS).
+  A list gathered from the map (units, buildings, places) grows: `static ivec2 *l; int n = 0; list_add(l, n, p)`
+  (base/list.h, the player 2026-12-20) - never `[64]` with `if (n < 64)`, what doesn't fit is missed unnoticed; a line
+  in ai/ whose number is right says why: `// LIMIT: <why>` (dup_check.py).
   Before writing a small helper, look for it in base/ and game/api/ first - a unit's numbers (`unit_hp_max`,
   `unit_speed`, `unit_moves`, `unit_range`, `unit_transport_size`), a player by index (`game_player(i)`, any;
   `player_at(i)` the ones the AIs know), `game_time()`, `game_steps()`, `ivec2_seg_dist2`, `clamp01` ...

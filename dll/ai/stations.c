@@ -106,11 +106,9 @@ internal int sn_stale(unsigned idx) { return creep_mode(idx) && !g_sn_alone[pslo
 #define SN_SCOUT_GIVE_UP 180000
 #define SN_SCOUT_REST 300000
 #define SN_RESCOUT 600000       // A LOOK AGAIN: a territory it doesn't hold, this long after a unit of its last stood in it
-#define SN_EB 512
 #define SN_FORM_IN 16            // A STANDING FORMATION: a soldier within this of its patch is the formation's (farther: the march there)
 #define SN_FORM_LOOK 60000       // ... looked for again after this
 #define SN_FORM_AGAIN 20000      // ... laid out again at most this often
-#define SN_FORM_MAX 512          // ... soldiers at rest a look
 #define SN_FC 256                // ... territories a player remembers a patch for
 enum { SNP_MAIN, SNP_SIEGE, SNP_AA, SNP_N };
 struct sn_unit { ee_unit *u; int id; short ter; uint8_t pool, scout, post; int8_t stance0; uint32_t order_t, since, wait_t, moved_t, stash_t, still_t, run_t; ivec2 to, still, look; };   // run_t: THE RIDE, at the Wonder since then   // look: a patrol's patch (PATROLS; scout 3), since: taken then   // still: where it stood since still_t (A STUCK ORDER)   // stash_t: sent into a fortress then (THE RESERVE)   // wait_t: it waits for a group to march with since then (AS A GROUP)   // since: a scout's territory is its goal since then
@@ -2439,7 +2437,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     static int tc[PR_T], ac[PR_T], tcs[PR_T], acs[PR_T], fx[PR_T], fy[PR_T], fn[PR_T];
     static ivec2 rally[PR_T];
     static uint8_t anc[PR_T];
-    static struct { ivec2 p; short ter; uint8_t temple, owner; } eb[SN_EB];   // temple: TEMPLE FIRST; owner: whose (the log's)
+    static struct { ivec2 p; short ter; uint8_t temple, owner; } *eb;   // temple: TEMPLE FIRST; owner: whose (the log's)
     unsigned idx = pslot(player_get_index(pl));
     struct sn_st *z = &g_sn[idx];
     struct tv_st *s = &g_tv[idx];
@@ -2549,7 +2547,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         ivec2 p = unit_get_tile(u);
         unsigned r = ter_near(p.x, p.y);
         if (r >= (unsigned)n) continue;
-        if (fr_building(it.td)) { if (fr_target(it.td) && neb < SN_EB) { eb[neb].p = p; eb[neb].temple = unit_type_get_id(it.td) == UT(B_TEMPLE); eb[neb].owner = (uint8_t)(pslot(player_get_index(o))); eb[neb++].ter = (short)r; } }   // fronts.c fr_target: no wall piece, no gate
+        if (fr_building(it.td)) { if (fr_target(it.td) && list_room(eb, neb + 1)) { eb[neb].p = p; eb[neb].temple = unit_type_get_id(it.td) == UT(B_TEMPLE); eb[neb].owner = (uint8_t)(pslot(player_get_index(o))); eb[neb++].ter = (short)r; } }   // fronts.c fr_target: no wall piece, no gate
         else if (ms_land_soldier(u, it.td)) { fx[r] += p.x; fy[r] += p.y; fn[r]++; g_sn_foe_t[idx] = now ? now : 1; }   // THE GUARD SET FREE
     }
     // STATIONS: the shares in soldiers
@@ -3216,25 +3214,25 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     {
         int nq = 0;
         for (int i = 0; i < nn; i++) nq += z->m[i].scout == 4 || unit_plagued(z->m[i].u);
-        static ivec2 hosp[64], tmpl[64], cure[64];
-        static int cure_rank[64];
+        static ivec2 *hosp, *tmpl, *cure;
+        static int *cure_rank;
         int nh = 0, nt = 0, ncure = 0;
         FOR_PLAYER_UNITS(u, nq ? pl : NULL) {
             ee_unit_type *td = unit_get_type_data(u);
             int t = td ? unit_type_get_id(td) : -1;
             if ((t != UT(B_HOSPITAL) && t != UT(B_TEMPLE)) || !unit_alive(u) || !unit_on_map(u) || !unit_is_built(u)) continue;
-            if (t == UT(B_HOSPITAL) && nh < 64) hosp[nh++] = unit_get_tile(u);
-            else if (t == UT(B_TEMPLE) && nt < 64) tmpl[nt++] = unit_get_tile(u);
+            if (t == UT(B_HOSPITAL)) list_add(hosp, nh, unit_get_tile(u));
+            else if (t == UT(B_TEMPLE)) list_add(tmpl, nt, unit_get_tile(u));
         }
         for (int k = 0; k < nh; k++) {   // beside each Hospital: toward its nearest Temple when that one reaches there (rank 2), else on its own (1)
             int bt = -1, btd = 0;
             for (int j = 0; j < nt; j++) { int d = ivec2_dist2(tmpl[j], hosp[k]); if (bt < 0 || d < btd) { bt = j; btd = d; } }
             ivec2 at = hosp[k];
             int rank = bt >= 0 && btd <= (SN_TEMPLE_R - 2) * (SN_TEMPLE_R - 2) ? 2 : 1;   // the whole square under the Temple's
-            cure[ncure] = at; cure_rank[ncure++] = rank;
+            if (list_room(cure, ncure + 1) && list_room(cure_rank, ncure + 1)) { cure[ncure] = at; cure_rank[ncure++] = rank; }   // (64 in all before, unchecked: past 64 Hospitals and Temples it wrote over what lay behind)
         }
-        for (int j = 0; j < nt && ncure < 64; j++) { cure[ncure] = tmpl[j]; cure_rank[ncure++] = 0; }
-        static ivec2 sickp[4096];
+        for (int j = 0; j < nt && list_room(cure, ncure + 1) && list_room(cure_rank, ncure + 1); j++) { cure[ncure] = tmpl[j]; cure_rank[ncure++] = 0; }
+        static ivec2 *sickp;
         int nsick = 0;
         ee_unit *qsite = bd_quar_site(idx);   // A HOSPITAL FOR THE SICK
         ivec2 qat = qsite ? unit_get_tile(qsite) : iv2(0, 0);
@@ -3266,7 +3264,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
                 if (rk > br || (rk == br && d < bd)) { bd = d; br = rk; to = cure[k]; athosp = cure_rank[k] > 0; }
             }
             if (br < 4) {   // no finished Hospital in time
-                if (nsick < 4096) sickp[nsick++] = q;
+                list_add(sickp, nsick, q);
                 if (qsite) { to = qat; bd = ivec2_dist2(qat, q); athosp = 1; }
             }
             if (!cl_take(m->u, CLP_SURVIVE, CLW_QUAR, SN_QUAR_T)) continue;
@@ -3565,7 +3563,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     static short ag_in[SN_AG_MAX], ag_no[SN_AG_MAX], ag_k[PR_T]; static ivec2 ag_at[SN_AG_MAX];   // THE ANTI-AIR'S GROUPS: the called; a territory's units numbered
     int nag = sn_ag_calls(idx, z, n, ag_in, ag_at, ag_no, now);
     memset(ag_k, 0, (size_t)n * sizeof *ag_k);
-    static struct { short r; uint8_t hold; int i; } fm[SN_FORM_MAX];   // A STANDING FORMATION: the idle at rest on their patch (hold: THE HOLD IN FORMATION's, r the territory held)
+    static struct { short r; uint8_t hold; int i; } *fm;   // A STANDING FORMATION: the idle at rest on their patch (hold: THE HOLD IN FORMATION's, r the territory held)
     int nf = 0;
     static struct { short r, cur; uint8_t fight, urgent, away; ivec2 d; int n; long sx, sy; uint32_t oldest; uint32_t ids[SN_GROUP_MAX]; int mi[SN_GROUP_MAX]; } grp[SN_GROUPS];
     int ngrp = 0;
@@ -3627,7 +3625,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             d = fc->spot;
             if (ivec2_dist2(p, d) <= SN_FORM_IN * SN_FORM_IN) {   // there: the formation's (below)
                 m->wait_t = 0;
-                if (ar_idle(m->u) && nf < SN_FORM_MAX) { fm[nf].r = (short)r; fm[nf].hold = 0; fm[nf++].i = i; }
+                if (ar_idle(m->u) && list_room(fm, nf + 1)) { fm[nf].r = (short)r; fm[nf].hold = 0; fm[nf++].i = i; }
                 continue;
             }
         }
@@ -3649,7 +3647,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             held = 1; d = pu->at; reach = SN_FORM_IN;
             if (ivec2_dist2(p, d) <= SN_FORM_IN * SN_FORM_IN) {
                 m->wait_t = 0;
-                if (ar_idle(m->u) && nf < SN_FORM_MAX) { fm[nf].r = pu->into; fm[nf].hold = 1; fm[nf++].i = i; }
+                if (ar_idle(m->u) && list_room(fm, nf + 1)) { fm[nf].r = pu->into; fm[nf].hold = 1; fm[nf++].i = i; }
                 continue;
             }
         }
@@ -3750,8 +3748,9 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         if (fm[a].r < 0) continue;
         int r = fm[a].r, hold = fm[a].hold, cnt = 0, off = 0;
         struct sn_fc *fc = sn_fc_at(idx, r);
-        static uint32_t ids[SN_FORM_MAX];
-        static int mi[SN_FORM_MAX];
+        static uint32_t *ids;
+        static int *mi;
+        if (!list_room(ids, nf) || !list_room(mi, nf)) break;
         int tight = 3 + 2 * fc->box;   // off the block: farther than this from the patch
         for (int b = a; b < nf; b++) {
             if (fm[b].r != r || fm[b].hold != hold) continue;
@@ -3815,9 +3814,9 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         log_locked("# stations: P%u at %.1f min: losing pushes held back for more so far %u (%u soldiers called), %u went on, %u over all the same%s\n",
                    idx, now / 60000.0, z->wc_holds, z->wc_called, z->wc_on, z->wc_vain, PUSH_WAIT_CALL(idx) ? "" : " (off: v_push_wait_call=0)");   // HOLD AND CALL
         if (AA_WHEELS(idx) && np[SNP_AA]) {   // THE ANTI-AIR'S GROUPS
-            static ivec2 ap[SN_AG_MAX];
+            static ivec2 *ap;
             int na = 0, places = 0, close = 0, moving = 0;
-            for (int i = 0; i < nn && na < SN_AG_MAX; i++) if (z->m[i].pool == SNP_AA && !z->m[i].scout) { ap[na++] = unit_get_tile(z->m[i].u); moving += !ar_idle(z->m[i].u); }
+            for (int i = 0; i < nn; i++) if (z->m[i].pool == SNP_AA && !z->m[i].scout) { list_add(ap, na, unit_get_tile(z->m[i].u)); moving += !ar_idle(z->m[i].u); }
             for (int i = 0; i < na; i++) {
                 int one = 1, near_ = 0;
                 for (int j = 0; j < na; j++) if (j != i) { int dd = ivec2_dist2(ap[i], ap[j]); near_ |= dd < 3 * 3; one &= j > i || dd > 15 * 15; }

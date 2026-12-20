@@ -34,6 +34,7 @@ struct ustring;
 #include "base/edits.c"           // an editor's unsaved .eeai texts in place of the files (ageofai_check's language server)
 #include "base/math.c"
 #include "base/vec.h"             // vec2, vec3, ivec2: positions and tiles as one value
+#include "base/list.h"            // list_add: a list that grows, for what is gathered from the map
 #include "base/overlay.c"         // the debug overlay's shapes: the AI's plans on the map (the own renderer draws them)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"   // taken whole: the dialogs use part of it, ageofai_config.exe the rest

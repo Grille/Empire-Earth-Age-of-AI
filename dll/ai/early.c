@@ -181,8 +181,8 @@ internal void early_bait(ee_player *pl, unsigned idx, uint32_t now) {
     st->bait_t = now ? now : 1;
     int bx, by;
     if (!early_base(pl, &bx, &by)) return;
-    static struct { ivec2 p; float r; } cov[24];      // own towers: where, their reach
-    static struct { ee_unit *u, *t; ivec2 p; } en[64];   // enemy soldiers: where, whom they attack
+    static struct { ivec2 p; float r; } *cov;      // own towers: where, their reach
+    static struct { ee_unit *u, *t; ivec2 p; } *en;   // enemy soldiers: where, whom they attack
     int nc = 0, ne = 0;
     for (struct grid_it it = grid_it_box(bx, by, 36, 1); grid_it_next(&it); ) {
         ee_unit *u = it.u;
@@ -191,8 +191,8 @@ internal void early_bait(ee_player *pl, unsigned idx, uint32_t now) {
         ee_player *o = unit_get_owner(u);
         float r, a;
         if (o == pl) {
-            if (nc < 24 && defence_stats(u, &r, &a) && unit_is_built(u)) { cov[nc].p = unit_get_tile(u); cov[nc++].r = r; }
-        } else if (ne < 64 && o && player_get_index(o) > 0 && is_soldier(td) && is_enemy(pl, o) && seen_by(u, pl)) {
+            if (defence_stats(u, &r, &a) && unit_is_built(u) && list_room(cov, nc + 1)) { cov[nc].p = unit_get_tile(u); cov[nc++].r = r; }
+        } else if (o && player_get_index(o) > 0 && is_soldier(td) && is_enemy(pl, o) && seen_by(u, pl) && list_room(en, ne + 1)) {
             ee_goal *g = unit_get_goal(u);
             en[ne].u = u; en[ne].p = unit_get_tile(u);
             en[ne++].t = g && goal_is_attack(g) ? goal_get_target(g) : NULL;

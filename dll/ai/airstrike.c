@@ -157,7 +157,6 @@ internal int g_afs_bombers[PLAYER_SLOTS], g_afs_room[PLAYER_SLOTS], g_afs_ports[
 #define AH_MEM 300000
 #define AH_RUN_MS 150000
 #define AH_AA 256
-#define AH_CIT 256
 #define AH_TARGETS 512
 #define AH_FLAK 16
 #define AH_FLAK_R 12
@@ -165,7 +164,6 @@ internal int g_afs_bombers[PLAYER_SLOTS], g_afs_room[PLAYER_SLOTS], g_afs_ports[
 #define AH_LOOK_R 12
 #define AH_WAY_STEP 8
 #define AH_STRAY 6
-#define AH_BLD 2048
 #define AH_CELL 8
 #define AH_CELLS (600 / AH_CELL + 1)
 
@@ -618,7 +616,7 @@ internal void dct_add(struct dct_st *d, ee_unit *u, ivec2 at, float r, float dps
 internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **bomb, int nb, uint32_t now) {
     struct dct_st *d = &g_dct[idx];
     static float dc[PLAYER_SLOTS][G_TYPES_N], dr[PLAYER_SLOTS][G_TYPES_N]; static uint32_t dg[PLAYER_SLOTS][G_TYPES_N], gen;
-    static ee_unit *towns[64], *cit[AH_CIT]; static struct { ivec2 at; int8_t o; } bld[AH_BLD];
+    static ee_unit **towns, **cit; static struct { ivec2 at; int8_t o; } *bld;
     int ntown = 0, ncit = 0, nbld = 0;
     gen++;
     d->n = d->ntg = d->nport = 0;
@@ -675,13 +673,13 @@ internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
                 continue;
             }
             if (t == UT(B_AIRPORT) || unit_type_get_family(td) == KIND_AIRCRAFT_CARRIER || c == CLS_SPACE_BUILDING) d->airport[oi] = 1;   // it has or can have fighters: they rise at what comes near (airguard.c INTERCEPT)
-            if ((t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) && ntown < 64) towns[ntown++] = u;
+            if (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) list_add(towns, ntown, u);
             if (class_is_building(c) || unit_type_get_family(td) == KIND_AIRCRAFT_CARRIER) {
-                if (nbld < AH_BLD) { bld[nbld].at = unit_get_tile(u); bld[nbld++].o = (int8_t)oi; }
+                if (list_room(bld, nbld + 1)) { bld[nbld].at = unit_get_tile(u); bld[nbld++].o = (int8_t)oi; }
                 if (c == CLS_NAVAL || is_wall(t) || d->ntg >= AH_TARGETS) continue;
                 struct dct_tgt *g = &d->tg[d->ntg++];
                 g->u = u; g->at = unit_get_tile(u); g->v = (dct_worth(pl, t) + 100.0f) * wn_air((int)idx, u); g->type = (short)t; g->owner = (uint8_t)oi; g->cf = 0;
-            } else if (is_citizen_type(t) && ncit < AH_CIT) cit[ncit++] = u;
+            } else if (is_citizen_type(t)) list_add(cit, ncit, u);
         }
     }
     struct intel *in = &g_intel[idx];

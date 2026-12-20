@@ -183,10 +183,10 @@ internal int gu_no_producer(ee_player *pl, unsigned idx, struct gu_st *g, uint32
     if (need > GU_BATCH) need = GU_BATCH;
     ivec2 bp = unit_get_tile(best);
     unsigned land = map_area(bp, 2);
-    static ee_unit *cand[4096];
-    static int cd[4096];
+    static ee_unit **cand;
+    static int *cd;
     int nc = 0;
-    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nc < 4096; ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(cand, nc + 1) && list_room(cd, nc + 1); ) {
         ee_unit *u = it.u;
         if (unit_get_owner(u) != pl || !is_citizen_type(unit_type_get_id(it.td)) || !unit_alive(u) || !unit_on_map(u) ||
             unit_get_frozen(u) || unit_get_ai_held(u) || pc_held(u)) continue;
@@ -347,10 +347,10 @@ internal void garrison_tick(ee_player *pl, uint32_t now) {
     unsigned land = map_area(bp, 2);
     int wood_spare = paid || (GAME_AI(idx) && player_get_stock(pl, 3) > GU_WOOD) || (pool > 0 && sp[3] > 0);
     if (!idle_spare && !wood_spare && !kick && !gran && !food_spare) return;
-    static ee_unit *cand[4096];
-    static int cd[4096];
+    static ee_unit **cand;
+    static int *cd;
     int nc = 0;
-    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nc < 4096; ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(cand, nc + 1) && list_room(cd, nc + 1); ) {
         ee_unit *u = it.u;
         if (unit_get_owner(u) != pl || !is_citizen_type(unit_type_get_id(it.td))) continue;
         int idle = idle_spare && citizen_free(u, 1);

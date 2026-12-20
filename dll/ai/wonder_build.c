@@ -179,7 +179,7 @@ internal int wb_spot(ee_player *pl, unsigned idx, int type, uint32_t side, ivec2
 }
 // the crew of a Wonder going up: up to want at it, the least missed sent (those sent now)
 internal int wb_crew(ee_player *pl, unsigned idx, ee_unit *site, int want) {
-    static ee_unit *cit[1024];
+    static ee_unit **cit;
     int n = 0, has = 0, sent = 0, kind;
     ivec2 p = unit_get_tile(site);
     unsigned land = area_id(p, 2);
@@ -188,7 +188,7 @@ internal int wb_crew(ee_player *pl, unsigned idx, ee_unit *site, int want) {
         if (!is_citizen_type(unit_type_id(u)) || !unit_alive(u) || !unit_on_map(u)) continue;
         ee_goal *g = unit_get_goal(u);
         if (g && !strcmp(rtti_name(g), "EEUGBuildRepair@@")) { has += goal_get_building(g) == site; continue; }
-        if (n < 1024 && !pc_held(u) && (citizen_free(u, 0) || citizen_free(u, 1)) && cl_may(u, CLP_ROUTINE, CLW_BUILD) && area_id(unit_get_tile(u), 2) == land) cit[n++] = u;
+        if (!pc_held(u) && (citizen_free(u, 0) || citizen_free(u, 1)) && cl_may(u, CLP_ROUTINE, CLW_BUILD) && area_id(unit_get_tile(u), 2) == land) list_add(cit, n, u);
     }
     for (; has + sent < want && n; ) {
         int b = -1;

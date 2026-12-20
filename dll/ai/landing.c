@@ -411,7 +411,7 @@ internal void ld_unit(ee_unit *u, void *ctx) {
         s->dk[s->nd++] = unit_get_tile(u);
     } else if (o == s->pl && ld_is_air_transport(td) && unit_on_map(u) && !expand_ship(u) && s->nt < 32) {   // AIR TRANSPORT: those that fly first
         memmove(s->tr + 1, s->tr, (size_t)s->nt * sizeof *s->tr); s->tr[0] = u; s->nt++;
-    } else if (o == s->pl && is_transport(t) && unit_on_map(u) && !expand_ship(u) && s->nt < 32) s->tr[s->nt++] = u;   // not an outpost's ferry (expand.c)
+    } else if (o == s->pl && is_transport(t) && unit_on_map(u) && !expand_ship(u) && s->nt < 32) s->tr[s->nt++] = u;   // not an outpost's ferry (expand.c) - LIMIT: more than a landing takes
     else if (o == s->pl && fam == CLS_NAVAL && !is_transport(t) && !is_fishing_boat(t) && unit_type_get_attack(td) > 0 && s->nw < 32)
         s->war[s->nw++] = u;
     else if (o == s->pl && (fam == CLS_AIRPLANE || fam == CLS_HELICOPTER || fam == CLS_HELICOPTER_TRANSPORT) && unit_type_get_attack(td) > 0 && unit_on_map(u) && !is_aa(u) && s->na < 16)
@@ -2368,8 +2368,8 @@ internal void ld_bd_unit(ee_unit *u, void *ctx) {
     ee_unit_type *td = unit_get_type_data(u);
     int t = unit_type_get_id(td);
     if (unit_get_owner(u) != b->pl || !unit_alive(u) || ivec2_dist2(unit_get_tile(u), b->p) > b->r * b->r) return;
-    if (is_transport(t) && b->nt < 8) b->t[b->nt++] = u;
-    else if ((is_soldier(td) || is_siege(t)) && b->ns < 64) b->s[b->ns++] = u;
+    if (is_transport(t) && b->nt < 8) b->t[b->nt++] = u;   // LIMIT: a pipe command's
+    else if ((is_soldier(td) || is_siege(t)) && b->ns < 64) b->s[b->ns++] = u;   // LIMIT: a pipe command's
 }
 internal void cmd_board(char *out, const char *args) {
     struct ld_bd b = { 0 };
@@ -2666,6 +2666,6 @@ internal void landing_new_game(void) {
     memset(g_ld, 0, sizeof g_ld);
     memset(g_ld_stat, 0, sizeof g_ld_stat);
     memset(g_fu, 0, sizeof g_fu);
-    memset(&g_ld_home, 0, sizeof g_ld_home);
+    g_ld_home.nb = g_ld_home.ne = 0;
     memset(g_ld_home_ships, 0, sizeof g_ld_home_ships);
 }

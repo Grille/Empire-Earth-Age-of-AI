@@ -43,7 +43,7 @@ internal void mf_scan(ee_player *pl, unsigned idx, uint32_t now) {
     short hr = (short)map_area(build_mgr_get_base(bm), 2);
     unsigned cap = table_value(0x16);
     drops_cached(pl);
-    static ee_unit *seen[1024];
+    static ee_unit **seen;
     int ns = 0, bd = 0x7FFFFFFF;
     ee_zone **tb = player_get_zones_begin(pl); ee_zone **te = player_get_zones_end(pl);
     for (int t = 0; tb && tb + t < te && t < 256; t++) {
@@ -55,7 +55,7 @@ internal void mf_scan(ee_player *pl, unsigned idx, uint32_t now) {
             if (r < 4 || r > 6 || unit_get_amount(s) <= 0) continue;
             for (j = 0; j < ns && seen[j] != s; j++) ;
             if (j < ns) continue;
-            if (ns < 1024) seen[ns++] = s;
+            list_add(seen, ns, s);
             ivec2 pos = unit_get_tile(s);
             int dd = drop_nearest(idx, pos, 0, NULL), home = (short)map_area(pos, 2) == hr;
             if (dd <= 144) {

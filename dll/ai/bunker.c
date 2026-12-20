@@ -36,8 +36,8 @@ internal void bk_unit(ee_unit *u, void *ctx) {
     ee_unit_type *td = unit_get_type_data(u);
     int t = unit_type_get_id(td);
     if (unit_get_owner(u) != b->pl || !unit_alive(u) || ivec2_dist2(unit_get_tile(u), b->p) > b->r * b->r) return;
-    if (bk_capacity(u) > 0 && b->nf < 8) b->f[b->nf++] = u;
-    else if (is_citizen_type(t) && b->nc < 128) b->c[b->nc++] = u;
+    if (bk_capacity(u) > 0 && b->nf < 8) b->f[b->nf++] = u;   // LIMIT: a pipe command's
+    else if (is_citizen_type(t) && b->nc < 128) b->c[b->nc++] = u;   // LIMIT: a pipe command's
 }
 // the holder loads these units (each walks in): 1 if ordered
 internal int bk_load(ee_unit *f, ee_unit **units, int n) {
@@ -211,7 +211,7 @@ internal int bk_hurt_recent(unsigned pi, int x, int y, int r, uint32_t ms) {
 }
 internal int expand_building(unsigned idx, ee_unit *b);   // expand.c
 struct bk_own {
-    ee_player *pl; int nf, nall; ee_unit *f[BK_MAX], *all[BK_MAX]; int fid[BK_MAX], aid[BK_MAX], nw; ee_unit *w[256];
+    ee_player *pl; int nf, nall; ee_unit *f[BK_MAX], *all[BK_MAX]; int fid[BK_MAX], aid[BK_MAX], nw; ee_unit **w;
 };
 internal ee_unit *bk_walking_into(ee_unit *u) {   // the holder unit u walks into (its load goal's part), else NULL
     ee_goal *g = unit_get_goal(u);
@@ -222,7 +222,7 @@ internal void bk_own_unit(ee_unit *u, void *ctx) {   // finished ones (f) and fo
     struct bk_own *o = ctx;
     if (unit_get_owner(u) != o->pl || !unit_alive(u)) return;
     ee_unit *h = bk_walking_into(u);
-    if (h && o->nw < 256) o->w[o->nw++] = h;
+    if (h) list_add(o->w, o->nw, h);
     if (bk_capacity(u) <= 0) return;
     // an outpost's is its own to build, and no fortress of the base's count
     if (o->nall < BK_MAX && !expand_building(pslot(player_get_index(o->pl)), u)) {
@@ -233,8 +233,9 @@ internal void bk_own_unit(ee_unit *u, void *ctx) {   // finished ones (f) and fo
 }
 internal void bk_refresh(ee_player *pl, unsigned pi) {   // the player's fortresses (each pass of citizens_safety, every 4 s)
     static struct bk_own o;   // 1 KB of walkers: not on the stack
+    ee_unit **w0 = o.w;   // the list kept
     memset(&o, 0, sizeof o);
-    o.pl = pl;
+    o.pl = pl; o.w = w0;
     grid_each(bk_own_unit, &o);
     for (int k = 0; k < o.nf; k++) {
         g_bk[pi].walk[k] = 0;
@@ -869,11 +870,11 @@ internal void shelf_tick(ee_player *pl, unsigned pi, uint32_t now) {
     ee_unit *fo = g_bk[pi].f[best], *pick[20];
     ivec2 fp = unit_get_tile(fo);
     int np = 0;
-    static ee_unit *cand[1024]; static uint8_t cres[1024];
+    static ee_unit **cand; static uint8_t *cres;
     int ncand = 0, off = !GAME_AI(pi);
     if (off) {
         FOR_PLAYER_UNITS(u, pl) {
-            if (ncand >= 1024) break;
+            if (!(list_room(cand, ncand + 1) && list_room(cres, ncand + 1))) break;
             ee_unit_type *td = unit_get_type_data(u);
             if (!td || !is_citizen_type(unit_type_get_id(td)) || !unit_alive(u) || !unit_on_map(u)) continue;
             int r = shelf_res(u);

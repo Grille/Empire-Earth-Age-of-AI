@@ -95,7 +95,7 @@ internal void fronts_look(ee_player *pl, unsigned idx, uint32_t now) {
         int i = FR_IDX(unit_get_tile(u));
         g_fr_own[i] = 1;   // a cell of buildings may have no walkable tiles left: a seed all the same
     }
-    static unsigned foe_area[64];
+    static unsigned *foe_area;
     int nfa = 0;
     struct intel *in = &g_intel[idx];
     for (int k = 0; k < in->n; k++) {   // the enemy buildings it knows
@@ -107,7 +107,7 @@ internal void fronts_look(ee_player *pl, unsigned idx, uint32_t now) {
         unsigned a = (unsigned)(rm_region_of(pidx, r->x, r->y) + 1);
         int seen = 0;
         for (int j = 0; j < nfa; j++) seen |= foe_area[j] == a;
-        if (!seen && a && nfa < 64) foe_area[nfa++] = a;
+        if (!seen && a) list_add(foe_area, nfa, a);
     }
     fr_spread(g_fr_own, side);
     fr_spread(g_fr_foe, side);

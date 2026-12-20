@@ -44,7 +44,7 @@ internal void cz_types(ee_player *pl) {
         for (int *p = b; b && e > b && e - b < 16 && p < e; p++) {
             int j;
             for (j = 0; j < g_cz_np && g_cz_ptypes[j] != *p; j++) ;
-            if (j == g_cz_np && g_cz_np < 8) g_cz_ptypes[g_cz_np++] = *p;
+            if (j == g_cz_np && g_cz_np < 8) g_cz_ptypes[g_cz_np++] = *p;   // LIMIT: the kinds of buildings that train citizens
         }
     }
     if (!g_cz_np) { g_cz_ptypes[0] = UT(B_TOWN_CENTER); g_cz_ptypes[1] = UT(B_CAPITOL); g_cz_np = 2; }
@@ -221,7 +221,7 @@ internal int cz_mine_cap(ee_player *pl, unsigned idx, int n) {
     uint32_t now = game_time();
     if (!g_czm[idx].t || now < g_czm[idx].t || now - g_czm[idx].t >= 30000) {
         g_czm[idx].t = now ? now : 1;
-        static ee_unit *seen[4096];
+        static ee_unit **seen;
         int ns = 0;
         ee_zone **tb = player_get_zones_begin(pl), **te = player_get_zones_end(pl);
         for (int t = 0; tb && tb + t < te && t < 256; t++) {
@@ -231,7 +231,7 @@ internal int cz_mine_cap(ee_player *pl, unsigned idx, int n) {
                 int r = s ? unit_get_resource(s) : 0, j;
                 if (r < 4 || r > 6 || unit_get_amount(s) <= 0) continue;
                 for (j = 0; j < ns && seen[j] != s; j++) ;
-                if (j == ns && ns < 4096) seen[ns++] = s;
+                if (j == ns) list_add(seen, ns, s);
             }
         }
         int half = unit_limit(pl) / 2, cap = ns * (int)table_value(0x16) * 3 / 2, tm = 0, tfw = 0;

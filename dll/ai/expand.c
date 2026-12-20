@@ -49,7 +49,7 @@ internal void ex_scan(ee_player *pl, uint32_t now, int new_log) {
     memset(&g_exs, 0, sizeof g_exs);
     g_exs.t = now ? now : 1;
     unsigned cap = table_value(0x16);
-    static ee_unit *seen[4096];
+    static ee_unit **seen;
     int ns = 0;
     ee_zone **zb = player_get_zones_begin(pl); ee_zone **ze = player_get_zones_end(pl);
     for (int z = 0; zb && zb + z < ze && z < 256; z++) {
@@ -61,7 +61,7 @@ internal void ex_scan(ee_player *pl, uint32_t now, int new_log) {
             if (r < 2 || r > 6 || unit_get_amount(s) <= 0) continue;
             for (j = 0; j < ns && seen[j] != s; j++) ;
             if (j < ns) continue;
-            if (ns < 4096) seen[ns++] = s;
+            list_add(seen, ns, s);
             int x = unit_get_x(s), y = unit_get_y(s);
             struct ex_cont *c = ex_cont_of(area_id(iv2(x, y), 2), 1);
             if (!c) continue;
@@ -608,7 +608,7 @@ internal unsigned ex_pick(ee_player *pl, unsigned idx, struct ex_st *x, unsigned
     return best;
 }
 // the passengers: citizens nearest the home shore (within 35 tiles), soldiers at home (free ones first)
-struct ex_pick_scan { ee_player *pl; ee_combat_mgr *am; struct ex_st *x; unsigned hc; int cx, cy, nc, ns; ee_unit *c[48], *s[48]; int cd[48], sd[48]; };
+struct ex_pick_scan { ee_player *pl; ee_combat_mgr *am; struct ex_st *x; unsigned hc; int cx, cy, nc, ns; ee_unit **c, **s; int *cd, *sd; };
 internal void ex_pick_unit(ee_unit *u, void *ctx) {
     struct ex_pick_scan *p = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -629,8 +629,8 @@ internal void ex_pick_unit(ee_unit *u, void *ctx) {
             if (r >= 4 && r <= 6) return;
             if (r == 3 && (EXPAND(pslot(player_get_index(p->pl))) & 16)) d -= 1300;   // EXTRA: wood first (it piles up on large maps)
         }
-        if (p->nc < 48) { p->c[p->nc] = u; p->cd[p->nc++] = d; }
-    } else if (land_soldier(t) && is_soldier(td) && !is_ship_or_air(td) && !is_transport(t) && !is_siege(t) && !unit_fighting(u) && p->ns < 48) {   // land soldiers only (a transport counted as one and got a part of its own load goal: _purecall)
+        if (list_room(p->c, p->nc + 1) && list_room(p->cd, p->nc + 1)) { p->c[p->nc] = u; p->cd[p->nc++] = d; }
+    } else if (land_soldier(t) && is_soldier(td) && !is_ship_or_air(td) && !is_transport(t) && !is_siege(t) && !unit_fighting(u) && list_room(p->s, p->ns + 1) && list_room(p->sd, p->ns + 1)) {   // land soldiers only (a transport counted as one and got a part of its own load goal: _purecall)
         if (!combat_mgr_unit_free(p->am, unit_get_physics(u))) d += 10000;   // in a group: after the free ones
         p->s[p->ns] = u; p->sd[p->ns++] = d;
     }
@@ -738,7 +738,7 @@ internal void ex_ferry_ship(ee_player *pl, unsigned idx, struct ex_st *x, uint32
         } }
     // the passengers
     static struct ex_pick_scan p;
-    memset(&p, 0, sizeof p);
+    p.nc = p.ns = 0;
     p.pl = pl; p.am = player_get_combat_mgr(pl); p.x = x; p.hc = area_id(x->home, 2); p.cx = x->home.x; p.cy = x->home.y;
     grid_each(ex_pick_unit, &p);
     int cap = ld_cap(unit_type_id(best)), guard = x->guard_trip ? ex_guard_want(idx, x) - x->nsold : 0;
@@ -956,7 +956,7 @@ internal void ex_ferry_sail(ee_player *pl, unsigned idx, struct ex_st *x, uint32
 }
 
 // THE OUTPOST'S WORK (every 2 s): the projects, builders, miners and the guard
-struct ex_isle { ee_player *pl; unsigned cont; int nc, ns, nb; ee_unit *c[64], *s[32]; int foe; ee_unit *fu; int fd, fx, fy; };
+struct ex_isle { ee_player *pl; unsigned cont; int nc, ns, nb; ee_unit **c, **s; int foe; ee_unit *fu; int fd, fx, fy; };
 internal void ex_isle_unit(ee_unit *u, void *ctx) {
     struct ex_isle *e = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -967,8 +967,8 @@ internal void ex_isle_unit(ee_unit *u, void *ctx) {
         if (area_id(iv2(x, y), 2) != e->cont) return;
         int fam = unit_type_get_class_id(td), t = unit_type_get_id(td);
         if (class_is_building(fam)) e->nb++;
-        else if (is_citizen_type(t)) { if (e->nc < 64) e->c[e->nc++] = u; }
-        else if (is_soldier(td) && !is_ship_or_air(td) && !is_transport(t) && e->ns < 32) e->s[e->ns++] = u;
+        else if (is_citizen_type(t)) { list_add(e->c, e->nc, u); }
+        else if (is_soldier(td) && !is_ship_or_air(td) && !is_transport(t)) list_add(e->s, e->ns, u);
         return;
     }
     if (player_get_index(o) <= 0 || !is_enemy(e->pl, o) || !seen_by(u, e->pl)) return;   // enemies seen near the outpost
@@ -1042,7 +1042,7 @@ internal void ex_beach_wait(ee_player *pl, unsigned idx, struct ex_st *x, uint32
     static struct ex_isle e;
     ivec2 c = x->unload;
     for (int pass = 0; pass < 2; pass++) {   // its people, then the enemies seen round their middle
-        memset(&e, 0, sizeof e);
+        e = (struct ex_isle){ .c = e.c, .s = e.s };
         e.pl = pl; e.cont = x->cont; e.fx = c.x; e.fy = c.y;
         for (struct grid_it it = grid_it_box(x->unload.x, x->unload.y, 40, 1); grid_it_next(&it); ) ex_isle_unit(it.u, &e);
         if (!e.nc) break;
@@ -1267,7 +1267,7 @@ internal void ex_outpost(ee_player *pl, unsigned idx, struct ex_st *x, uint32_t 
     ivec2 mid = x->mines;   // the outpost's middle: its drop site once laid
     for (int j = 0; j < x->nproj; j++) if (x->proj[j].kind == XK_DROP && x->proj[j].state && x->proj[j].state != 3) mid = x->proj[j].p;
     static struct ex_isle e;
-    memset(&e, 0, sizeof e);
+    e = (struct ex_isle){ .c = e.c, .s = e.s };
     e.pl = pl; e.cont = x->cont; e.fx = mid.x; e.fy = mid.y;
     for (struct grid_it it = grid_it_box(mid.x, mid.y, 40, 1); grid_it_next(&it); ) ex_isle_unit(it.u, &e);
     x->ncit = e.nc; x->nsold = e.ns;
@@ -1707,7 +1707,7 @@ internal int rs_drop_land(unsigned pi, unsigned cont) {
 internal uint32_t g_rs_nodrop[PLAYER_SLOTS];  // when the look last found no home shore
 // the look: the land with the most stranded idle citizens - and, 30 s in a row, the transport and the passengers
 internal void rs_look(ee_player *pl, unsigned idx, struct rs_st *r, uint32_t now) {
-    static struct { unsigned cont; int n; ivec2 p; } lands[16];
+    static struct { unsigned cont; int n; ivec2 p; } *lands;
     int nl = 0;
     drops_cached(pl);
     if (!g_drops[idx].n) return;
@@ -1720,7 +1720,7 @@ internal void rs_look(ee_player *pl, unsigned idx, struct rs_st *r, uint32_t now
         if (!c || rs_drop_land(idx, c) || (g_xs[idx].active && c == g_xs[idx].cont)) continue;   // home, or the outpost's island
         int k = 0;
         while (k < nl && lands[k].cont != c) k++;
-        if (k == nl) { if (nl == 16) continue; lands[nl].cont = c; lands[nl].n = 0; lands[nl].p = p; nl++; }
+        if (k == nl) { if (!list_room(lands, nl + 1)) continue; lands[nl].cont = c; lands[nl].n = 0; lands[nl].p = p; nl++; }
         lands[k].n++;
     }
     int b = -1;

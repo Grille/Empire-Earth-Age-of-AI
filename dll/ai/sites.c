@@ -90,7 +90,8 @@ internal int aim_site(ee_unit *s) {   // a site the aim counts: a mine, a forage
     return (r >= 4 && r <= 6) || (r == 2 && unit_type_id(s) == UT(RES_FORAGE_BUSH));
 }
 // a site by its address and serial (id): a gone bush's address may be another site's before the next count
-internal struct aim_st { uint32_t t; int n; ee_unit *s[512]; int id[512]; uint16_t c[512]; } g_aim[PLAYER_SLOTS];
+internal struct aim_st { uint32_t t; int n; ee_unit **s; int *id; uint16_t *c; } g_aim[PLAYER_SLOTS];
+internal int aim_room(struct aim_st *a) { return list_room(a->s, a->n + 1) && list_room(a->id, a->n + 1) && list_room(a->c, a->n + 1); }
 internal void aim_count(ee_player *pl, unsigned pi) {
     struct aim_st *a = &g_aim[pslot(pi)];
     uint32_t now = game_time();
@@ -105,7 +106,7 @@ internal void aim_count(ee_player *pl, unsigned pi) {
         if (!aim_site(s)) continue;
         int k, id = unit_get_serial(s);
         for (k = 0; k < a->n && (a->s[k] != s || a->id[k] != id); k++) ;
-        if (k == a->n) { if (a->n == 512) continue; a->s[k] = s; a->id[k] = id; a->c[k] = 0; a->n++; }
+        if (k == a->n) { if (!aim_room(a)) continue; a->s[k] = s; a->id[k] = id; a->c[k] = 0; a->n++; }
         a->c[k]++;
     }
 }
@@ -119,7 +120,7 @@ internal void aim_add(unsigned pi, ee_unit *s) {
     struct aim_st *a = &g_aim[pslot(pi)];
     int k, id = s ? unit_get_serial(s) : 0;
     for (k = 0; k < a->n && (a->s[k] != s || a->id[k] != id); k++) ;
-    if (k == a->n) { if (a->n == 512) return; a->s[k] = s; a->id[k] = id; a->c[k] = 0; a->n++; }
+    if (k == a->n) { if (!aim_room(a)) return; a->s[k] = s; a->id[k] = id; a->c[k] = 0; a->n++; }
     a->c[k]++;
 }
 internal struct { ee_player *pl; uint32_t t; int n; struct drop d[512]; } g_drops[PLAYER_SLOTS];
@@ -270,9 +271,9 @@ internal void mine_crowds(ee_resource_mgr *rm) {
         ee_unit *s = g_aim[pi].s[k];
         int type = unit_get_resource(s), over = (int)g_aim[pi].c[k] - (int)cap;
         ivec2 sp = unit_get_tile(s);
-        static struct { ee_unit *u; int d; } v[256];
+        static struct { ee_unit *u; int d; } *v;
         int nv = 0;
-        for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nv < 256; ) {
+        for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(v, nv + 1); ) {
             ee_unit *u = it.u;
             if (unit_get_owner(u) != pl || !unit_alive(u) || !is_citizen_type(unit_type_get_id(it.td))) continue;
             ee_goal *g = unit_get_goal(u);

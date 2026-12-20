@@ -126,7 +126,7 @@ internal int sk_chasers(ee_player *pl, ivec2 d, int r, ivec2 *mid, uint32_t now)
         ivec2 p = unit_get_tile(u);
         if (ivec2_dist2(p, d) > r * r) continue;
         int id = unit_get_serial(u), j = 0;
-        if (n < 64) { seen[n].id = id; seen[n++].at = p; }
+        if (n < 64) { seen[n].id = id; seen[n++].at = p; }   // LIMIT: g_sk_near's
         while (j < g_sk_near[idx].n && g_sk_near[idx].u[j].id != id) j++;
         if (!fresh || j == g_sk_near[idx].n || ivec2_dist2(g_sk_near[idx].u[j].at, p) < SK_MOVED * SK_MOVED) continue;
         sx += p.x; sy += p.y;

@@ -486,7 +486,7 @@ internal void spent_walls_tick(ee_player *pl, unsigned idx, void *wm, uint32_t n
     int all = !g_scen_game && (!g_sw[idx].t || now < g_sw[idx].t || now - g_sw[idx].t >= SW_EVERY);   // the stretches' look (not in a scenario: its maker's walls are on no plan); the towers' every tick
     g_sww.n = 0; g_sw_stands.n = 0; g_sw_gseen.n = 0;
     int under = 0;
-    static ee_unit *fire[256];   // UNDER ENEMY TOWERS: taken up once the list is walked
+    static ee_unit **fire;   // UNDER ENEMY TOWERS: taken up once the list is walked
     FOR_PLAYER_UNITS(u, pl) {
         if (g_sww.n >= SW_PIECES) break;
         ee_unit_type *td = unit_get_type_data(u);
@@ -502,7 +502,7 @@ internal void spent_walls_tick(ee_player *pl, unsigned idx, void *wm, uint32_t n
             continue;
         }
         if (!fin && route_covered(pl, -10000, 0, x, y)) {   // UNDER ENEMY TOWERS
-            if (under < 256) fire[under++] = u;
+            list_add(fire, under, u);
             continue;
         }
         if (!all) continue;

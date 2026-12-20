@@ -909,7 +909,7 @@ internal unsigned found_ashore_land(ee_player *pl, ivec2 at) {
         if (!l) continue;
         int j = 0;
         while (j < nl && land[j] != l) j++;
-        if (j == nl) { if (nl == 8) continue; land[nl++] = l; }
+        if (j == nl) { if (nl == 8) continue; land[nl++] = l; }   // LIMIT: lands round one transport
         cnt[j]++;
     }
     int b = -1;

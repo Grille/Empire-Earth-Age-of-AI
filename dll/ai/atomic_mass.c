@@ -83,7 +83,6 @@
 #define ATM_TG 24            // a strike's bombs' targets at most
 #define ATM_VAL 10           // ... of them blasts as the lone sortie's
 #define ATM_MORE_X 0.5f      // a blast beyond the first: worth this x a bomber's price
-#define ATM_SEEN 320         // units round the first weighed as such a blast's middle
 #define ATM_MAINS 4          // strikes weighed a look: at the first so many blasts behind guns
 #define ATM_ZONE 16.0f       // those lie within this of the first, the guns bombed within this and their reach
 #define ATM_FIRE_S 1.0f      // a gun bombed fires its reach's flight and this long (MEASURED: 11 to 12.5 s at a reach of 9.5 and 0.9 tiles a second)
@@ -216,9 +215,9 @@ internal int atm_eval(ee_player *pl, unsigned idx, struct at_st *s, struct dct_s
 // bomber's price (the guns' fire is the same for one bomb more: a blast the lone sortie leaves is worth one)
 internal int atm_blasts(ee_player *pl, unsigned idx, struct at_st *s, ee_unit_type *atd, ee_unit_stats *ast, const struct at_cand *g0, struct at_cand *val) {
     int fleet = atm_fleet(idx);
-    static struct at_cand e[ATM_SEEN];
+    static struct at_cand *e;
     int n = 0, nv = 0;
-    for (struct grid_it it = grid_it_box((int)g0->x, (int)g0->y, (int)ATM_ZONE, 1); grid_it_next(&it) && n < ATM_SEEN; ) {
+    for (struct grid_it it = grid_it_box((int)g0->x, (int)g0->y, (int)ATM_ZONE, 1); grid_it_next(&it) && list_room(e, n + 1); ) {
         ee_unit *u = it.u;
         ee_player *o = it.td ? unit_get_owner(u) : NULL;
         int c = it.td ? unit_type_get_class_id(it.td) : 0, t = it.td ? unit_type_get_id(it.td) : -1, fr = 0;

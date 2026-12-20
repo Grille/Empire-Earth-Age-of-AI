@@ -43,7 +43,7 @@
 #define HR_LOSS_MAX 2
 #define HR_GROUP 5
 #define HR_GROUP_R 10
-#define HR_GROUPS 64
+#define HR_GROUPS 64   // groups of HR_GROUP soldiers weighed (a bit each in taken)
 #define HR_FIGHT_R 12
 #define HR_NEAR 5
 #define HR_BEHIND 3
@@ -68,8 +68,6 @@
 #define HR_WELL 0.8f
 #define HR_HEALER_R 40
 #define HR_UNITS 32
-#define HR_SOLDIERS 2048
-#define HR_SEEN 512
 enum { HRK_WARRIOR, HRK_STRATEGIST, HRK_N };
 internal const char *const k_hr_name[HRK_N] = { "warrior", "strategist" };
 internal struct hr_st {
@@ -254,9 +252,9 @@ internal float hr_hurt_at(const struct hr_hurt *hu, int n, ivec2 c, ivec2 *mid) 
 }
 // the place for the strategist at p (its land), its kept place kp (-1: none); 0: nobody hurt there. *switched: another than kp
 internal int hr_hurt_spot(ee_player *pl, ivec2 p, unsigned land, ivec2 kp, ivec2 *out, int *switched) {
-    static struct hr_hurt hu[512];
+    static struct hr_hurt *hu;
     int n = 0;
-    for (struct grid_it it = grid_it_box(p.x, p.y, HR_HURT_LOOK, 1); grid_it_next(&it) && n < 512; ) {
+    for (struct grid_it it = grid_it_box(p.x, p.y, HR_HURT_LOOK, 1); grid_it_next(&it) && list_room(hu, n + 1); ) {
         ee_unit *u = it.u;
         if (unit_get_owner(u) != pl || !unit_alive(u) || !unit_on_map(u) || !land_soldier(unit_type_get_id(it.td))) continue;
         ivec2 q = unit_get_tile(u);
@@ -297,7 +295,7 @@ internal void heroes_tick(ee_player *pl, uint32_t now) {
     h->t = now ? now : 1;
     static ee_unit *hero[HR_UNITS];
     static int hk[HR_UNITS];
-    static ivec2 sol[HR_SOLDIERS], town[64];
+    static ivec2 *sol, *town;
     int nhero = 0, nsol = 0, ntown = 0, have[HRK_N] = { 0, 0 }, making[HRK_N] = { 0, 0 }, centre = 0;
     ee_tech_tree *tt = player_get_tech_tree(pl);
     FOR_PLAYER_UNITS(u, pl) {
@@ -308,10 +306,10 @@ internal void heroes_tick(ee_player *pl, uint32_t now) {
             have[k]++;
             if (nhero < HR_UNITS) { hk[nhero] = k; hero[nhero++] = u; }
         } else if (land_soldier(t) && !is_aa(u)) {
-            if (nsol < HR_SOLDIERS) sol[nsol++] = unit_get_tile(u);
+            list_add(sol, nsol, unit_get_tile(u));
         } else if (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) {
             if (!unit_is_built(u)) continue;
-            if (ntown < 64) town[ntown++] = unit_get_tile(u);
+            list_add(town, ntown, unit_get_tile(u));
             if (t == UT(B_SETTLEMENT)) continue;
             centre = 1;
             int *qb = unit_get_queue_begin(u), *qe = unit_get_queue_end(u), nq = qb && qe > qb ? (int)(qe - qb) : 0;
@@ -396,19 +394,19 @@ internal void heroes_tick(ee_player *pl, uint32_t now) {
     }
     if (!nhero) { hr_log(h, idx, now, have, making); return; }
     // THE GROUPS
-    struct { ivec2 seed; long sx, sy; int n, fight; unsigned land; ivec2 at; } grp[HR_GROUPS];
+    static struct { ivec2 seed; long sx, sy; int n, fight; unsigned land; ivec2 at; } *grp;   // every lone soldier a group at first
     int ng = 0;
     for (int i = 0; i < nsol; i++) {
         int g = 0;
         while (g < ng && ivec2_dist2(grp[g].seed, sol[i]) > HR_GROUP_R * HR_GROUP_R) g++;
         if (g == ng) {
-            if (ng == HR_GROUPS) continue;
+            if (!list_room(grp, ng + 1)) continue;
             grp[ng].seed = sol[i]; grp[ng].sx = grp[ng].sy = 0; grp[ng].n = 0; ng++;
         }
         grp[g].sx += sol[i].x; grp[g].sy += sol[i].y; grp[g].n++;
     }
     int nb = 0;
-    for (int g = 0; g < ng; g++) {
+    for (int g = 0; g < ng && nb < HR_GROUPS; g++) {
         if (grp[g].n < HR_GROUP) continue;
         grp[nb] = grp[g];
         grp[nb].at = iv2((int)(grp[g].sx / grp[g].n), (int)(grp[g].sy / grp[g].n));
@@ -539,7 +537,7 @@ internal void heroes_tick(ee_player *pl, uint32_t now) {
             // none there: the groups are made anew each look from whichever soldier comes first, and a group of 9 split
             // into two under HR_GROUP for a look (watched 2026-12-07: sent 120 tiles off and back in 6 s) - its soldiers
             // still by that place, HR_GROUP of them, are its group
-            if (ki < 0 && nb < HR_GROUPS) {
+            if (ki < 0 && nb < HR_GROUPS && list_room(grp, nb + 1)) {
                 long sx = 0, sy = 0;
                 int n = 0;
                 for (int j = 0; j < nsol; j++)
@@ -568,9 +566,9 @@ internal void heroes_tick(ee_player *pl, uint32_t now) {
         ee_tech *ct = tech && tt ? tech_tree_lookup(tt, tech) : NULL;
         ee_tech_data *cd = ct ? tech_get_data(ct) : NULL;
         int cal = cd ? tech_data_get_calamity(cd) : -1, cost = cal >= 0 ? calamity_cost(cal) : -1;
-        static ee_unit *seen[HR_SEEN];
+        static ee_unit **seen;
         int nseen = 0; long ex = 0, ey = 0;
-        for (struct grid_it it = grid_it_box(p.x, p.y, HR_CRY_LOOK, 1); grid_it_next(&it) && nseen < HR_SEEN; ) {
+        for (struct grid_it it = grid_it_box(p.x, p.y, HR_CRY_LOOK, 1); grid_it_next(&it) && list_room(seen, nseen + 1); ) {
             if (!hr_foe_soldier(pl, it.u, it.td)) continue;
             ivec2 q = unit_get_tile(it.u);
             if (ivec2_dist2(q, p) > HR_CRY_LOOK * HR_CRY_LOOK || (land && bk_land_of(q) != land)) continue;

@@ -185,8 +185,6 @@
 #define CR_CREW_EXPOSED 6   // ... and in a tower's reach (the last enemy buildings under its towers: 9 citizens left and 9000 stone never went for them)
 #define CR_SCOUT_WAIT 180000   // a scout's walk to one place at most
 #define CR_SCOUT_AGAIN 300000  // a place looked at this recently is not scouted
-#define CR_OWN 1024
-#define CR_CAND 512
 internal struct cr_st {
     uint32_t t, start_t, end_t, laid_t, stood_t, log_t; int hp_stood;   // hp_stood: the target's hp when its first tower stood
     ee_unit *target; int tid, ttype, tower, exposed, lays; ivec2 tp;   // tower: the target is a defence; exposed: its spot in the target's reach; lays: foundations laid
@@ -714,18 +712,18 @@ internal void creep_tick(ee_player *pl, uint32_t now) {
     // a new creep
     if (!ttype || !can_build(pl, ttype) || (c->end_t && now >= c->end_t && now - c->end_t < CR_AGAIN) || !c->mode) return;
     if (prio_refuses(pl, ttype) || !bd_pays(pl, ttype, g_bd_com[idx]) || workforce(pl) < CR_CREW_LOW) return;   // no min_workforce kept back: without food the economy only piles up stone (two AIs sat 400 minutes on 30000-54000 of it, 42 and 49 at work, min_workforce 40)
-    static ivec2 own[CR_OWN];
-    static struct { ee_unit *u; int d; } cand[CR_CAND];
+    static ivec2 *own;
+    static struct { ee_unit *u; int d; } *cand;
     int nown = 0, ncand = 0;
     FOR_PLAYER_UNITS(u, pl) {
-        if (nown >= CR_OWN) break;
+        if (!list_room(own, nown + 1)) break;
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !unit_alive(u) || !unit_on_map(u)) continue;
         int fam = unit_type_get_class_id(td);
         if ((class_is_building(fam)) && !is_wall(unit_type_get_id(td)) && unit_is_built(u)) own[nown++] = unit_get_tile(u);
     }
     if (!nown) return;
-    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && ncand < CR_CAND; ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(cand, ncand + 1); ) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
         int fam = it.td ? unit_type_get_class_id(it.td) : -1;
@@ -738,10 +736,10 @@ internal void creep_tick(ee_player *pl, uint32_t now) {
         cand[ncand].u = u; cand[ncand++].d = d;
     }
     // the crew's citizens: the free ones (gathering or idle), by their work (THE CREW'S CITIZENS)
-    static struct cr_free free_[2048];
+    static struct cr_free *free_;
     int nfree = 0;
     FOR_PLAYER_UNITS(u, pl) {
-        if (nfree >= 2048) break;
+        if (!list_room(free_, nfree + 1)) break;
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !is_citizen_type(unit_type_get_id(td)) || !(citizen_free(u, 0) || citizen_free(u, 1)) || cr_on_food(u)) continue;   // A CITIZEN ON FOOD stays
         free_[nfree].u = u; free_[nfree].p = unit_get_tile(u); free_[nfree++].rank = 0;

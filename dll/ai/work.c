@@ -66,22 +66,22 @@ internal struct wk_st {
 internal struct { struct wk_site mine[WK_MINES], bush[WK_BUSHES]; int nm, nb; unsigned cap; } g_wks;   // a look's sites
 internal struct { uint32_t t; int ter, n; } g_wkfree[PLAYER_SLOTS];   // TRAINED WHERE WANTED: the territory with the most free work places, how many, when
 // the enemy defences it has explored (buildings stay known once seen), every 5 s; wk_danger: a tile in the reach of one
-#define WK_DEFS 384
-internal struct { uint32_t t; int n; short x[WK_DEFS], y[WK_DEFS]; float r[WK_DEFS]; } g_wkd[PLAYER_SLOTS];
+internal struct { uint32_t t; int n; struct { short x, y; float r; } *d; } g_wkd[PLAYER_SLOTS];
 internal void wk_defences(ee_player *pl, unsigned idx, uint32_t now) {
     if (g_wkd[idx].t && now >= g_wkd[idx].t && now - g_wkd[idx].t < 5000) return;
     g_wkd[idx].t = now ? now : 1;
     int n = 0;
-    for (struct grid_it it = grid_it_all(1); n < WK_DEFS && grid_it_next(&it); ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         float r, a;
         if (!unit_alive(it.u) || !is_enemy(pl, unit_get_owner(it.u)) || !defence_stats(it.u, &r, &a) || !seen_by(it.u, pl)) continue;   // the enemy defences it has seen (in sight or remembered)
-        g_wkd[idx].x[n] = (short)unit_get_x(it.u); g_wkd[idx].y[n] = (short)unit_get_y(it.u); g_wkd[idx].r[n++] = r + 2.0f;
+        if (!list_room(g_wkd[idx].d, n + 1)) break;
+        g_wkd[idx].d[n].x = (short)unit_get_x(it.u); g_wkd[idx].d[n].y = (short)unit_get_y(it.u); g_wkd[idx].d[n++].r = r + 2.0f;
     }
     g_wkd[idx].n = n;
 }
 internal int wk_danger(unsigned idx, ivec2 p) {
     for (int k = 0; k < g_wkd[pslot(idx)].n; k++) {
-        float dx = (float)(p.x - g_wkd[pslot(idx)].x[k]), dy = (float)(p.y - g_wkd[pslot(idx)].y[k]), r = g_wkd[pslot(idx)].r[k];
+        float dx = (float)(p.x - g_wkd[pslot(idx)].d[k].x), dy = (float)(p.y - g_wkd[pslot(idx)].d[k].y), r = g_wkd[pslot(idx)].d[k].r;
         if (dx * dx + dy * dy <= r * r) return 1;
     }
     return 0;
@@ -658,7 +658,7 @@ internal void wk_hunters_check(ee_player *pl, ee_resource_mgr *rm) {
     unsigned idx = pslot(player_get_index(pl));
     int fresh = 0;
     // A CROWD ON ONE ANIMAL: its hunters counted first, by gather and by attack (site_gatherers knows the gathering only)
-    static struct { ee_unit *a; int n; } prey_n[WK_PREY];
+    static struct { ee_unit *a; int n; } *prey_n;
     int np = 0;
     FOR_PLAYER_UNITS(u, pl) {
         ee_unit_type *td = unit_get_type_data(u);
@@ -667,7 +667,7 @@ internal void wk_hunters_check(ee_player *pl, ee_resource_mgr *rm) {
         if (!prey) continue;
         int k = 0;
         while (k < np && prey_n[k].a != prey) k++;
-        if (k == np) { if (np == WK_PREY) continue; prey_n[np].a = prey; prey_n[np++].n = 0; }
+        if (k == np) { if (!list_room(prey_n, np + 1)) continue; prey_n[np].a = prey; prey_n[np++].n = 0; }
         prey_n[k].n++;
     }
     FOR_PLAYER_UNITS(u, pl) {
@@ -896,7 +896,7 @@ internal void wk_drops_check(ee_player *pl, ee_resource_mgr *rm, unsigned idx, u
     D->n = m;
 }
 internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
-    static struct wk_cit cit[WK_CITS];
+    static struct wk_cit *cit;
     struct wk_site *mine = g_wks.mine, *bush = g_wks.bush;
     static struct wk_home nhome[WK_CITS];
     unsigned idx = pslot(player_get_index(pl));
@@ -990,7 +990,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // counted those walking (8 on one patch in the player's game, 2026-11-29) goes off again
         for (int k = 0; r == 2 && site && k < nb; k++)
             if (bush[k].u == site) { if (bush[k].cap > 1 && bush[k].n >= bush[k].cap) { r = 0; site = NULL; w->crowd_bush++; } break; }
-        if (nc >= WK_CITS) { w->busy++; continue; }
+        if (!list_room(cit, nc + 1)) { w->busy++; continue; }
         cit[nc].u = u; cit[nc].site = site; cit[nc].home = (short)home; cit[nc].hk = (short)hk; cit[nc++].res = (uint8_t)r;
         if (r) w->have[r]++; else w->idle++;
         for (int k = 0; r >= 4 && k < nm; k++) if (mine[k].u == site) { if (mine[k].n < 255) mine[k].n++; break; }
@@ -1276,7 +1276,7 @@ internal int work_idle(unsigned idx) {
 // the drop-offs by serial, the trees' and the lands' tables too: work_tick's time-went-back reset never fires once g_wk
 // is cleared, so a load found the last game's serials (another object behind one) and territory numbers of another map
 internal void work_new_game(void) {
-    memset(g_wk, 0, sizeof g_wk); memset(g_wn, 0, sizeof g_wn); memset(g_wkeven, 0, sizeof g_wkeven); memset(g_wkd, 0, sizeof g_wkd); memset(g_wkfree, 0, sizeof g_wkfree);
+    memset(g_wk, 0, sizeof g_wk); memset(g_wn, 0, sizeof g_wn); memset(g_wkeven, 0, sizeof g_wkeven); for (int i = 0; i < PLAYER_SLOTS; i++) { list_free(g_wkd[i].d); g_wkd[i].n = 0; g_wkd[i].t = 0; } memset(g_wkfree, 0, sizeof g_wkfree);
     memset(g_wkdrop, 0, sizeof g_wkdrop); memset(g_wkd_sent, 0, sizeof g_wkd_sent); memset(g_wkd_moved, 0, sizeof g_wkd_moved);
     memset(g_wkd_lapsed, 0, sizeof g_wkd_lapsed); memset(g_wkd_full, 0, sizeof g_wkd_full); memset(g_wkt, 0, sizeof g_wkt); memset(g_wkl, 0, sizeof g_wkl);
 }

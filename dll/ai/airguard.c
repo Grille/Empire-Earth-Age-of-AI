@@ -125,7 +125,6 @@ internal int g_look_dare = 1, g_v_look_dare = -1;   // [autotest] look_dare, v_l
 #define AG_AGAIN 20000
 #define AG_LEASH 6
 #define AG_FIGHTERS 256
-#define AG_FOES 64
 internal struct ag_st {
     uint32_t t, build_t, train_t, log_t;
     struct { int id; uint32_t t; } sent[AG_FIGHTERS]; int nsent;   // fighters ordered, when
@@ -532,9 +531,9 @@ internal void sw_launch(ee_player *pl, unsigned idx, struct ag_st *g, ee_unit **
     }
 }
 internal void airguard_tick(ee_player *pl, uint32_t now) {
-    static ee_unit *mine[AG_FIGHTERS], *foe[AG_FOES];
-    static ivec2 bld[512];
-    static ee_unit *ports[64]; int nports = 0;
+    static ee_unit *mine[AG_FIGHTERS], **foe;
+    static ivec2 *bld;
+    static ee_unit **ports; int nports = 0;
     unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
     struct ag_st *g = &g_ag[idx];
     if (now < g->t) memset(g, 0, sizeof *g);   // a new game
@@ -567,9 +566,9 @@ internal void airguard_tick(ee_player *pl, uint32_t now) {
         if (fam == CLS_LAND && land_soldier(t)) { land++; continue; }
         if (!class_is_building(fam)) continue;
         for (size_t k = 0; k < sizeof k_aa_bldgs / sizeof *k_aa_bldgs; k++) have_b += t == g_ut[k_aa_bldgs[k].type];
-        if (t == UT(B_AIRPORT) && unit_is_built(u)) { airports++; if (nports < 64 && unit_on_map(u)) ports[nports++] = u; }
+        if (t == UT(B_AIRPORT) && unit_is_built(u)) { airports++; if (unit_on_map(u)) list_add(ports, nports, u); }
         ap_all += t == UT(B_AIRPORT);
-        if (!is_wall(t) && unit_on_map(u) && nb < 512) bld[nb++] = unit_get_tile(u);
+        if (!is_wall(t) && unit_on_map(u)) list_add(bld, nb, unit_get_tile(u));
     }
     // FIGHTERS LOST (tests): one at the last look and not now - where it was, its hit points, flight time, goal, the
     // nearest enemy that can hit an aircraft
@@ -700,9 +699,9 @@ internal void airguard_tick(ee_player *pl, uint32_t now) {
     }
     // INTERCEPT
     int nf = 0, natom = 0;
-    static uint8_t fatom[AG_FOES], fcnt[AG_FOES];
-    static int fnear[AG_FOES];
-    for (struct grid_it it = grid_it_all(1); nm && grid_it_next(&it) && nf < AG_FOES; ) {
+    static uint8_t *fatom, *fcnt;
+    static int *fnear;
+    for (struct grid_it it = grid_it_all(1); nm && grid_it_next(&it) && list_room(foe, nf + 1) && list_room(fatom, nf + 1) && list_room(fcnt, nf + 1) && list_room(fnear, nf + 1); ) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
         int fam = unit_type_get_class_id(it.td);

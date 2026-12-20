@@ -58,7 +58,7 @@ internal int sp_target_skip(ee_unit *me, ee_player *pl, ee_unit *u) {
 }
 
 // THE HANDOVER
-struct sp_scan { int pi, n; ee_unit *b[2048]; int na[PLAYER_SLOTS]; ivec2 a[PLAYER_SLOTS][256]; };
+struct sp_scan { int pi, n; ee_unit *b[2048]; int na[PLAYER_SLOTS]; ivec2 *a[PLAYER_SLOTS]; };
 internal void sp_scan_unit(ee_unit *u, void *ctx) {
     struct sp_scan *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -70,8 +70,8 @@ internal void sp_scan_unit(ee_unit *u, void *ctx) {
     // vf8 0x601FC5) - each piece given apart was remade unlinked (a gate's open test read NULL+0x1D0 15 s later); the
     // line upgrade (0x5BA59D) skips the same pieces
     ee_unit *ph = unit_get_physics(u);
-    if (oi == s->pi) { if (s->n < 2048 && !(ph && unit_get_chain(ph))) s->b[s->n++] = u; }
-    else if (oi <= PLAYERS_MAX && s->na[oi] < 256) s->a[oi][s->na[oi]++] = unit_get_tile(u);   // the others' buildings: where each one is
+    if (oi == s->pi) { if (s->n < 2048 && !(ph && unit_get_chain(ph))) s->b[s->n++] = u; }   // LIMIT: its rows (value, margin) have as many, more than any player's buildings
+    else if (oi <= PLAYERS_MAX) list_add(s->a[oi], s->na[oi], unit_get_tile(u));   // the others' buildings: where each one is
 }
 internal long sp_dist(struct sp_scan *s, int q, ivec2 p) {   // to conqueror q's nearest building
     long best = 0x7FFFFFFF;
@@ -84,8 +84,8 @@ internal int sp_value(ee_player *pl, ee_unit *u) {
     return v > 0 ? v : 1;
 }
 internal void sp_hand_over(int pi) {
-    static struct sp_scan s;   // 40 KB: not on the stack
-    memset(&s, 0, sizeof s);
+    static struct sp_scan s;   // 8 KB: not on the stack
+    s.n = 0; memset(s.na, 0, sizeof s.na);
     s.pi = pi;
     grid_each(sp_scan_unit, &s);
     ee_player *pl = player_at(pi);
@@ -183,14 +183,14 @@ internal void sp_resigned(int pi, uint32_t now) {
 }
 
 // THE ROAMING: every SP_ROAM_MS, each band of idle roamers on its way
-struct sp_roam { int nr; ee_unit *r[1024]; int ne; ivec2 e[4096]; ee_player *eo[4096]; };
+struct sp_roam { int nr; ee_unit **r; uint8_t *used; int ne; ivec2 *e; ee_player **eo; };
 internal void sp_roam_unit(ee_unit *u, void *ctx) {
     struct sp_roam *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
     ee_player *o = unit_get_owner(u);
     if (!td || !o || !unit_alive(u) || !unit_on_map(u)) return;
-    if (player_get_out(o)) { if (sp_roamer(u, td) && s->nr < 1024) s->r[s->nr++] = u; }
-    else if ((is_army_family(unit_type_get_class_id(td)) || is_citizen_type(unit_type_get_id(td))) && s->ne < 4096) {   // no building
+    if (player_get_out(o)) { if (sp_roamer(u, td) && list_room(s->r, s->nr + 1) && list_room(s->used, s->nr + 1)) { s->used[s->nr] = 0; s->r[s->nr++] = u; } }
+    else if ((is_army_family(unit_type_get_class_id(td)) || is_citizen_type(unit_type_get_id(td))) && list_room(s->e, s->ne + 1) && list_room(s->eo, s->ne + 1)) {   // no building
         s->e[s->ne] = unit_get_tile(u); s->eo[s->ne++] = o;
     }
 }
@@ -201,13 +201,11 @@ internal int sp_on_map(ivec2 p) {   // 2 tiles in from every edge
 }
 internal void sp_roam(uint32_t now) {
     static struct sp_roam s;
-    memset(&s, 0, sizeof s);
+    s.nr = s.ne = 0;
     grid_each(sp_roam_unit, &s);
-    static uint8_t used[1024];
-    memset(used, 0, sizeof used);
     unsigned bands = 0, sent = 0, hunting = 0, nowhere = 0;
     for (int i = 0; i < s.nr; i++) {
-        if (used[i]) continue;
+        if (s.used[i]) continue;
         ee_unit *lead = s.r[i];
         ee_player *o = unit_get_owner(lead);
         ivec2 lp = unit_get_tile(lead);
@@ -215,8 +213,8 @@ internal void sp_roam(uint32_t now) {
         int nb = 0, idle = 0;
         long cx = 0, cy = 0;
         for (int j = i; j < s.nr && nb < 64; j++) {   // the band: the lead's own player's within SP_BAND of it
-            if (used[j] || unit_get_owner(s.r[j]) != o || ivec2_dist2(unit_get_tile(s.r[j]), lp) > SP_BAND * SP_BAND) continue;
-            used[j] = 1;
+            if (s.used[j] || unit_get_owner(s.r[j]) != o || ivec2_dist2(unit_get_tile(s.r[j]), lp) > SP_BAND * SP_BAND) continue;
+            s.used[j] = 1;
             band[nb++] = s.r[j];
             ee_goal *g = unit_get_goal(s.r[j]);
             idle += !g || !goal_is_attack(g);   // not fighting: its last order (an old guard post, our march) may change

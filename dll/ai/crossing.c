@@ -87,7 +87,7 @@ internal void cx_scan(ee_player *pl, unsigned idx, ee_unit_type *trtd, uint32_t 
     c->t = now ? now : 1; c->n = 0; c->trtype = tt;
     if (!trtd) return;
     int tpi = player_get_index(pl), space = nv_space(unit_type_get_class_id(trtd));   // fleet.c THE LAYERS: a Space Transport's crossing
-    static ivec2 own[256]; static float ownr[256];
+    static ivec2 *own; static float *ownr;
     int no = 0;
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         ee_unit *u = it.u;
@@ -95,7 +95,7 @@ internal void cx_scan(ee_player *pl, unsigned idx, ee_unit_type *trtd, uint32_t 
         int x = unit_get_x(u), y = unit_get_y(u), fam = unit_type_get_class_id(it.td);
         if (!o || x < 0 || !unit_alive(u)) continue;
         if (o == pl) {   // its warships: what they fight is busy
-            if ((space ? fam == CLS_SPACESHIP : fam == CLS_NAVAL || fam == CLS_SUBMERGED_NAVAL) && unit_type_get_attack(it.td) > 0 && !is_transport(unit_type_get_id(it.td)) && no < 256) { own[no] = iv2(x, y); ownr[no++] = fl_range(u, it.td); }
+            if ((space ? fam == CLS_SPACESHIP : fam == CLS_NAVAL || fam == CLS_SUBMERGED_NAVAL) && unit_type_get_attack(it.td) > 0 && !is_transport(unit_type_get_id(it.td)) && list_room(own, no + 1) && list_room(ownr, no + 1)) { own[no] = iv2(x, y); ownr[no++] = fl_range(u, it.td); }
             continue;
         }
         if (player_get_index(o) <= 0 || !is_enemy(pl, o) || !seen_by(u, pl)) continue;

@@ -22,12 +22,11 @@
 #define WP_GATE 4
 #define WP_BACK 4
 #define WP_GO 1.2f
-#define WP_FOES 512
 #define WP_TAKEN 1024
 #define WP_BOX (2 * WP_ROUND + 4)
 internal struct { uint32_t t, log_t; unsigned over, rest, orders, shots, freed, n; } g_wp[PLAYER_SLOTS];   // the last minute's: soldiers held a look (over a wall, the rest), orders; looks with enemies
 internal struct {
-    struct { ee_unit *u; ivec2 p; float pow, rest; } foe[WP_FOES]; int nfoe;   // rest: what would go out at it
+    struct { ee_unit *u; ivec2 p; float pow, rest; } *foe; int nfoe;   // rest: what would go out at it
     ivec2 taken[WP_TAKEN]; int ntaken;
     struct { ivec2 a, b; int wall; } bar[256]; int nbar;   // this look's walls tried: the tiles before and after, whether one
     uint8_t seen[WP_BOX * WP_BOX];
@@ -92,7 +91,7 @@ internal int wp_wall(ee_player *pl, ivec2 p, ivec2 q, ivec2 *before) {   // A WA
                 g_wpw.seen[i] = 1;
                 if (rm_tile_ok(map, n, x, y) == 1) g_wpw.q[tail++] = iv2(x, y);
             }
-    if (g_wpw.nbar < 256) { g_wpw.bar[g_wpw.nbar].a = a; g_wpw.bar[g_wpw.nbar].b = b; g_wpw.bar[g_wpw.nbar++].wall = wall; }
+    if (g_wpw.nbar < 256) { g_wpw.bar[g_wpw.nbar].a = a; g_wpw.bar[g_wpw.nbar].b = b; g_wpw.bar[g_wpw.nbar++].wall = wall; }   // LIMIT: a look's cache: past it asked again
     return wall;
 }
 internal int wp_by_gate(ee_player *pl, ivec2 p) {
@@ -129,7 +128,7 @@ internal void wall_posts_tick(ee_player *pl, unsigned idx, uint32_t now) {
     w->t = now ? now : 1;
     if (!rm_ready() || now < z->t) return;
     g_wpw.nfoe = g_wpw.ntaken = g_wpw.nbar = 0;
-    for (struct grid_it it = grid_it_all(1); g_wpw.nfoe < WP_FOES && grid_it_next(&it); ) {
+    for (struct grid_it it = grid_it_all(1); list_room(g_wpw.foe, g_wpw.nfoe + 1) && grid_it_next(&it); ) {
         int c = unit_type_get_class_id(it.td);
         ee_player *o = unit_get_owner(it.u);
         if ((c != CLS_LAND && c != CLS_LAND_MILITARY_HERO) || !o || player_get_index(o) <= 0 || !is_enemy(pl, o) || !unit_alive(it.u) || !unit_on_map(it.u)) continue;

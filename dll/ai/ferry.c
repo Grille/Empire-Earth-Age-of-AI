@@ -231,7 +231,7 @@ internal int fy_shore(unsigned land, int oc, ivec2 p, ivec2 *o, ivec2 *w) {
     for (int k = 0; k < 4; k++) if (d[k] > r) r = d[k];
     for (int k = 0; k < g_fy_nnosh; k++) if (g_fy_nosh[k].land == land && g_fy_nosh[k].oc == oc) return 0;
     if (ex_shore(land, oc, p, r < far_ ? r : far_, o, w)) return 1;
-    if (r <= far_ && g_fy_nnosh < 32) { g_fy_nosh[g_fy_nnosh].land = land; g_fy_nosh[g_fy_nnosh++].oc = oc; }
+    if (r <= far_ && g_fy_nnosh < 32) { g_fy_nosh[g_fy_nnosh].land = land; g_fy_nosh[g_fy_nnosh++].oc = oc; }   // LIMIT: a look's cache: past it asked again
     return 0;
 }
 // A PICK-UP BOTH REACH ([ai_base] ferry_reach (gone 2026-11-27: always on); the player 2026-11-22: "the soldiers and ferries should try to find a
@@ -271,7 +271,7 @@ internal int fy_reach_shore(unsigned idx, unsigned land, int oc, int reg, ivec2 
                 if (w) *w = a;
                 return 1;
             }
-    if (g_fy_nnoreg < 32) { g_fy_noreg[g_fy_nnoreg].reg = reg; g_fy_noreg[g_fy_nnoreg++].oc = oc; }
+    if (g_fy_nnoreg < 32) { g_fy_noreg[g_fy_nnoreg].reg = reg; g_fy_noreg[g_fy_nnoreg++].oc = oc; }   // LIMIT: a look's cache: past it asked again
     return 0;
 }
 // the walking areas of the passengers (most passengers first; their middles), into reg / at; how many
@@ -733,9 +733,9 @@ internal void fy_repair(ee_player *pl, unsigned idx, struct fy_st *f) {
     void *cm = player_get_civ_mgr(pl);
     ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
     uint8_t *dq = um && ut_has(UT(B_DOCK)) ? unit_mgr_type_list(um, UT(B_DOCK)) : NULL;
-    struct { ivec2 w; unsigned oc; } dk[32];
+    static struct { ivec2 w; unsigned oc; } *dk;
     int nd = 0;
-    for (unsigned k = 0, first = dq ? deque_front(dq) : 0, cnt = dq ? deque_count(dq) : 0; k < cnt && nd < 32; k++) {
+    for (unsigned k = 0, first = dq ? deque_front(dq) : 0, cnt = dq ? deque_count(dq) : 0; k < cnt && list_room(dk, nd + 1); k++) {
         ee_unit *d = deque_at(dq, first + k);
         if (!d || !unit_alive(d) || !unit_is_built(d) || !unit_on_map(d)) continue;
         ivec2 p = unit_get_tile(d), w;
@@ -788,11 +788,11 @@ internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
     void *cm = player_get_civ_mgr(pl);
     ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
     uint8_t *dq = um && ut_has(UT(B_DOCK)) ? unit_mgr_type_list(um, UT(B_DOCK)) : NULL;
-    struct { ivec2 w; unsigned oc; int n, hot; } dk[32];   // n: free ones parked there; hot: under the guns
+    static struct { ivec2 w; unsigned oc; int n, hot; } *dk;   // n: free ones parked there; hot: under the guns
     int nd = 0;
     ee_unit_type *ftd = fy_free_type(pl);
     if (!ftd) return;
-    for (unsigned k = 0, first = dq ? deque_front(dq) : 0, cnt = dq ? deque_count(dq) : 0; k < cnt && nd < 32; k++) {
+    for (unsigned k = 0, first = dq ? deque_front(dq) : 0, cnt = dq ? deque_count(dq) : 0; k < cnt && list_room(dk, nd + 1); k++) {
         ee_unit *d = deque_at(dq, first + k), *st = d ? unit_get_physics(d) : NULL;
         if (!st || !unit_alive(d) || !unit_is_built(d) || !unit_on_map(d)) continue;
         ivec2 p = unit_get_tile(d), w;
@@ -806,9 +806,9 @@ internal void fy_park(ee_player *pl, unsigned idx, struct fy_st *f) {
     if (!nd) return;
     // its free transports with no order: the dock they lie by (-1 none) - and those on their way to one, counted there and
     // left be (SPREAD: uncounted, the shares came out too small and ships went to and fro, 728 sent a game against 53)
-    static struct { ee_unit *u; ivec2 at; unsigned oc; int dock, going; } sh[64];
+    static struct { ee_unit *u; ivec2 at; unsigned oc; int dock, going; } *sh;
     int nsh = 0;
-    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nsh < 64; ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(sh, nsh + 1); ) {
         if (!fy_free_ship(pl, it.u, it.td) || fy_repairing(f, it.u)) continue;   // REPAIRS AFTER THE TRIP: its own dock
         ee_goal *g = unit_get_goal(it.u);
         ivec2 at = unit_get_tile(it.u);
@@ -898,7 +898,7 @@ internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now
     drops_cached(pl);
     int blocked[3] = { 0, !sfresh, !wfresh }, unserved = 0, held = 0, nwt = 0, pw[SN_PUSHES] = { 0 };   // pw: pushes that asked for transports this look
     struct fy_want wt[8];   // THRIFT: the trips that found no free transport
-    #define FY_MISSED() do { if (g_fy_miss.a && g_fy_miss.b && !fy_can_sail(pl, g_fy_miss.a, g_fy_miss.b)) break; unserved++; if (nwt < 8) wt[nwt++] = g_fy_miss; } while (0)
+    #define FY_MISSED() do { if (g_fy_miss.a && g_fy_miss.b && !fy_can_sail(pl, g_fy_miss.a, g_fy_miss.b)) break; unserved++; if (nwt < 8) wt[nwt++] = g_fy_miss; } while (0)   // LIMIT: trips a look
     // ACROSS (stations.c push_across): a push's soldiers first - every free transport at once, important ones (the
     // transports may be lost once they are over); those taken leave the push's count of soldiers still to cross
     // ONE WAVE AT A TIME (the player 2026-11-18, of the pushes across against landing.c's landings: "unifing the systems
@@ -937,7 +937,7 @@ internal void fy_look(ee_player *pl, unsigned idx, struct fy_st *f, uint32_t now
             int want = (need * share / 4 - room + cap - 1) / (cap > 0 ? cap : 10);
             if (!capped) { unserved += want > 0 ? want : 1; pw[k] = 1; }
             held = 1;
-            if (nwt < 8 && p->from >= 0 && p->from < g_ter.n) { wt[nwt].a = p->from_land; wt[nwt].b = p->to_land; wt[nwt].from = g_ter.t[p->from].c; wt[nwt++].to = p->beach; }
+            if (nwt < 8 && p->from >= 0 && p->from < g_ter.n) { wt[nwt].a = p->from_land; wt[nwt].b = p->to_land; wt[nwt].from = g_ter.t[p->from].c; wt[nwt++].to = p->beach; }   // LIMIT: trips a look
             continue;
         }
         int ships = 0, set = 0;

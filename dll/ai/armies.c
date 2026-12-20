@@ -373,9 +373,9 @@ internal float ar_assumed(unsigned idx, struct armies_st *a, uint32_t now, float
 // and it isn't in danger - the force stands under its towers and walls and the enemy that follows it home meets them.
 internal int defence_stats(ee_unit *u, float *range, float *attack);   // attack.c
 internal ivec2 ar_fort(ee_player *pl, unsigned idx, ivec2 at) {
-    static ee_unit *def[256]; static float rg[256];
+    static ee_unit **def; static float *rg;
     int nd = 0;
-    for (struct grid_it it = grid_it_box(at.x, at.y, AR_FORT_R, 1); grid_it_next(&it) && nd < 256; ) {
+    for (struct grid_it it = grid_it_box(at.x, at.y, AR_FORT_R, 1); grid_it_next(&it) && list_room(def, nd + 1) && list_room(rg, nd + 1); ) {
         ee_unit *u = it.u;
         int fam = unit_type_get_class_id(it.td);
         float r, atk;
@@ -1798,8 +1798,8 @@ internal int ar_det_trade(ee_player *pl, struct ar_det *d, ivec2 mid, float *dea
 internal void ar_det_hit(ee_player *pl, unsigned idx, struct ar_det *d, ivec2 mid, int m, uint32_t now) {
     const char *why = NULL;
     int there = ivec2_dist2(mid, d->dest) <= AR_HIT_NEAR * AR_HIT_NEAR, nc = 0;
-    static ee_unit *cit[64];
-    for (struct grid_it it = grid_it_box(mid.x, mid.y, AR_HIT_R, 1); grid_it_next(&it) && nc < 64; ) {
+    static ee_unit **cit;
+    for (struct grid_it it = grid_it_box(mid.x, mid.y, AR_HIT_R, 1); grid_it_next(&it) && list_room(cit, nc + 1); ) {
         ee_player *o = unit_get_owner(it.u);
         if (o && player_get_index(o) > 0 && is_enemy(pl, o) && cv_alive(it.u) && seen_by(it.u, pl) && is_citizen_type(unit_type_get_id(it.td)) && ivec2_dist2(unit_get_tile(it.u), mid) <= AR_HIT_R * AR_HIT_R) cit[nc++] = it.u;
     }
@@ -1856,7 +1856,7 @@ internal void ar_det_hit(ee_player *pl, unsigned idx, struct ar_det *d, ivec2 mi
         if (unit_goal(u, goal_attack(u, cit[bj]), 0, 0x1F40)) {
             int id = unit_get_serial(cit[bj]), seen = 0;
             for (int j = 0; j < d->ntgt && !seen; j++) seen = d->tgt[j] == id;
-            if (!seen && d->ntgt < 32) d->tgt[d->ntgt++] = id;
+            if (!seen && d->ntgt < 32) d->tgt[d->ntgt++] = id;   // LIMIT: a force's record, the first targets are enough
         }
     }
     g_sg_order = 0;
@@ -1962,11 +1962,11 @@ internal int ar_look_has(unsigned idx, ee_unit *u) {
     return 0;
 }
 internal int ar_look_cell(ee_player *pl, unsigned idx, struct ar_look *l, int self, ivec2 home, ivec2 *o, uint32_t stale) {   // stale: not looked at for that long
-    static ivec2 foe[32];
+    static ivec2 *foe;
     ee_map *map = game_map();
     int nf = 0, size = map ? (int)map_get_size(map) : 0, best = 0x7FFFFFFF;
     unsigned land = (unsigned)area_id(home, 2);
-    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nf < 32; ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(foe, nf + 1); ) {
         ee_player *ow = unit_get_owner(it.u);
         int fam = unit_type_get_class_id(it.td);
         if (ow && player_get_index(ow) > 0 && is_enemy(pl, ow) && (class_is_building(fam)) && cv_alive(it.u) && seen_by(it.u, pl)) foe[nf++] = unit_get_tile(it.u);

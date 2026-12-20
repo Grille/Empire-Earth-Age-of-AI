@@ -73,7 +73,7 @@ internal int wp_over(ee_unit *u);   // wallposts.c: it fires over a wall
 internal struct { float own, foe, flee, wash, inside; int nown, nfoe, nflee; } g_gl_look;
 internal struct {   // FLEEING IN: this look's candidates - its side's heroes and hurt outside, the enemy soldiers outside
     struct { ee_unit *u; float x, y, pow; uint8_t in, own, door; } c[GL_FLEEING]; int nc;
-    struct { float x, y; } e[64]; int ne;
+    struct { float x, y; } *e; int ne;
     int open;   // the look opened it for them
 } g_glf;   // the last look's strengths and soldiers, for the log
 internal int gl_gate_of(ee_unit *u, struct gl_gate *g) {   // u the middle one of a finished gate's five pieces
@@ -135,7 +135,7 @@ internal int gl_wants(ee_player *pl, const struct gl_gate *g, int idx, int k, ui
             foe += unit_power(u); g_gl_look.nfoe++;
             if (out && d < near_foe) near_foe = d;
             if (out && d <= GL_WASH_R) wash += unit_power(u);   // FLEEING IN: what would come in with them
-            if (out && g_glf.ne < 64) { g_glf.e[g_glf.ne].x = ux; g_glf.e[g_glf.ne++].y = uy; }
+            if (out && list_room(g_glf.e, g_glf.ne + 1)) { g_glf.e[g_glf.ne].x = ux; g_glf.e[g_glf.ne++].y = uy; }
             continue;
         }
         if (soldier && !wp_over(u)) { own += unit_power(u); g_gl_look.nown++; }   // what fires over a wall stays behind it (wallposts.c)

@@ -64,7 +64,6 @@ internal int found_town_due(ee_player *pl, unsigned idx, uint32_t now, ivec2 *p)
 internal int found_town_at(unsigned idx, ivec2 at);
 internal unsigned found_land_at(int x, int y, int r);   // founding.c: the land at x, y or within r of it
 internal void found_no_room(unsigned idx);   // founding.c NO ROOM
-#define BD_DSITES 2048
 #define BD_AP_SAVE 300000
 #define BD_GUARD 7
 #define BD_CLAIM_EVERY 120000   // between two claims
@@ -230,12 +229,12 @@ internal int bd_food_first(ee_player *pl, unsigned idx, struct tv_st *s, uint32_
     struct bd_st *b = &g_bd[pslot(idx)];
     ee_map *map = game_map();
     int size = map ? (int)map_get_size(map) : 0, nriv = 0, best = 0x7FFFFFFF;
-    ivec2 rival[64];
+    static ivec2 *rival;
     for (int i = 1; i <= PLAYERS_MAX; i++) {
         ee_player *o = i == (int)idx ? NULL : game_player(i);
         FOR_PLAYER_UNITS(u, o) {
             int t = unit_type_id(u);
-            if ((t == UT(B_CAPITOL) || t == UT(B_TOWN_CENTER)) && unit_alive(u) && nriv < 64) rival[nriv++] = unit_get_tile(u);
+            if ((t == UT(B_CAPITOL) || t == UT(B_TOWN_CENTER)) && unit_alive(u)) list_add(rival, nriv, unit_get_tile(u));
         }
     }
     *herd = 0;
@@ -252,18 +251,18 @@ internal int bd_food_first(ee_player *pl, unsigned idx, struct tv_st *s, uint32_
         best = d; *at = p;
     }
     if (best == 0x7FFFFFFF) {   // its patches served: the herds
-        ee_herd *seen[64];
+        static ee_herd **seen;
         for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
             if (!bd_game(it.u, it.td) || !explored_by(it.u, pl)) continue;
             ee_herd *h = unit_get_herd(it.u);
             int k = 0;
             while (k < b->fherds && seen[k] != h) k++;
-            if (k < b->fherds || k == 64) continue;
+            if (k < b->fherds) continue;
             ivec2 p = unit_get_tile(it.u);
             if (!bd_food_ground(s, idx, p, home, rival, nriv)) continue;
             int drop = 0, d = ivec2_dist2(p, home);
             for (int j = 0; j < nds && !drop; j++) drop = ivec2_dist2(dsite[j], p) <= BD_FOOD_HDROP * BD_FOOD_HDROP;
-            seen[b->fherds++] = h; b->fherds_drop += drop;
+            list_add(seen, b->fherds, h); b->fherds_drop += drop;
             if (drop || d >= best || raiders_near(pl, p, 12) || tv_unsafe(idx, p.x, p.y) || wk_danger(idx, p) || bd_noroom(idx, p, now)) continue;
             best = d; *at = p; *herd = 1;
         }
@@ -517,7 +516,6 @@ internal int g_bd_airport_n[PLAYER_SLOTS];      // ... how many it wants in all
 internal struct { ivec2 at; float reach; uint32_t t; } g_bd_ap_fwd[PLAYER_SLOTS];
 internal int g_bd_ap_fwd_on = 0, g_v_bd_ap_fwd = -1;
 #define BD_AP_FWD_GAIN 20
-#define BD_AIRPORTS 128   // its Airports' places kept (more: no Airport moves up - which territories have one is not known)
 internal int bd_pays(ee_player *pl, int type, const int *com) {
     for (int r = 2; r < 7; r++) {
         int c = unit_cost(pl, type, r);
@@ -623,19 +621,19 @@ internal int bd_overlaps(ee_player *pl, int type, ivec2 q) {
 // THE DROP SITES REMEMBERED: a Settlement, Town Center or Capitol of its seen within BD_DMEM_T still counts as a mine's
 // drop site - a Settlement filled to a Town Center was gone from its list for a look, and its mine got a new Settlement
 // on the same spot (the player's game of 2026-12-04, minute 107.7)
-#define BD_DMEM 128
 #define BD_DMEM_T 60000
-internal struct { int n; ivec2 p[BD_DMEM]; uint32_t t[BD_DMEM]; } g_bd_dmem[PLAYER_SLOTS];
+internal struct { int n; struct { ivec2 p; uint32_t t; } *e; } g_bd_dmem[PLAYER_SLOTS];
 internal void bd_dmem_update(unsigned idx, const ivec2 *ds, int nds, uint32_t now) {
-    typeof(g_bd_dmem[0]) *m = &g_bd_dmem[pslot(idx)], old = *m;
-    m->n = 0;
-    for (int j = 0; j < nds && m->n < BD_DMEM; j++) { m->p[m->n] = ds[j]; m->t[m->n++] = now; }
-    for (int k = 0; k < old.n && m->n < BD_DMEM; k++) {
-        if (now < old.t[k] || now - old.t[k] >= BD_DMEM_T) continue;
+    typeof(g_bd_dmem[0]) *m = &g_bd_dmem[pslot(idx)];
+    int n = 0;
+    for (int k = 0; k < m->n; k++) {   // those gone from its list, not yet too old
+        if (now < m->e[k].t || now - m->e[k].t >= BD_DMEM_T) continue;
         int there = 0;
-        for (int j = 0; j < nds && !there; j++) there = ds[j].x == old.p[k].x && ds[j].y == old.p[k].y;
-        if (!there) { m->p[m->n] = old.p[k]; m->t[m->n++] = old.t[k]; }
+        for (int j = 0; j < nds && !there; j++) there = ivec2_eq(ds[j], m->e[k].p);
+        if (!there) m->e[n++] = m->e[k];
     }
+    for (int j = 0; j < nds && list_room(m->e, n + 1); j++) { m->e[n].p = ds[j]; m->e[n++].t = now; }
+    m->n = n;
 }
 // NO ROOM BY THE MINE: a mine whose Settlement found no spot is passed over for BD_NOROOM_T - the next mine gets its
 // turn. Before, the nearest was tried again every look and no other ever was (the player's game of 2026-12-08: P2's
@@ -736,7 +734,7 @@ internal void bd_fight_death(ee_unit *dead, int v) {
 }
 internal int bd_fought(ee_player *pl, unsigned idx, const struct tv_st *s, uint32_t now, ivec2 *at, int *lost, int *open) {
     static int w[BD_SINK_T], sx[BD_SINK_T], sy[BD_SINK_T], bd[BD_SINK_T];
-    static ivec2 b[BD_SINK_T], hosp[128];
+    static ivec2 b[BD_SINK_T], *hosp;
     struct bd_hf *h = &g_bd_hf[idx];
     int tn = s->n < BD_SINK_T ? s->n : BD_SINK_T, nh = 0, any = 0, br = -1;
     *open = 0;
@@ -759,7 +757,7 @@ internal int bd_fought(ee_player *pl, unsigned idx, const struct tv_st *s, uint3
         if (!class_is_building(cl)) continue;
         int done = unit_is_built(u);
         ivec2 p = unit_get_tile(u);
-        if (ty == UT(B_HOSPITAL)) { if (nh < 128) hosp[nh++] = p; *open += !done; }
+        if (ty == UT(B_HOSPITAL)) { list_add(hosp, nh, p); *open += !done; }
         unsigned r = ter_near(p.x, p.y);
         if (!done || is_wall(ty) || is_field_type(ty) || r >= (unsigned)tn || w[r] < BD_HF_MIN) continue;
         int d = ivec2_dist2(p, iv2(sx[r] / w[r], sy[r] / w[r]));
@@ -776,7 +774,7 @@ internal int bd_fought(ee_player *pl, unsigned idx, const struct tv_st *s, uint3
     return br;
 }
 internal int bd_temples(ee_player *pl, unsigned idx, const struct tv_st *s, uint32_t now, ivec2 *at, int *out_w) {
-    static ivec2 tb_p[BD_TB], tat[256];   // its buildings' middles, its Temples'
+    static ivec2 tb_p[BD_TB], *tat;   // its buildings' middles, its Temples'
     static short tb_r[BD_TB];
     static uint8_t tb_out[BD_TB];
     static int tb_w[BD_TB], tb_ord[BD_TB], tb_start[BD_SINK_T + 1], tgt[BD_SINK_T], tgt_n[BD_SINK_T];
@@ -787,7 +785,7 @@ internal int bd_temples(ee_player *pl, unsigned idx, const struct tv_st *s, uint
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !unit_alive(u) || !unit_on_map(u)) continue;
         int ucl = unit_type_get_class_id(td), usz = unit_type_get_size(td), ut = unit_type_get_id(td);
-        if (ut == UT(B_TEMPLE) && nt < 256) tat[nt++] = iv2(unit_get_x(u) + usz / 2, unit_get_y(u) + usz / 2);
+        if (ut == UT(B_TEMPLE)) list_add(tat, nt, iv2(unit_get_x(u) + usz / 2, unit_get_y(u) + usz / 2));
         unsigned r = ter_near(unit_get_x(u), unit_get_y(u));
         if ((class_is_structure(ucl)) && r < (unsigned)tn && ntb < BD_TB) {
             int w = bd_worth(pl, ut) + (is_field_type(ut) ? farmer : 0);
@@ -873,16 +871,16 @@ internal void bd_quarantine(ee_player *pl, unsigned idx, uint32_t now, ee_unit *
     if (!bd_quar_on(idx, now)) { q->site = NULL; return; }
     int hosp = UT(B_HOSPITAL), tmpl = UT(B_TEMPLE), na = 0, nt = 0;
     unsigned land = area_id(q->at, 2);
-    static struct { ivec2 p; int temple; } a[256];
-    static ivec2 t[64];
+    static struct { ivec2 p; int temple; } *a;
+    static ivec2 *t;
     FOR_PLAYER_UNITS(u, pl) {
         ee_unit_type *td = unit_get_type_data(u);
         int ty = td ? unit_type_get_id(td) : -1;
         if (ty != tmpl && ty != UT(B_SETTLEMENT) && ty != UT(B_TOWN_CENTER) && ty != UT(B_CAPITOL)) continue;
         if (!unit_alive(u) || !unit_on_map(u)) continue;
         ivec2 p = unit_get_tile(u);
-        if (ty == tmpl && nt < 64) t[nt++] = p;   // going up too
-        if (unit_is_built(u) && na < 256 && area_id(q->at, 2) == area_id(p, 2)) { a[na].p = p; a[na++].temple = ty == tmpl; }
+        if (ty == tmpl) list_add(t, nt, p);   // going up too
+        if (unit_is_built(u) && list_room(a, na + 1) && area_id(q->at, 2) == area_id(p, 2)) { a[na].p = p; a[na++].temple = ty == tmpl; }
     }
     ee_unit *site = bd_quar_site(idx);
     if (site && unit_is_built(site)) site = q->site = NULL;
@@ -1047,10 +1045,10 @@ internal void bd_base_first(ee_player *pl, ee_build_mgr *bm, unsigned idx, ivec2
                           idx, now / 60000.0, base.x, base.y, BD_BASE_R, at.x, at.y);
 }
 internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
-    static ee_unit *freec[384], *built[192], *builder[192], *openb[96], *openw[256], *idlec[384];   // builder: built[]'s citizen   // idlec: citizens with no order (HOLDING THE GROUND - freec has gatherers only)
-    static ivec2 fld[512], gran[BD_GRANARIES + 8], gres[BD_GRANARIES + 8], def[512];   // gres: its granaries, going up too (THE SILO'S FIELDS KEPT)
-    static struct { ivec2 p; int cost, town; } centre[256];
-    static ivec2 dsite[BD_DSITES];   // every Settlement, Town Center and Capitol of its, going up too: a mine's drop site (below)
+    static ee_unit **freec, **built, **builder, **openb, **openw, **idlec;   // builder: built[]'s citizen   // idlec: citizens with no order (HOLDING THE GROUND - freec has gatherers only)
+    static ivec2 *fld, gran[BD_GRANARIES + 8], gres[BD_GRANARIES + 8], *def;   // gres: its granaries, going up too (THE SILO'S FIELDS KEPT)
+    static struct { ivec2 p; int cost, town; } *centre;
+    static ivec2 *dsite;   // every Settlement, Town Center and Capitol of its, going up too: a mine's drop site (below)
     int nds = 0;
     unsigned idx = pslot(player_get_index(pl));
     struct bd_st *b = &g_bd[idx];
@@ -1067,13 +1065,13 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     if (!bm || !size) return;
     int ncit = 0, nf = 0, nbuilt = 0, no = 0, nw = 0, nfld = 0, ngran = 0, ngres = 0, ndef = 0, ncen = 0, nidle = 0;
     int nairport = 0, open_airport = 0, nap = 0;
-    static ivec2 app[BD_AIRPORTS];
-    static ivec2 dock[32];
+    static ivec2 *app;
+    static ivec2 *dock;
     int ndock = 0;
     int gran_room = 0;   // its finished granaries with room inside (A GRANARY BEFORE THE NEXT)
-    static ivec2 house[512], prodp[256];
+    static ivec2 *house, *prodp;
     int nprod = 0;
-    static struct { ivec2 p; int max; } town[128];
+    static struct { ivec2 p; int max; } *town;
     int nhouse = 0, ntown = 0, open_house = 0;
     int open_fields = 0, open_gran = 0, open_settle = 0, open_tower = 0, open_prod = 0, open_sink = 0, open_temple = 0, have_rb[3] = { 0, 0, 0 }, lost_ground = 0;
     ivec2 rb_at[3] = { { 0, 0 }, { 0, 0 }, { 0, 0 } };   // where one of each research building is (THE PAIR)
@@ -1085,15 +1083,15 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         if (is_citizen_type(t)) {
             ncit++;
             ee_goal *g = unit_get_goal(u);
-            if (g && !strcmp(rtti_name(g), "EEUGBuildRepair@@")) { if (nbuilt < 192) { builder[nbuilt] = u; built[nbuilt++] = goal_get_building(g); } }
-            else if (nf < 384 && citizen_free(u, 0) && (!g || !strcmp(rtti_name(g), "EEUGGather@@")) && cl_may(u, CLP_ROUTINE, CLW_BUILD)) freec[nf++] = u;
-            else if (!g && nidle < 384 && citizen_free(u, 1) && cl_may(u, CLP_HOLD, CLW_HOLD)) idlec[nidle++] = u;   // ORDERS BY PRIORITY (claims.c): none another holds
+            if (g && !strcmp(rtti_name(g), "EEUGBuildRepair@@")) { if (list_room(built, nbuilt + 1) && list_room(builder, nbuilt + 1)) { builder[nbuilt] = u; built[nbuilt++] = goal_get_building(g); } }
+            else if (citizen_free(u, 0) && (!g || !strcmp(rtti_name(g), "EEUGGather@@")) && cl_may(u, CLP_ROUTINE, CLW_BUILD)) list_add(freec, nf, u);
+            else if (!g && citizen_free(u, 1) && cl_may(u, CLP_HOLD, CLW_HOLD)) list_add(idlec, nidle, u);   // ORDERS BY PRIORITY (claims.c): none another holds
             continue;
         }
         if (!class_is_building(fam)) continue;
         if (is_wall(t)) {   // its wall pieces going up: WALLS below
             ee_unit *ws = unit_get_physics(u);
-            if (ws && !unit_is_built(u) && nw < 256) openw[nw++] = u;
+            if (ws && !unit_is_built(u)) list_add(openw, nw, u);
             continue;
         }
         ee_unit *st = unit_get_physics(u);
@@ -1107,28 +1105,28 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // built once the ground is workable again (the builders' care below keeps them off it meanwhile).
         int going = !done && wk_cost(s, ter_near(p.x, p.y));
         lost_ground += !done && !going;
-        if (t == UT(B_DOCK) && ndock < 32) dock[ndock++] = p;   // A FISHING DOCK: its docks, going up too
+        if (t == UT(B_DOCK)) list_add(dock, ndock, p);   // A FISHING DOCK: its docks, going up too
         float rng, att;
-        if (is_field_type(t)) { if (nfld < 512) fld[nfld++] = p; open_fields += !done; if (done) cg_track_field(idx, u, now); }   // THE FIELD LINE: the game's Robotic Farms too; CLEARING GROUND: its last farmer
+        if (is_field_type(t)) { list_add(fld, nfld, p); open_fields += !done; if (done) cg_track_field(idx, u, now); }   // THE FIELD LINE: the game's Robotic Farms too; CLEARING GROUND: its last farmer
         else if (t == UT(B_GRANARY) || t == UT(B_GRANARY_IMPROVED)) { if (done && ngran < BD_GRANARIES + 8) gran[ngran++] = p; if (ngres < BD_GRANARIES + 8) gres[ngres++] = p; open_gran += going; gran_room += done && unit_type_get_garrison_capacity(td) > unit_get_garrisoned(u) && wk_cost(s, ter_near(p.x, p.y)); }
         else if (t == UT(B_SETTLEMENT)) open_settle += going;
-        else if (pr_kind(t) >= 0) { open_prod += going; if (nprod < 256) prodp[nprod++] = p; }
+        else if (pr_kind(t) >= 0) { open_prod += going; list_add(prodp, nprod, p); }
         open_sink += going && (pr_kind(t) >= 0 || t == rb[0] || t == rb[1] || t == rb[2] || t == UT(B_AIRPORT));
         open_temple += going && t == rb[2];
         if (done && pr_kind(t) >= 0) cg_track(idx, u, now);   // CLEARING GROUND (clearing.c): its last training
         for (int k = 0; k < 3; k++) if (t == rb[k]) { if (!have_rb[k]) rb_at[k] = p; have_rb[k]++; }   // going up counts
-        if (t == UT(B_HOUSE)) { if (nhouse < 512) house[nhouse++] = p; open_house += going; }
-        if (done && (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL)) && ntown < 128) { town[ntown].p = p; town[ntown++].max = morale_houses(game_variant_index(), t == UT(B_CAPITOL)); }
-        if (t == UT(B_AIRPORT) && nap < BD_AIRPORTS) app[nap++] = p;
+        if (t == UT(B_HOUSE)) { list_add(house, nhouse, p); open_house += going; }
+        if (done && (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL)) && list_room(town, ntown + 1)) { town[ntown].p = p; town[ntown++].max = morale_houses(game_variant_index(), t == UT(B_CAPITOL)); }
+        if (t == UT(B_AIRPORT)) list_add(app, nap, p);
         nairport += t == UT(B_AIRPORT);   // going up too (29 laid in an hour by the asker's count, which sees the finished ones)
         open_airport += t == UT(B_AIRPORT) && !done;   // LAID, NOT PAID: its foundation shows
         if (is_tower_type(t)) open_tower += going;
-        if ((is_tower_type(t) || defence_stats(u, &rng, &att)) && ndef < 512) def[ndef++] = p;
-        if ((t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) && (done || going) && nds < BD_DSITES) dsite[nds++] = p;
-        if (done && (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) && ncen < 256) {
+        if (is_tower_type(t) || defence_stats(u, &rng, &att)) list_add(def, ndef, p);
+        if ((t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) && (done || going)) list_add(dsite, nds, p);
+        if (done && (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) && list_room(centre, ncen + 1)) {
             centre[ncen].p = p; centre[ncen].town = t != UT(B_SETTLEMENT); centre[ncen++].cost = wk_cost(s, ter_near(p.x, p.y));
         }
-        if (!done && st && no < 96) openb[no++] = u;
+        if (!done && st) list_add(openb, no, u);
     }
     bd_dmem_update(idx, dsite, nds, now);   // THE DROP SITES REMEMBERED (their positions: the list stays this look's)
     for (int k = no - 1; k >= 0; k--) {   // A FOUNDATION UNDER A BUILDING
@@ -1232,15 +1230,15 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     // from freec, which holds gatherers only: it never fired, and its numbers - soldiers +4.6, citizens off the home
     // island 23.9 against 17.6 - are what the noise of these 24 games looks like.)
     if (nidle) {
-        static ee_unit *hc[384];
-        static unsigned hl[384];
+        static ee_unit **hc;
+        static unsigned *hl;
         int nh = 0;
         for (int k = 0; k < nidle; k++) {   // idle only: those gathering are at work
             ee_unit *u = idlec[k];
             ivec2 q = unit_get_tile(u);
             unsigned r = ter_near(q.x, q.y);
             int hot = raiders_known(pl, q, BD_HOLD_R) || (r < (unsigned)s->n && !g_ter.t[r].water && (s->t[r].ebld > 0 || s->t[r].foe > 0));
-            if (hot && area_id(q, 2)) { hl[nh] = area_id(q, 2); hc[nh++] = u; }
+            if (hot && area_id(q, 2) && list_room(hc, nh + 1) && list_room(hl, nh + 1)) { hl[nh] = area_id(q, 2); hc[nh++] = u; }
         }
         unsigned land = 0;
         for (int k = 0, bn = 0; k < nh; k++) {   // the land with most of them
@@ -1327,7 +1325,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         if (!cit || path_raided(pl, unit_get_x(cit), unit_get_y(cit), p.x, p.y) || !bd_send(pl, cit, openw[i])) continue;
         if (idle_one) idlec[bk] = idlec[--nidle]; else freec[bk] = freec[--nf];
         g_bd_whos[idx].by[1][wkind]++;
-        if (nbuilt < 192) built[nbuilt++] = openw[i];   // the stretch has its builder now
+        if (list_room(built, nbuilt + 1) && list_room(builder, nbuilt + 1)) { builder[nbuilt] = cit; built[nbuilt++] = openw[i]; }   // the stretch has its builder now
         ws++; b->sent++; b->walls++;
     }
     // LAID, NOT PAID: a building laid through the placement is paid when its builder gets there and the foundation
@@ -1357,15 +1355,16 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         int taken = 0;
         for (int k = 0; k < nap; k++) { float d = sqrtf((float)ivec2_dist2(app[k], g_bd_ap_fwd[idx].at)); if (d < nearest) nearest = d; }
         if (nearest > g_bd_ap_fwd[idx].reach) {
-            static unsigned apt[BD_AIRPORTS];   // its Airports' territories: one a territory
-            for (int k = 0; k < nap; k++) apt[k] = ter_near(app[k].x, app[k].y);
+            static unsigned *apt;   // its Airports' territories: one a territory
+            int na = list_room(apt, nap) ? nap : 0;
+            for (int k = 0; k < na; k++) apt[k] = ter_near(app[k].x, app[k].y);
             nearest -= (float)BD_AP_FWD_GAIN;
             for (int c = 0; c < ncen; c++) {
                 float d = sqrtf((float)ivec2_dist2(centre[c].p, g_bd_ap_fwd[idx].at));
                 if ((centre[c].cost != 1 && centre[c].cost != 2) || d >= nearest) continue;
                 unsigned r = ter_near(centre[c].p.x, centre[c].p.y);
                 int has = 0;
-                for (int k = 0; k < nap && !has; k++) has = apt[k] == r;
+                for (int k = 0; k < na && !has; k++) has = apt[k] == r;
                 if (has) { taken++; continue; }
                 nearest = d; ap_fwd = c;
             }
@@ -1387,7 +1386,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     for (int k = 0; k < nfld && !there; k++) there = fld[k].x == q.x && fld[k].y == q.y;
                     if (there || !can_place(pl, fty, q) || !bd_pays(pl, fty, com) || raiders_near(pl, q, 8) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
                     if (!lay_foundation(pl, fty, q.x, q.y)) continue;
-                    if (nfld < 512) fld[nfld++] = q;
+                    list_add(fld, nfld, q);
                     placed++; open_fields++; b->fields++;
                     for (int r = 2; r < 7; r++) com[r] += unit_cost(pl, fty, r);
                 }
@@ -1539,7 +1538,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             // maximal one tile gap") - one a few tiles off no longer counts as theirs; stone as before
             int dr = r >= 5 ? BD_DROP_METAL : BD_DROP;
             for (int j = 0; j < nds && !has_drop; j++) has_drop = ivec2_dist2(dsite[j], p) <= dr * dr + (r >= 5 ? 1 : 0);
-            for (int j = 0; j < g_bd_dmem[idx].n && !has_drop; j++) has_drop = ivec2_dist2(g_bd_dmem[idx].p[j], p) <= dr * dr + (r >= 5 ? 1 : 0);   // THE DROP SITES REMEMBERED
+            for (int j = 0; j < g_bd_dmem[idx].n && !has_drop; j++) has_drop = ivec2_dist2(g_bd_dmem[idx].e[j].p, p) <= dr * dr + (r >= 5 ? 1 : 0);   // THE DROP SITES REMEMBERED
             for (int j = 0; j < ndef && !guard; j++) guard = abs(def[j].x - p.x) <= BD_GUARD && abs(def[j].y - p.y) <= BD_GUARD;
             b->mines_drop += has_drop; b->mines_guard += guard;
             if (raiders_near(pl, p, 12) || tv_unsafe(idx, p.x, p.y) || wk_danger(idx, p)) continue;   // not a mine under an enemy tower it has seen
@@ -1553,7 +1552,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     sbest = score; sp = p; smetal = r >= 5;
                     snear = 0;   // a drop site within BD_DROP: one laid further off for want of room beside it (below)
                     for (int j = 0; j < nds && !snear; j++) snear = ivec2_dist2(dsite[j], p) <= BD_DROP * BD_DROP;
-                    for (int j = 0; j < g_bd_dmem[idx].n && !snear; j++) snear = ivec2_dist2(g_bd_dmem[idx].p[j], p) <= BD_DROP * BD_DROP;
+                    for (int j = 0; j < g_bd_dmem[idx].n && !snear; j++) snear = ivec2_dist2(g_bd_dmem[idx].e[j].p, p) <= BD_DROP * BD_DROP;
                 }
             }
             else if (!guard && score < tbest && !ring_holds(idx, p.x, p.y)) { tbest = score; tp = p; tfirst = 0; }   // defence.c ONE RING AN AREA: a laid ring holds it
@@ -1875,7 +1874,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         (!b->house_t || now < b->house_t || now - b->house_t >= BD_HOUSE_EVERY)) {
         int bt = -1, bs = 0;
         int pend = b->house_t && now >= b->house_t && now - b->house_t < BD_HOUSE_PEND;   // the last one laid may not show yet (the builder walks there): it counts, and the next keeps off its spot
-        if (pend && nhouse < 512) house[nhouse++] = b->house_at;
+        if (pend) list_add(house, nhouse, b->house_at);
         for (int j = 0; j < ntown; j++) {
             int have_h = 0;
             for (int k = 0; k < nhouse; k++) have_h += abs(house[k].x - town[j].p.x) <= BD_HOUSE_REACH && abs(house[k].y - town[j].p.y) <= BD_HOUSE_REACH;
@@ -1909,7 +1908,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         kinds[nk++] = rb[1]; kinds[nk++] = rb[2]; kinds[nk++] = rb[0]; kinds[nk++] = UT(B_AIRPORT);   // the area's three (BD_AOE), an Airport near the front: the planes' reach
         for (int k = 0; k < PR_NK; k++) kinds[nk++] = g_ut[PR_KINDS[k]];
         static uint8_t have[BD_SINK_T][4 + PR_NK];
-        static ivec2 aoe_at[BD_AOE][256], place[BD_SINK_T];   // AREA OF EFFECT: its Hospitals', Temples' and Universities' middles; each territory's place
+        static ivec2 *aoe_at[BD_AOE], place[BD_SINK_T];   // AREA OF EFFECT: its Hospitals', Temples' and Universities' middles; each territory's place
         int tn = s->n < BD_SINK_T ? s->n : BD_SINK_T, naoe[BD_AOE] = { 0, 0, 0 }, reach[BD_AOE] = { bd_reach(pl, kinds[0]), bd_reach(pl, kinds[1]), bd_reach(pl, kinds[2]) };
         memset(have, 0, (size_t)tn * sizeof *have);
         FOR_PLAYER_UNITS(u, pl) {
@@ -1918,9 +1917,9 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             unsigned r = ter_near(unit_get_x(u), unit_get_y(u));
             for (int k = 0; r < (unsigned)tn && k < nk; k++) if (kinds[k] >= 0 && unit_type_get_id(td) == kinds[k] && have[r][k] < 255) have[r][k]++;
             for (int k = 0; k < BD_AOE; k++)
-                if (kinds[k] >= 0 && unit_type_get_id(td) == kinds[k] && naoe[k] < 256) {
+                if (kinds[k] >= 0 && unit_type_get_id(td) == kinds[k]) {
                     int sz = unit_type_get_size(td);
-                    aoe_at[k][naoe[k]++] = iv2(unit_get_x(u) + sz / 2, unit_get_y(u) + sz / 2);
+                    list_add(aoe_at[k], naoe[k], iv2(unit_get_x(u) + sz / 2, unit_get_y(u) + sz / 2));
                 }
         }
         for (int r = 0; r < tn; r++) place[r] = g_ter.t[r].c;
@@ -2026,4 +2025,4 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                    b->claims, b->claim_why ? b->claim_why : "-", b->claim_n[0], b->claim_n[1], b->claim_n[2], b->claim_n[3], b->foods, b->patches, b->patches_drop, b->fherds, b->fherds_drop, b->herds, b->forests, b->forest_n[0], b->forest_n[1], b->forest_n[2], b->forest_nospot, b->fdocks, b->across, g_wk[pslot(idx)].mine_short, b->mines_short_laid);
     }
 }
-internal void build_new_game(void) { memset(g_bd, 0, sizeof g_bd); memset(g_bd_gr, 0, sizeof g_bd_gr); memset(g_bd_dmem, 0, sizeof g_bd_dmem); memset(g_bd_holds, 0, sizeof g_bd_holds); memset(g_bd_com, 0, sizeof g_bd_com); memset(g_bd_hf, 0, sizeof g_bd_hf); memset(g_bd_rep, 0, sizeof g_bd_rep); memset(g_bd_hosp_want, 0, sizeof g_bd_hosp_want); produce_new_game(); }
+internal void build_new_game(void) { memset(g_bd, 0, sizeof g_bd); memset(g_bd_gr, 0, sizeof g_bd_gr); for (int i = 0; i < PLAYER_SLOTS; i++) g_bd_dmem[i].n = 0; memset(g_bd_holds, 0, sizeof g_bd_holds); memset(g_bd_com, 0, sizeof g_bd_com); memset(g_bd_hf, 0, sizeof g_bd_hf); memset(g_bd_rep, 0, sizeof g_bd_rep); memset(g_bd_hosp_want, 0, sizeof g_bd_hosp_want); produce_new_game(); }

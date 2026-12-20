@@ -169,22 +169,22 @@ internal int tn_remove_unbuilt(struct tn_town *t) {
 internal int tn_is_drop(int t) { return UT_IN(t, UT_TOWNS, UT_X_SINGLE_PLAYER_SETTLEMENT); }
 
 // the drop sites of every player and the enemy buildings pl knows (intel.c's memory), once per plan
-struct tn_world { ivec2 drop[1024]; int nd; ivec2 own[512]; int no; ivec2 foe[1024]; int nf; };   // drop: other players', own: its own and its towns
+struct tn_world { ivec2 *drop; int nd; ivec2 *own; int no; ivec2 *foe; int nf; };   // drop: other players', own: its own and its towns
 internal void tn_world(ee_player *pl, unsigned idx, struct tn_world *w) {
     w->nd = w->nf = w->no = 0;
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         ee_unit *u = it.u;
         if (!unit_alive(u) || !unit_on_map(u) || !tn_is_drop(unit_type_get_id(it.td))) continue;
-        if (unit_get_owner(u) == pl) { if (w->no < 512) w->own[w->no++] = unit_get_tile(u); }
-        else if (w->nd < 1024) w->drop[w->nd++] = unit_get_tile(u);
+        if (unit_get_owner(u) == pl) { list_add(w->own, w->no, unit_get_tile(u)); }
+        else list_add(w->drop, w->nd, unit_get_tile(u));
     }
     for (int k = 0; k < TN_MAX; k++)   // its own towns going up count as its drop sites
-        if (g_tn[idx].town[k].state && w->no < 512) w->own[w->no++] = g_tn[idx].town[k].c;
+        if (g_tn[idx].town[k].state) list_add(w->own, w->no, g_tn[idx].town[k].c);
     struct intel *in = &g_intel[idx];
-    for (int k = 0; k < in->n && w->nf < 1024; k++) {
+    for (int k = 0; k < in->n; k++) {
         struct intel_rec *r = &in->r[k];
         ee_player *o = r->owner > 0 && r->owner < PLAYER_SLOTS ? player_at(r->owner) : NULL;
-        if (r->kind == 0 && o && is_enemy(pl, o)) w->foe[w->nf++] = iv2(r->x, r->y);
+        if (r->kind == 0 && o && is_enemy(pl, o)) list_add(w->foe, w->nf, iv2(r->x, r->y));
     }
 }
 // the home continent's best free mine group: its middle, its mines in o_n; 0 none
@@ -415,7 +415,7 @@ internal int stage_danger(unsigned idx, ivec2 p);                  // stage.c: i
 // its biggest group of land soldiers out in the field (an 8-tile cell 32+ tiles from its base), pulled back towards
 // its base out of the enemy's reach: the spot, the group's middle as the front; the group's size (0: none)
 internal int tn_army_spot(ee_player *pl, unsigned idx, ivec2 base, unsigned hc, ivec2 *o, ivec2 *front) {
-    static struct { ivec2 c; int n, sx, sy; } cell[64];
+    static struct { ivec2 c; int n, sx, sy; } *cell;
     int nc = 0;
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         ee_unit *u = it.u;
@@ -425,7 +425,7 @@ internal int tn_army_spot(ee_player *pl, unsigned idx, ivec2 base, unsigned hc, 
         ivec2 c = iv2(p.x / 8, p.y / 8);
         int k;
         for (k = 0; k < nc && (cell[k].c.x != c.x || cell[k].c.y != c.y); k++) ;
-        if (k == nc) { if (nc == 64) continue; cell[nc].c = c; cell[nc].n = cell[nc].sx = cell[nc].sy = 0; nc++; }
+        if (k == nc) { if (!list_room(cell, nc + 1)) continue; cell[nc].c = c; cell[nc].n = cell[nc].sx = cell[nc].sy = 0; nc++; }
         cell[k].n++; cell[k].sx += p.x; cell[k].sy += p.y;
     }
     int best = -1;
@@ -738,7 +738,7 @@ internal int tn_claim(ee_player *pl, unsigned idx, ivec2 c, uint32_t now) {
     while (t->nproj && t->proj[t->nproj - 1].kind == TK_HOUSE) t->nproj--;
     int towers = 0;
     for (int j = 0; j < t->nproj; j++) towers += t->proj[j].kind == TK_TOWER;
-    for (; towers < 4 && t->nproj < TN_PROJ; towers++) t->proj[t->nproj++].kind = TK_TOWER;
+    for (; towers < 4 && t->nproj < TN_PROJ; towers++) t->proj[t->nproj++].kind = TK_TOWER;   // LIMIT: a town has 4 towers
     tn_say(idx, now, "the mines at %d,%d taken (%d within 12 tiles) - its own town goes up, %d citizens", c.x, c.y, nm, t->ncit);
     site_taken(idx, c);
     return 1;
@@ -778,7 +778,7 @@ internal void tn_take_cits(ee_player *pl, unsigned idx, struct tn_town *t, int n
         ee_unit *u = it.u;
         if (unit_get_owner(u) != pl || !is_citizen_type(unit_type_get_id(it.td)) || !tn_free_cit(u, hc) || tn_has_cit(idx, u)) continue;
         int d = ivec2_dist2(unit_get_tile(u), c);
-        if (nc < 64) { cand[nc].u = u; cand[nc].d = d; nc++; }
+        if (nc < 64) { cand[nc].u = u; cand[nc].d = d; nc++; }   // LIMIT: the 64 nearest
         else { int wj = 0; for (int j = 1; j < 64; j++) if (cand[j].d > cand[wj].d) wj = j; if (d < cand[wj].d) { cand[wj].u = u; cand[wj].d = d; } }
     }
     while (t->ncit < n && t->ncit < 12 && nc > 0) {
@@ -890,7 +890,7 @@ internal void tn_garrison_run(ee_player *pl, unsigned idx, struct tn_st *s, stru
             all++;
             if ((unsigned)area_id(unit_get_tile(u), 2) != hc || unit_fighting(u) || landing_has_unit(pl, u) || tn_garrison(idx, u)) continue;
             int d = ivec2_dist2(unit_get_tile(u), t->c);
-            if (nc < 64) { cand[nc].u = u; cand[nc++].d = d; }
+            if (nc < 64) { cand[nc].u = u; cand[nc++].d = d; }   // LIMIT: the 64 nearest
             else { int wj = 0; for (int j = 1; j < 64; j++) if (cand[j].d > cand[wj].d) wj = j; if (d < cand[wj].d) { cand[wj].u = u; cand[wj].d = d; } }
         }
         int room = all / 4 - kept, take = want - t->ngar > 4 ? 4 : want - t->ngar;
@@ -997,7 +997,7 @@ internal void tn_escort_run(ee_player *pl, unsigned idx, struct tn_st *s, struct
             all++;
             if ((unsigned)area_id(unit_get_tile(u), 2) != hc || unit_fighting(u) || landing_has_unit(pl, u) || tn_garrison(idx, u)) continue;
             int d = ivec2_dist2(unit_get_tile(u), by);
-            if (nc < 64) { cand[nc].u = u; cand[nc++].d = d; }
+            if (nc < 64) { cand[nc].u = u; cand[nc++].d = d; }   // LIMIT: the 64 nearest
             else { int wj = 0; for (int j = 1; j < 64; j++) if (cand[j].d > cand[wj].d) wj = j; if (d < cand[wj].d) { cand[wj].u = u; cand[wj].d = d; } }
         }
         int take = TN_ESCORT - t->ngar;

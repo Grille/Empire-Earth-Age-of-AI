@@ -2052,15 +2052,14 @@ internal void prop_do(int ai, int h, int kind, int third, uint32_t now) {
 // it resigns when none is left, none has anything left to go for, or LA_MAX after the start. A citizen of its again
 // (trained, or out of a building) ends it. "# surrender:" lines.
 #define LA_MAX 600000
-#define LA_FOES 2048
 internal ee_goal *ar_goal_at(ivec2 d, int k, int fight);   // armies.c
 internal int land_soldier(int type);
 internal uint32_t g_last_attack[PLAYER_SLOTS];
 internal unsigned g_la_orders[PLAYER_SLOTS];
 internal int last_attack(ee_player *pl, int ai, uint32_t now) {   // 1: fighting on
-    static struct { ivec2 p; unsigned land; uint8_t ship; } foe[LA_FOES];
+    static struct { ivec2 p; unsigned land; uint8_t ship; } *foe;
     int nf = 0, left = 0, sent = 0;
-    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && nf < LA_FOES; ) {
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it) && list_room(foe, nf + 1); ) {
         ee_player *o = unit_get_owner(it.u);
         int fam = unit_type_get_class_id(it.td);
         if (!o || o == pl || player_get_index(o) <= 0 || !is_enemy(pl, o) || !unit_alive(it.u) || !unit_on_map(it.u) || !seen_by(it.u, pl)) continue;
@@ -2660,7 +2659,7 @@ internal int victory_word(const char *t) {
     char w[16];
     int n = 0;
     while (*t == ' ') t++;
-    while (*t && n < 15) w[n++] = *t++;
+    while (*t && n < 15) w[n++] = *t++;   // LIMIT: a word
     if (*t) return 0;
     while (n && (w[n - 1] == ' ' || w[n - 1] == '!' || w[n - 1] == '.')) n--;
     w[n] = 0;

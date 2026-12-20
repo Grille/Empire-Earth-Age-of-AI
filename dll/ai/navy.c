@@ -463,7 +463,7 @@ internal void navy_nodes(ee_player *pl, unsigned idx, uint32_t now) {
     memset(c, 0, sizeof *c);
     c->t = now ? now : 1;
     if (!hc) return;
-    static ee_unit *seen[512];
+    static ee_unit **seen;
     int ns = 0, bd[7];
     for (int r = 0; r < 7; r++) bd[r] = 0x7FFFFFFF;
     unsigned cap = table_value(0x16);
@@ -479,7 +479,7 @@ internal void navy_nodes(ee_player *pl, unsigned idx, uint32_t now) {
             if (r < 4 || r > 6 || unit_get_amount(s) <= 0) continue;   // stone, gold, iron
             for (j = 0; j < ns && seen[j] != s; j++) ;
             if (j < ns) continue;
-            if (ns < 512) seen[ns++] = s;
+            list_add(seen, ns, s);
             int x = unit_get_x(s), y = unit_get_y(s);
             if (area_id(iv2(x, y), 2) != hc) { c->other[r]++; continue; }
             unsigned g = site_gatherers(s);

@@ -367,7 +367,7 @@ internal void outdated_attack(ee_player *pl, unsigned idx, uint32_t now) {
         sent[n] = u; ids[n++] = unit_get_serial(u); sx += unit_get_x(u); sy += unit_get_y(u);
         int ty = unit_type_get_id(it.td), k = 0;
         while (k < nt && types[k] != ty) k++;
-        if (k == nt && nt < 8) types[nt++] = ty;
+        if (k == nt && nt < 8) types[nt++] = ty;   // LIMIT: for the log
         if (k < 8) tn[k]++;
     }
     if (n < 8) return;

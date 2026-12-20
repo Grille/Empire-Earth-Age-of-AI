@@ -1118,10 +1118,10 @@ internal int fit_window(ee_player *pl, struct fit_plan *fp, struct encl *e, stru
     if (wrap) fit_spread(FF_PROT, NULL, 0, g_fitw.dt);
     fit_spread(FF_MSRC, NULL, 0, g_fitw.dm);
     {   // the enemy's buildings: each line keeps halfway to them
-        static ivec2 away[2560];
+        static ivec2 *away;
         unsigned pi = pslot(player_get_index(pl));
         int nf = 0;
-        for (int i = 0; i < s->neb && nf < 2560; i++) away[nf++] = s->eb[i];
+        for (int i = 0; i < s->neb; i++) list_add(away, nf, s->eb[i]);
         fit_spread(0, away, nf, g_fitw.de);
         // SHARED BORDERS (the player 2026-12-02, of two of its towns' rings each drawn by the halfway between them, two
         // walls side by side: "do the shared border next"): its other ringed towns' ground is outside only behind their
@@ -1133,11 +1133,11 @@ internal int fit_window(ee_player *pl, struct fit_plan *fp, struct encl *e, stru
         static int16_t oq[FIT_N];
         memset(g_fitw.oin, 0, FIT_N);
         int no = 0, h = 0;
-        for (int i = 0; i < s->nb && no < 2560; i++) {
+        for (int i = 0; i < s->nb; i++) {
             if (g_tn_cl[i] < 0 || g_tn_cl[i] == e->cl) continue;
             int other = 0;
             for (int r = 0; r < RING_N && !other; r++) other = r != e->slot && g_encs[pi][r].worth && g_encs[pi][r].cl == g_tn_cl[i];
-            if (other) away[no++] = s->b[i];
+            if (other) list_add(away, no, s->b[i]);
         }
         if (no) {
             fit_spread(0, away, no, g_fitw.dn);

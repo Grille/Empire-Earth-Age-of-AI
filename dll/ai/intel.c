@@ -494,15 +494,15 @@ internal void cmd_intel(char *out, const char *args) {
 struct vis_scan {
     ee_player *pl, *target;
     int allies;                          // its allies' units are eyes too (shared vision)
-    int ne; ivec2 eye[4000];             // P's own units and buildings
+    int ne; ivec2 *eye;             // P's own units and buildings
     int nu; ee_unit *u[4000];            // the enemies
 };
 internal void vis_unit(ee_unit *u, void *ctx) {
     struct vis_scan *s = ctx;
     ee_player *o = unit_get_owner(u);
     if (!unit_alive(u) || !o || !unit_on_map(u)) return;
-    if (o == s->pl || (s->allies && player_get_index(o) > 0 && is_ally(s->pl, o))) { if (s->ne < 4000) s->eye[s->ne++] = unit_get_tile(u); }   // a neutral shares no sight
-    else if ((s->target ? o == s->target : is_enemy(s->pl, o)) && player_get_index(o) > 0 && s->nu < 4000) s->u[s->nu++] = u;
+    if (o == s->pl || (s->allies && player_get_index(o) > 0 && is_ally(s->pl, o))) { list_add(s->eye, s->ne, unit_get_tile(u)); }   // a neutral shares no sight
+    else if ((s->target ? o == s->target : is_enemy(s->pl, o)) && player_get_index(o) > 0) list_add(s->u, s->nu, u);
 }
 internal void *g_vis_find[PLAYER_SLOTS];
 internal void vis_owner(ee_unit *u, void *ctx) {   // player objects by index, also of humans (g_players holds the AIs)
@@ -523,7 +523,7 @@ internal void cmd_vis(char *out, const char *args) {
     grid_each(vis_owner, NULL);
     if (p <= 0 || p >= PLAYER_SLOTS || !g_vis_find[p]) { REPLY("error: vis P [target]\n"); return; }
     static struct vis_scan s;
-    memset(&s, 0, sizeof s);
+    s.ne = s.nu = 0;
     s.pl = g_vis_find[p];
     s.target = t > 0 && t < PLAYER_SLOTS ? g_vis_find[t] : NULL;
     s.allies = strstr(args, "allies") != NULL;
@@ -592,7 +592,7 @@ internal void cmd_vistrack(char *out, const char *args) {
     grid_each(vis_owner, NULL);
     if (p <= 0 || p >= PLAYER_SLOTS || !g_vis_find[p]) { REPLY("error: vistrack P [x y r]\n"); return; }
     static struct vis_scan s;
-    memset(&s, 0, sizeof s);
+    s.ne = s.nu = 0;
     s.pl = g_vis_find[p]; s.allies = 1;
     grid_each(vis_unit, &s);
     if (na == 4) {

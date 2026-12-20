@@ -79,7 +79,7 @@ internal int tb_town_side(ee_player *pl, int size, int x, int y, int s) {
     int p = player_get_index(pl);
     uint32_t now = game_time();
     if (!town[idx].t || now < town[idx].t || now - town[idx].t >= 30000) {
-        static int reg[64], cnt[64], lx[64], ly[64];
+        static int *reg, *cnt, *lx, *ly;
         int nr = 0;
         town[idx].t = now ? now : 1; town[idx].region = -1; town[idx].land = 0;
         FOR_PLAYER_UNITS(u, pl) {
@@ -93,7 +93,7 @@ internal int tb_town_side(ee_player *pl, int size, int x, int y, int s) {
             if (r < 0) continue;
             int k = 0;
             while (k < nr && reg[k] != r) k++;
-            if (k == nr) { if (nr == 64) continue; reg[nr] = r; cnt[nr] = 0; lx[nr] = bx; ly[nr++] = by; }
+            if (k == nr) { if (!(list_room(reg, nr + 1) && list_room(cnt, nr + 1) && list_room(lx, nr + 1) && list_room(ly, nr + 1))) continue; reg[nr] = r; cnt[nr] = 0; lx[nr] = bx; ly[nr++] = by; }
             cnt[k]++;
         }
         for (int k = 0, most = 0; k < nr; k++)
@@ -176,7 +176,7 @@ internal void tb_pockets(ee_player *pl, unsigned idx, uint32_t now) {
     int size = map ? (int)map_get_size(map) : 0, p = player_get_index(pl);
     if (!g_log || !size || !rm_ready() || now / 1200000 == last[idx] / 1200000) return;
     last[idx] = now;
-    static int reg[64], cnt[64];
+    static int *reg, *cnt;
     int nr = 0;
 #define TP_REGION(u, td, out) do { \
         int s_ = unit_type_get_size(td), x_ = unit_get_x(u), y_ = unit_get_y(u), main_ = -1; (out) = -2; \
@@ -199,7 +199,7 @@ internal void tb_pockets(ee_player *pl, unsigned idx, uint32_t now) {
         if (r < 0) continue;
         int k = 0;
         while (k < nr && reg[k] != r) k++;
-        if (k == nr) { if (nr == 64) continue; reg[nr] = r; cnt[nr++] = 0; }
+        if (k == nr) { if (!(list_room(reg, nr + 1) && list_room(cnt, nr + 1))) continue; reg[nr] = r; cnt[nr++] = 0; }
         cnt[k]++;
     }
     for (int k = 0, most = 0; k < nr; k++) if (cnt[k] > most) { want_ = reg[k]; most = cnt[k]; }

@@ -15,10 +15,9 @@
 // Type data: +0x4B4 class_id (CLS_BUILDING, CLS_FORTRESS), +0x4B8 type id, +0x420 range, +0x510 attack,
 //   +0x55C hit points.
 
-#define MAX_DEFENCES 256
 struct defence { int x, y, owner; float range, attack; int type; ee_unit *u; };
 internal struct {
-    struct defence d[MAX_DEFENCES];
+    struct defence *d;
     int n;
     uint32_t refreshed;
 } g_threat[PLAYER_SLOTS];
@@ -72,7 +71,7 @@ internal void threat_refresh(ee_player *pl, uint32_t now) {
     if (g_threat[pi].refreshed && now >= g_threat[pi].refreshed && now - g_threat[pi].refreshed < 5000) return;
     g_threat[pi].refreshed = now ? now : 1;
     int n = 0;
-    for (struct grid_it it = grid_it_all(1); n < MAX_DEFENCES && grid_it_next(&it); ) {
+    for (struct grid_it it = grid_it_all(1); list_room(g_threat[pi].d, n + 1) && grid_it_next(&it); ) {
         ee_unit *u = it.u;
         float r, a;
         if (!is_enemy(pl, unit_get_owner(u)) || !defence_stats(u, &r, &a) || !seen_by(u, pl)) continue;
@@ -1266,19 +1265,19 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
     float rx, ry;
     int mus = muster_rally(idx, &rx, &ry), sheltered = 0;
     if (game) bk_refresh(pl, idx);
-    static struct { ee_unit *u; int r; } cits[4096];   // the citizens to look at, with their resource list (0: none)
+    static struct { ee_unit *u; int r; } *cits;   // the citizens to look at, with their resource list (0: none)
     int nc = 0;
     if (game)
         for (int r = 0; r < 7; r++) {
             uint8_t *list = resource_mgr_list_at(rm, r);
-            for (unsigned k = 0, first = deque_front(list), cnt = deque_count(list); k < cnt && nc < 4096; k++) {
+            for (unsigned k = 0, first = deque_front(list), cnt = deque_count(list); k < cnt && list_room(cits, nc + 1); k++) {
                 ee_unit *u = deque_at(list, first + k);
                 if (u) { cits[nc].u = u; cits[nc++].r = r; }
             }
         }
     else {   // its citizens on the map, the resource as work.c reads it; not those held for a landing or an outpost
         FOR_PLAYER_UNITS(u, pl) {
-            if (nc >= 4096) break;
+            if (!list_room(cits, nc + 1)) break;
             ee_unit_type *td = unit_get_type_data(u);
             if (!td || !unit_alive(u) || !unit_on_map(u) || !is_citizen_type(unit_type_get_id(td)) || unit_get_frozen(u) || unit_get_ai_held(u)) continue;
             ee_goal *g = unit_get_goal(u);
@@ -2301,7 +2300,7 @@ internal int is_ship_or_air(ee_unit_type *td) {
 // a new game (the game start hook): subgroups, units and times of the last game - a breach, a citizen's hit points
 // (hurt_note: a new citizen at a dead one's address seemed hurt), a traced subgroup, a pending call-off's reason
 internal void attack_new_game(void) {
-    memset(g_threat, 0, sizeof g_threat);
+    for (int i = 0; i < PLAYER_SLOTS; i++) { list_free(g_threat[i].d); g_threat[i].n = 0; g_threat[i].refreshed = 0; }
     memset(g_breaches, 0, sizeof g_breaches);
     memset(g_route_stats, 0, sizeof g_route_stats);
     memset(g_cancel_why, 0, sizeof g_cancel_why);

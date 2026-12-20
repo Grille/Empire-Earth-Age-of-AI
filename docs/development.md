@@ -98,7 +98,7 @@ dll/              the mod (C), one translation unit: eeaimod.c includes every pa
                   hooks that call the parts, install, DllMain; persist.c the mod's state in saved games
   base/             the DLL's own helpers: log, patching, the pipe commands' REPLY, paths and the test slot, mistakes.c
                     the report of a mistake in the mod's files, math.c (the same bits on every PC), ageofai.ini
-                    (ini.c), watchpoints, headless_win.c test windows without focus or taskbar button
+                    (ini.c), lists that grow (list.h), watchpoints, headless_win.c test windows without focus or taskbar button
   game/             what the mod knows of the game: api/ the game's own code and objects, one module (api.c) - exe.c
                     the exe build, its addresses per build (gen/: the spec's C, generated; builds.h;
                     editor_layout.h generated), its objects typed (types.h), a file per object (unit.c, player.c,

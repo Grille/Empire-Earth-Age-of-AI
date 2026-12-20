@@ -4,7 +4,7 @@ The player 2026-12-05: "i tough we alredy had rules that basic stuff like this l
 layers (layers.py) keep a part from reaching up, but nothing kept a file from writing its own copy of what a lower
 part has or should have: a building's footprint taken round its position in one file and read off the tiles in
 another put fields "under" a Capitol 195 times in one game; 53 walks of a player's units stopped at three different
-counts. Two rules:
+counts. Three rules:
 
 - COPIES: no function whose body is another file's (comments and spacing aside, its parameters by position): the
   one goes where both may use it - base/ for what knows no game, game/ (game/api/ for the game's objects) for what does.
@@ -22,6 +22,10 @@ counts. Two rules:
     a unit's type id                    unit_type_id(u) (-1 none)                  (game/api/unit_type.c)
   A line that must do it itself (the map generator's own map before the game has it, a hot loop over a whole row
   that keeps its row) says why in a comment `// BASIC: <why>`.
+- LISTS (the player 2026-12-20): in ai/, no list filled up to a bare number (`if (n < 64) seen[n++] = u;`) - what
+  doesn't fit is left out unnoticed, and in long games it was: list_add(seen, n, u) grows (base/list.h). Where the
+  number is right (the 64 nearest, a record a save holds, a log's) the line says why: `// LIMIT: <why>`. A named
+  limit has its reason at its #define.
 
     python scripts/build/dup_check.py [--all]     the check (exit 1 on a violation; --all lists every one, not 40)
 """
@@ -43,6 +47,7 @@ BASICS = [
     (re.compile(r'\bbuild_mgr_get_base_x\s*\(' + ARG + r'\)\s*[!=]=\s*-10000'), 'a base point tested by hand: build_mgr_has_base(bm)'),
     (re.compile(r'\bunit_type_get_id\s*\(\s*unit_get_type_data\s*\('), 'a unit\'s type id read by hand: unit_type_id(u)'),
 ]
+CAP = re.compile(r'([A-Za-z_][\w.>\-]*)\s*(?:<|>=|==)\s*\d+\b(?!\s*\*)')   # n < 64, n >= 64 ...
 HDR = re.compile(r'^internal\s+(?:inline\s+)?[\w\s\*]+?\b(\w+)\s*\(([^)]*)\)\s*\{(.*)$')
 
 
@@ -123,8 +128,24 @@ def basics():
     return out
 
 
+def lists():
+    out = []
+    for rel, p in sources():
+        if not rel.startswith('ai/'):
+            continue
+        for n, line in enumerate(read(p), 1):
+            if 'LIMIT:' in line:
+                continue
+            code = re.sub(r'//.*', '', line)
+            for m in CAP.finditer(code):
+                if re.search(r'\[\s*%s\s*\+\+\s*\]' % re.escape(m.group(1)), code):
+                    out.append('dll/%s:%d: a list that stops at a number: list_add (base/list.h), or // LIMIT: <why>' % (rel, n))
+                    break
+    return out
+
+
 def main():
-    found = copies() + basics()
+    found = copies() + basics() + lists()
     if not found:
         return 0
     show = found if '--all' in sys.argv else found[:40]
