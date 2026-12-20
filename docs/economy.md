@@ -962,7 +962,7 @@ games of the build before (Continental e0 and Small Islands Large, 25 min: every
 **The thresholds** (2026-12-20: 90%, 80%, 40; before 50%, 60%, 100). One side with the new ones, the seats swapped;
 kills - losses in thousand resources (se), the gain over the old:
 
-| `fall_back_ratio` / `fall_back_value` / `fall_back_hp` | zz_drip, minute 134-210, 24 games | against hunters (`hunt.eeai`), 8 games | fresh, epoch 8, 4 AIs, 120 min, 24 games |
+| `fall_back_ratio` / `fall_back_value` / `fall_back_hp` | zz_drip, minute 150-210, 24 games | against hunters (`hunt.eeai`), 8 games | fresh, epoch 8, 4 AIs, 120 min, 24 games |
 |---|---|---|---|
 | 70% / 100 / 60% | +14.2 (2.5) | | |
 | 50% / 40 / 60% | +19.0 (2.1) | | |

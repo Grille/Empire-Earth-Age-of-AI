@@ -430,7 +430,7 @@ class ai_base
         [advanced, on("hospital, tower_cover, fleet_cover")]
         fall_back_fields fall_back;
         /// 90%, 80% and 40 (nearly every soldier) since 2026-12-20, 50%, 60% and 100 before: one side with them, big
-        /// armies (76 minutes of a Renaissance war), kills - losses +45000 resources (se 4000), 400 soldiers further ahead
+        /// armies (60 minutes of a Renaissance war), kills - losses +45000 resources (se 4000), 400 soldiers further ahead
         [advanced, range(0, 10), commented]
         share fall_back_ratio = 0.9;
         [advanced, range(0, 1), commented]
