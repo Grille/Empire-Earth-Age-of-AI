@@ -1,0 +1,20 @@
+// old_keys.eeai's: keys as they were called until 0.2 - and one that never was one
+namespace aoai.personalities
+using aoai.situation
+class oldkeys : computer
+
+count = 0
+
+personality = {
+    name = "Old",
+}
+merge lines = {
+    demand_submit => "I yield, {them}.",
+    offer_accepted => "Friends, {them}.",
+    nonsuch => "What?",
+    accept_peace => "Peace, {them}.",
+}
+on_war_declared() { count += 1 }
+on_offer_accepted() { count += 1 }
+on_nonsuch() { count += 1 }
+on_they_betray() { count += 1 }

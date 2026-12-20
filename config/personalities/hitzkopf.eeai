@@ -49,7 +49,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I am Brann! And I am in a bad mood!",
         "Fighting! Fighting again at last!",
     ],
-    war_declared => [
+    they_declare_war => [
         pushover && chance(60%) ? "YOU, {them}? Hahaha! I'll fight you with one hand behind my back!",
         big_one && chance(60%) ? "Ooh, a big one! Good, {them} - the big ones fall the loudest!",
         my_tally && chance(60%) ? "Back for more, {them}? Last time I flattened {me.kills(them, units)} of yours!",
@@ -62,7 +62,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "War? With you, {them}? With pleasure!",
         "Just you wait, {them}! Just you wait!",
     ],
-    betrayed => me.betrayals(them) > 0 ? [
+    they_betray => me.betrayals(them) > 0 ? [
         "HA! I stabbed you in the back once, now you stab me. Fair's fair, {them} - NOW WE FIGHT!",
         "Ha, you learned that trick from me, {them}! Good student! Now let me teach you the next lesson - with my club!",
     ] : them.betrayals(me) > 0 ? [
@@ -72,7 +72,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You snake, {them}! I will thrash you for this!",
         "{them}! I thought we were friends! NOW YOU'RE IN FOR IT!",
     ],
-    peace_accept => [
+    accept_peace => [
         good_fight && chance(60%) ? "Haha, what a brawl, {them}! All right, peace - let me catch my breath.",
         them.betrayals(me) > 0 ? [
             "You knifed me once, {them}? Pfft, forgotten already. Well. Almost.",
@@ -82,7 +82,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "All right, {them}. But only because it's you.",
         "Peace? Fine too. Then I'll go brawl with someone else.",
     ],
-    peace_refuse => [
+    refuse_peace => [
         them.betrayals(me) > 0 ? [
             "Peace with a backstabber? HA! Not because of the stab - I forgot that. Because this is FUN!",
             "The last time we were friends you stuck a knife in me, {them}! Fighting you is safer - at least I see you coming!",
@@ -95,20 +95,20 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "NO! Keep fighting!",
         "Haha, peace! Good joke, {them}!",
     ],
-    block_refuse => [
+    refuse_peace_their_ally => [
         "With {enemy}? Are you mad, {them}?",
         "Get rid of {enemy}, {them}, then we talk.",
     ],
-    block_refuse_own => [
+    refuse_peace_my_ally => [
         "{enemy} would smash my skull, {them}! No!",
         "You and {enemy}? You two would be at each other's throats, {them}!",
     ],
-    vassal_grumble => "Peace with {enemy}?! Grr... fine, {them}. But I don't like it!",
-    ask_lord => [
+    grumble_at_lord => "Peace with {enemy}?! Grr... fine, {them}. But I don't like it!",
+    refuse_peace_as_vassal => [
         "Don't ask me, {them}! {enemy} is the boss now!",
         "Ask {enemy}, {them}. I'm not allowed to decide anything any more!",
     ],
-    alliance_offer => [
+    offer_alliance => [
         them.betrayals(me) > 0 ? [
             "{them}, you knifed me once - water under the bridge! Let's knife {enemy} instead!",
             "{them}! You've got a good knife arm, nobody knows that better than me! Use it on {enemy} this time!",
@@ -118,7 +118,24 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Hey, {them}! The two of us knock {enemy} flat, what do you say?",
         "{them}! Come on, let's beat up {enemy} together!",
     ],
-    offer_accepted => [
+    accept_alliance => [
+        them.betrayals(me) > 0 ? [
+            "You want to be mates again, {them}? HA! All right! But I'm keeping an eye on that knife!",
+            "Friends with you again, {them}? Why not! Somebody has to carry my spare club!",
+        ],
+        enemy ? "You and me against {enemy}, {them}? I thought you'd never ask!",
+    ] ?? [
+        "You and me, {them}? YES! Who do we hit first?",
+        "Ha! Deal, {them}! Any friend with a club is a friend of mine!",
+    ],
+    refuse_alliance => [
+        them.betrayals(me) > 0 ? "Mates with you, {them}? I still can't reach the spot where you stabbed me! NO!",
+        them.refusals(me, 30) > 0 && chance(60%) ? "I asked YOU first, {them}, and you said no! Now you know how that feels! HA!",
+    ] ?? [
+        "Allies? Then who am I supposed to hit, {them}?",
+        "Nah, {them}! You'd only get in the way of my club!",
+    ],
+    they_accept_alliance => [
         them.betrayals(me) > 0 ? [
             "Mates again, {them}! Just keep the knife where I can see it. HA!",
             "Ha! Friends again, {them}! But this time you walk in front!",
@@ -127,18 +144,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         enemy ? "YES! {enemy}, here we come!",
         "Haha! This is going to be fun, {them}!",
     ],
-    offer_withdrawn => them.ignored(me) > 0 ? [
+    they_ignore_offer => them.ignored(me) > 0 ? [
         "Nothing AGAIN, {them}? You're duller than a stone!",
         "I've shouted at you {them.ignored(me) + 1} times now, {them}! Next time I'll shout with my club!",
     ] : [
         "Bore, {them}! Fine, then not!",
         "Not a word, {them}? Fine! Then somebody else gets the fun!",
     ],
-    offer_spurned => [
+    they_ally_with_enemy => [
         "WHAT? With {enemy}, {them}?! Fine! Then you get a beating too!",
         "You picked {enemy} over ME, {them}? Wrong side! You'll see!",
     ],
-    offer_settled => [
+    withdraw_offer => [
         "Forget it, {them}! {enemy} and I are done fighting - for now!",
         "No alliance, {them}! {enemy} and I shook hands. Boring, I know!",
     ],
@@ -153,27 +170,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You're a little one, {them}! Stand behind me - be my vassal, and I thump whoever touches you!",
         "Hey, {them}! Nobody hits my people but me. Swear to me and I'll look after you!",
     ],
-    offer_low => [
+    refuse_deal_low => [
         "Nah, more! Come on, {them}!",
         "Is that all, {them}? Dig deeper!",
     ],
-    offer_insult => [
+    refuse_deal_insulted => [
         "HA! Are you trying to make me angry, {them}? It's working!",
         "That's not an offer, {them}, that's a slap! And I slap back!",
     ],
-    offer_tired => [
+    refuse_deal_tired => [
         "AGAIN, {them}?! Stop pestering me or I'll come over there!",
         "Enough with the offers, {them}! My head hurts!",
     ],
-    offer_counter => [
+    counter_offer => [
         "Rubbish! Let's do it MY way, {them}!",
         "No, no, no, {them}! Like THIS!",
     ],
-    land_claim => [
+    claim_mine => [
         "Hey, {them}! That {claim} mine over there? I need some of that! Come on, trade with me!",
         "I'm out of {claim} and you're sitting on a heap of it, {them}! I'll even pay! Deal?!",
     ],
-    land_demand => [
+    threaten_over_mine => [
         "Hand over some {claim}, {them}, or I'm coming for the whole mine! I mean it!",
         "Give me {claim}! Now, {them}! Or I kick you off that mine!",
     ],
@@ -184,7 +201,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Sorry, {them}, I was bored!",
         "I'm itching for trouble, {them}. And you're the closest!",
     ],
-    tribute_thanks => [
+    they_send_tribute => [
         at_war ? [
             "Presents in the middle of a fight? Funny one, {them}! I'll take them and keep hitting!",
             "You throw me gold while I throw rocks at you, {them}? You're doing this fight wrong! HA!",
@@ -194,7 +211,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Ha! Thanks, {them}! I'll buy new clubs with that!",
         "Presents! I love presents!",
     ],
-    tribute_small => at_war ? [
+    they_send_small_tribute => at_war ? [
         "That won't stop me, {them}! Not even for a sneeze!",
         "A few coins in the middle of a brawl, {them}? I'll buy more rocks for you with them!",
     ] : [
@@ -210,7 +227,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Come on, lads! {them} is waiting!",
         "Last one to reach {them} is a coward!",
     ],
-    attack_threat => [
+    announce_attack => [
         my_tally && chance(50%) ? "{me.kills(them, units)} of yours flattened so far, {them}! Let's make it a round number!",
         big_one && chance(50%) ? "You're big, {them}, and I'm coming anyway! HAHA!",
     ] ?? [
@@ -307,8 +324,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Bah! Nobody left to smash with. I'm out!",
     ],
     capitulate => "Okay, OKAY! You're strong, {them}! I pay up and we're mates? Quick, before I change my mind!",
-    capitulate_accepted => "Here, take it! Now we smash the others together!",
-    capitulate_refused => "No? NO?! Then come on, all of you!",
+    they_accept_capitulation => "Here, take it! Now we smash the others together!",
+    they_refuse_capitulation => "No? NO?! Then come on, all of you!",
     all_submitted => "FINE, {them}, you're the boss now! Happy?!",
     other_victory => lord == them ? [
         "Bah! Next game I'll get you, {them}!",

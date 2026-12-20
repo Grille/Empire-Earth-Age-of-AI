@@ -15,7 +15,7 @@
 //   rich = me.stock > 5000             a name outside the records (vars): an expression for its lines, before
 //                                      mod/system.eeai's
 //   lines = {                          English (other languages: a file of their own, at the release)
-//       war_declared => ["Variant one", opinion < -50 ? "Variant two {them}"]   any expression: one string, a list ...
+//       they_declare_war => ["Variant one", opinion < -50 ? "Variant two {them}"]   any expression: one string, a list ...
 //   }
 //   decide = {                         its decisions as expressions (persona_decide; mod/computer.eeai's the base)
 //       peace_score => opinion + ...   a number; a key it has none of: its includes', else the built-in rule
@@ -46,33 +46,74 @@ internal const char *const k_trait_keys[T_N] = { "aggression", "loyalty", "pride
 // doesn't tell them that it attacks someone else. With [general] ai_debug_chat=debug or status (debug) every line shows, marked.
 enum audience { A_ALL, A_ALLIES, A_NAME };
 internal const struct { const char *key; int chance, cooldown; enum audience aud; } k_lines[L_N] = {
-    { "greeting", 60, 0, A_ALL },             { "war_declared", 100, 20, A_NAME },     { "betrayed", 100, 20, A_NAME },
-    { "peace_accept", 100, 0, A_NAME },       { "peace_refuse", 100, 60, A_NAME },     { "alliance_offer", 100, 0, A_NAME },
-    { "offer_accepted", 100, 0, A_NAME },     { "offer_withdrawn", 100, 0, A_NAME },   { "betray", 100, 0, A_NAME },
-    { "tribute_thanks", 100, 20, A_NAME },    { "tribute_small", 100, 60, A_NAME },    { "attack", 40, 300, A_ALLIES },
-    { "under_attack", 60, 240, A_ALLIES },    { "building_lost", 25, 180, A_ALLIES },  { "epoch_up", 50, 60, A_ALL },
-    { "enemy_ahead", 40, 600, A_ALLIES },     { "winning", 40, 600, A_NAME },          { "losing", 50, 600, A_ALLIES },
-    { "desperate", 100, 0, A_ALLIES },        { "enemy_defeated", 80, 30, A_ALL },     { "ally_defeated", 80, 30, A_ALLIES },
-    { "defeated", 100, 0, A_ALL },            { "wonder_threat", 100, 60, A_ALL },     { "wonder_help", 100, 60, A_ALLIES },
-    { "wonder_nohelp", 100, 60, A_ALLIES },   { "help_land", 100, 30, A_ALLIES },      { "help_air", 100, 30, A_ALLIES },
-    { "help_naval", 100, 30, A_ALLIES },      { "help_none", 100, 30, A_ALLIES },      { "surrender", 100, 0, A_ALL },
-    { "capitulate", 100, 0, A_NAME },         { "capitulate_accepted", 100, 0, A_NAME }, { "capitulate_refused", 100, 0, A_NAME },
-    { "attack_threat", 60, 300, A_NAME },     { "all_submitted", 100, 0, A_NAME },     { "other_victory", 100, 0, A_ALL },
-    { "block_refuse", 100, 60, A_NAME },      { "block_refuse_own", 100, 60, A_NAME },  { "vassal_grumble", 100, 60, A_NAME },
-    { "ask_lord", 100, 60, A_NAME },          { "territory_taken", 60, 180, A_NAME },  { "territory_lost", 60, 180, A_NAME },
-    { "territory_held", 50, 300, A_NAME },    { "landing", 70, 300, A_NAME },          { "title", 100, 0, A_ALL },
-    { "demand_vassal", 100, 0, A_NAME },      { "demand_submit", 100, 0, A_NAME },     { "demand_defy", 100, 0, A_NAME },
-    { "demand_accepted", 100, 0, A_NAME },    { "break_peace", 100, 0, A_NAME },       { "threaten", 100, 0, A_NAME },
-    { "threat_yield", 100, 0, A_NAME },       { "threat_defy", 100, 0, A_NAME },       { "ally_ultimatum", 100, 0, A_NAME },
-    { "ally_left", 100, 0, A_NAME },          { "spoils_denied", 100, 0, A_NAME },     { "spoils_shared", 100, 0, A_NAME },
-    { "alliance_ended", 100, 0, A_NAME },     { "vassal_resents", 100, 900, A_NAME },
-    { "ally_idle", 100, 900, A_NAME },             { "trade_offer", 100, 0, A_NAME },      { "offer_spurned", 100, 0, A_NAME },
-    { "offer_settled", 100, 0, A_NAME },           { "offer_peace", 100, 0, A_NAME },      { "offer_protection", 100, 0, A_NAME },
-    { "offer_low", 100, 15, A_NAME },              { "offer_insult", 100, 15, A_NAME },    { "offer_tired", 100, 30, A_NAME },
-    { "offer_counter", 100, 15, A_NAME },          { "land_claim", 100, 0, A_NAME },       { "land_demand", 100, 0, A_NAME },
+    { "greeting", 60, 0, A_ALL }, { "they_declare_war", 100, 20, A_NAME }, { "they_betray", 100, 20, A_NAME },
+    { "accept_peace", 100, 0, A_NAME }, { "refuse_peace", 100, 60, A_NAME }, { "offer_alliance", 100, 0, A_NAME },
+    { "they_accept_alliance", 100, 0, A_NAME }, { "they_ignore_offer", 100, 0, A_NAME }, { "betray", 100, 0, A_NAME },
+    { "they_send_tribute", 100, 20, A_NAME }, { "they_send_small_tribute", 100, 60, A_NAME },
+    { "attack", 40, 300, A_ALLIES }, { "under_attack", 60, 240, A_ALLIES }, { "building_lost", 25, 180, A_ALLIES },
+    { "epoch_up", 50, 60, A_ALL }, { "enemy_ahead", 40, 600, A_ALLIES }, { "winning", 40, 600, A_NAME },
+    { "losing", 50, 600, A_ALLIES }, { "desperate", 100, 0, A_ALLIES }, { "enemy_defeated", 80, 30, A_ALL },
+    { "ally_defeated", 80, 30, A_ALLIES }, { "defeated", 100, 0, A_ALL }, { "wonder_threat", 100, 60, A_ALL },
+    { "wonder_help", 100, 60, A_ALLIES }, { "wonder_nohelp", 100, 60, A_ALLIES }, { "help_land", 100, 30, A_ALLIES },
+    { "help_air", 100, 30, A_ALLIES }, { "help_naval", 100, 30, A_ALLIES }, { "help_none", 100, 30, A_ALLIES },
+    { "surrender", 100, 0, A_ALL }, { "capitulate", 100, 0, A_NAME }, { "they_accept_capitulation", 100, 0, A_NAME },
+    { "they_refuse_capitulation", 100, 0, A_NAME }, { "announce_attack", 60, 300, A_NAME },
+    { "all_submitted", 100, 0, A_NAME }, { "other_victory", 100, 0, A_ALL },
+    { "refuse_peace_their_ally", 100, 60, A_NAME }, { "refuse_peace_my_ally", 100, 60, A_NAME },
+    { "grumble_at_lord", 100, 60, A_NAME }, { "refuse_peace_as_vassal", 100, 60, A_NAME },
+    { "territory_taken", 60, 180, A_NAME }, { "territory_lost", 60, 180, A_NAME },
+    { "territory_held", 50, 300, A_NAME }, { "landing", 70, 300, A_NAME }, { "title", 100, 0, A_ALL },
+    { "demand_vassalage", 100, 0, A_NAME }, { "accept_vassalage", 100, 0, A_NAME },
+    { "refuse_vassalage", 100, 0, A_NAME }, { "they_accept_vassalage", 100, 0, A_NAME },
+    { "break_peace", 100, 0, A_NAME }, { "threaten", 100, 0, A_NAME }, { "give_in_to_threat", 100, 0, A_NAME },
+    { "defy_threat", 100, 0, A_NAME }, { "give_ultimatum", 100, 0, A_NAME },
+    { "leave_ally_over_enemy", 100, 0, A_NAME }, { "they_keep_spoils", 100, 0, A_NAME },
+    { "pass_on_spoils", 100, 0, A_NAME }, { "end_alliance", 100, 0, A_NAME }, { "resent_lord", 100, 900, A_NAME },
+    { "complain_to_ally", 100, 900, A_NAME }, { "offer_trade", 100, 0, A_NAME },
+    { "they_ally_with_enemy", 100, 0, A_NAME }, { "withdraw_offer", 100, 0, A_NAME }, { "offer_peace", 100, 0, A_NAME },
+    { "offer_protection", 100, 0, A_NAME }, { "refuse_deal_low", 100, 15, A_NAME },
+    { "refuse_deal_insulted", 100, 15, A_NAME }, { "refuse_deal_tired", 100, 30, A_NAME },
+    { "counter_offer", 100, 15, A_NAME }, { "claim_mine", 100, 0, A_NAME }, { "threaten_over_mine", 100, 0, A_NAME },
+    { "accept_alliance", 100, 0, A_NAME }, { "refuse_alliance", 100, 60, A_NAME },
 };
+// THE KEYS' OLD NAMES (until 2026-12-20; the player: "some of the keys are a bit ambiguous, is the ai asking? is it
+// answering?"): a key says what the AI does, one with they_ what the other player did. A file with an old name is told the
+// new one; a save from before holds its personalities' lines and handlers under the old ones (persona_set.c). The one
+// said both ways is two now: they_accept_alliance first, the one its prompt text described.
+internal const char *const k_line_old[][2] = {
+    { "war_declared", "they_declare_war" }, { "betrayed", "they_betray" }, { "peace_accept", "accept_peace" },
+    { "peace_refuse", "refuse_peace" }, { "alliance_offer", "offer_alliance" },
+    { "offer_accepted", "they_accept_alliance" }, { "offer_accepted", "accept_alliance" },
+    { "offer_withdrawn", "they_ignore_offer" }, { "tribute_thanks", "they_send_tribute" },
+    { "tribute_small", "they_send_small_tribute" }, { "capitulate_accepted", "they_accept_capitulation" },
+    { "capitulate_refused", "they_refuse_capitulation" }, { "attack_threat", "announce_attack" },
+    { "block_refuse", "refuse_peace_their_ally" }, { "block_refuse_own", "refuse_peace_my_ally" },
+    { "vassal_grumble", "grumble_at_lord" }, { "ask_lord", "refuse_peace_as_vassal" },
+    { "demand_vassal", "demand_vassalage" }, { "demand_submit", "accept_vassalage" },
+    { "demand_defy", "refuse_vassalage" }, { "demand_accepted", "they_accept_vassalage" },
+    { "threat_yield", "give_in_to_threat" }, { "threat_defy", "defy_threat" }, { "ally_ultimatum", "give_ultimatum" },
+    { "ally_left", "leave_ally_over_enemy" }, { "spoils_denied", "they_keep_spoils" },
+    { "spoils_shared", "pass_on_spoils" }, { "alliance_ended", "end_alliance" }, { "vassal_resents", "resent_lord" },
+    { "ally_idle", "complain_to_ally" }, { "trade_offer", "offer_trade" }, { "offer_spurned", "they_ally_with_enemy" },
+    { "offer_settled", "withdraw_offer" }, { "offer_low", "refuse_deal_low" },
+    { "offer_insult", "refuse_deal_insulted" }, { "offer_tired", "refuse_deal_tired" },
+    { "offer_counter", "counter_offer" }, { "land_claim", "claim_mine" }, { "land_demand", "threaten_over_mine" },
+};
+#define N_LINE_OLD (int)(sizeof k_line_old / sizeof *k_line_old)
+internal const char *line_new_name(const char *key, size_t n) {   // the (first) new name of an old key of n characters, NULL: it is none
+    for (int i = 0; i < N_LINE_OLD; i++) if (strlen(k_line_old[i][0]) == n && !strncmp(key, k_line_old[i][0], n)) return k_line_old[i][1];
+    return NULL;
+}
+internal void line_unknown(struct tlex *l, const char *key, size_t n, const char *on) {   // told: an unknown situation - on_ a handler's
+    char why[160];
+    const char *now = line_new_name(key, n);
+    if (now && !strncmp(key, "offer_accepted", n)) snprintf(why, sizeof why, "%soffer_accepted is two now: %sthey_accept_alliance (they take the AI's offer), %saccept_alliance (the AI takes theirs)", on, on, on);
+    else if (now) snprintf(why, sizeof why, "%s%.*s is called %s%s now", on, (int)n, key, on, now);
+    else snprintf(why, sizeof why, "%s", *on ? "on_<situation>: an unknown situation (the README's lines)" : "an unknown situation");
+    tl_error(l, why);
+}
 // Who raises them: diplo.c the diplomacy, the war state and the epochs; ai/news.c the force's pushes (attack,
-// attack_threat, landing) and the territories (territory_taken, territory_lost, territory_held); THE SHOWN NAME below
+// announce_attack, landing) and the territories (territory_taken, territory_lost, territory_held); THE SHOWN NAME below
 // a new title (title). The game's computer
 // player alone raises the calls for help and wonder_nohelp (hook_native_chat) - with it off ([ai_base] aoai_enabled = 1,
 // the default) they are never said: the mod sends an ally no help yet. wonder_threat, wonder_help: ai/wonders.c.
@@ -398,13 +439,15 @@ internal struct persona g_computer, g_prompt;
 internal int g_has_computer;
 internal int g_personas_only_computer;   // autotest personas=0: only computer.eeai (AIs without a personality)
 internal const enum line_kind k_must[] = {
-    L_WAR_DECLARED, L_BETRAYED, L_PEACE_ACCEPT, L_PEACE_REFUSE, L_ALLIANCE_OFFER, L_OFFER_ACCEPTED, L_OFFER_WITHDRAWN,
-    L_BETRAY, L_CAPITULATE, L_CAPITULATE_ACCEPTED, L_CAPITULATE_REFUSED, L_BLOCK_REFUSE, L_BLOCK_REFUSE_OWN, L_ASK_LORD,
-    L_ALL_SUBMITTED, L_OTHER_VICTORY, L_SURRENDER, L_DEFEATED, L_DEMAND_VASSAL, L_DEMAND_SUBMIT, L_DEMAND_DEFY,
-    L_DEMAND_ACCEPTED, L_BREAK_PEACE, L_THREATEN, L_THREAT_YIELD, L_THREAT_DEFY, L_ALLY_ULTIMATUM, L_ALLY_LEFT,
-    L_SPOILS_DENIED, L_SPOILS_SHARED, L_ALLIANCE_ENDED, L_VASSAL_RESENTS, L_ALLY_IDLE, L_TRADE_OFFER, L_OFFER_SPURNED,
-    L_OFFER_SETTLED, L_OFFER_PEACE, L_OFFER_PROTECTION, L_OFFER_LOW, L_OFFER_INSULT, L_OFFER_TIRED, L_OFFER_COUNTER,
-    L_LAND_CLAIM, L_LAND_DEMAND,
+    L_THEY_DECLARE_WAR, L_THEY_BETRAY, L_ACCEPT_PEACE, L_REFUSE_PEACE, L_OFFER_ALLIANCE, L_THEY_ACCEPT_ALLIANCE,
+    L_THEY_IGNORE_OFFER, L_BETRAY, L_CAPITULATE, L_THEY_ACCEPT_CAPITULATION, L_THEY_REFUSE_CAPITULATION,
+    L_REFUSE_PEACE_THEIR_ALLY, L_REFUSE_PEACE_MY_ALLY, L_REFUSE_PEACE_AS_VASSAL, L_ALL_SUBMITTED, L_OTHER_VICTORY,
+    L_SURRENDER, L_DEFEATED, L_DEMAND_VASSALAGE, L_ACCEPT_VASSALAGE, L_REFUSE_VASSALAGE, L_THEY_ACCEPT_VASSALAGE,
+    L_BREAK_PEACE, L_THREATEN, L_GIVE_IN_TO_THREAT, L_DEFY_THREAT, L_GIVE_ULTIMATUM, L_LEAVE_ALLY_OVER_ENEMY,
+    L_THEY_KEEP_SPOILS, L_PASS_ON_SPOILS, L_END_ALLIANCE, L_RESENT_LORD, L_COMPLAIN_TO_ALLY, L_OFFER_TRADE,
+    L_THEY_ALLY_WITH_ENEMY, L_WITHDRAW_OFFER, L_OFFER_PEACE, L_OFFER_PROTECTION, L_REFUSE_DEAL_LOW,
+    L_REFUSE_DEAL_INSULTED, L_REFUSE_DEAL_TIRED, L_COUNTER_OFFER, L_CLAIM_MINE, L_THREATEN_OVER_MINE, L_ACCEPT_ALLIANCE,
+    L_REFUSE_ALLIANCE,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);
@@ -463,7 +506,7 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
             size_t n = strcspn(key + 3, "(");
             int k = 0;
             while (k < L_N && (strlen(k_lines[k].key) != n || strncmp(key + 3, k_lines[k].key, n))) k++;
-            if (k == L_N) { tl_error(l, "on_<situation>: an unknown situation (the README's lines)"); return; }
+            if (k == L_N) { line_unknown(l, key + 3, n, "on_"); return; }
             if (strcmp(key + 3 + n, "()") || v->src[0] != X_BODY) {
                 char why[120];
                 snprintf(why, sizeof why, "a handler takes nothing and runs statements: on_%s() { ... }", k_lines[k].key);
@@ -559,7 +602,7 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
     } else if (!strcmp(sec, "lines")) {
         int k = 0;
         while (k < L_N && strcmp(key, k_lines[k].key)) k++;
-        if (k == L_N) { tl_error(l, "an unknown situation"); return; }
+        if (k == L_N) { line_unknown(l, key, strlen(key), ""); return; }
         if (v->kind == TV_NUMBER) { tl_error(l, "a string or a list of them expected"); return; }
         free(p->line[k]);
         p->line[k] = os_strdup(v->src);
@@ -887,10 +930,11 @@ internal float capit_share(ee_player *pl) { return 0.2f + (float)trait(pl, T_CAU
 // A situation without a line falls back to a more general one; then the next layer (line_source).
 internal int line_fallback(int k) {
     switch (k) {
-    case L_BETRAYED: return L_WAR_DECLARED;
-    case L_ASK_LORD: return L_PEACE_REFUSE;
-    case L_BLOCK_REFUSE_OWN: return L_BLOCK_REFUSE;
-    case L_BLOCK_REFUSE: return L_PEACE_REFUSE;
+    case L_THEY_BETRAY: return L_THEY_DECLARE_WAR;
+    case L_REFUSE_PEACE_AS_VASSAL: return L_REFUSE_PEACE;
+    case L_REFUSE_PEACE_MY_ALLY: return L_REFUSE_PEACE_THEIR_ALLY;
+    case L_REFUSE_PEACE_THEIR_ALLY: return L_REFUSE_PEACE;
+    case L_REFUSE_ALLIANCE: return L_REFUSE_PEACE;
     case L_SURRENDER: return L_DEFEATED;
     default: return -1;
     }
@@ -1935,7 +1979,7 @@ internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other,
         g_talk_lines[idx]++;
     } else if (!llm_talk_event(pl, k, other, third, buf) && (spectating() || (reads_along() && other && k_lines[k].aud == A_NAME))) {
         // to another AI: they may talk it over (llm.c AI TALK), else read along. A line like any for the gap between
-        // two: the allies' news of the same attack (attack after attack_threat) stays out
+        // two: the allies' news of the same attack (attack after announce_attack) stays out
         along = 1;
         line_show(pl, k, other, buf);
         g_talk_any[idx] = now ? now : 1;
@@ -1951,15 +1995,15 @@ internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other,
     return 1;
 }
 
-// an attack sets out against target: the threat to them (attack_threat, heard by them only) and the news for the AI's
+// an attack sets out against target: the threat to them (announce_attack, heard by them only) and the news for the AI's
 // allies (attack, heard by them only) - both raised whoever plays at this PC, so a personality's handlers
-// (on_attack_threat, on_attack) run alike on every PC. Until 2026-11-22 only one of them was: the threat when the
+// (on_announce_attack, on_attack) run alike on every PC. Until 2026-11-22 only one of them was: the threat when the
 // target played at this PC, else the news - a handler's state then differed from PC to PC.
 internal void persona_attack_on(ee_player *pl, ee_player *target) {
     if (!pl || !target) return;
     unsigned ai = pslot(player_get_index(pl));
     g_attack_sent[ai][pslot(player_get_index(target))] = game_time() ? game_time() : 1;
-    persona_say(pl, L_ATTACK_THREAT, target, NULL);
+    persona_say(pl, L_ANNOUNCE_ATTACK, target, NULL);
     persona_say(pl, L_ATTACK, target, NULL);
 }
 // the game's attack group sets out against target's base (the route hook, attack.c; its computer player on). Once per
@@ -1981,11 +2025,11 @@ internal char __thiscall hook_native_chat(ee_native_chat *pim, int base, int ms)
     ee_player *pl = pim ? native_chat_get_player(pim) : NULL;
     int k = base == 12000 ? L_WONDER_THREAT : base == 12100 ? L_WONDER_HELP : base == 12200 ? L_WONDER_NOHELP :
             base == 12300 ? L_HELP_LAND : base == 12330 ? L_HELP_AIR : base == 12360 ? L_HELP_NAVAL :
-            base == 12400 ? L_HELP_NONE : base == 12500 ? L_WAR_DECLARED : -1;
+            base == 12400 ? L_HELP_NONE : base == 12500 ? L_THEY_DECLARE_WAR : -1;
     if (k >= 0 && !is_vanilla(pl) && persona_has(pl, (enum line_kind)k)) {
         // the line only, no on_<situation>(): the game raises these on the PC whose player is the one asked alone
         // (EECPCombatManager: its current player the target), so a handler there would draw and write on one PC
-        if (k != L_WAR_DECLARED) persona_say_line(pl, (enum line_kind)k, NULL, NULL);
+        if (k != L_THEY_DECLARE_WAR) persona_say_line(pl, (enum line_kind)k, NULL, NULL);
         return 1;
     }
     return native_chat_say(pim, base, ms);

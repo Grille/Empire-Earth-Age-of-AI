@@ -921,10 +921,10 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
         if (treaty_kind(t) == TK_THREAT && mod_ai(t->to)) op_event(OP_GAVE_IN, t->to, t->from, -10, 0);   // (memory.c)
         snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
         tr_answer(t->from, t->to, line, 1, 0);
-        if (ally && !words) persona_say(pt, L_OFFER_ACCEPTED, pf, NULL);
-        else if (peace && !words) persona_say(pt, L_PEACE_ACCEPT, pf, NULL);
-        else if (vassal && !words) persona_say(pt, L_DEMAND_SUBMIT, pf, NULL);
-        else if (treaty_kind(t) == TK_THREAT && !words) persona_say(pt, L_THREAT_YIELD, pf, NULL);
+        if (ally && !words) persona_say(pt, L_ACCEPT_ALLIANCE, pf, NULL);
+        else if (peace && !words) persona_say(pt, L_ACCEPT_PEACE, pf, NULL);
+        else if (vassal && !words) persona_say(pt, L_ACCEPT_VASSALAGE, pf, NULL);
+        else if (treaty_kind(t) == TK_THREAT && !words) persona_say(pt, L_GIVE_IN_TO_THREAT, pf, NULL);
         return;
     }
     g_tr_n[2]++;
@@ -932,12 +932,12 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     tr_answer(t->from, t->to, refusal, 0, 0);
     int threat = treaty_kind(t) == TK_THREAT, human = !mod_ai(t->from) && step && !threat, own = human && counter && counter->n;
     if (words) ;
-    else if (own) persona_say(pt, L_OFFER_COUNTER, pf, NULL);
-    else if (human && haggle_tired(t->to, t->from)) persona_say(pt, L_OFFER_TIRED, pf, NULL);
-    else if (ally || peace) persona_say(pt, L_PEACE_REFUSE, pf, NULL);
-    else if (threat) persona_say(pt, L_THREAT_DEFY, pf, NULL);
-    else if (human && vassal) persona_say(pt, L_DEMAND_DEFY, pf, NULL);
-    else if (human) persona_say(pt, step >= 4 ? L_OFFER_INSULT : L_OFFER_LOW, pf, NULL);
+    else if (own) persona_say(pt, L_COUNTER_OFFER, pf, NULL);
+    else if (human && haggle_tired(t->to, t->from)) persona_say(pt, L_REFUSE_DEAL_TIRED, pf, NULL);
+    else if (ally || peace) persona_say(pt, ally ? L_REFUSE_ALLIANCE : L_REFUSE_PEACE, pf, NULL);
+    else if (threat) persona_say(pt, L_DEFY_THREAT, pf, NULL);
+    else if (human && vassal) persona_say(pt, L_REFUSE_VASSALAGE, pf, NULL);
+    else if (human) persona_say(pt, step >= 4 ? L_REFUSE_DEAL_INSULTED : L_REFUSE_DEAL_LOW, pf, NULL);
     if (ally || peace) hist_refused(t->to, t->from);
     if (own) haggle_send(counter);
 }
@@ -1095,8 +1095,8 @@ internal void treaty_proposed(const struct treaty *t) {
 // share"): the extreme case is attitude.threat_share above 0 with them (eeaimod's: 25% of one it is four times as
 // strong as) - then it asks that share of what they gather from then on instead (INCOME SHARES; share_asked).
 // attitude.threaten is the share of such peaces it announces (the rest end without a word, as before), one threat
-// to a player per THREAT_AGAIN_MS. An AI answers at once, by its rules (A THREAT'S WEIGHT; lines threat_yield,
-// threat_defy); a human has THREAT_ANSWER_MS (the diplomacy screen's card; with the game's own screen his stance
+// to a player per THREAT_AGAIN_MS. An AI answers at once, by its rules (A THREAT'S WEIGHT; lines give_in_to_threat,
+// defy_threat); a human has THREAT_ANSWER_MS (the diplomacy screen's card; with the game's own screen his stance
 // set allied: treaty_requests) - no answer is a refusal (treaty_threats). Accepted: the tribute is paid and the
 // peace holds for THREAT_AGAIN_MS (PEACE BROKEN's "paid for": threat_paid), then the next threat may come; a share:
 // while it runs. Refused: the AI declares the war at its next minute (diplo.c diplo_initiative, threat_due: its threat
@@ -1171,7 +1171,7 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
                        now / 60000.0, j, mod_ai(j) ? "AI" : "human", ask, bluff ? " (a bluff)" : "", regard_role_key(ai, j), power_of(ai), power_of(j));
     int claim = lc_ask(ai, j);   // (for the mine it claims of them: ai/landclaim.c)
     claim = claim && (share || res == claim);
-    persona_say(pl, claim ? L_LAND_DEMAND : L_THREATEN, pj, NULL);
+    persona_say(pl, claim ? L_THREATEN_OVER_MINE : L_THREATEN, pj, NULL);
     if (claim) lc_asked(ai, now);
     treaty_proposed(&t);
     return 1;
@@ -1179,9 +1179,9 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
 // THE ULTIMATUM (diplo.c ALLIES OF ENEMIES): AI ai to its ally a, allied with the n players who[] the AI is at war
 // with - a treaty of its own, a threat as the diplomacy screen's "or I leave our alliance": a leaves its alliances
 // with them (not with its lord or its vassals: those are not its to leave), or the AI leaves a. Answered as any
-// threat (an AI at once: treaty_score and A THREAT'S WEIGHT, lines threat_yield, threat_defy; a human within
+// threat (an AI at once: treaty_score and A THREAT'S WEIGHT, lines give_in_to_threat, defy_threat; a human within
 // THREAT_ANSWER_MS); refused, the AI leaves at its next minute (leave_due) unless it bluffed. Nothing a could leave:
-// the same treaty is the alliance left at once (a declaration). Lines ally_ultimatum, ally_left ({enemy}: the first
+// the same treaty is the alliance left at once (a declaration). Lines give_ultimatum, leave_ally_over_enemy ({enemy}: the first
 // of them). 1 made, 0 not - *why (may be NULL)
 internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why) {
     ee_player *pl = player_at(ai), *pa = a > 0 && a < PLAYER_SLOTS ? player_at(a) : NULL;
@@ -1214,7 +1214,7 @@ internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, 
     else if (g_log)
         fprintf(g_log, "# diplomacy: allies: P%d at %.1f min leaves its alliance with P%d, allied with its enemy P%d (not P%d's to leave; "
                 "opinion %.0f, its %s)\n", ai, now / 60000.0, a, who[0], a, g_opinion[ai][a], regard_role_key(ai, a));
-    persona_say(pl, asks ? L_ALLY_ULTIMATUM : L_ALLY_LEFT, pa, player_at(asks ? t.item[0].third : who[0]));
+    persona_say(pl, asks ? L_GIVE_ULTIMATUM : L_LEAVE_ALLY_OVER_ENEMY, pa, player_at(asks ? t.item[0].third : who[0]));
     treaty_proposed(&t);
     return 1;
 }

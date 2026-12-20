@@ -22,10 +22,10 @@
 //    while an offer or a proposal stands between the two; one offer to a player per 10 minutes, 20 and 40 after
 //    offers refused or left unanswered in a row (g_offer_last, g_offer_ignored: an alliance offer's). Its line
 //    offer_peace. A computer player answers at once, as to any treaty's peace (treaty_proposed: its own score with
-//    its own quiet term; its lines peace_accept, peace_refuse). A human gets it as a standing offer (diplo.c
+//    its own quiet term; its lines accept_peace, refuse_peace). A human gets it as a standing offer (diplo.c
 //    STANDING OFFERS, g_offer_kind 4: the system line peace_offer, the diplomacy screen's card with Accept and
 //    Reject) - accepted: at peace (the neutral stance); off without a line once the war is no longer quiet;
-//    withdrawn unanswered after OFFER_HUMAN_MS (its line offer_withdrawn).
+//    withdrawn unanswered after OFFER_HUMAN_MS (its line they_ignore_offer).
 //  - PROTECTION OFFERED AT PEACE (the same pass, when it offered no peace): what it demands of the beaten in a war
 //    it offers to a weaker friend in peace - to one it has been at peace with (neutral, not allied) for
 //    PEACE_HOLD_MS, would have as a vassal for nothing (attitude.vassal_<role> above 0: by default its wards and

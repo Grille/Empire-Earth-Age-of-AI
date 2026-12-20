@@ -83,7 +83,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I am Temur. Remember the name - you will hear it often.",
         "My riders are hungry. Who feeds them first?",
     ],
-    war_declared => [
+    they_declare_war => [
         weakling && chance(60%) ? "You, {them}? With that handful of men? I will enjoy this.",
         worthy && chance(60%) ? "Finally a foe worth the ride, {them}. Come, then!",
         them.tribute(me, 20) > 0 ? [
@@ -95,7 +95,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "At last, {them}. I was afraid you would never dare.",
         "War? With ME? You chose your enemies poorly, {them}.",
     ],
-    betrayed => me.betrayals(them) > 0 ? [
+    they_betray => me.betrayals(them) > 0 ? [
         "I broke faith with you once, {them}. Now we are even - and even bores me.",
         "You learned from the Khan, {them}. A good pupil - but the teacher still rides faster.",
     ] : them.betrayals(me) > 0 ? [
@@ -105,7 +105,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A traitor, {them}. For traitors there is only one punishment.",
         "I turned my back on you, {them}. That was MY mistake. The next one is yours.",
     ],
-    peace_accept => [
+    accept_peace => [
         me.kills(them, this_war, units) > many_dead && me.kills(them, this_war, units) > them.kills(me, this_war, units) * 2 && chance(60%) ? "You have bled enough, {them}. The Khan is merciful - today.",
         them.kills(me, this_war, units) > many_dead && them.kills(me, this_war, units) > me.kills(them, this_war, units) && chance(60%) ? "You fight like a steppe wolf, {them}. Peace - between wolves.",
         them.betrayals(me) > 0 ? [
@@ -116,7 +116,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Good, {them}. You have sense. We ride side by side.",
         "Peace, then. But never forget who granted it, {them}.",
     ],
-    peace_refuse => [
+    refuse_peace => [
         them.betrayals(me) > 0 ? [
             "Peace with a traitor? I would sooner make peace with the wolves.",
             "Your word, {them}? I have tested it already. It breaks like dry grass.",
@@ -128,26 +128,44 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "All I hear is the whimpering of the beaten, {them}.",
         "No. The steppe does not forget so quickly.",
     ],
-    block_refuse => [
+    refuse_peace_their_ally => [
         "Peace with you means peace with {enemy}. Never, {them}.",
         "You keep bad company, {them}. {enemy} first.",
     ],
-    block_refuse_own => [
+    refuse_peace_my_ally => [
         "{enemy} rides with me and wants your head, {them}.",
         "Ask {enemy} first, {them}. The answer is no.",
     ],
-    vassal_grumble => "Peace with {enemy}... The Khan obeys, {them}. The Khan does not forget.",
-    ask_lord => [
+    grumble_at_lord => "Peace with {enemy}... The Khan obeys, {them}. The Khan does not forget.",
+    refuse_peace_as_vassal => [
         "The Khan rides for {enemy} now. Speak to them, {them}.",
         "Not my word to give, {them}. Go to {enemy}.",
     ],
-    alliance_offer => [
+    offer_alliance => [
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a horde.",
     ] ?? [
         "{them}, you fight {enemy} too. Together we crush them - and then we shall see.",
         "{them}! {enemy} grows too strong. Ride with me and we share the spoils.",
     ],
-    offer_accepted => [
+    accept_alliance => [
+        them.betrayals(me) > 0 ? [
+            "You want to ride with me again, {them}? Then you ride in front, where I can see you.",
+            "I take your hand once more, {them}. Break it again and I keep the arm.",
+        ],
+        enemy && chance(60%) ? "Yes, {them}. Saddle your horses - {enemy} will hear us coming.",
+    ] ?? [
+        "You choose the winning side, {them}. Wise. The Khan accepts.",
+        "Ride with the horde then, {them}. But keep up.",
+    ],
+    refuse_alliance => [
+        them.betrayals(me) > 0 ? "I had you at my side once, {them}. The scar still itches. No.",
+        them.refusals(me, 30) > 0 && chance(70%) ? "I offered you a place in my horde, {them}, and you spat on it. Now ride alone.",
+        them.strength * 2 < me.strength && chance(60%) ? "A wolf does not ally with sheep, {them}.",
+    ] ?? [
+        "The Khan rides alone, {them}.",
+        "An alliance? Show me first that you can fight, {them}.",
+    ],
+    they_accept_alliance => [
         them.betrayals(me) > 0 ? [
             "Allies again, {them}. Do not make me regret it twice.",
             "I ride with you again, {them} - but you ride in front, where I can see you.",
@@ -156,18 +174,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         enemy ? "Good. Let {enemy} tremble.",
         "An alliance of the strong. So be it, {them}.",
     ],
-    offer_withdrawn => them.ignored(me) > 0 ? [
+    they_ignore_offer => them.ignored(me) > 0 ? [
         "Silence again, {them}. I hear it well enough.",
         "Again no answer, {them}. The Khan stops asking - next time he takes.",
     ] : [
         "You hesitate, {them}? Then I ride alone - and past you.",
         "No answer, then. Remember this day, {them}.",
     ],
-    offer_spurned => [
+    they_ally_with_enemy => [
         "You ride with {enemy}, {them}? Then you ride against the Khan.",
         "I offered you my banner, {them}, and you chose {enemy}'s. Remember this day.",
     ],
-    offer_settled => [
+    withdraw_offer => [
         "The Khan has come to terms with {enemy}, {them}. My offer rides no further.",
         "{enemy} and I have sheathed our swords, {them}. Forget my offer.",
     ],
@@ -182,27 +200,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A small herd needs a strong herdsman, {them}. Ride under the Khan's banner as his vassal, and no wolf will touch you.",
         "The Khan offers you his shield, {them}. Swear to him, and his riders guard your tents.",
     ],
-    offer_low => [
+    refuse_deal_low => [
         "The Khan's hand is still open, {them}. Put more in it.",
         "You ride in the right direction, {them}. Ride further.",
     ],
-    offer_insult => [
+    refuse_deal_insulted => [
         "The Khan feeds better scraps to his dogs, {them}.",
         "You dare bring this before the Khan, {them}? Take it away.",
     ],
-    offer_tired => [
+    refuse_deal_tired => [
         "Your envoys wear out my carpets, {them}. Send no more for a while.",
         "The Khan has heard enough talk, {them}. Let the wind blow a while.",
     ],
-    offer_counter => [
+    counter_offer => [
         "Hear the Khan's own terms, {them}.",
         "Not your price, {them}. The Khan names his.",
     ],
-    land_claim => [
+    claim_mine => [
         "The Khan's smiths cry for {claim}, {them}, and the mine is yours. Today he still pays for it.",
         "You camp on {claim} that the Khan wants, {them}. He offers you a trade. Few are offered one.",
     ],
-    land_demand => [
+    threaten_over_mine => [
         "The Khan wants {claim}, {them}. Send it, or his riders fetch the whole mine.",
         "Hear me, {them}: {claim} for the Khan, or hooves over your mine. Choose.",
     ],
@@ -213,7 +231,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Our alliance ends here, {them}. I take what I need.",
         "The steppe has no friends, {them}. Only riders and prey.",
     ],
-    tribute_thanks => [
+    they_send_tribute => [
         them.tribute(me) > big_tribute && chance(60%) ? "More gold from {them}. You would make a fine vassal.",
         at_war ? [
             "Gold in the middle of a war, {them}? You are buying time. It is for sale.",
@@ -223,7 +241,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A gift for the Khan? You learn fast, {them}.",
         "I like that, {them}. Perhaps I will spare your city.",
     ],
-    tribute_small => at_war ? [
+    they_send_small_tribute => at_war ? [
         "That buys you a minute, {them}. Not a day.",
         "A handful of coins in war, {them}? My riders will not even slow down.",
     ] : [
@@ -237,7 +255,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Riders, gather! We ride against {them}!",
         "Today {them}'s land burns.",
     ],
-    attack_threat => [
+    announce_attack => [
         their_dead && chance(50%) ? "{me.kills(them, units)} of your men already feed the crows, {them}. Count again.",
     ] ?? [
         "{them}, do you hear the hooves?",
@@ -322,16 +340,16 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The Khan withdraws. But the steppe never forgets.",
     ],
     capitulate => "Enough blood, {them}. Take my tribute, and leave my last tents standing.",
-    capitulate_accepted => "The Khan keeps his word. Take your spoils - and do not get used to it.",
-    demand_vassal => [
+    they_accept_capitulation => "The Khan keeps his word. Take your spoils - and do not get used to it.",
+    demand_vassalage => [
         "Open your gates, {them}. Those who kneel to the Khan keep their heads.",
         "Submit, {them}, and your tents may stand. Refuse, and the grass grows over them.",
     ],
-    demand_submit => "The Khan bows to strength, {them}. For now.",
-    demand_defy => "The Khan kneels to no one, {them}. Come and take the steppe, if you can.",
-    demand_accepted => "Wise, {them}. Ride behind the Khan - and do not fall behind.",
+    accept_vassalage => "The Khan bows to strength, {them}. For now.",
+    refuse_vassalage => "The Khan kneels to no one, {them}. Come and take the steppe, if you can.",
+    they_accept_vassalage => "Wise, {them}. Ride behind the Khan - and do not fall behind.",
     threaten => "The Khan's riders eat much, {them}. Feed them, or they come and feed themselves.",
-    threat_defy => "The Khan pays no tribute, {them}. Come and collect it, if you can.",
+    defy_threat => "The Khan pays no tribute, {them}. Come and collect it, if you can.",
     break_peace => claim != "" ? [
         "Where there is {claim}, {them}, the Khan's horses find the way. We come for your mine.",
         "You kept your {claim} to yourself, {them}. Now keep it from my riders.",
@@ -339,7 +357,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The grass has grown long enough between us, {them}. The Khan rides again.",
         "Peace was a rest for the horses, {them}. They are rested.",
     ],
-    capitulate_refused => "So be it. Then we ride to the end!",
+    they_refuse_capitulation => "So be it. Then we ride to the end!",
     all_submitted => [
         "All who still ride now ride under your banner, {them}.",
         "The Khan has seen your victory, {them}. The steppe will remember it.",

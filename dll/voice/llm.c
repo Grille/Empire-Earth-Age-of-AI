@@ -979,7 +979,7 @@ internal void llm_system(struct sbuf *b, ee_player *pl, int ai, int h, int tools
     if (p) {
         char ex_text[600] = "", l[XVAL_CAP];
         int shown = 0, eo = 0;
-        static const int ex[] = { L_GREETING, L_WAR_DECLARED, L_PEACE_REFUSE, L_WINNING, L_LOSING, L_UNDER_ATTACK, L_EPOCH_UP };
+        static const int ex[] = { L_GREETING, L_THEY_DECLARE_WAR, L_REFUSE_PEACE, L_WINNING, L_LOSING, L_UNDER_ATTACK, L_EPOCH_UP };
         for (size_t i = 0; i < sizeof ex / sizeof *ex && shown < 4; i++) {
             if (!p->line[ex[i]]) continue;
             struct line_ctx lc;
@@ -1708,7 +1708,7 @@ internal int llm_ai_offer(int from, int to, int kind, int third) {
     if (!llm_ai_deciding() || !mod_ai(from) || !mod_ai(to)) return 0;
     if (g_offer_t[from][to] || g_offer_t[to][from]) return 0;   // one offer at a time between them: the rules
     void *pf = player_at(from), *pt = player_at(to), *p3 = third ? player_at(third) : NULL;
-    enum line_kind k = kind ? L_CAPITULATE : L_ALLIANCE_OFFER;
+    enum line_kind k = kind ? L_CAPITULATE : L_OFFER_ALLIANCE;
     char sit[400], ev[400];
     const struct xvars *sv, *ev3v;
     const char *st = llm_situation(pf, k, &sv), *e3 = llm_event3(pf, k, &ev3v);

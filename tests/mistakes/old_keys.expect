@@ -1,0 +1,7 @@
+oldkeys.eeai:12: demand_submit is called accept_vassalage now - skipped
+oldkeys.eeai:13: offer_accepted is two now: they_accept_alliance (they take the AI's offer), accept_alliance (the AI takes theirs) - skipped
+oldkeys.eeai:14: an unknown situation - skipped
+oldkeys.eeai:17: on_war_declared is called on_they_declare_war now - skipped
+oldkeys.eeai:18: on_offer_accepted is two now: on_they_accept_alliance (they take the AI's offer), on_accept_alliance (the AI takes theirs) - skipped
+oldkeys.eeai:19: on_<situation>: an unknown situation (the README's lines) - skipped
+ageofai_check: 6 mistake(s)

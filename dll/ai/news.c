@@ -2,7 +2,7 @@
 // eeaimod.c after stations.c and ferry.c, whose pushes it reads; every step of an AI of the mod's, after them.
 // The situations (persona.c k_lines; the player 2026-11-22, of a look at the lines: the attack lines had gone silent
 // with the game's computer player off, and none spoke of the ground the territories now fight over):
-//   attack, attack_threat - a push sets out (stations.c A PUSH): the threat to the player whose territory it goes into,
+//   attack, announce_attack - a push sets out (stations.c A PUSH): the threat to the player whose territory it goes into,
 //              the news to the AI's allies - the game's attack waves had raised them (persona_attack), the mod's
 //              pushes never did;
 //   landing  - a push across the water has NW_LANDED of its soldiers on the other land (ferry.c), to that player;

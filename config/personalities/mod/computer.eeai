@@ -1,8 +1,8 @@
 // mod/computer.eeai - eeaimod's base for every personality (class fuchs : computer): no personality itself (an
 // abstract class) - and the voice of AIs without any personality.
 // Its lines come after a personality's own: when the personality has no line for a situation (nor for the
-// situation's fallback: betrayed -> war_declared, ask_lord -> peace_refuse, block_refuse_own -> block_refuse ->
-// peace_refuse, surrender -> defeated) that has something to say now, the line comes from here. So it holds what must
+// situation's fallback: they_betray -> they_declare_war, refuse_peace_as_vassal -> refuse_peace, refuse_peace_my_ally ->
+// refuse_peace_their_ally -> refuse_peace, refuse_alliance -> refuse_peace, surrender -> defeated) that has something to say now, the line comes from here. So it holds what must
 // not go unsaid - war, peace, offers that wait for the player's answer, capitulation, victory - and nothing else (an AI
 // without a line for a mere comment stays silent). Its names and decide keys count where a personality has none of its
 // own. Placeholders as in the personalities: {them} the player the line is about, {me} the AI, {enemy} a third player,
@@ -19,7 +19,7 @@ using aoai.game        // minutes, players_in, max_population ...: the game's va
 // every personality's base, no AI's on its own (abstract); the language model's texts its own base
 abstract class computer : prompt
 
-// the war now going on (in peace_accept: the one just ended) - a window for "this war": them.kills(me, this_war, units)
+// the war now going on (in accept_peace: the one just ended) - a window for "this war": them.kills(me, this_war, units)
 this_war => me.war_minutes(them)
 // not a unit or building lost between us in the whole game (offer_peace: a war may have gone quiet after a fight)
 never_fought => them.kills(me) + me.kills(them) == 0
@@ -164,9 +164,9 @@ attitude = {
     leave_friend = 0, leave_rival => them.strength > me.strength ? 100% - caution : 100%, leave_enemy = 100%,
     leave_ward = 0, leave_nobody = 50%, leave_prey = 100%,
     // claim: once I am short of gold, iron or stone and no mine of it is left for me to settle, I claim one that a
-    // neighbour holds: I offer them a trade for some of it (land_claim), once, unless we are at war. After 10 minutes
+    // neighbour holds: I offer them a trade for some of it (claim_mine), once, unless we are at war. After 10 minutes
     // without a deal I may demand it, once, of one I am at peace with, not allied: some of that resource - as much as a
-    // threat asks, below -, or war (land_demand). Times my chance a minute, (100% - loyalty) x aggression / 10, twice
+    // threat asks, below -, or war (threaten_over_mine). Times my chance a minute, (100% - loyalty) x aggression / 10, twice
     // that after 20 minutes, three times after 30; 0: never of one I see so
     claim_protector = 0, claim_threat = 0, claim_danger = 0,
     claim_friend = 0, claim_rival => them.strength > me.strength ? 100% : 200%, claim_enemy = 300%,
@@ -236,7 +236,7 @@ decide = {
 }
 
 lines = {
-    war_declared => [
+    they_declare_war => [
         them.betrayals(me) > 0 ? [
             "You broke an alliance with us before, {them}. Now you attack. This means war.",
             "Your betrayal is on record, {them}. So is this attack. This means war.",
@@ -246,7 +246,7 @@ lines = {
             "{them.tribute(me, 20)} resources in tribute, and now an attack, {them}. This means war.",
         ],
     ] ?? "You attacked us, {them}. This means war.",
-    betrayed => [
+    they_betray => [
         them.betrayals(me) > 0 ? [
             "You have broken an alliance with us again, {them}. This means war.",
             "{them.betrayals(me) + 1} broken alliances with us, {them}. This means war.",
@@ -256,14 +256,14 @@ lines = {
             "We betrayed you once, {them}. You have answered in kind. This means war.",
         ],
     ] ?? "You broke our alliance, {them}. This means war.",
-    peace_accept => [
+    accept_peace => [
         them.betrayals(me) > 0 ? [
             "We accept peace, {them}. Your betrayal is on record.",
             "Peace accepted, {them}. We will watch you: you have broken an alliance with us before.",
         ],
         them.kills(me, this_war, units) > many_dead && them.kills(me, this_war, units) > me.kills(them, this_war, units) && chance(60%) ? "We accept peace, {them}. This war cost us {them.kills(me, this_war, units)} units.",
     ] ?? "We accept peace, {them}.",
-    peace_refuse => [
+    refuse_peace => [
         them.betrayals(me) > 0 ? [
             "We refuse, {them}. You have broken an alliance with us before.",
             "We refuse, {them}. Your word was broken once. We do not take it again.",
@@ -271,19 +271,29 @@ lines = {
         them.refusals(me, 30) > 0 && chance(70%) ? "We refuse your offer of peace, {them}. You refused ours.",
     ] ?? "We refuse your offer of peace, {them}.",
     // ignored(me): our earlier offers they let run out, in a row
-    alliance_offer => [
+    offer_alliance => [
         them.ignored(me) > 0 ? [
             "{them}, once more: we propose an alliance against {enemy}.",
             "{them}, our last offer went unanswered. We propose an alliance against {enemy} again.",
         ],
     ] ?? "{them}, we propose an alliance against {enemy}.",
-    offer_accepted => [
+    accept_alliance => [
+        them.betrayals(me) > 0 ? [
+            "We accept the alliance, {them}. Your earlier betrayal is on record.",
+            "We accept the alliance, {them}. Do not break this one.",
+        ],
+    ] ?? "We accept the alliance, {them}.",
+    refuse_alliance => [
+        them.betrayals(me) > 0 ? "No alliance, {them}. You have broken one with us before.",
+        them.refusals(me, 30) > 0 && chance(70%) ? "We refuse your alliance, {them}. You refused our offer before.",
+    ] ?? "We refuse your offer of an alliance, {them}.",
+    they_accept_alliance => [
         them.betrayals(me) > 0 ? [
             "Our alliance stands, {them}. Your earlier betrayal is on record.",
             "Our alliance stands, {them}. Do not break this one.",
         ],
     ] ?? "Our alliance stands, {them}.",
-    offer_withdrawn => them.ignored(me) > 0 ? [
+    they_ignore_offer => them.ignored(me) > 0 ? [
         "No answer again, {them}. Our offer is withdrawn.",
         "{them.ignored(me) + 1} offers without an answer, {them}. This one is withdrawn as well.",
     ] : [
@@ -291,12 +301,12 @@ lines = {
         "Our offer has expired, {them}. You did not answer.",
     ],
     // our offer of an alliance against {enemy} is off: {them} has allied with {enemy} instead
-    offer_spurned => [
+    they_ally_with_enemy => [
         "You have chosen {enemy}, {them}. Our offer is withdrawn.",
         "Our offer was against {enemy}, {them}, and you have joined them. It is withdrawn.",
     ],
     // ... or we have made peace with {enemy} ourselves - nothing {them} did
-    offer_settled => [
+    withdraw_offer => [
         "Our offer is withdrawn, {them}: we have made peace with {enemy}.",
         "We have come to terms with {enemy}, {them}. Our offer against them no longer stands.",
     ],
@@ -306,7 +316,7 @@ lines = {
             "We end our alliance, {them}. You did the same to us before.",
         ],
     ] ?? "Our alliance is over, {them}.",
-    tribute_thanks => [
+    they_send_tribute => [
         at_war ? [
             "Tribute received, {them}. We are still at war.",
             "Your tribute is noted, {them}. It does not end the war.",
@@ -314,15 +324,15 @@ lines = {
         them.tribute(me) > big_tribute && chance(50%) ? "Tribute received. {them.tribute(me) + tribute_total} resources from you so far, {them}. Thank you.",
     ] ?? "Tribute received. Thank you, {them}.",
     capitulate => "{them}, we surrender. We offer tribute for peace.",
-    capitulate_accepted => "The tribute is paid. We will stand by you, {them}.",
-    capitulate_refused => "No answer, {them}. Then we fight on.",
-    block_refuse => "We refuse, {them}: no peace while {enemy} is your ally.",
-    block_refuse_own => "We refuse, {them}: our ally {enemy} will not make peace with you.",
-    ask_lord => "We are a vassal of {enemy}, {them}. Negotiate with them.",
-    demand_vassal => "You cannot win this war, {them}. Become our vassal, and it ends today.",
-    demand_submit => "We yield, {them}. From now on we serve you.",
-    demand_defy => "We kneel to no one, {them}. The war goes on.",
-    demand_accepted => "A wise choice, {them}. Serve us well, and you have nothing to fear from us.",
+    they_accept_capitulation => "The tribute is paid. We will stand by you, {them}.",
+    they_refuse_capitulation => "No answer, {them}. Then we fight on.",
+    refuse_peace_their_ally => "We refuse, {them}: no peace while {enemy} is your ally.",
+    refuse_peace_my_ally => "We refuse, {them}: our ally {enemy} will not make peace with you.",
+    refuse_peace_as_vassal => "We are a vassal of {enemy}, {them}. Negotiate with them.",
+    demand_vassalage => "You cannot win this war, {them}. Become our vassal, and it ends today.",
+    accept_vassalage => "We yield, {them}. From now on we serve you.",
+    refuse_vassalage => "We kneel to no one, {them}. The war goes on.",
+    they_accept_vassalage => "A wise choice, {them}. Serve us well, and you have nothing to fear from us.",
     break_peace => claim != "" ? [
         "We need {claim}, {them}, and you would not share it. Now we take that mine.",
         "Our peace ends at your {claim} mine, {them}. Prepare its defences.",
@@ -334,13 +344,13 @@ lines = {
         "Our peace has a price from now on, {them}. Pay it, or there will be war between us.",
         "Pay what we ask, {them}, and you keep your peace. Refuse, and we come for more than that.",
     ],
-    threat_yield => "Very well, {them}. You shall have what you ask - this time.",
-    threat_defy => "We do not bow to threats, {them}. Do what you must.",
-    ally_ultimatum => [
+    give_in_to_threat => "Very well, {them}. You shall have what you ask - this time.",
+    defy_threat => "We do not bow to threats, {them}. Do what you must.",
+    give_ultimatum => [
         "You are allied with {enemy}, {them}, and we are at war with them. Choose: {enemy} or us.",
         "We will not share an ally with {enemy}, {them}. End your alliance with them, or ours ends.",
     ],
-    ally_left => [
+    leave_ally_over_enemy => [
         "You stand with {enemy}, {them}. Then you do not stand with us: our alliance is over.",
         "An ally of {enemy} is no ally of ours, {them}. We end our alliance.",
     ],
@@ -357,53 +367,53 @@ lines = {
         "{them}, you are small and we are strong. We offer you our protection: become our vassal.",
         "We offer you our protection, {them}. Become our vassal, and our strength stands behind you.",
     ],
-    // {them} offers us a deal, and it is too little (by far: offer_insult)
-    offer_low => [
+    // {them} offers us a deal, and it is too little (by far: refuse_deal_insulted)
+    refuse_deal_low => [
         "That is not enough, {them}.",
         "We want more than that, {them}.",
     ],
-    offer_insult => [
+    refuse_deal_insulted => [
         "That is no offer, {them}. We refuse.",
         "We will not answer such an offer seriously, {them}.",
     ],
     // {them} has made one bad offer after the other: we have had enough for a while
-    offer_tired => [
+    refuse_deal_tired => [
         "Enough offers for now, {them}. Come back later.",
         "We have heard enough of your proposals, {them}. Give us time.",
     ],
     // we refuse {them}'s offer and make one of our own - the diplomacy screen shows it
-    offer_counter => [
+    counter_offer => [
         "Not like this, {them}. Here is what we would agree to.",
         "We make you a counter-offer, {them}.",
     ],
     // no mine of {claim} is left for us, and {them} holds one beside our land: we offer a trade for some of it, once a
     // claim (ai/landclaim.c) - the diplomacy screen shows the amounts
-    land_claim => [
+    claim_mine => [
         "We are short of {claim}, {them}, and you hold the mine beside our land. Sell us some of yours.",
         "No mine of {claim} is left for us, {them}, but you have one. We offer you a trade.",
     ],
     // ... and after ten minutes or more without a deal a demand, once: {claim}, or war
-    land_demand => [
+    threaten_over_mine => [
         "We need {claim}, {them}. Give us some of yours, or we come for the mine.",
         "You have {claim} and we have none, {them}. Share it, or there will be war between us.",
     ],
-    trade_offer => [
+    offer_trade => [
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",
         "A trade, {them}: what we can spare for what we lack. Look at our offer.",
     ],
-    ally_idle => [
+    complain_to_ally => [
         "We bleed against {enemy}, {them}, and your armies stand idle. Is this what you call an alliance?",
         "{enemy} is at our throat, {them}. Where are you?",
     ],
-    spoils_denied => [
+    they_keep_spoils => [
         "We bled against {enemy} as you did, {them}. And you alone take the prize.",
         "{enemy} kneels to you alone, {them}? We fought that war too. We will remember.",
     ],
-    spoils_shared => [
+    pass_on_spoils => [
         "{enemy} has submitted, {them}. You fought them with us: here is your share.",
         "Your part of what {enemy} paid, {them}. You earned it.",
     ],
-    alliance_ended => role == roles.threat || role == roles.danger ? [
+    end_alliance => role == roles.threat || role == roles.danger ? [
         "You have grown too strong beside us, {them}, and no enemy binds us any more. We end our alliance - in peace.",
         "An ally as strong as you is a neighbour to watch, {them}. Our alliance ends here. Let there be peace.",
     ] : role == roles.nobody || role == roles.prey ? [
@@ -413,8 +423,8 @@ lines = {
         "Nothing binds us any longer, {them}. Our alliance is over - let there be peace between us.",
         "We have no reason left to stand together, {them}. We end our alliance.",
     ],
-    vassal_grumble => "As you command, {them}. Peace with {enemy}.",
-    vassal_resents => [
+    grumble_at_lord => "As you command, {them}. Peace with {enemy}.",
+    resent_lord => [
         "Your rule weighs heavy on us, {them}. A lord who only takes does not keep his vassals.",
         "We serve you, {them}, and we pay for it. Do not mistake our silence for loyalty.",
     ],

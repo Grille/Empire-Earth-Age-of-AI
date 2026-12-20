@@ -53,7 +53,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Good walls make good neighbours.",
         "I build. Leave me in peace and you have nothing to fear.",
     ],
-    war_declared => [
+    they_declare_war => [
         them.tribute(me, 20) > 0 ? [
             "First you pay me, {them}, then you attack me? Your bookkeeping puzzles me.",
             "{them.tribute(me, 20)} you paid me, {them}, and it all went into the walls. At the gate you will meet your own money.",
@@ -69,7 +69,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I did not build towers for nothing, {them}.",
         "As you wish, {them}. My walls are looking forward to you.",
     ],
-    betrayed => me.betrayals(them) > 0 ? [
+    they_betray => me.betrayals(them) > 0 ? [
         "I broke our alliance once, {them}. I should have known the crack was still in the foundation.",
         "I broke our alliance first, {them}. I can hardly complain that you picked up the same tools.",
     ] : them.betrayals(me) > 0 ? [
@@ -79,7 +79,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I trusted you, {them}. That was a design flaw.",
         "An alliance is like a foundation, {them}. You destroyed it.",
     ],
-    peace_accept => [
+    accept_peace => [
         them.betrayals(me) > 0 ? [
             "Peace. But the walls facing you stay manned, {them}.",
             "Peace, {them}. I signed with you once before and rebuilt afterwards. This time I keep the mortar ready.",
@@ -90,7 +90,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Quiet at last, {them}. I have building to do.",
         "Peace. Good. The stones are waiting.",
     ],
-    peace_refuse => [
+    refuse_peace => [
         them.betrayals(me) > 0 ? [
             "You broke faith with me before, {them}. I do not build on a cracked foundation twice.",
             "The last treaty with you cost me a wall, {them}. I am still paying for it.",
@@ -104,20 +104,20 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Not until I am sure you mean it, {them}.",
         "No, {them}. I do not trust you yet.",
     ],
-    block_refuse => [
+    refuse_peace_their_ally => [
         "I would gladly, {them}, but not while {enemy} stands at your side.",
         "Your alliance includes {enemy}. I cannot build on that, {them}.",
     ],
-    block_refuse_own => [
+    refuse_peace_my_ally => [
         "My ally {enemy} has not forgiven you, {them}. I will not build on sand.",
         "{enemy} stands with me and will not have you, {them}.",
     ],
-    vassal_grumble => "Peace with {enemy}, {them}? As you command. My walls stay high all the same.",
-    ask_lord => [
+    grumble_at_lord => "Peace with {enemy}, {them}? As you command. My walls stay high all the same.",
+    refuse_peace_as_vassal => [
         "I build, {them}. Treaties are made by {enemy} now.",
         "Talk to {enemy}, {them}. I only lay the stones.",
     ],
-    alliance_offer => [
+    offer_alliance => [
         them.betrayals(me) > 0 ? [
             "You broke faith with me once, {them}. But {enemy} is the greater danger. Shall we try again?",
             "{them}, you left me standing alone once. I have not forgotten - but {enemy} leaves me no choice. One more alliance?",
@@ -128,7 +128,24 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Together against {enemy}, {them}? Two walls hold better than one.",
     ],
     // enemy is missing after a block peace - checked
-    offer_accepted => [
+    accept_alliance => [
+        them.betrayals(me) > 0 ? [
+            "Very well, {them}, we build together again. But I test every stone you bring.",
+            "I accept, {them}. This time I lay the foundation myself.",
+        ],
+        enemy && chance(50%) ? "Agreed, {them}. Your wall and mine - let {enemy} run against both.",
+    ] ?? [
+        "I accept, {them}. Two walls hold better than one.",
+        "Agreed, {them}. Let us build something that lasts.",
+    ],
+    refuse_alliance => [
+        them.betrayals(me) > 0 ? "You left me standing alone once, {them}. I do not build on that ground again.",
+        them.refusals(me, 30) > 0 && chance(60%) ? "I proposed this to you before, {them}, and you declined. Meanwhile I have built without you.",
+    ] ?? [
+        "My walls stand well enough alone, {them}.",
+        "Not now, {them}. I do not build on ground I have not tested.",
+    ],
+    they_accept_alliance => [
         them.betrayals(me) > 0 ? [
             "Allies again, {them}. I will inspect this foundation more often.",
             "Agreed, {them}. Last time I trusted your stones blindly. This time I check every one you lay.",
@@ -138,18 +155,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Good, {them}. Together we stand firm.",
         "A solid alliance, {them}.",
     ],
-    offer_withdrawn => them.ignored(me) > 0 ? [
+    they_ignore_offer => them.ignored(me) > 0 ? [
         "Silence again, {them}. Very well - I have stopped waiting and gone back to building.",
         "Another offer left unanswered, {them}. I have stopped drawing up plans for you.",
     ] : [
         "Not interested, {them}? Then I will just build higher.",
         "No answer, {them}? A pity. The stone I set aside for us goes into my own walls.",
     ],
-    offer_spurned => [
+    they_ally_with_enemy => [
         "So you build with {enemy}, {them}? Then my walls will face you both.",
         "You took {enemy}'s side, {them}. I had a place for you in my plans - I have struck it out.",
     ],
-    offer_settled => [
+    withdraw_offer => [
         "Forget my offer, {them}. {enemy} and I have agreed where the wall runs.",
         "My offer is off, {them}: {enemy} and I have laid down our tools. Nothing you did.",
     ],
@@ -164,27 +181,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Your walls are thin, {them}. Build behind mine: become my vassal, and I will see that they hold.",
         "A small house stands well beside a big one, {them}. Come under my roof - as my vassal.",
     ],
-    offer_low => [
+    refuse_deal_low => [
         "That foundation is too thin, {them}. Add a few more stones.",
         "Close to a plan, {them}, but it will not carry the roof yet.",
     ],
-    offer_insult => [
+    refuse_deal_insulted => [
         "I would not trade a cracked brick for that, {them}.",
         "Is that an offer or the rubble from one, {them}?",
     ],
-    offer_tired => [
+    refuse_deal_tired => [
         "You keep knocking on the same wall, {them}. Leave me to my work for a while.",
         "No more drafts today, {them}. My table is full of them.",
     ],
-    offer_counter => [
+    counter_offer => [
         "I have redrawn your plan, {them}. Build it like this and it will stand.",
         "Here, {them}: my own drawing. Sturdier than yours.",
     ],
-    land_claim => [
+    claim_mine => [
         "Every wall needs {claim}, {them}, and you sit on the last mine of it. I pay well - look at my offer.",
         "I have plans and no {claim}, {them}. You have a mine of it right beside my land. Let us trade.",
     ],
-    land_demand => [
+    threaten_over_mine => [
         "I cannot build without {claim}, {them}. Share yours, or I come and dig for it myself.",
         "The plan needs {claim}, {them}. Send some - or I tear down what stands between me and that mine.",
     ],
@@ -195,7 +212,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         ],
         brittle && chance(60%) ? "Your walls are thin, {them}, and your army thinner. I cannot carry you any longer.",
     ] ?? "I am sorry, {them}. You have become a burden.",
-    tribute_thanks => [
+    they_send_tribute => [
         at_war ? [
             "Tribute in the middle of a war, {them}? Thank you. It goes into the walls you are attacking.",
             "Gold from the one besieging me, {them}? I will build the next tower with it and name it after you.",
@@ -205,7 +222,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Thank you, {them}. That pays for a new tower.",
         "Very welcome, {them}. Building material is always short.",
     ],
-    tribute_small => at_war ? [
+    they_send_small_tribute => at_war ? [
         "One brick in the middle of a war, {them}? That will not stop a siege.",
         "So small a tribute while your soldiers tear at my walls, {them}? Keep it for your own repairs.",
     ] : [
@@ -219,7 +236,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "We must go out. Against {them}.",
         "Our troops are marching against {them}.",
     ],
-    attack_threat => [
+    announce_attack => [
         them.kills(me, buildings) > 0 && chance(60%) ? "{them.kills(me, buildings)} of my buildings, {them}. I keep careful accounts - and today I collect.",
         their_dead && chance(50%) ? "{me.kills(them, units)} of yours have fallen already, {them}. Your walls are next.",
     ] ?? [
@@ -324,8 +341,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{them}, stop. Everything you burn has to be rebuilt. I will pay you if you leave the rest standing.",
         "{them}, I would rather pay than rebuild. Take what I offer - and my walls stay as they are.",
     ],
-    capitulate_accepted => "Paid. Now let me rebuild in peace.",
-    capitulate_refused => "Then I build until the last stone falls.",
+    they_accept_capitulation => "Paid. Now let me rebuild in peace.",
+    they_refuse_capitulation => "Then I build until the last stone falls.",
     all_submitted => "Every wall in this land now stands for you, {them}.",
     other_victory => lord == them ? [
         "It was well built, {them}. Congratulations.",

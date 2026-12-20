@@ -24,11 +24,11 @@
 //   the resource in the bank too (lc_bank: the citizens without a place alone are no need). An enemy hears nothing: there
 //   the claim only aims its attacks. An ally and one too strong to threaten get the offer alone.
 // - TRADES: its own trade offers are for the claimed resource and go to the holder first (trade.c trade_offer,
-//   trade_pass). The first to the holder names the mine (line land_claim, {claim} the resource); a human holder gets
+//   trade_pass). The first to the holder names the mine (line claim_mine, {claim} the resource); a human holder gets
 //   no other offer for that resource from it until a deal and its rest are over (lc_open).
 // - DEMANDS: at peace with the holder and the claim LC_DEMAND_MS old - with a human it hasn't offered a trade yet,
 //   having nothing to spare or disliking them, twice that -, it threatens (treaty.c AN AI THREATENS): the
-//   claimed resource, or war (line land_demand; a human's minimap flares at the mine, the claim's only flare) - not
+//   claimed resource, or war (line threaten_over_mine; a human's minimap flares at the mine, the claim's only flare) - not
 //   while the peace is paid for or held by anything else that keeps
 //   one (diplo.c peace_kept), not while at war with someone no weaker than itself. The chance a minute is a broken
 //   peace's, (100 - loyalty) x aggression / 100000, times its personality's attitude.claim_<role>, and its patience wears

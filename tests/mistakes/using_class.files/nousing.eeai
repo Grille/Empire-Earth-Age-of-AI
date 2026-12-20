@@ -5,5 +5,5 @@ abstract class nousing : computer
 
 merge lines = {
     greeting => them.soldiers > 5 ? "Hello, {them}." : "Hello at minute {minutes}.",
-    peace_accept => opinion > 0 ? "Peace." : "Fine.",
+    accept_peace => opinion > 0 ? "Peace." : "Fine.",
 }

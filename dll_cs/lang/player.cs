@@ -131,24 +131,24 @@ class player
     [relation]
     public extern text claim(player b);
     /// how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't
-    /// end it; in peace_accept: the war just ended) - nothing without a war
+    /// end it; in accept_peace: the war just ended) - nothing without a war
     [relation]
     extern int? war_minutes(player b);
     /// how long A and B have been allied - nothing when they are not
     [relation]
     extern int? alliance_minutes(player b);
     /// how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is
-    /// war, not betrayal) - (B, minutes): in the last minutes; in betrayed the betrayals before the one it is about
+    /// war, not betrayal) - (B, minutes): in the last minutes; in they_betray the betrayals before the one it is about
     [relation]
     extern int betrayals(player b, float minutes = 0);
     /// how often A refused B's offers of peace or alliance - (B, minutes): in the last minutes
     [relation]
     extern int refusals(player b, float minutes = 0);
-    /// B's alliance offers A left unanswered until B withdrew them, in a row - in offer_withdrawn those before this one
+    /// B's alliance offers A left unanswered until B withdrew them, in a row - in they_ignore_offer those before this one
     [relation]
     extern int ignored(player b);
     /// resources A has paid B in this game - (B, minutes): in the last minutes, them.tribute(me, 15); in
-    /// tribute_thanks / tribute_small what was paid before this tribute
+    /// they_send_tribute / they_send_small_tribute what was paid before this tribute
     [relation]
     extern int tribute(player b, float minutes = 0);
     /// A's soldiers within 20 tiles of B's base now, while B treats A as an enemy (an AI's base)

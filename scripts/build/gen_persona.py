@@ -47,6 +47,8 @@ w('# abstract. Copy it to a new name in this folder (e.g. seefahrer.eeai), make 
 w('# computer; (the file\'s name, without abstract), fill it in, and the AIs of the next game may get it (picked at')
 w('# random, a matching colour first).')
 w('#')
+w('# A situation\'s key says what the AI does (accept_peace, threaten); one that starts with they_ what the other player')
+w('# did (they_betray).')
 w('# Each situation below gets a line: a string, or a list of them (one at random), with conditions if you like:')
 w('#   greeting => [allied ? "Welcome back, {them}.", opinion < -50% ? ["Go away.", "You again?"]] ?? "Greetings, {them}."')
 w('# A situation without a line stays silent - unless it must be said (war, peace, offers, capitulation, victory): then')

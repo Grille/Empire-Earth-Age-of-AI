@@ -3,6 +3,8 @@
 // computer; (the file's name, without abstract), fill it in, and the AIs of the next game may get it (picked at
 // random, a matching colour first).
 //
+// A situation's key says what the AI does (accept_peace, threaten); one that starts with they_ what the other player
+// did (they_betray).
 // Each situation below gets a line: a string, or a list of them (one at random), with conditions if you like:
 //   greeting => [allied ? "Welcome back, {them}.", opinion < -50% ? ["Go away.", "You again?"]] ?? "Greetings, {them}."
 // A situation without a line stays silent - unless it must be said (war, peace, offers, capitulation, victory): then
@@ -105,25 +107,25 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     // the game begins - a first word to everyone - heard by everyone (60% of the time at talk=50)
     greeting => [],
     // {them} has just declared war on you - heard by {them} only (at most every 20 s)
-    war_declared => [],
-    // {them}, your ally until now, has betrayed you and declared war - heard by {them} only (at most every 20 s, without a line: war_declared)
-    betrayed => [],
+    they_declare_war => [],
+    // {them}, your ally until now, has betrayed you and declared war - heard by {them} only (at most every 20 s, without a line: they_declare_war)
+    they_betray => [],
     // you accept {them}'s offer of peace (you are allied now) - heard by {them} only
-    peace_accept => [],
+    accept_peace => [],
     // you refuse {them}'s offer of peace - heard by {them} only (at most every 60 s)
-    peace_refuse => [],
+    refuse_peace => [],
     // you offer {them} an alliance against {enemy}, your common enemy - heard by {them} only
-    alliance_offer => [],
+    offer_alliance => [],
     // {them} has accepted your alliance offer - heard by {them} only
-    offer_accepted => [],
+    they_accept_alliance => [],
     // your offer to {them} went unanswered, and you withdraw it - heard by {them} only
-    offer_withdrawn => [],
+    they_ignore_offer => [],
     // you betray {them}, your ally, and declare war on them - heard by {them} only
     betray => [],
     // {them} sent you a generous tribute: {tribute} - heard by {them} only (at most every 20 s)
-    tribute_thanks => [],
+    they_send_tribute => [],
     // {them} sent you a tribute - a small one: {tribute} - heard by {them} only (at most every 60 s)
-    tribute_small => [],
+    they_send_small_tribute => [],
     // your army sets out to attack {them} - heard by its allies (40% of the time at talk=50, at most every 300 s)
     attack => [],
     // your town is under attack - heard by its allies (60% of the time at talk=50, at most every 240 s)
@@ -165,23 +167,23 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     // you capitulate: {them} is beating you, and you offer to PAY them a tribute for peace - you give, they receive; {them} sees the amounts in your offer, you name none - heard by {them} only
     capitulate => [],
     // {them} accepted your capitulation: you PAY them the tribute you offered and serve them from now on - you name no amounts - heard by {them} only
-    capitulate_accepted => [],
+    they_accept_capitulation => [],
     // {them} did not accept your capitulation, and you withdraw it: the war goes on - heard by {them} only
-    capitulate_refused => [],
+    they_refuse_capitulation => [],
     // your army is about to attack {them} - heard by {them} only (60% of the time at talk=50, at most every 300 s)
-    attack_threat => [],
+    announce_attack => [],
     // every other player has submitted to {them}, your lord - heard by {them} only
     all_submitted => [],
     // {them} has won the game - heard by everyone
     other_victory => [],
-    // you refuse {them}'s peace offer because {enemy} in their alliance cannot be at peace with your side - heard by {them} only (at most every 60 s, without a line: peace_refuse)
-    block_refuse => [],
-    // you refuse {them}'s peace offer because your own ally {enemy} won't make peace with them - heard by {them} only (at most every 60 s, without a line: block_refuse)
-    block_refuse_own => [],
+    // you refuse {them}'s peace offer because {enemy} in their alliance cannot be at peace with your side - heard by {them} only (at most every 60 s, without a line: refuse_peace)
+    refuse_peace_their_ally => [],
+    // you refuse {them}'s peace offer because your own ally {enemy} won't make peace with them - heard by {them} only (at most every 60 s, without a line: refuse_peace_their_ally)
+    refuse_peace_my_ally => [],
     // your lord {them} forces you to make peace with {enemy}, whom you hate - heard by {them} only (at most every 60 s)
-    vassal_grumble => [],
-    // {them} offers you peace, but you are the vassal of {enemy} and have no diplomacy of your own - they must talk to {enemy} - heard by {them} only (at most every 60 s, without a line: peace_refuse)
-    ask_lord => [],
+    grumble_at_lord => [],
+    // {them} offers you peace, but you are the vassal of {enemy} and have no diplomacy of your own - they must talk to {enemy} - heard by {them} only (at most every 60 s, without a line: refuse_peace)
+    refuse_peace_as_vassal => [],
     // you have taken a territory from {them}: their buildings there are gone, yours hold it now - heard by {them} only (60% of the time at talk=50, at most every 180 s)
     territory_taken => [],
     // {them} has taken a territory of yours: the buildings that held it for you are gone - heard by {them} only (60% of the time at talk=50, at most every 180 s)
@@ -193,57 +195,61 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     // you have just taken a new title: from now on you are called {me} - heard by everyone
     title => [],
     // you are beating {them} and demand that they become your vassal: they would serve you, and the war between you would end - heard by {them} only
-    demand_vassal => [],
+    demand_vassalage => [],
     // {them} demanded that you become their vassal, and you give in: you serve them from now on - heard by {them} only
-    demand_submit => [],
+    accept_vassalage => [],
     // {them} demanded that you become their vassal, and you refuse: the war goes on - heard by {them} only
-    demand_defy => [],
+    refuse_vassalage => [],
     // {them} gave in to your demand: they are your vassal from now on, and the war between you is over - heard by {them} only
-    demand_accepted => [],
+    they_accept_vassalage => [],
     // you were at peace with {them}, and you end it now: you declare war on them, by your own choice - heard by {them} only
     break_peace => [],
     // you are at peace with {them}, and you threaten them now: they pay you a tribute, or you declare war on them - heard by {them} only
     threaten => [],
     // {them} threatened you, and you give in: they get what they demand - heard by {them} only
-    threat_yield => [],
+    give_in_to_threat => [],
     // {them} threatened you, and you refuse: you give them nothing, whatever they do next - heard by {them} only
-    threat_defy => [],
+    defy_threat => [],
     // your ally {them} is also allied with {enemy}, whom you are at war with, and you tell {them} to choose now: they end their alliance with {enemy}, or you end yours with them - heard by {them} only
-    ally_ultimatum => [],
+    give_ultimatum => [],
     // your ally {them} is also allied with {enemy}, whom you are at war with, and you have had enough: you end your alliance with {them} now - no war, but no allies any more - heard by {them} only
-    ally_left => [],
+    leave_ally_over_enemy => [],
     // your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the prize for themselves: you resent it - heard by {them} only
-    spoils_denied => [],
+    they_keep_spoils => [],
     // {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them - heard by {them} only
-    spoils_shared => [],
+    pass_on_spoils => [],
     // you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace - heard by {them} only
-    alliance_ended => [],
+    end_alliance => [],
     // you are the vassal of {them} and have come to resent it - your service, and what they take of your income, for too little in return: you let them know, without breaking with them yet - heard by {them} only (at most every 900 s)
-    vassal_resents => [],
+    resent_lord => [],
     // you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for minutes: you carry this war alone, and you tell {them} so - heard by {them} only (at most every 900 s)
-    ally_idle => [],
+    complain_to_ally => [],
     // you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer - heard by {them} only
-    trade_offer => [],
+    offer_trade => [],
     // you offered {them} an alliance against {enemy}, and {them} has allied with {enemy} instead: your offer is off, and you tell {them} what you think of their choice - heard by {them} only
-    offer_spurned => [],
+    they_ally_with_enemy => [],
     // you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong - heard by {them} only
-    offer_settled => [],
+    withdraw_offer => [],
     // you are at war with {them}, but there has been no fighting between the two of you for a while: you offer {them} peace - heard by {them} only
     offer_peace => [],
     // you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat - heard by {them} only
     offer_protection => [],
     // {them} proposes a deal to you, and you refuse it: it is not enough - you name no amount - heard by {them} only (at most every 15 s)
-    offer_low => [],
+    refuse_deal_low => [],
     // {them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it - heard by {them} only (at most every 15 s)
-    offer_insult => [],
+    refuse_deal_insulted => [],
     // {them} has made you one bad offer after the other: you refuse this one too, and you have had enough of their offers for a while - heard by {them} only (at most every 30 s)
-    offer_tired => [],
+    refuse_deal_tired => [],
     // {them} proposes a deal to you: you refuse it and make a counter-offer of your own - {them} sees its terms, you name no amounts - heard by {them} only (at most every 15 s)
-    offer_counter => [],
+    counter_offer => [],
     // you are short of {claim} and have no mine of it left to settle, and {them} holds one beside your land: you offer {them} a trade for some of their {claim} and name that mine - no threat yet; {them} sees the amounts in your offer - heard by {them} only
-    land_claim => [],
+    claim_mine => [],
     // you are short of {claim} and {them} holds a mine of it beside your land: you demand some of their {claim} now, or there will be war between you - heard by {them} only
-    land_demand => [],
+    threaten_over_mine => [],
+    // {them} offered you an alliance, and you accept it: you are allies now - heard by {them} only
+    accept_alliance => [],
+    // {them} offered you an alliance, and you refuse it - heard by {them} only (at most every 60 s, without a line: refuse_peace)
+    refuse_alliance => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

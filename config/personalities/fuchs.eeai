@@ -35,7 +35,7 @@ personality = {
 
 // HER BOOKS
 slights = dict<player, int>()           // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
-favours = dict<player, int>()           // the other column: a generous tribute 1, an alliance accepted 2, a capitulation accepted 3
+favours = dict<player, int>()           // the other column: a generous tribute 1, an alliance 2, a capitulation accepted 3
 taken = dict<player, int>()             // the territories she took from them
 conquered = 0                           // the same from everyone together: her title's (Empress at five)
 lost = dict<player, int>()              // the territories they took from her
@@ -85,7 +85,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I am sure we will ... get along splendidly.",
         "Friends? Enemies? Oh, that will sort itself out.",
     ],
-    war_declared => [
+    they_declare_war => [
         slights[them] > 0 ? [
             "Another entry in my little book, {them}. Your page is getting crowded.",
             "War, {them}? I shall write it down. Next to the other {slights[them]} things.",
@@ -101,7 +101,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "War, {them}? I had hoped you were cleverer.",
         "Oh, {them}. You should not have done that.",
     ],
-    betrayed => me.betrayals(them) > 0 ? [
+    they_betray => me.betrayals(them) > 0 ? [
         "Returning the favour, {them}? I suppose I taught you that. How flattering.",
         "A knife for a knife, {them}? How very fair of you. I had no idea you kept accounts.",
     ] : favours[them] > 1 ? [
@@ -114,7 +114,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You of all people, {them}? I am almost impressed.",
         "Betrayal is my art, {them}. You are a mere dabbler.",
     ],
-    peace_accept => [
+    accept_peace => [
         them.betrayals(me) > 0 ? [
             "Peace, {them}. I forgive - I simply never forget.",
             "Peace, {them}. And this time I shall keep my back to the wall, if you don't mind.",
@@ -126,7 +126,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Peace, {them}? Gladly. For now.",
         "As you wish, {them}. We are friends now.",
     ],
-    peace_refuse => [
+    refuse_peace => [
         them.betrayals(me) > 0 ? [
             "Peace with you, {them}? I trusted you once. Once is my limit.",
             "Your word, {them}? I already have one of those. It broke the first time I leaned on it.",
@@ -141,7 +141,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Later perhaps, {them}. It does not suit me now.",
         "Convince me, {them}. With gold, perhaps?",
     ],
-    block_refuse => [
+    refuse_peace_their_ally => [
         enemy.betrayals(me) > 0 ? [
             "{enemy} at your table, {them}? {enemy} once put a knife in my back. I do not dine with knives.",
             "Do ask {enemy} what became of their last alliance with me, {them}. Then ask yourself why I decline.",
@@ -151,22 +151,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "An alliance with {enemy} in it? I am not that foolish, {them}.",
         "{enemy} at your table, {them}? Then I dine elsewhere.",
     ],
-    block_refuse_own => [
+    refuse_peace_my_ally => [
         "And upset {enemy}? My ally would never forgive me, {them}.",
         "{enemy} would be most displeased, {them}. Another time.",
     ],
-    vassal_grumble => [
+    grumble_at_lord => [
         enemy.betrayals(me) > 0 ? [
             "Peace with {enemy}, who betrayed me? As you command, {them}. I shall smile at them. Very sweetly.",
             "{enemy} broke faith with me, and now I must call them friend? Your wish, {them}. Peace has such short memories - mine is long.",
         ],
         enemy == nemesis ? "Peace with {enemy}? As you command, {them}. Their page in my book stays where it is.",
     ] ?? "Peace with {enemy}? If you insist, {them}. I shall keep an eye on them.",
-    ask_lord => [
+    refuse_peace_as_vassal => [
         "Oh, I would love to, {them}. But {enemy} holds my leash now.",
         "Ask {enemy}, {them}. I am merely the humble servant.",
     ],
-    alliance_offer => [
+    offer_alliance => [
         darling == them ? "Still you, {them}. You know you are my favourite. Against {enemy}, together?",
         enemy == nemesis && chance(70%) ? "{enemy} has filled more pages of my book than anyone, {them}. Help me close it.",
         enemy.betrayals(them) > 0 ? [
@@ -180,7 +180,26 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{them}, darling, {enemy} will devour us both. Shouldn't we ... work together?",
         "A proposal, {them}: the two of us against {enemy}. What do you say?",
     ],
-    offer_accepted => [
+    accept_alliance => [
+        them.betrayals(me) > 0 ? [
+            "You want me back, {them}? How touching. I accept - I kept the dagger you left behind.",
+            "Allies again, {them}? Gladly. Last time you ended it. This time, I think, I shall.",
+        ],
+        in_debt ? "You come to me, {them}, with that page in my book? How brave. Very well - friends.",
+        them.refusals(me) > 0 && chance(60%) ? "You said no before, {them}. I knew you would come round.",
+    ] ?? [
+        enemy ? "You and I against {enemy}, {them}? I thought you would never ask.",
+        "How could I say no to you, {them}? Friends, then.",
+    ],
+    refuse_alliance => [
+        them.betrayals(me) > 0 ? "Friends with you, {them}? I still have the dagger from last time.",
+        full_page ? "Your page in my book is full, {them}. Friends do not have pages like that.",
+        them.refusals(me) > 0 && chance(70%) ? "I asked you first, {them}, and you said no. I remember these things.",
+    ] ?? [
+        "You and I, {them}? What a charming thought. No.",
+        "I am flattered, {them}. But what would I gain?",
+    ],
+    they_accept_alliance => [
         them.betrayals(me) > 0 ? [
             "Friends again, {them}. I shall keep a chair for you - and a dagger under it. Just in case.",
             "Allies once more, {them}. Last time you ended it. This time, I think, I shall.",
@@ -191,18 +210,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         enemy ? "Wonderful, {them}. {enemy} will not like this at all.",
         "How nice, we understand each other.",
     ],
-    offer_withdrawn => slights[them] > 0 ? [
+    they_ignore_offer => slights[them] > 0 ? [
         "Ignored again, {them}? I keep a little book, you know. Your page has {slights[them] + 1} entries now.",
         "Silence is an answer too, {them}. I wrote it down - next to the other {slights[them]}.",
     ] : [
         "You hesitated too long, {them}. Such a pity.",
         "Never mind, {them}. I will remember this. I have a little book for such things.",
     ],
-    offer_spurned => [
+    they_ally_with_enemy => [
         "{enemy}, {them}? Really? And I had offered you so much better company.",
         "You chose {enemy} over me, {them}. I wrote it down. In the little book.",
     ],
-    offer_settled => [
+    withdraw_offer => [
         "Oh, forget my little offer, {them}. {enemy} and I have made up - you know how these things go.",
         "Darling {them}, my offer is off: {enemy} and I are friends again. For the moment.",
     ],
@@ -217,27 +236,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Darling {them}, you are so small and the world is so rough. Come under my wing - be mine, and nothing will happen to you.",
         "Such a pretty little realm, {them}, and so unguarded. Let me look after it: become my vassal.",
     ],
-    offer_low => [
+    refuse_deal_low => [
         "Almost charming, {them}. Try a little harder.",
         "Darling {them}, surely you can do better than that.",
     ],
-    offer_insult => [
+    refuse_deal_insulted => [
         "Oh, {them}. Did you mean that as a joke? I did laugh.",
         "How sweet, {them}. Now a real offer, please - or none at all.",
     ],
-    offer_tired => [
+    refuse_deal_tired => [
         "Darling {them}, you are beginning to bore me. Let me miss you for a while.",
         "Again, {them}? Even I grow tired of being courted.",
     ],
-    offer_counter => [
+    counter_offer => [
         "Let me help you with that, {them}. How about this?",
         "So close, darling {them}. Sign mine instead.",
     ],
-    land_claim => [
+    claim_mine => [
         "What a lovely {claim} mine you have there, {them}. Sell me a little of it, would you?",
         "Darling {them}, all that {claim}, so close to my border. Let us share it - I am paying, of course.",
     ],
-    land_demand => [
+    threaten_over_mine => [
         "I did admire your {claim} so politely, {them}. Now be a dear and share it - before I stop asking.",
         "A little {claim}, darling {them}, and we stay friends. Otherwise that mine will need a new owner.",
     ],
@@ -254,7 +273,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You were useful, {them}. Now you are not.",
         "Did you really think I was your friend, {them}?",
     ],
-    tribute_thanks => [
+    they_send_tribute => [
         at_war ? [
             "Gold in the middle of a war, {them}? How touching. It changes nothing - well, almost nothing.",
             "Paying your enemy, {them}? I shall spend it carefully. On soldiers, most likely.",
@@ -267,7 +286,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "For me? How thoughtful, {them}.",
         "You know how to treat a lady, {them}.",
     ],
-    tribute_small => at_war ? [
+    they_send_small_tribute => at_war ? [
         "A trinket in the middle of a war, {them}? You do value yourself cheaply.",
         "Is that the price of peace in your eyes, {them}? Then the war goes on.",
     ] : [
@@ -284,7 +303,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Time for a little surprise for {them}.",
         "Our troops are on their way to {them}. Quietly.",
     ],
-    attack_threat => [
+    announce_attack => [
         nemesis == them && chance(70%) ? "You have a whole book to yourself, {them}. I have come to read it to you. Aloud.",
         lost[them] > 0 && chance(60%) ? "You took {lost[them]} of my lands, {them}. I have come to take them back - with interest.",
         them.betrayals(me) > 0 && chance(60%) ? "Do you sleep well, {them}? Traitors usually don't.",
@@ -401,22 +420,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Time for a graceful exit.",
     ],
     capitulate => "Darling {them}, why fight when we could be friends? I even have a little present for you.",
-    capitulate_accepted => "A small price for such good company.",
-    demand_vassal => [
+    they_accept_capitulation => "A small price for such good company.",
+    demand_vassalage => [
         "Darling {them}, you have lost - you just haven't noticed yet. Come under my wing, and nothing more need break.",
         "Such a pretty little realm, {them}. Be mine, and I will see that it stays pretty.",
     ],
-    demand_submit => "How could I refuse you, {them}? I am yours. Truly.",
-    demand_defy => "Kneel to you, {them}? Darling, I do not even curtsy.",
-    demand_accepted => "There - that wasn't so hard, was it, {them}? Welcome to my little collection.",
+    accept_vassalage => "How could I refuse you, {them}? I am yours. Truly.",
+    refuse_vassalage => "Kneel to you, {them}? Darling, I do not even curtsy.",
+    they_accept_vassalage => "There - that wasn't so hard, was it, {them}? Welcome to my little collection.",
     break_peace => claim != "" ? [
         "Darling {them}, it was never about you - only about your {claim}. I shall fetch that mine myself.",
     ] : [
         "Darling {them}, our peace was lovely while it lasted. Do try not to take this personally.",
     ],
     threaten => "Darling {them}, peace is such an expensive habit. A small gift - or must I be cross with you?",
-    threat_yield => "Oh, {them}, you needn't shout. Take it - I always pay my debts. All of them.",
-    capitulate_refused => "Pity. I would have made such a charming ally.",
+    give_in_to_threat => "Oh, {them}, you needn't shout. Take it - I always pay my debts. All of them.",
+    they_refuse_capitulation => "Pity. I would have made such a charming ally.",
     all_submitted => "Well, {them}, it seems we all work for you now. Take your bow.",
     other_victory => lord == them ? [
         "Well played, {them}. Truly.",
@@ -438,10 +457,10 @@ note(p, weight) {   // a slight against her, of that weight; the one with the mo
         nemesis = p
     }
 }
-on_war_declared() { note(them, 2) }
-on_betrayed() { note(them, 3) }
-on_offer_withdrawn() { note(them, 1) }
-on_offer_spurned() { note(them, 1) }
+on_they_declare_war() { note(them, 2) }
+on_they_betray() { note(them, 3) }
+on_they_ignore_offer() { note(them, 1) }
+on_they_ally_with_enemy() { note(them, 1) }
 on_territory_lost() {
     note(them, 2)
     lost[them] += 1
@@ -451,13 +470,15 @@ on_territory_taken() {
     conquered += 1
 }
 on_territory_held() { repelled[them] += 1 }
-on_tribute_thanks() { favours[them] += 1 }
-on_offer_accepted() {
-    favours[them] += 2
-    darling = them
+on_they_send_tribute() { favours[them] += 1 }
+ally(p) {   // an alliance, whoever of the two offered it
+    favours[p] += 2
+    darling = p
 }
-on_capitulate_accepted() { favours[them] += 3 }
-on_alliance_offer() { darling = them }
+on_they_accept_alliance() { ally(them) }
+on_accept_alliance() { ally(them) }
+on_they_accept_capitulation() { favours[them] += 3 }
+on_offer_alliance() { darling = them }
 on_betray() {
     if darling == them { darling = null }
 }

@@ -122,7 +122,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   30 minutes. Allies, and those who find you too strong, only offer the trade; enemies say nothing. It is no part of its
   opinion of you. An old claim without a deal also makes the computer player
   likelier to end its peace with you, and at war with you its attacks from beside the mine go there first. Personalities:
-  the new lines `land_claim`, `land_demand`, the row `claim` and the number `claim_war` in `attitude` and the name
+  the new lines `claim_mine`, `threaten_over_mine`, the row `claim` and the number `claim_war` in `attitude` and the name
   `claim` (the resource).
 - The way round danger is found where it is a long one: an AI's citizens and soldiers used to look for it within some
   12 tiles of the shortest way only, so a few archers across that way were walked into.
@@ -213,7 +213,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Raising your offer costs next to nothing, repeating it or going lower costs more, an insulting offer the most;
   proud ones are annoyed faster, forgiving ones calm down sooner. Pestered too much it says so and stops making
   counter-offers for a while. It is no part of its opinion of you, and a deal ends it. Personalities: the new lines
-  `offer_low`, `offer_insult`, `offer_tired`, `offer_counter`.
+  `refuse_deal_low`, `refuse_deal_insulted`, `refuse_deal_tired`, `counter_offer`.
 - **Messages in colours:** in the mod's white lines every player's name is in that player's colour, an alliance
   green, an enemy red, a peace teal, a tribute's amounts gold ("Master Builder Hedda offers an alliance against
   Princess Livia."). Modders: `mod/system.eeai` marks such words with `<allied>`, `<war>`, `<neutral>`,
@@ -229,8 +229,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   says "Take your spoils", not "Take your 200 gold, 800 iron". The amounts are in the offer.
 - **Diplomacy - an alliance offer that ends says why:** a computer player's open offer of an alliance against
   someone used to end with its "you did not answer" line whatever the reason. Now: you allied with the very enemy
-  it was against - it tells you so (new line `offer_spurned`); it made peace with that enemy itself - it says the
-  offer no longer stands (new line `offer_settled`), and that no longer counts as an offer you ignored; the enemy
+  it was against - it tells you so (new line `they_ally_with_enemy`); it made peace with that enemy itself - it says the
+  offer no longer stands (new line `withdraw_offer`), and that no longer counts as an offer you ignored; the enemy
   defeated, or the offerer a vassal by now - the offer just ends. Personalities: both lines optional, `{enemy}`
   is the player the alliance was against. And an alliance offer to you no longer stands for ever: it waits 5
   minutes for your answer, then the computer player withdraws it with its "you
@@ -252,7 +252,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   from one it likes, half as much again from one it dislikes - and gives an enemy at war nothing but for peace
   ("no trade with an enemy"). Asked what a treaty would take, it names the resource it is short of. And it offers
   trades itself: short of a resource for 2 minutes with another to spare, it offers the spare one for it - to
-  another computer player that gains by it too, else to you (its line `trade_offer`, a card on the diplomacy
+  another computer player that gains by it too, else to you (its line `offer_trade`, a card on the diplomacy
   screen with 3 minutes to answer; nothing under 200, at most one such offer in 5 minutes, fewer from a computer
   player you keep refusing; saying no costs nothing). A personality's `trade` record sets all of it
   (personalities\README.md "Trade").
@@ -566,6 +566,33 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### For modders (.eeai files)
 
+- **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one
+  that starts with `they_` what the other player did (`they_accept_vassalage`). The handlers (`on_<key>`) and the
+  language model's texts (`sit_<key>`, `pair_<key>`) changed with them. An old name in a personality of yours is a
+  mistake that tells you the new one; saved games keep their lines and handlers. The `style` and `attitude` keys
+  (`demand_vassal`, `attack_threat`) are the same as before.
+
+  | Until 0.2 | Now |
+  |---|---|
+  | `war_declared` | `they_declare_war` |
+  | `betrayed` | `they_betray` |
+  | `peace_accept` | `accept_peace` |
+  | `peace_refuse` | `refuse_peace` |
+  | `alliance_offer` | `offer_alliance` |
+  | `offer_accepted` | `they_accept_alliance` (they take the AI's offer), `accept_alliance` (the AI takes theirs) |
+  | `offer_withdrawn` | `they_ignore_offer` |
+  | `tribute_thanks` | `they_send_tribute` |
+  | `tribute_small` | `they_send_small_tribute` |
+  | `capitulate_accepted` | `they_accept_capitulation` |
+  | `capitulate_refused` | `they_refuse_capitulation` |
+  | `attack_threat` | `announce_attack` |
+  | `block_refuse` | `refuse_peace_their_ally` |
+  | `block_refuse_own` | `refuse_peace_my_ally` |
+  | `vassal_grumble` | `grumble_at_lord` |
+  | `ask_lord` | `refuse_peace_as_vassal` |
+- `offer_accepted` was said both when they took the computer player's alliance and when it took theirs; it is two keys
+  now, so each can fit. New too: `refuse_alliance`, its no to an offered alliance, which was the no to a peace before
+  (without a line of its own it still says `refuse_peace`).
 - A saved game holds the personalities it is played with, compiled, with their bases - as it holds its scripts: files
   edited or removed later, or a newer version of the mod, change nothing in it. A save from before plays the files as
   they are now.
@@ -610,7 +637,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   The winner's side too: an AI takes another AI's capitulation by what such a vassal is worth to it (`vassal_<role>`
   plus the tribute's worth above 0 - by the peace score a winner took 2 of 22), and demands vassalage of an enemy
   itself once it is `demand_vassal` times as strong (Livia at twice, Khan at 2.5 times: "submit or be destroyed");
-  new lines `demand_vassal`, `demand_submit`, `demand_defy`, `demand_accepted`. Of you too: the demand stands as a
+  new lines `demand_vassalage`, `accept_vassalage`, `refuse_vassalage`, `they_accept_vassalage`. Of you too: the demand stands as a
   card on the diplomacy screen ("demands: You: Becomes vassal", Accept / Reject; or set the AI to allied) - accepted,
   you are its vassal: allied, "Your lord" on the screen, free again by declaring war on it. With the demand an AI
   asks a share of what its vassal gathers (`demand_share`: 25%, Khan half - the card's second item; no vassal pays
@@ -627,27 +654,27 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   answer (the diplomacy screen's card; with the game's own screen: set it to allied to pay), no answer is a refusal.
   Paid, the peace holds for 10 minutes - a share: while it runs; refused, it declares the war within a minute - unless it bluffed (`bluff`:
   the share of its threats it doesn't mean - the Fox's half; she also threatens where she couldn't afford the
-  war). Its empty threats are counted as yours are. An AI threatened answers with `threat_yield` or `threat_defy`.
+  war). Its empty threats are counted as yours are. An AI threatened answers with `give_in_to_threat` or `defy_threat`.
 - Allies of enemies (above): `attitude.common_ally` is what an AI adds to its `peace_score` for an enemy its ally
   is allied with (`=> 10% + 20% * loyalty`), `memory.ally_of_enemy` the point a minute its opinion of that ally
-  loses; new lines `ally_ultimatum` and `ally_left` ({them}: the ally, {enemy}: whom it is about). The system line
+  loses; new lines `give_ultimatum` and `leave_ally_over_enemy` ({them}: the ally, {enemy}: whom it is about). The system line
   `block_unity` has {ally} now, `block_peace` another text.
 - Nothing counts without end (above): a kind of `memory = { ... }` has a third member, `cap` - the points it holds
   at most (`help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 }`; 100 without one). A personality that
   replaces a kind states it too.
-- An ally that lets the other bleed (above): a new kind of `memory`, `idle_ally`, and a new line `ally_idle`
+- An ally that lets the other bleed (above): a new kind of `memory`, `idle_ally`, and a new line `complain_to_ally`
   ({them}: the ally, {enemy}: whom the AI loses the most to). A personality without the line fails the check.
 - Vassals resent (above): a new kind of `memory`, `servitude`; a new row of `attitude`, `rebel_<role>` - a vassal's
   rebellion read the `betray` row before, and loyalty from 50% on no longer rules it out; a new line
-  `vassal_resents` ({them}: the lord). A personality without the line fails the check.
+  `resent_lord` ({them}: the lord). A personality without the line fails the check.
 - Alliances end without a war (above): a new row of `attitude`, `leave_<role>` (times the chance a minute, (100% -
-  loyalty) / 10; 0 never - README "attitude"), and a new line `alliance_ended` ({them}: the ally). A personality
+  loyalty) / 10; 0 never - README "attitude"), and a new line `end_alliance` ({them}: the ally). A personality
   without the line fails the check.
 - No common enemy (above): `regard.common_cause` is how many minutes an AI's trust in an ally outlasts their last
   common enemy (`=> 5 + 20 * loyalty`); `me.trust(them)` is 0 after that.
 - The spoils (above): `attitude.share_spoils` is the share of an ally's part of a new vassal's tribute an AI passes
   on (`=> 100% - greed`), `memory.spoils` what the ally thinks of the rest (weight `=> 50% + greed`); new lines
-  `spoils_denied` and `spoils_shared` ({them}: the ally, {enemy}: the vassal), new system lines `spoils_share` and
+  `they_keep_spoils` and `pass_on_spoils` ({them}: the ally, {enemy}: the vassal), new system lines `spoils_share` and
   `spoils_resented`.
 
 ### License

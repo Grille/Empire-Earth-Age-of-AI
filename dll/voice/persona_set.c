@@ -289,6 +289,16 @@ internal int ps_get_pairs(struct ps_in *in, char **key, char **val) {   // (at m
     }
     return o;
 }
+// THE SITUATIONS' OLD NAMES (persona.c k_line_old): a save from before them has its lines, prompts and handlers so
+internal int ps_line_is(const char *key, const char *line) {   // a save's key is the situation line's: its name, or an old one
+    for (int i = 0; i < N_LINE_OLD; i++) if (!strcmp(key, k_line_old[i][0]) && !strcmp(line, k_line_old[i][1])) return 1;
+    return !strcmp(key, line);
+}
+internal void ps_tpl_name(char *key, size_t cap) {   // a save's prompt key by today's name (sit_, pair_ of an old one: the first new one's)
+    size_t pre = !strncmp(key, "sit_", 4) ? 4 : !strncmp(key, "pair_", 5) ? 5 : 0;
+    const char *now = pre ? line_new_name(key + pre, strlen(key + pre)) : NULL;
+    if (now) snprintf(key + pre, cap - pre, "%s", now);
+}
 internal void ps_get_persona(struct ps_in *in, struct persona *p, struct persona_set *s) {
     struct pread *r = in->r;
     char key[64];
@@ -309,7 +319,7 @@ internal void ps_get_persona(struct ps_in *in, struct persona *p, struct persona
     for (int n = ps_count(r, 4096); n > 0 && !r->bad; n--) {   // (a situation this mod has no more: left out)
         ps_get_str(r, key, sizeof key);
         char *t = ps_get_text(in);
-        for (int k = 0; k < L_N; k++) if (!strcmp(key, k_lines[k].key)) p->line[k] = t;
+        for (int k = 0; k < L_N; k++) if (ps_line_is(key, k_lines[k].key)) p->line[k] = t;
     }
     for (int n = ps_count(r, 256); n > 0 && !r->bad; n--) {
         ps_get_str(r, key, sizeof key);
@@ -324,10 +334,21 @@ internal void ps_get_persona(struct ps_in *in, struct persona *p, struct persona
             if (!p->prompt) { r->bad = 1; break; }
             memset(p->prompt, 0, N_TPL * sizeof *p->prompt);
         }
+        ps_tpl_name(key, sizeof key);
         int k = tpl_key(key);
         if (k >= 0) p->prompt[k] = t;
     }
     ps_get_vars(in, &p->vars);
+    for (int i = 0, n = p->vars.n; i < n && !r->bad; i++) {   // its handlers of old situations, by the new names too
+        const char *on = p->vars.key[i];
+        size_t m = strncmp(on, "on_", 3) ? 0 : strcspn(on + 3, "(");
+        for (int o = 0; m && o < N_LINE_OLD; o++) {
+            if (strlen(k_line_old[o][0]) != m || strncmp(on + 3, k_line_old[o][0], m)) continue;
+            char name[64];
+            snprintf(name, sizeof name, "on_%s()", k_line_old[o][1]);
+            if (xvars_find(&p->vars, name) < 0) ps_var(&p->vars, x_strdup(name, strlen(name)), p->vars.val[i], xvars_ns_at(&p->vars, i));
+        }
+    }
     for (int n = ps_count(r, 32); n > 0 && !r->bad; n--) {
         ps_get_str(r, key, sizeof key);
         for (int k = 0; k < N_ST_REC; k++) if (!strcmp(key, k_st_rec[k])) p->stop |= 1u << k;
@@ -357,7 +378,7 @@ internal void ps_newer(const struct ps_in *in, struct persona *p, const struct p
             const char *key = kind == 0 ? k_lines[k].key : kind == 1 ? k_decide_keys[k] : k_tpl[k].key;
             char *src = kind == 0 ? now->line[k] : kind == 1 ? now->decide[k] : now->prompt[k];
             int known = !src;
-            for (int i = 0; i < in->nkey[kind] && !known; i++) known = !strcmp(in->key[kind][i], key);
+            for (int i = 0; i < in->nkey[kind] && !known; i++) known = kind == 0 ? ps_line_is(in->key[0][i], key) : !strcmp(in->key[kind][i], key);
             if (known) continue;
             if (kind == 0) p->line[k] = src; else if (kind == 1) p->decide[k] = src; else p->prompt[k] = src;
             took++;
@@ -378,7 +399,10 @@ internal int ps_read(struct pread *r, struct persona_set *s, const struct person
         int n = ps_count(r, 4096);
         in.key[kind] = x_alloc((size_t)n * sizeof *in.key[0] + 1);
         if (!in.key[kind]) return 0;
-        for (int i = 0; i < n && !r->bad; i++) ps_get_str(r, in.key[kind][i], sizeof *in.key[0]);
+        for (int i = 0; i < n && !r->bad; i++) {
+            ps_get_str(r, in.key[kind][i], sizeof *in.key[0]);
+            if (kind == 2) ps_tpl_name(in.key[2][i], sizeof *in.key[0]);
+        }
         in.nkey[kind] = n;
     }
     in.nref = ps_count(r, 4096);

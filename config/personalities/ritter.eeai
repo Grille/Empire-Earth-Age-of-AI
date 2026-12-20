@@ -49,7 +49,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Greetings. May this struggle be fought with honour.",
         "I am Gunther. My word holds - and so does my sword.",
     ],
-    war_declared => [
+    they_declare_war => [
         my_shame ? [
             "I broke faith with you once, {them}. I cannot call this unjust. Defend yourself.",
             "You have more cause for this war than I have to complain of it, {them}. I broke my oath - now I answer for it with my sword.",
@@ -65,7 +65,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You have thrown down the gauntlet, {them}. I take it up.",
         "You wish for war, {them}? You shall have it.",
     ],
-    betrayed => my_shame ? [
+    they_betray => my_shame ? [
         "I broke my oath to you once, {them}, and now you break yours. Neither of us may speak of honour - only of steel.",
         "Perhaps I taught you this, {them}, when I broke my word to you. Then let me also teach you what follows.",
     ] : them.betrayals(me) > 0 ? [
@@ -76,7 +76,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You broke your oath, {them}. There is no forgiveness for that.",
         "Traitor! I will hunt you to the ends of the earth, {them}.",
     ],
-    peace_accept => [
+    accept_peace => [
         oathbreaker ? [
             "I accept, {them} - though you broke faith with me once. Give me no cause to regret it.",
             "Peace, {them}. I will keep my word as I always have - whether you keep yours this time is on your soul.",
@@ -87,7 +87,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I accept your peace, {them}. Keep your word - I will keep mine.",
         "Then let us shake hands, {them}. May it be a lasting peace.",
     ],
-    peace_refuse => [
+    refuse_peace => [
         oathbreaker ? [
             "You swore to me once and broke it, {them}. What is your word worth now?",
             "An oathbreaker's peace is a trap with a seal on it, {them}. I will not set my name beneath it.",
@@ -99,28 +99,28 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Your word means nothing to me any more, {them}.",
         "First the battle, then the peace.",
     ],
-    block_refuse => [
+    refuse_peace_their_ally => [
         "My honour forbids me to stand beside {enemy}, {them}.",
         "As long as {enemy} is your ally, {them}, my sword stays drawn.",
     ],
     // enemy is my own ally here
-    block_refuse_own => [
+    refuse_peace_my_ally => [
         me.alliance_minutes(enemy) > 30 && chance(60%) ? "{enemy} and I have stood together a long time, {them}. I will not break that bond for your peace.",
     ] ?? [
         "I am sworn to {enemy}, {them}, and {enemy} has not forgiven you.",
         "My oath binds me to {enemy}. Make your peace there first, {them}.",
     ],
-    vassal_grumble => [
+    grumble_at_lord => [
         enemy.betrayals(me) > 0 ? [
             "Peace with {enemy}, who once broke an oath to me... I obey, {them}, as I swore. I do not forget.",
             "{enemy} broke an oath to me, and I must keep mine to you, {them}. So be it - the one does not excuse the other.",
         ],
     ] ?? "I gave you my word, {them}. I lower my sword before {enemy} - with a heavy heart.",
-    ask_lord => [
+    refuse_peace_as_vassal => [
         "I am sworn to {enemy}, {them}. Bring your offer before my liege.",
         "My word belongs to {enemy}. Speak with them, {them}.",
     ],
-    alliance_offer => [
+    offer_alliance => [
         oathbreaker ? [
             "{them}, you broke faith with me once. Still I offer my blade against {enemy} - do not make me regret it.",
             "{them}, I have not forgotten your broken oath. But {enemy} is the greater danger - swear again, and this time hold to it.",
@@ -134,7 +134,24 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{them}, {enemy} threatens us all. Swear with me to stand against them.",
         "I offer you my blade against {enemy}, {them}. Do you accept?",
     ],
-    offer_accepted => [
+    accept_alliance => [
+        oathbreaker ? [
+            "You offer me your oath again, {them}. I accept it - and I will hold you to it this time.",
+            "I will stand with you once more, {them}. Show me that a broken oath can be mended.",
+        ],
+        enemy ? "I accept, {them}. Against {enemy} we stand together.",
+    ] ?? [
+        "I accept your hand, {them}. My sword is yours.",
+        "So be it, {them}. From this day your enemies are mine.",
+    ],
+    refuse_alliance => [
+        oathbreaker ? "You swore to stand with me once, {them}, and did not. I will not hear that oath again.",
+        them.refusals(me, 30) > 0 && chance(70%) ? "I offered you my sword once, {them}, and you sent it back. It serves another purpose now.",
+    ] ?? [
+        "An oath is not lightly given, {them}. I cannot give you mine.",
+        "I must decline, {them}. I swear only what I am sure to keep.",
+    ],
+    they_accept_alliance => [
         oathbreaker ? [
             "Allies once more, {them}. I trust your word again - once, and only once.",
             "So you swear to me again, {them}. I take your hand - but I remember the last time you gave it.",
@@ -144,18 +161,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         enemy ? "A bond of honour, {them}. Against {enemy}!",
         "My sword is your sword, {them}.",
     ],
-    offer_withdrawn => them.ignored(me) > 0 ? [
+    they_ignore_offer => them.ignored(me) > 0 ? [
         "Again no answer, {them}. A knight answers, even when the answer is no.",
         "{them}, I have asked you more than once and heard nothing. I will not ask again.",
     ] : [
         "You are silent, {them}? Then I take back my word and my hand.",
         "Your silence is answer enough, {them}.",
     ],
-    offer_spurned => [
+    they_ally_with_enemy => [
         "You stand with {enemy}, {them}. Then I withdraw my hand, and we meet on the field.",
         "I offered you my sword against {enemy}, {them}, and you took {enemy}'s side. So be it.",
     ],
-    offer_settled => [
+    withdraw_offer => [
         "I withdraw my offer, {them}: there is peace between {enemy} and me, and I keep my word.",
         "{enemy} and I have made peace, {them}. I cannot offer you a war I have ended.",
     ],
@@ -170,27 +187,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You are weak, {them}, and I am sworn to shield the weak. Swear fealty to me, and my knights stand before your gates.",
         "I offer you my protection, {them}. Become my vassal, and whoever raises a hand against you answers to me.",
     ],
-    offer_low => [
+    refuse_deal_low => [
         "Honour asks a little more than that, {them}.",
         "I cannot set my seal beneath this yet, {them}.",
     ],
-    offer_insult => [
+    refuse_deal_insulted => [
         "You insult my house with such an offer, {them}.",
         "A knight does not bargain for crumbs, {them}.",
     ],
-    offer_tired => [
+    refuse_deal_tired => [
         "Your heralds have come often enough, {them}. Grant me some peace from them.",
         "I have given you my answer, {them}. Asking again will not sweeten it.",
     ],
-    offer_counter => [
+    counter_offer => [
         "These are terms I could swear to, {them}.",
         "Hear my own proposal, {them}, honestly meant.",
     ],
-    land_claim => [
+    claim_mine => [
         "My smiths lack {claim}, {them}, and you hold the mine beside my land. I ask for a fair trade.",
         "{them}, your {claim} mine lies at my border while my own land has none. Let us settle it by trade, as neighbours should.",
     ],
-    land_demand => [
+    threaten_over_mine => [
         "I have asked with patience, {them}. Grant my people {claim}, or we settle by the sword whose mine it is.",
         "My people need {claim}, {them}. Share it in honour, or I shall take the field for it.",
     ],
@@ -206,7 +223,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         ],
         old_bond && chance(60%) ? "We stood together so long, {them}. It grieves me. But these times demand hardness.",
     ] ?? "Forgive me, {them}. These times demand hardness.",
-    tribute_thanks => [
+    they_send_tribute => [
         at_war ? [
             "Tribute in the midst of war, {them}? I accept it - but my honour is not for sale.",
             "Gold while our swords are crossed, {them}? I thank you for it - and we will meet on the field all the same.",
@@ -216,7 +233,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A generous gift, {them}. I shall not forget it.",
         "My thanks, {them}.",
     ],
-    tribute_small => "A small gesture, {them}. Noted.",
+    they_send_small_tribute => "A small gesture, {them}. Noted.",
     attack => [
         oathbreaker ? [
             "Against the oathbreaker {them}! Let steel answer for a broken word!",
@@ -229,7 +246,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "To horse! {them} awaits us.",
         "Forward, against {them}!",
     ],
-    attack_threat => [
+    announce_attack => [
         outmatched && chance(50%) ? "{them}, your ranks are thin. Yield now, and no more need die.",
         their_fallen && chance(50%) ? "{me.kills(them, units)} of your people have fallen to my knights already, {them}. Yield, and spare the rest.",
     ] ?? [
@@ -324,8 +341,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "{them}, I yield - to one who once broke his word to me. Yet my oath does not hang on yours: tribute, and my sword at your side, if you accept.",
         ],
     ] ?? "{them}, you have bested me. I offer tribute, and my sword at your side - accept, and you have my oath.",
-    capitulate_accepted => "The tribute, as sworn. My word is my bond, {them}.",
-    capitulate_refused => "You refuse my oath? Then I fall with honour.",
+    they_accept_capitulation => "The tribute, as sworn. My word is my bond, {them}.",
+    they_refuse_capitulation => "You refuse my oath? Then I fall with honour.",
     all_submitted => "Every knight in this land has sworn fealty to you, {them}.",
     other_victory => lord == them ? [
         "Long live {them}!",
