@@ -307,6 +307,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   card with Accept and Reject; letting it go makes a friend that lasts. On the diplomacy screen the item "Freedom for
   the vassal" stands where "Becomes a vassal" does for others: give a vassal its freedom, sell it, or ask your own lord
   for yours. A computer player lets a strong vassal go rather than risk a rebellion, and wants a lot for a weak one.
+- **Diplomacy - Princess Livia keeps her books:** she asks her favourite for an alliance before anyone, never the one
+  who has wronged her most, and offers no peace to anyone who owes her. Once someone has declared war on her three
+  times (or betrayed her twice) and is at peace with her but weaker, she calls the account in: pay a share of what you
+  gather, or war. Paying settles it.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival

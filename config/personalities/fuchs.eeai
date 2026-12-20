@@ -507,3 +507,21 @@ on_offer_alliance() { darling = them }
 on_betray() {
     if darling == them { darling = null }
 }
+
+// WHAT SHE DOES OF HER OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), her books on top
+// whom she asks for an alliance: her darling before anyone, her nemesis never
+override ally_score(p) => (p == darling ? 100% : p == nemesis ? -100% : 0) + me.opinion(p) + me.attitude(p, "ally")
+// no peace offered to one who owes her: a page with more slights than favours stays open
+override quiet_peace_score(p) => (slights[p] > favours[p] || (me.quiet(p) ?? 0) <= 0 ? 0 : me.peace_will(p) + (me.quiet(p) ?? 0))
+// the account settled: her nemesis, its page full, at peace with her and its side weaker than she is - a veiled
+// threat first (it pays, or else), war when it doesn't come to one. Once it pays (a share, or it gave in within 10
+// minutes) the account is settled
+override on_second() {
+    let n = nemesis
+    if minutes >= 10 && lord == null && n != null && n.alive && slights[n] >= 6 && me.peace_minutes(n) != null
+        && n.side_strength(me) < me.strength && n.income_share(me) == 0 && (n.gave_in_minutes(me) ?? 10) >= 10
+        && chance(20%, 1min) {
+        if !me.threaten(n) { me.declare_war(n) }
+    }
+    by_attitude()
+}
