@@ -71,6 +71,7 @@ merge attitude = {
     attack_prey = 200%,     // the weak first
     war_prey = 300%,        // and no peace lasts that stands between him and them
     threaten = 50%,         // half the time he doesn't ask first
+    freedom_threat = 100%,  // his own freedom he doesn't beg for
     attack_ward = 100%,     // a ward at war with him is an enemy like any
 }
 
@@ -199,6 +200,28 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     offer_protection => [
         "A small herd needs a strong herdsman, {them}. Ride under the Khan's banner as his vassal, and no wolf will touch you.",
         "The Khan offers you his shield, {them}. Swear to him, and his riders guard your tents.",
+    ],
+    // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_freedom => "The Khan has ridden behind you long enough, {them}. Release him from his oath, and he rides beside you.",
+    demand_freedom => [
+        "The Khan serves no one who is weaker than he is, {them}. Release him, and he rides beside you. Refuse, and he rides over you.",
+        "The oath is worn out, {them}. Cut it yourself, or the Khan's riders cut it for you.",
+    ],
+    they_grant_freedom => [
+        "Wise, {them}. The Khan is his own master again - and he does not burn the tents of one who saw it coming.",
+        "A lord who knows when to let go of the reins, {them}. The Khan rides beside you now.",
+    ],
+    they_refuse_freedom => [
+        "You hold a wolf by the ears, {them}. Hold on well.",
+        "So be it, {them}. The Khan counts the days.",
+    ],
+    grant_freedom => [
+        "You have become a wolf yourself, {them}. Wolves do not walk behind. Ride beside the Khan.",
+        "Go, {them}. The Khan needs riders at his side, not prisoners in his camp.",
+    ],
+    refuse_freedom => [
+        "Who kneels before the Khan rises when the Khan says so, {them}. Not today.",
+        "Your herds are the Khan's, {them}, and so are you.",
     ],
     refuse_deal_low => [
         "The Khan's hand is still open, {them}. Put more in it.",

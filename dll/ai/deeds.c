@@ -2,11 +2,13 @@
 // where with the help of functions like on_step() { if (foo) { me.declare_war(them) } } the ais behavior can be
 // scripted?"; "maybe move it to on_second? on_minute could feel to slow to react to certain events"). Each AI's
 // personality has a handler on_second(), run once a second (voice/persona.c persona_second); in it - as in any
-// handler - the AI acts by three deeds, methods of me:
+// handler - the AI acts by four deeds, methods of me:
 //   me.declare_war(p)      an ally: its alliance betrayed - war on p and all on its side (line betray); its lord: it
 //                          rebels, the same; at peace with p: the peace broken, war on p alone (line break_peace)
 //   me.threaten(p [, bluff])   a tribute or war (ai/treaty.c AN AI THREATENS: what it asks, the answer, what follows)
 //   me.leave_alliance(p)   the alliance ended, the two at peace (line end_alliance)
+//   me.demand_freedom(lord [, threat, bluff])   its lord asked to set it free, the two allied on - or else war (ai/treaty.c A
+//                          VASSAL'S FREEDOM: the answer, what follows)
 // WHETHER to is the personality's alone: the shipped rules (a weak ally betrayed, a peace broken, a pointless alliance
 // left, a vassal's rebellion) are config/personalities/mod/computer.eeai's on_second, not C any more. What the mod keeps
 // is what can't be done at all (deed_refused: teams locked, a scenario, a player not met, an offer between the two ...):
@@ -25,6 +27,10 @@ internal const char *deed_refused(int ai, int what, int j, uint32_t now) {
     if (!g_ai_diplomacy || TEAMS_LOCKED || scenario_game()) return "no diplomacy in this game (a scenario, fixed teams, ai_diplomacy off)";
     if (!have_met(ai, j)) return "not met yet";
     int own_lord = g_lord[ai] == j;
+    if (what == DEED_FREE || what == DEED_FREE_THREAT || what == DEED_FREE_BLUFF) {
+        if (!own_lord || !is_vassal(ai)) return "not its vassal";
+        return freedom_may(ai, now) ? freedom_wont(ai, what != DEED_FREE) : "it asked for its freedom lately";
+    }
     if (is_vassal(ai) && !own_lord) return "a vassal: its lord decides";
     if (threat_open(ai, j) || (what == DEED_LEAVE && threat_open(j, ai))) return "a threat between the two stands";
     if (what == DEED_LEAVE) {
@@ -63,6 +69,7 @@ internal void deeds_do(ee_player *pl, int ai, uint32_t now) {
         if (!what || deed_refused(ai, what, j, now)) continue;   // (another deed of this second changed it)
         if (what == DEED_WAR) deed_war(pl, ai, j, now);
         else if (what == DEED_LEAVE) exit_now(pl, ai, j, now);
+        else if (what >= DEED_FREE) freedom_make(ai, now, what != DEED_FREE, what == DEED_FREE_BLUFF, NULL);
         else threat_make(ai, j, now, what == DEED_BLUFF, NULL);
     }
 }

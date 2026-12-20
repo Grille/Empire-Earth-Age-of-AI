@@ -181,6 +181,31 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Your walls are thin, {them}. Build behind mine: become my vassal, and I will see that they hold.",
         "A small house stands well beside a big one, {them}. Come under my roof - as my vassal.",
     ],
+    // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_freedom => [
+        "My house stands on its own walls now, {them}. Take down the one between us: let me be your neighbour and ally, not your vassal.",
+        "You gave me a roof when I needed one, {them}. I have built my own since. Set me free, and I stay beside you.",
+    ],
+    demand_freedom => [
+        "A wall that holds me in is a wall I tear down, {them}. Open the gate and we stay allies - or I bring the rams.",
+        "I have carried your stones long enough, {them}. Set me free, or it all comes down.",
+    ],
+    they_grant_freedom => [
+        "Solid work, {them}. What is built freely stands longest - and so will our alliance.",
+        "The gate is open, and I stay anyway. Thank you, {them}.",
+    ],
+    they_refuse_freedom => [
+        "Then I go on laying your bricks, {them}. But mind the cracks.",
+        "As you say, {them}. A house built on unwilling stone settles badly.",
+    ],
+    grant_freedom => [
+        "Your walls need mine no longer, {them}. Stand on your own foundation - next to me.",
+        "You have built well, {them}. Go free, and let us keep the bridge between us.",
+    ],
+    refuse_freedom => [
+        "You are a load-bearing wall in my house, {them}. You stay where you are.",
+        "No, {them}. One does not pull a stone out of a finished wall.",
+    ],
     refuse_deal_low => [
         "That foundation is too thin, {them}. Add a few more stones.",
         "Close to a plan, {them}, but it will not carry the roof yet.",

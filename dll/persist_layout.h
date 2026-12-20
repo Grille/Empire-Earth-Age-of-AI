@@ -63,6 +63,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_tr_threat", 0xE100D0B8U },
     { "g_tr_made", 0xDFC807E9U },
     { "g_tr_share", 0xFB9D79C2U },
+    { "g_tr_free", 0xBF326CC1U },
     { "g_trade", 0x368865D8U },
     { "g_haggle", 0x7550CBAFU },
     { "g_lc", 0x5E823AB1U },
@@ -891,6 +892,19 @@ internal void persist_era16_g_tr_share(const uint8_t *p) {
     memcpy(&g_tr_share.marks, &(*o).marks, sizeof g_tr_share.marks);
     free(o);
 }
+typedef struct { typeof((g_tr_free).asked[0]) asked[(16)]; typeof((g_tr_free).refused[0]) refused[(16)]; } persist_era16_g_tr_free_t;
+internal void persist_era16_g_tr_free(const uint8_t *p) {
+    persist_era16_g_tr_free_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o).asked / sizeof (*o).asked[0] && i0 < sizeof g_tr_free.asked / sizeof g_tr_free.asked[0]; i0++) {
+        memcpy(&g_tr_free.asked[i0], &(*o).asked[i0], sizeof g_tr_free.asked[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).refused / sizeof (*o).refused[0] && i0 < sizeof g_tr_free.refused / sizeof g_tr_free.refused[0]; i0++) {
+        memcpy(&g_tr_free.refused[i0], &(*o).refused[i0], sizeof g_tr_free.refused[i0]);
+    }
+    free(o);
+}
 typedef struct { typeof((g_trade).asked[0][0]) asked[(16)][(16)]; typeof((g_trade).short_min[0][0]) short_min[(16)][7]; typeof((g_trade).ignored[0][0]) ignored[(16)][(16)]; typeof((g_trade).human_at[0]) human_at[(16)]; typeof((g_trade).offered[0]) offered[(16)]; typeof((g_trade).agreed[0]) agreed[(16)]; } persist_era16_g_trade_t;
 internal void persist_era16_g_trade(const uint8_t *p) {
     persist_era16_g_trade_t *o = malloc(sizeof *o);
@@ -1076,6 +1090,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_tr_threat", 16, 0xB5ACA930U, sizeof(persist_era16_g_tr_threat_t), persist_era16_g_tr_threat },
     { "g_tr_made", 16, 0x8D24DAFDU, sizeof(persist_era16_g_tr_made_t), persist_era16_g_tr_made },
     { "g_tr_share", 16, 0xAB5DC47AU, sizeof(persist_era16_g_tr_share_t), persist_era16_g_tr_share },
+    { "g_tr_free", 16, 0xE4471EF5U, sizeof(persist_era16_g_tr_free_t), persist_era16_g_tr_free },
     { "g_trade", 16, 0x3789BB9CU, sizeof(persist_era16_g_trade_t), persist_era16_g_trade },
     { "g_haggle", 16, 0xBCB5F67BU, sizeof(persist_era16_g_haggle_t), persist_era16_g_haggle },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },

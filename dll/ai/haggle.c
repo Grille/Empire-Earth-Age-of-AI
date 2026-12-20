@@ -292,12 +292,14 @@ internal int haggle_cmd(char *out, const char *args) {
         if (!strcmp(w, "peace")) it.kind = TI_PEACE;
         else if (!strcmp(w, "alliance")) it.kind = TI_ALLIANCE;
         else if (!strcmp(w, "vassal")) it.kind = TI_VASSAL, it.by = (uint8_t)b;
+        else if (!strcmp(w, "free")) it.kind = TI_FREE, it.by = (uint8_t)(g_lord[a] == b ? b : a);   // (by the lord of the two)
+        else if (!strcmp(w, "war")) it.kind = TI_WAR, it.third = (uint8_t)b;   // or else war: a threat with the rest
         else if (!strncmp(w, "share:", 6)) it.kind = TI_SHARE, it.by = (uint8_t)b;
         else if (w[0] == '+' || w[0] == '-') {
             it.kind = TI_TRIBUTE, it.by = (uint8_t)(w[0] == '+' ? a : b);
             for (int r = 2; r < 7; r++) if (!strncmp(w + 1, k_trade_res[r], strlen(k_trade_res[r]))) it.res = (uint8_t)r;
         }
-        if (!it.kind || (it.kind == TI_TRIBUTE && !it.res)) { REPLY("error: %s - peace, alliance, vassal, share:N, +gold:N, -gold:N, ask\n", w); return 1; }
+        if (!it.kind || (it.kind == TI_TRIBUTE && !it.res)) { REPLY("error: %s - peace, alliance, vassal, free, war, share:N, +gold:N, -gold:N, ask\n", w); return 1; }
         t.item[t.n++] = it;
     }
     const char *hard = NULL, *bad = treaty_check(&t);

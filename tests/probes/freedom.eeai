@@ -1,0 +1,21 @@
+// freedom.eeai: a vassal asks for its freedom (ai/treaty.c A VASSAL'S FREEDOM, mod/computer.eeai's would_ask_freedom): in a
+// fresh game of five AIs two are vassals of another AI and one of you from minute 1 on, where otherwise an hour goes by
+// before there are any. Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,first_contact=0,
+// ai_diplomacy=1 (a test has it off). Minute 2: yours threatens, you refuse, it rebels within the minute and is made your
+// vassal again; nobody answers it afterwards. From minute 11, by their own rules: "# diplomacy: P3 at 14.2 min asks its lord
+// P2 ... for its freedom", "threatens its lord", "# treaty: P2 sets its vassal P3 free", "rebels".
+using aoai.game
+
+wait_until(1min)
+treaty("vassal 3 2 25")
+treaty("vassal 6 4 50")
+treaty("vassal 5 1")
+wait_until(2min)
+diplo("freedom 5 threat")
+treaty("reject 1 5")
+wait_until(4min)
+treaty("vassal 5 1 25")
+wait_until(9.9min)
+diplo("why 3 2")
+diplo("why 6 4")
+diplo("why 5 1")

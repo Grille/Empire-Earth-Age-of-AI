@@ -431,7 +431,10 @@ internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xv
     if (dot) name = dot + 1;
     if (c->script || !c->game || !pa || pa != c->pl) { x_host_fail(c, "%s(...): an AI's own, in its personality's handlers - a script has p.war(q), p.ally(q)", name); return; }
     if (!pb) { x_host_fail(c, "%s(%.40s): not a player", name, xtext_of(&a[0])); return; }
-    int what = name[0] == 'd' ? DEED_WAR : name[0] == 'l' ? DEED_LEAVE : na > 1 && a[1].n != 0 ? DEED_BLUFF : DEED_THREAT;
+    int more = na > 1 && a[1].n != 0;   // (bluff; to be set free: threat)
+    int what = !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE
+             : strcmp(name, "demand_freedom") ? (more ? DEED_BLUFF : DEED_THREAT)
+             : !more ? DEED_FREE : na > 2 && a[2].n != 0 ? DEED_FREE_BLUFF : DEED_FREE_THREAT;
     xnum(v, deed_ask(pidx(pa), what, pidx(pb)));
 }
 // relation m of player pa (who: as written, pa NULL - none there) with the arguments a - the count checked before

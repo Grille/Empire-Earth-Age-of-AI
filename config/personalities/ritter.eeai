@@ -187,6 +187,31 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You are weak, {them}, and I am sworn to shield the weak. Swear fealty to me, and my knights stand before your gates.",
         "I offer you my protection, {them}. Become my vassal, and whoever raises a hand against you answers to me.",
     ],
+    // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_freedom => [
+        "I have kept my oath to you in every hour, {them}. My house has grown strong in it. I ask you in honour: release me, and take my hand as an ally's.",
+        "My lord {them}, I swore, and I served. Release me from my vow, and I swear you friendship freely.",
+    ],
+    demand_freedom => [
+        "An oath binds both sides, {them}, and you have not honoured yours. Release me, or I must take back my freedom with the sword.",
+        "I break no vow in secret, {them}. I say it to your face: set me free, or meet me in the field.",
+    ],
+    they_grant_freedom => [
+        "You are a noble lord, {them}. What I owed you by oath I now give you as a friend.",
+        "Released with honour. I will not forget it, {them}. My sword stays at your side.",
+    ],
+    they_refuse_freedom => [
+        "Then my oath holds, {them}. I had hoped for a nobler answer.",
+        "I obey, {them}. But a vow kept against its time grows heavy.",
+    ],
+    grant_freedom => [
+        "You have served with honour, {them}. Rise: you are no one's vassal. Stand beside me as a friend.",
+        "I release you from your oath, {them}. May our alliance be a free one.",
+    ],
+    refuse_freedom => [
+        "You swore fealty to me, {them}. I hold you to your word.",
+        "An oath is not a coat one takes off when the sun comes out, {them}. No.",
+    ],
     refuse_deal_low => [
         "Honour asks a little more than that, {them}.",
         "I cannot set my seal beneath this yet, {them}.",

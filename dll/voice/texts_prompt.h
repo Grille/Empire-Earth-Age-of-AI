@@ -40,7 +40,9 @@ internal const struct text_key k_tpl[] = {
     { "sit_territory_lost", "" }, { "sit_territory_held", "" }, { "sit_landing", "" }, { "sit_title", "" },
     { "sit_demand_vassalage", "" }, { "sit_accept_vassalage", "" }, { "sit_refuse_vassalage", "" }, { "sit_they_accept_vassalage", "" }, { "sit_break_peace", "" },
     { "sit_threaten", "" }, { "sit_give_in_to_threat", "" }, { "sit_defy_threat", "" }, { "sit_give_ultimatum", "" }, { "sit_leave_ally_over_enemy", "" }, { "sit_they_keep_spoils", "" }, { "sit_pass_on_spoils", "" }, { "sit_end_alliance", "" }, { "sit_resent_lord", "" }, { "sit_complain_to_ally", "" }, { "sit_offer_trade", "" }, { "sit_they_ally_with_enemy", "" }, { "sit_withdraw_offer", "" }, { "sit_offer_peace", "" }, { "sit_offer_protection", "" }, { "sit_refuse_deal_low", "" }, { "sit_refuse_deal_insulted", "" }, { "sit_refuse_deal_tired", "" }, { "sit_counter_offer", "" },
-    { "sit_claim_mine", "" }, { "sit_threaten_over_mine", "" }, { "sit_accept_alliance", "" }, { "sit_refuse_alliance", "" }, { "pair_they_declare_war", "" },
+    { "sit_claim_mine", "" }, { "sit_threaten_over_mine", "" }, { "sit_accept_alliance", "" }, { "sit_refuse_alliance", "" },
+    { "sit_ask_freedom", "" }, { "sit_demand_freedom", "" }, { "sit_they_grant_freedom", "" }, { "sit_they_refuse_freedom", "" }, { "sit_grant_freedom", "" }, { "sit_refuse_freedom", "" },
+    { "pair_they_declare_war", "" },
     { "pair_they_betray", "" }, { "pair_accept_peace", "" }, { "pair_refuse_peace", "" }, { "pair_offer_alliance", "" },
     { "pair_they_accept_alliance", "" }, { "pair_they_ignore_offer", "" }, { "pair_betray", "" },
     { "pair_they_send_tribute", "tribute" }, { "pair_they_send_small_tribute", "tribute" }, { "pair_winning", "" },
@@ -52,4 +54,5 @@ internal const struct text_key k_tpl[] = {
     { "pair_they_accept_vassalage", "" }, { "pair_break_peace", "" },
     { "pair_threaten", "" }, { "pair_give_in_to_threat", "" }, { "pair_defy_threat", "" }, { "pair_give_ultimatum", "" }, { "pair_leave_ally_over_enemy", "" }, { "pair_they_keep_spoils", "" }, { "pair_pass_on_spoils", "" }, { "pair_end_alliance", "" }, { "pair_resent_lord", "" }, { "pair_complain_to_ally", "" }, { "pair_offer_trade", "" }, { "pair_they_ally_with_enemy", "" }, { "pair_withdraw_offer", "" }, { "pair_offer_peace", "" }, { "pair_offer_protection", "" }, { "pair_refuse_deal_low", "" }, { "pair_refuse_deal_insulted", "" }, { "pair_refuse_deal_tired", "" }, { "pair_counter_offer", "" },
     { "pair_claim_mine", "" }, { "pair_threaten_over_mine", "" }, { "pair_accept_alliance", "" }, { "pair_refuse_alliance", "" },
+    { "pair_ask_freedom", "" }, { "pair_demand_freedom", "" }, { "pair_they_grant_freedom", "" }, { "pair_they_refuse_freedom", "" }, { "pair_grant_freedom", "" }, { "pair_refuse_freedom", "" },
 };

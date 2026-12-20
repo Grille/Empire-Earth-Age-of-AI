@@ -350,6 +350,12 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `threaten_over_mine` | you are short of {claim} and {them} holds a mine of it beside your land: you demand some of their {claim} now, or there will be war between you | {them} | always |  |  |
 | `accept_alliance` | {them} offered you an alliance, and you accept it: you are allies now | {them} | always |  |  |
 | `refuse_alliance` | {them} offered you an alliance, and you refuse it | {them} | always | 60 s | `refuse_peace` |
+| `ask_freedom` | you are the vassal of {them} and have grown as strong as they are: you ask them to set you free and stay your ally, as equals | {them} | always |  |  |
+| `demand_freedom` | you are the vassal of {them} and will not serve any longer: they set you free and stay your ally, or you go to war with them | {them} | always |  |  |
+| `they_grant_freedom` | you were the vassal of {them}, and they set you free: you are still allied, as equals now | {them} | always |  |  |
+| `they_refuse_freedom` | you asked {them}, your lord, to set you free, and they refuse: you remain their vassal, and you resent it | {them} | always |  |  |
+| `grant_freedom` | {them}, your vassal, wants to be free, and you agree: they serve you no longer, you are still allied, as equals now | {them} | always |  |  |
+| `refuse_freedom` | {them}, your vassal, wants to be free, and you refuse: they remain your vassal | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -657,6 +663,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `me.declare_war(B)` | I go to war with B: on an ally - the alliance betrayed - and on all on its side (my line betray); on my lord - I rebel - the same; at peace with B on B alone (my line break_peace). true: it will be done - towards you, with the language model deciding, a betrayal and a rebellion are put to the model; false: not now - at war with B already, an offer or a threat between us stands, I am another's vassal, not met, fixed teams, a scenario |
 | `me.threaten(B)` | I threaten B, at peace with me: a tribute - or a share of what they gather - or war (attitude's threat_tribute and threat_share, my line threaten; refused, I declare the war - not with bluff true). false: as declare_war, or I threatened B in the last 10 minutes, or they have nothing to give |
 | `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
+| `me.demand_freedom(B)` | as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after refusals) |
 
 **The situation** (`using aoai.situation`):
 
@@ -918,7 +925,7 @@ betrayed someone else), `lord_betrayed` (they turned on their vassal), `left_all
 it), `attacked_ally` (they declared war on its ally), `threatened`, `gave_in` (it gave in to their threat),
 `empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `losses` (what it lost in its
 war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
-the vassal it fought too).
+the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free).
 
 ## regard: how the AI sees a player
 
@@ -971,6 +978,16 @@ What a role means for what the AI does is the `attitude` record: a number per de
   weight - eeaimod's `=> 50% + pride`); the lord's help in its wars and its gifts earn it back. A vassal that
   dislikes its lord says so (`resent_lord`) before it rebels. eeaimod's: `rebel_danger = 100%`, `rebel_enemy =
   100%`, `rebel_prey = 100%`, `rebel_nobody = 50%`, the others 0.
+- `freedom` and `freedom_threat` (one number each, not by role) - a vassal asking its lord to set it free: the two stay
+  allied, as equals, and the share of its income ends. After 10 minutes of service, once the vassal is (150% - pride)
+  times as strong as its lord's side, with the chance `freedom` a minute (eeaimod's 20%; 0: never). It asks (line
+  `ask_freedom`) or, always of a lord it dislikes and else as often as `freedom_threat` says (0; Khan Temur 100%), says
+  "or else war" (`demand_freedom`): refused, it rebels within a minute, unless it bluffed. Before any other rebellion it
+  says so first, too, unless it hates its lord (opinion under -50%) or was refused lately. It asks again after 10 minutes,
+  20 and 40 after refusals. A lord weighs what it loses (the share above all) against the risk: about as strong as its
+  vassal it refuses a plain request but mostly gives in to a threat, at half the vassal's strength it agrees. Lines:
+  `they_grant_freedom`, `they_refuse_freedom`, the lord's `grant_freedom`, `refuse_freedom`. Freed for nothing the vassal
+  thinks 30 points more of its former lord (`memory.freed`), bought 15, under a threat 10.
 - `ally` - peace and alliances: the role's number is added to the AI's `peace_score` and `ally_score` for that
   player (`decide`, above) - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
   deal. eeaimod's: `ally_protector = 20%`, `ally_friend = 10%`, `ally_ward = 10%`, `ally_enemy = -10%`, `ally_prey =
@@ -1195,8 +1212,8 @@ override on_second() {
 }
 ```
 
-- **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)` (the table "Deeds"
-  above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
+- **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)`, `me.demand_freedom(lord)` (the
+  table "Deeds" above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
   betrayal, on my lord the rebellion - with the line (`break_peace`, `betray`), the war on those on their side and the
   memory of it that go with each. They work in every handler (`on_refuse_peace() { me.threaten(them) }`) and in the
   functions with statements a handler calls; in a line or a `=>` name they are a mistake.
@@ -1208,7 +1225,7 @@ override on_second() {
   meant for the minute: 10% of the minutes, whenever in them.
 - **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
 - `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
-  `would_rebel(l)`, `end_peace(p)`, `second_front()` -, each to be replaced with `override`.
+  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()` -, each to be replaced with `override`.
 - Alliances offered, demands for vassalage, peace in a quiet war and what an AI does about Wonders are the mod's
   yet, once a minute.
 

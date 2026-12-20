@@ -377,7 +377,7 @@ internal void ds_place_items(void) {
     float bh = scr_px(SCR_BTN_H), step = scr_px(SCR_BTN_STEP), it[DS_PAL][2], end = top;
     int col = 0;
     for (int i = 0; i < g_ds.pal_n && i < DS_PAL; i++) {
-        int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL || ds_stepped(kind);
+        int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL || kind == TI_FREE || ds_stepped(kind);
         if (full && col) y += step, col = 0;
         it[i][0] = (float)col, it[i][1] = y;
         end = y + bh;
@@ -395,7 +395,7 @@ internal void ds_place_items(void) {
 #define DS_IN(t, h) scr_pane_shows(p, (t) - off, (t) - off + (h))
     for (int i = 0; i < DS_PAL; i++) {
         if (i >= g_ds.pal_n || !DS_IN(it[i][1], bh)) { scr_hide(g_ds.pal[i]); continue; }
-        int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL || ds_stepped(kind);
+        int kind = g_ds.pal_item[i].kind, full = ds_tribute(kind) || kind == TI_VASSAL || kind == TI_FREE || ds_stepped(kind);
         float x = r0 + (half + scr_px(6)) * it[i][0], t = it[i][1] - off;
         scr_put_button(g_ds.pal[i], x, t, full ? r1 : x + half, t + bh, scr_btn_font());
     }
@@ -1471,7 +1471,8 @@ internal void ds_in_counter(void) {
     ds_tr_fill(j);
 }
 
-// THE ITEMS for player j, when it or those in the game changed: tribute, peace, an alliance, its vassalage, an
+// THE ITEMS for player j, when it or those in the game changed: tribute, peace, an alliance, its vassalage (the freedom of
+// the one of you two that is the other's vassal), an
 // income share, war, an alliance left
 internal void ds_pal_items(int j) {
     int mask = 0;
@@ -1479,11 +1480,14 @@ internal void ds_pal_items(int j) {
         ee_player *pk = player_at(k);
         if (pk && !is_out(pk)) mask |= 1 << k;
     }
+    int me = own_player(), mine = j && is_vassal(j) && g_lord[j] == me, his = me && is_vassal(me) && g_lord[me] == j;   // lord and vassal: the vassal's freedom in vassalage's place
+    mask |= mine || his ? 1 << (PLAYER_SLOTS + (his != 0)) : 0;
     if (j == g_ds.pal_for && mask == g_ds.pal_mask) return;
     g_ds.pal_for = j, g_ds.pal_mask = mask;
     static const uint8_t kinds[4][2] = { { TI_TRIBUTE, 0 }, { TI_PEACE, 0 }, { TI_ALLIANCE, 0 }, { TI_VASSAL, 1 } };
     int n = 0;
     for (int i = 0; i < 4; i++) g_ds.pal_item[n].kind = kinds[i][0], g_ds.pal_item[n++].by = kinds[i][1];
+    if (mine || his) g_ds.pal_item[3].kind = TI_FREE, g_ds.pal_item[3].by = (uint8_t)(his != 0);   // (given by the lord)
     g_ds.pal_item[n].kind = TI_SHARE, g_ds.pal_item[n++].by = 0;
     g_ds.pal_item[n].kind = TI_WAR, g_ds.pal_item[n++].by = 0;
     g_ds.pal_item[n].kind = TI_LEAVE, g_ds.pal_item[n++].by = 0;
@@ -1566,6 +1570,7 @@ internal void ds_pal_fill(int j) {
         int kind = g_ds.pal_item[i].kind;
         if (ds_tribute(kind)) t = word("ds_ti_tribute");
         else if (kind == TI_VASSAL) t = word("ds_ti_vassal");   // (the player selected becomes yours)
+        else if (kind == TI_FREE) t = word("ds_ti_free");
         else if (kind == TI_PEACE) t = word("ds_ti_peace");
         else if (kind == TI_ALLIANCE) t = word("ds_ti_alliance");
         else if (kind == TI_WAR) t = word("ds_ti_war");
@@ -1577,7 +1582,7 @@ internal void ds_pal_fill(int j) {
         float rgb[3] = { 1, 1, 1 }, c = pj && ds_pal_why(j, i) ? 0.45f : 1;   // (dimmed while it can't be)
         if (ds_tribute(kind) || kind == TI_SHARE) ds_res_rgb(5, rgb);   // resources: gold's
         else if (kind == TI_PEACE) relation_rgb(REL_NEUTRAL, rgb);
-        else if (kind == TI_ALLIANCE) relation_rgb(REL_ALLIED, rgb);
+        else if (kind == TI_ALLIANCE || kind == TI_FREE) relation_rgb(REL_ALLIED, rgb);
         else if (kind == TI_WAR) relation_rgb(REL_ENEMY, rgb);
         else if (kind == TI_VASSAL) relation_rgb(REL_VASSAL, rgb);
         else if (kind == TI_LEAVE) rgb[0] = 1, rgb[1] = 0.7f, rgb[2] = 0.35f;   // (orange: between an alliance's and war's)
@@ -2025,7 +2030,7 @@ internal void cmd_dscreen(char *out, const char *args) {
             if (sscanf(a + 4, "%7s %15s %d %d", who, kind, &x, &n) < 2) { REPLY("error: tr add me|them KIND [RES|P] [A]\n"); return; }
             int k = !strcmp(kind, "tribute") ? TI_TRIBUTE : !strcmp(kind, "peace") ? TI_PEACE
                   : !strcmp(kind, "alliance") ? TI_ALLIANCE : !strcmp(kind, "war") ? TI_WAR : !strcmp(kind, "vassal") ? TI_VASSAL
-                  : !strcmp(kind, "leave") ? TI_LEAVE : !strcmp(kind, "share") ? TI_SHARE : TI_NONE;
+                  : !strcmp(kind, "leave") ? TI_LEAVE : !strcmp(kind, "share") ? TI_SHARE : !strcmp(kind, "free") ? TI_FREE : TI_NONE;
             const char *bad = k ? ds_tr_add(j, !strcmp(who, "me") ? me : j, k, ds_tribute(k) ? x : 0, ds_third(k) ? x : 0, k == TI_SHARE ? x : n) : "ds_tr_r_empty";
             if (bad) { REPLY("error: %s\n", word(bad)); return; }
             ds_tr_fill(j);

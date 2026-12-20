@@ -56,6 +56,9 @@ peace or alliances. With the mod:
   numbers, for testing.
   A vassal has no diplomacy of its own: no offers, no betrayal, and whoever asks it for peace is sent to its lord.
   It still defends itself, and a lord who attacks his vassal sets it free.
+- **A vassal's freedom:** a vassal that has grown about as strong as its lord asks to be set free - the two stay allied,
+  and the share it paid ends. If it dislikes its lord it threatens war and rebels when refused. You can free a vassal as a
+  gift or for a price, and ask your own lord for your freedom, on the diplomacy screen.
 - **Reputation:** breaking an alliance is seen by every AI - each thinks worse of the traitor, the more loyal it
   is (twice as much if the victim is its own ally). Attacking your own vassal is three times as bad, and right after
   accepting its capitulation (taking the tribute, then attacking) five times.

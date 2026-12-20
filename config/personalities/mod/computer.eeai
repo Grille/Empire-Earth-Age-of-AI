@@ -68,6 +68,8 @@ memory = {
     // each minute I serve them as their vassal: a quarter point, and one for every 50% of my income they take
     // (attitude.rebel, below) - what they do for me (help, tribute) earns it back
     servitude = { weight => 50% + pride, fade => 30 * (150% - forgiveness), cap = 40 },
+    // my lord set me free: 30 points, 15 when I paid for it, 10 when I threatened them for it (attitude.freedom, below)
+    freed = { weight => 50% + loyalty, fade => 60 * (50% + loyalty), cap = 50 },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
@@ -155,6 +157,12 @@ attitude = {
     rebel_protector = 0, rebel_threat = 0, rebel_danger = 100%,
     rebel_friend = 0, rebel_rival = 0, rebel_enemy = 100%,
     rebel_ward = 0, rebel_nobody = 50%, rebel_prey = 100%,
+    // freedom: as a vassal of 10 minutes, once I have outgrown my lord - my strength (150% - pride) times its side's
+    // without me -, asking it to set me free: we stay allied, as equals, and I pay it nothing any more. My chance a
+    // minute; 0: I never ask. Refused, I think less of it and ask again later. freedom_threat: how often I ask with "or
+    // else war" instead - always of a lord I dislike; refused, I rebel (but for bluff, below). Before I rebel otherwise
+    // I tell my lord to free me first, too, unless I hate it (my opinion under -50%) or it refused me lately
+    freedom = 20%, freedom_threat = 0,
     // leave: ending an alliance without a war - with one I have been allied with for 10 minutes, not my lord or
     // vassal, not one that gives me a share of their income, not while we are both at war with someone no weaker
     // than I am (I need them, whatever I think of them); one I don't dislike only once we have had no common enemy
@@ -428,6 +436,33 @@ lines = {
         "Your rule weighs heavy on us, {them}. A lord who only takes does not keep his vassals.",
         "We serve you, {them}, and we pay for it. Do not mistake our silence for loyalty.",
     ],
+    // we are the vassal of {them} and have outgrown them: we ask to be set free and stay their ally
+    ask_freedom => [
+        "We have served you well, {them}, and grown strong. Set us free, and we stand beside you as your ally.",
+        "We are no small people any more, {them}. Let us be allies from now on, not lord and vassal.",
+    ],
+    // ... the same, or else war
+    demand_freedom => [
+        "We will not serve you any longer, {them}. Set us free, and we stay allies - or it is war.",
+        "Our service ends, {them}: by your word, or by our swords. Choose.",
+    ],
+    they_grant_freedom => [
+        "We are free, {them}, by your own word. We will not forget it. Our alliance stands.",
+        "A lord who lets go keeps a friend, {them}. We stand beside you, as equals.",
+    ],
+    they_refuse_freedom => [
+        "As you say, {them}. We serve - and we will remember your answer.",
+        "So we stay your vassal, {them}. For now.",
+    ],
+    // {them} is our vassal and asked for it, or threatened us for it
+    grant_freedom => [
+        "You have earned it, {them}. You are our vassal no more. Stand beside us as our ally.",
+        "Go free, {them}. We would rather have a strong friend than an unwilling servant.",
+    ],
+    refuse_freedom => [
+        "No, {them}. You knelt, and you will serve.",
+        "You are our vassal, {them}, and you remain it.",
+    ],
     all_submitted => "Every player has submitted to you, {them}.",
     other_victory => lord == them ? [
         "Victory to our lord, {them}.",
@@ -448,8 +483,13 @@ on_second() { by_attitude() }
 
 by_attitude() {
     if minutes < 10 { return }
-    if lord != null && lord.alive && me.allied(lord) {   // a vassal has no diplomacy of its own - but to rebel
-        if would_rebel(lord) { me.declare_war(lord) }
+    if lord != null && lord.alive && me.allied(lord) {   // a vassal has no diplomacy of its own - but to get free of it
+        if would_ask_freedom(lord) {
+            let threat = me.dislikes(lord) || chance(min(100%, me.attitude(lord, "freedom_threat")))
+            me.demand_freedom(lord, threat, chance(min(100%, me.attitude(lord, "bluff"))))
+        } else if would_rebel(lord) {
+            if me.opinion(lord) < -50% || !me.demand_freedom(lord, true) { me.declare_war(lord) }
+        }
         return
     }
     for p in players {
@@ -499,6 +539,10 @@ end_peace(p) {
     if chance(min(100%, me.attitude(p, "threaten"))) && me.threaten(p, chance(bluff)) { return }
     me.declare_war(p)
 }
+
+// attitude.freedom: my lord of 10 minutes, once I have outgrown its side - sooner the prouder I am
+would_ask_freedom(l) => ((me.vassal_minutes ?? 0) >= 10 && me.strength >= (150% - pride) * l.side_strength(me)
+    && within_a_minute(me.attitude(l, "freedom")))
 
 // attitude.rebel: my lord of 10 minutes, once I and those at war with it are strong enough together against its side -
 // as strong, and more so the more loyal and the less proud I am

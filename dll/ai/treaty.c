@@ -4,7 +4,8 @@
 // peace, an alliance (both mutual, whoever gives them), war on a third player
 // (on an ally of the giver's: a betrayal), vassalage (the giver, an AI, becomes the other's vassal), the giver's
 // alliance with a third player left (TI_LEAVE: the two neutral, no war - the player 2026-12-13), a share of the
-// giver's income from now on (TI_SHARE: INCOME SHARES below). Included by eeaimod.c after diplo.c.
+// giver's income from now on (TI_SHARE: INCOME SHARES below), the giver's vassal set free (TI_FREE: A VASSAL'S FREEDOM
+// below). Included by eeaimod.c after diplo.c.
 //
 // WHAT AN OFFER IS (the player 2026-12-13: "some items dont need acapting, like an one sided tribute from the player
 // would turn propose into a gift. also decalre war should become an item, on its own its a declaration, combined with
@@ -58,6 +59,7 @@
 //     ai/quiet.c PROTECTION OFFERED AT PEACE); beaten already, his army in its town: from the strength on at which it
 //     gives in by itself (A SURRENDER);
 //   an income share: as a tribute of the giver's income a minute x the share x SHARE_MINUTES (INCOME SHARES);
+//   its vassal set free, itself set free: A VASSAL'S FREEDOM (freedom_score);
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
 //     threatener's record, times what the war would cost it, by their strengths);
 //   a vassal decides no peace, alliance or war of its own (it asks its lord), fixed teams none at all.
@@ -76,7 +78,7 @@
 // 2 stays free: a tribute each minute for 10 minutes until 2026-12-14 (the player: "the 10 minutes thing is janky
 // anyways"; asked whether it should go off the screen: "yes, remove it") - a save's proposals waiting hold these
 // numbers, one of before reads as it was made (that item: not possible, treaty_check)
-enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_KINDS };
+enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_FREE, TI_KINDS };
 enum { TK_PROPOSAL, TK_GIFT, TK_DECLARATION, TK_THREAT };   // what an offer is (treaty_kind)
 enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT };
 struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; res 2..6 (food..iron)
@@ -100,6 +102,8 @@ internal struct {
     uint32_t gave[PLAYER_SLOTS][PLAYER_SLOTS];   // [from][to]: to gave in to a threat of from's at (paid: none weighs with it for THREAT_AGAIN_MS)
     uint8_t bluff[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: that threat of ai's is a bluff - refused, it lets the time to declare run out
 } g_tr_made;
+// A VASSAL'S FREEDOM [vassal] (saved with the game; below)
+internal struct { uint32_t asked[PLAYER_SLOTS]; uint8_t refused[PLAYER_SLOTS]; } g_tr_free;   // when AI [v] last asked its lord for its freedom (or threatened for it; 0 never), how often this lord refused it
 internal volatile LONG g_tr_game;   // raised by a game's start: the screen forgets the treaties written
 // INCOME SHARES (the player 2026-12-14: "what do you think of an income share item? 0 25 50 75 %"; "it fits well
 // with vassals ... make it a common demand from the ai for vassalage"). TI_SHARE: player by gives the other `amount`
@@ -236,6 +240,11 @@ internal int treaty_kind(const struct treaty *t) {
     }
     return war ? (answer ? TK_THREAT : TK_DECLARATION) : answer ? TK_PROPOSAL : TK_GIFT;
 }
+// the vassal treaty t sets free (0: none): the side its lord's TI_FREE isn't by
+internal int tr_frees(const struct treaty *t) {
+    for (int i = 0; i < t->n; i++) if (t->item[i].kind == TI_FREE) return t->item[i].by == t->from ? t->to : t->from;
+    return 0;
+}
 // nothing but resources in it: a trade, a gift
 internal int tr_only_tributes(const struct treaty *t) {
     for (int i = 0; i < t->n; i++) if (t->item[i].kind != TI_TRIBUTE) return 0;
@@ -273,6 +282,7 @@ internal void treaty_item_text(const struct treaty_item *it, char *out, int cap)
     case TI_VASSAL: snprintf(out, (size_t)cap, "%s", word("ds_ti_vassal")); break;
     case TI_LEAVE: snprintf(out, (size_t)cap, "%s %s", word("ds_ti_leave_with"), px ? player_name(px) : "?"); break;
     case TI_SHARE: snprintf(out, (size_t)cap, "%s %d%%", word("ds_ti_share"), (int)it->amount); break;
+    case TI_FREE: snprintf(out, (size_t)cap, "%s", word("ds_ti_free")); break;
     default: snprintf(out, (size_t)cap, "?"); break;
     }
 }
@@ -364,7 +374,7 @@ internal const char *treaty_check(const struct treaty *t) {
         case TI_SHARE: {   // a step, another than runs now, once a giver; all of by's takers' together SHARE_MAX at most
             int total = it->amount;
             if (it->res || it->third || it->amount < 0 || it->amount > SHARE_MAX || it->amount % SHARE_STEP) return "ds_tr_r_amount";
-            if (it->amount == g_tr_share.pct[by][other]) return "ds_tr_r_share_same";
+            if (it->amount == g_tr_share.pct[by][other] && tr_frees(t) != by) return "ds_tr_r_share_same";   // (a vassal set free may go on paying what it pays)
             for (int q = 0; q < i; q++) if (t->item[q].kind == TI_SHARE && t->item[q].by == by) return "ds_tr_r_player";
             for (int q = 1; q < PLAYER_SLOTS; q++) if (q != other) total += g_tr_share.pct[by][q];
             if (total > SHARE_MAX) return "ds_tr_r_share_max";
@@ -387,6 +397,10 @@ internal const char *treaty_check(const struct treaty *t) {
         case TI_VASSAL:
             if (!mod_ai(by) || is_vassal(by) || g_lord[other] == by) return "ds_tr_r_vassal";
             calm = 1;
+            break;
+        case TI_FREE:   // by's own vassal, the other side
+            if (!is_vassal(other) || g_lord[other] != by) return "ds_tr_r_free";
+            for (int q = 0; q < i; q++) if (t->item[q].kind == TI_FREE) return "ds_tr_r_player";
             break;
         case TI_LEAVE: {   // by's alliance with third left: allied both ways, not lord and vassal (that is a rebellion)
             ee_player *px = player_at(it->third);
@@ -530,6 +544,42 @@ internal int share_ask_of(int ai, int j) {
     for (int q = 1; q < PLAYER_SLOTS; q++) if (q != ai) room -= g_tr_share.pct[pslot(j)][q];
     return pct > room ? room : pct;
 }
+// A VASSAL'S FREEDOM (the player 2026-12-20: "do we alredy have a way for a vassal to demand to be set free wanting to
+// turn it into a mutual alliance?"; until then it served until it rebelled, its lord turned on it or was out).
+// TI_FREE, given by the lord: the other is its vassal no more, the two stay allied (the alliance's time begins anew:
+// diplo.c's ten minutes before anyone leaves it), and the share of its income the vassal paid ends - unless the treaty
+// sets one itself. Given for nothing it is a gift; asked for by the vassal, or sold, it needs the answer.
+// WHAT IT IS WORTH (freedom_score). To the vassal: 15, its pride's 30 at most, and the share it needn't pay any more. To
+// its lord: what it loses - 25, its greed's 20 at most, the share - against what holding on risks: x, twice the
+// vassal's power over the lord's side's without it: 30 x log2(x), from - 30 to 80 (half as strong as the lord: 0, as strong:
+// 30, twice: 60); above x = 1 the share counts by 1 / x^2 as a surrender's (it would end with a rebellion too); and a
+// quarter of its opinion of the vassal. So a lord its vassal has outgrown lets it go, one far stronger wants a lot for it.
+// WHEN AN AI ASKS is its personality's (mod/computer.eeai would_ask_freedom: me.demand_freedom, ai/deeds.c): its lord
+// is asked (line ask_freedom), or told to free it or face war (line demand_freedom: a threat as any - A THREAT'S WEIGHT,
+// THREAT_ANSWER_MS for a human; refused, it rebels at its next minute, freedom_due, unless it bluffed). Not again for
+// FREEDOM_AGAIN_MS, twice and four times that once its lord has refused it. A request refused costs the lord the
+// vassal's opinion (memory.c OP_REFUSED -8; unanswered for THREAT_ANSWER_MS: gone, -3), freedom given earns it (OP_FREED: 30,
+// bought 15, under a threat 10).
+// Lines: ask_freedom, demand_freedom, they_grant_freedom, they_refuse_freedom; the lord's grant_freedom, refuse_freedom.
+// Tests: diplo freedom V [threat|bluff], treaty offer A B free.
+#define FREEDOM_AGAIN_MS 600000u
+internal float freedom_score(const struct treaty *t, int ai, int v) {
+    int l = g_lord[v], ends = 1;   // ends: the share goes with it
+    ee_player *pl = player_at(ai);
+    if (!l || !pl) return 0;
+    for (int i = 0; i < t->n; i++) if (t->item[i].kind == TI_SHARE && t->item[i].by == v) ends = 0;   // (weighed there)
+    float share = ends && g_tr_share.pct[v][l] ? share_score(ai, v, l, 0) : 0;
+    if (ai == v) return 15 + 0.3f * (float)trait(pl, T_PRIDE) + share;
+    float x = 2 * power_of(v) / side_power(l, v), risk = 30 * det_log2f(x);
+    risk = risk < -30 ? -30 : risk > 80 ? 80 : risk;
+    return risk - 25 - 0.2f * (float)trait(pl, T_GREED) + share * (x > 1 ? 1 / (x * x) : 1) + g_opinion[ai][v] / 4;
+}
+// vassal v's lord l said no to its freedom, or nothing (points: what that costs it)
+internal void freedom_refused(int v, int l, float points) {
+    if (!mod_ai(v)) return;
+    if (g_tr_free.refused[v] < 250) g_tr_free.refused[v]++;
+    if (points != 0) op_event(OP_REFUSED, v, l, points, 0);   // (memory.c)
+}
 // the rules' answer of AI ai (one side of the treaty) to it: the sum in the opinion's points (above 0: yes); *hard a
 // word's key when no price would do (NULL: the score alone)
 internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
@@ -571,6 +621,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
             }
             break;
         case TI_SHARE: s += share_score(ai, it->by, it->by == t->from ? t->to : t->from, it->amount); break;
+        case TI_FREE: s += freedom_score(t, ai, tr_frees(t)); break;
         case TI_LEAVE: {   // an alliance left: as a war on a third, milder (no fighting)
             int x = it->third, rx = relation_of(ai, x);
             float op = g_opinion[ai][x];
@@ -662,6 +713,23 @@ internal void treaty_carry_out(const struct treaty *t) {
             if (mod_ai(other)) lc_deal(other, it->by, it->res);   // (a claim on a mine of theirs rests: ai/landclaim.c)
             break;
         case TI_SHARE: share_set(it->by, other, it->amount); os_atomic_inc(&g_tr_pend_seq); break;
+        case TI_FREE: {   // A VASSAL'S FREEDOM: allied on, as equals
+            int paid = 0, share = g_tr_share.pct[other][it->by];
+            for (int q = 0; q < t->n; q++) {
+                paid |= t->item[q].by == other && (t->item[q].kind == TI_TRIBUTE || t->item[q].kind == TI_SHARE);
+                if (t->item[q].kind == TI_SHARE && t->item[q].by == other) share = 0;   // (it sets its own)
+            }
+            g_lord[other] = 0;
+            g_lord_since[other] = 0;
+            g_tr_free.asked[other] = 0, g_tr_free.refused[other] = 0;
+            tr_relation(it->by, other, REL_ALLIED, now);
+            if (share) share_set(other, it->by, 0);
+            os_atomic_inc(&g_tr_pend_seq);
+            if (mod_ai(other)) op_event(OP_FREED, other, it->by, treaty_kind(t) == TK_THREAT ? 10 : paid ? 15 : 30, 0);
+            if (g_log) fprintf(g_log, "# treaty: P%d sets its vassal P%d free at %.1f min%s - allied on, power %.0f vs its vassal's %.0f\n", it->by, other,
+                               now / 60000.0, treaty_kind(t) == TK_THREAT ? " under its threat" : paid ? ", paid for it" : "", power_of(it->by), power_of(other));
+            break;
+        }
         }
     }
     if (vassal) spoils_taken(lord, vassal, vpaid, NULL);   // (after the tributes: the lord's allies that fought it too)
@@ -702,6 +770,7 @@ internal void treaty_given(const struct treaty *t, int kind, const char *what) {
     }
     treaty_carry_out(t);
     diplo_tribute(player_at(t->to), player_at(t->from), amount);
+    if (tr_frees(t) == t->to && mod_ai(t->to)) persona_say(player_at(t->to), L_THEY_GRANT_FREEDOM, player_at(t->from), NULL);
     g_tr_n[1]++;
     if (kind == TK_GIFT) {
         char line[800];
@@ -732,8 +801,17 @@ internal void treaty_threats(void) {
     for (int h = 1; h < PLAYER_SLOTS; h++)   // an AI's threat a human left unanswered for THREAT_ANSWER_MS: refused (AN AI THREATENS)
         for (int p = 1; p < PLAYER_SLOTS; p++) {
             if (!g_tr_pend[h][p].at || now - g_tr_pend[h][p].at < THREAT_ANSWER_MS || !mod_ai(p)) continue;
-            if (treaty_kind(&g_tr_pend[h][p].t) != TK_THREAT) continue;
             struct treaty pend = g_tr_pend[h][p].t;
+            if (treaty_kind(&pend) != TK_THREAT) {   // its vassal's request for its freedom: gone, and refused all the same
+                if (tr_frees(&pend) != p || haggle_countered(h, p)) continue;
+                g_tr_pend[h][p].at = 0;
+                os_atomic_inc(&g_tr_pend_seq);
+                g_tr_n[2]++;
+                freedom_refused(p, h, -3);
+                talk_note_for(p, h, word("ds_free_unanswered"));
+                if (g_log) fprintf(g_log, "# treaty: P%d's request for its freedom to P%d unanswered for %d s at %.1f min - gone\n", p, h, THREAT_ANSWER_MS / 1000, now / 60000.0);
+                continue;
+            }
             g_tr_pend[h][p].at = 0;
             os_atomic_inc(&g_tr_pend_seq);
             g_tr_n[2]++;
@@ -887,7 +965,11 @@ internal void treaty_answer_seen(const struct treaty *t) {
         tr_answer(p, h, word("ds_tr_refused"), 0, 0);
         for (int i = 0; i < pend.n; i++)
             if (!counter && (pend.item[i].kind == TI_PEACE || pend.item[i].kind == TI_ALLIANCE)) { hist_refused(h, p); break; }
-        if (mod_ai(p) && !counter && !tr_only_tributes(&pend)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
+        if (mod_ai(p) && !counter && tr_frees(&pend) == p) {   // its freedom (a threat's: it rebels, freedom_due)
+            int threat = treaty_kind(&pend) == TK_THREAT;
+            freedom_refused(p, h, threat ? -3 : -8);
+            if (!threat) persona_say(pp, L_THEY_REFUSE_FREEDOM, ph, NULL);
+        } else if (mod_ai(p) && !counter && !tr_only_tributes(&pend)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
         if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
         return;
     }
@@ -904,6 +986,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
     if (mod_ai(p)) haggle_clear(p, h);
     snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
     tr_answer(p, h, line, 1, 0);
+    if (mod_ai(p) && tr_frees(&pend) == p) persona_say(pp, L_THEY_GRANT_FREEDOM, ph, NULL);
     if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
 }
 
@@ -912,7 +995,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
 internal void tr_decided(const struct treaty *t, int yes, int words, const char *refusal, const char *what, int step, const struct treaty *counter) {
     ee_player *pf = player_at(t->from), *pt = player_at(t->to);
     char line[800];
-    int ally = 0, peace = 0, vassal = 0;   // vassal: the asked AI becomes the proposer's
+    int ally = 0, peace = 0, vassal = 0, freed = tr_frees(t);   // vassal: the asked AI becomes the proposer's; freed: the vassal set free in it
     for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
     for (int i = 0; i < t->n; i++) vassal |= t->item[i].kind == TI_VASSAL && t->item[i].by == t->to;
     if (yes) {
@@ -925,6 +1008,7 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
         if (ally && !words) persona_say(pt, L_ACCEPT_ALLIANCE, pf, NULL);
         else if (peace && !words) persona_say(pt, L_ACCEPT_PEACE, pf, NULL);
         else if (vassal && !words) persona_say(pt, L_ACCEPT_VASSALAGE, pf, NULL);
+        else if (freed && !words) persona_say(pt, freed == t->to ? L_THEY_GRANT_FREEDOM : L_GRANT_FREEDOM, pf, NULL);
         else if (treaty_kind(t) == TK_THREAT && !words) persona_say(pt, L_GIVE_IN_TO_THREAT, pf, NULL);
         return;
     }
@@ -932,10 +1016,12 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     threat_refused(t);
     tr_answer(t->from, t->to, refusal, 0, 0);
     int threat = treaty_kind(t) == TK_THREAT, human = !mod_ai(t->from) && step && !threat, own = human && counter && counter->n;
+    if (freed == t->from) freedom_refused(freed, t->to, threat ? -3 : -8);
     if (words) ;
     else if (own) persona_say(pt, L_COUNTER_OFFER, pf, NULL);
     else if (human && haggle_tired(t->to, t->from)) persona_say(pt, L_REFUSE_DEAL_TIRED, pf, NULL);
     else if (ally || peace) persona_say(pt, ally ? L_REFUSE_ALLIANCE : L_REFUSE_PEACE, pf, NULL);
+    else if (freed == t->from) persona_say(pt, L_REFUSE_FREEDOM, pf, NULL);
     else if (threat) persona_say(pt, L_DEFY_THREAT, pf, NULL);
     else if (human && vassal) persona_say(pt, L_REFUSE_VASSALAGE, pf, NULL);
     else if (human) persona_say(pt, step >= 4 ? L_REFUSE_DEAL_INSULTED : L_REFUSE_DEAL_LOW, pf, NULL);
@@ -1189,6 +1275,52 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
     treaty_proposed(&t);
     return 1;
 }
+// A VASSAL ASKS FOR ITS FREEDOM (above), or threatens for it: vassal ai's treaty to its lord (*t); why it can't, NULL: it can
+internal const char *freedom_treaty(int ai, int threat, struct treaty *t) {
+    int l = g_lord[pslot(ai)];
+    const char *bad;
+    memset(t, 0, sizeof *t);
+    t->from = (uint8_t)ai, t->to = (uint8_t)l, t->op = TR_PROPOSE, t->n = threat ? 2 : 1;
+    t->item[0].kind = TI_FREE, t->item[0].by = (uint8_t)l;
+    if (threat) t->item[1].kind = TI_WAR, t->item[1].by = (uint8_t)ai, t->item[1].third = (uint8_t)l;
+    if (!mod_ai(ai) || !is_vassal(ai)) return "no vassal of anyone's";
+    if (threat_open(ai, l)) return "its threat to them stands";
+    if (g_tr_pend[l][ai].at) return "its last proposal still waits for their answer";
+    return (bad = treaty_check(t)) != NULL ? word(bad) : NULL;
+}
+internal const char *freedom_wont(int ai, int threat) {   // why AI ai can't ask now, nothing done (ai/deeds.c)
+    struct treaty t;
+    return freedom_treaty(ai, threat, &t);
+}
+internal int freedom_may(int ai, uint32_t now) {   // not asked lately: FREEDOM_AGAIN_MS, longer by its lord's refusals
+    uint32_t last = g_tr_free.asked[ai];
+    int n = g_tr_free.refused[ai];
+    return !last || now < last || last < g_lord_since[ai] || now - last >= FREEDOM_AGAIN_MS << (n < 2 ? n : 2);
+}
+// AI ai asks its lord for its freedom now, threat: or else war: 1 made (answered at once by an AI, waiting for a human), 0 not
+// - *why (may be NULL)
+internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why) {
+    struct treaty t;
+    const char *no = freedom_treaty(ai, threat, &t);
+    if (why) *why = no;
+    if (no) return 0;
+    int l = t.to;
+    if (g_tr_free.asked[ai] < g_lord_since[ai]) g_tr_free.refused[ai] = 0;   // (another lord's)
+    g_tr_free.asked[ai] = now ? now : 1;
+    if (threat) g_tr_made.last[ai][l] = now ? now : 1, g_tr_made.bluff[ai][l] = (uint8_t)(bluff != 0);
+    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min %s its lord P%d (%s) for its freedom%s - its %s, opinion %.0f, power %.0f vs its lord's side %.0f, "
+                       "pays %d%%, refused %d times\n", ai, now / 60000.0, threat ? "threatens" : "asks", l, mod_ai(l) ? "AI" : "human",
+                       !threat ? "" : bluff ? " or else war (a bluff)" : " or else war", regard_role_key(ai, l), g_opinion[ai][l], power_of(ai),
+                       side_power(l, ai), g_tr_share.pct[ai][l], g_tr_free.refused[ai]);
+    persona_say(player_at(ai), threat ? L_DEMAND_FREEDOM : L_ASK_FREEDOM, player_at(l), NULL);
+    treaty_proposed(&t);
+    return 1;
+}
+// whether vassal ai owes its lord the rebellion: its threat for its freedom refused, no bluff (diplo.c diplo_initiative)
+internal int freedom_due(int ai) {
+    int l = g_lord[ai];
+    return l && g_tr_threat.until[ai][l] && !g_tr_threat.leave[ai][l] && !g_tr_made.bluff[ai][l];
+}
 // THE ULTIMATUM (diplo.c ALLIES OF ENEMIES): AI ai to its ally a, allied with the n players who[] the AI is at war
 // with - a treaty of its own, a threat as the diplomacy screen's "or I leave our alliance": a leaves its alliances
 // with them (not with its lord or its vassals: those are not its to leave), or the AI leaves a. Answered as any
@@ -1340,6 +1472,7 @@ internal void treaty_new_game(void) {
     memset(g_tr_llm, 0, sizeof g_tr_llm);
     memset(&g_tr_threat, 0, sizeof g_tr_threat);
     memset(&g_tr_made, 0, sizeof g_tr_made);
+    memset(&g_tr_free, 0, sizeof g_tr_free);
     memset(&g_tr_share, 0, sizeof g_tr_share);
     trade_new_game();
     haggle_new_game();
@@ -1350,7 +1483,8 @@ internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen)
 // treaty: counts, the income shares running, the players' incomes; treaty accept|reject
 // H P: human H's answer to P's proposal waiting for it, as its screen sends it (a test's way without the screen;
 // nothing waiting is no error: a script may ask every minute); treaty share A B PCT: A's income share for B set at
-// once (a test's: no treaty, no answer); treaty surrender A B [PCT] [ask]: A's proposal to AI B that it become A's
+// once (a test's: no treaty, no answer); treaty vassal V L [PCT]: V is L's vassal from now on, allied, with that share, as
+// little asked; treaty surrender A B [PCT] [ask]: A's proposal to AI B that it become A's
 // vassal and give PCT of its income, as A's screen sends it - ask: only what it would take; treaty offer, treaty
 // annoyed: ai/haggle.c
 internal void cmd_treaty(char *out, const char *args) {
@@ -1367,6 +1501,20 @@ internal void cmd_treaty(char *out, const char *args) {
         share_set(h, p, pct);
         os_atomic_inc(&g_tr_pend_seq);
         REPLY("P%d gives P%d %d%% of what it gathers\n", h, p, pct);
+        return;
+    }
+    if (sscanf(args, "vassal %d %d %d", &h, &p, &pct) >= 2) {
+        if (h < 1 || h > PLAYERS_MAX || p < 1 || p > PLAYERS_MAX || h == p || !player_at(h) || !player_at(p) || pct < 0 || pct > SHARE_MAX || pct % SHARE_STEP) {
+            REPLY("error: treaty vassal V L [0|25|50|75] - two players in the game\n");
+            return;
+        }
+        uint32_t now = game_time();
+        tr_relation(h, p, REL_ALLIED, now);
+        g_lord[h] = p;
+        g_lord_since[h] = now ? now : 1;
+        share_set(h, p, pct);
+        os_atomic_inc(&g_tr_pend_seq);
+        REPLY("P%d is the vassal of P%d and gives it %d%% of what it gathers\n", h, p, pct);
         return;
     }
     if (sscanf(args, "surrender %d %d %d", &h, &p, &pct) >= 2) {

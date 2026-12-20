@@ -170,6 +170,31 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You're a little one, {them}! Stand behind me - be my vassal, and I thump whoever touches you!",
         "Hey, {them}! Nobody hits my people but me. Swear to me and I'll look after you!",
     ],
+    // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_freedom => [
+        "Hey, {them}! I'm bigger than you now! Let me go and we're still mates, all right? Equals!",
+        "I've thumped everybody you pointed at, {them}! Now let me off the leash! We stay friends, promise!",
+    ],
+    demand_freedom => [
+        "That's IT, {them}! Nobody bosses me around! Let me go or I'll thump YOU!",
+        "I've had it with yes-my-lord, {them}! Set me free right now, or it's on!",
+    ],
+    they_grant_freedom => [
+        "Ha! Free! You're all right, {them}! Anyone bothers you, you call me!",
+        "Yes! I KNEW you were a good one, {them}! Mates!",
+    ],
+    they_refuse_freedom => [
+        "WHAT? No?! Grrr. Fine, {them}. FINE. But I'm not happy!",
+        "I asked NICELY, {them}! That was me being nice!",
+    ],
+    grant_freedom => [
+        "Ahh, go on then, {them}! You're too big to carry around anyway! Mates?",
+        "All right, all right, you're free, {them}! But we still fight on the same side!",
+    ],
+    refuse_freedom => [
+        "No way, {them}! You're with ME! I won you fair and square!",
+        "Let you go? Ha! Forget it, {them}!",
+    ],
     refuse_deal_low => [
         "Nah, more! Come on, {them}!",
         "Is that all, {them}? Dig deeper!",

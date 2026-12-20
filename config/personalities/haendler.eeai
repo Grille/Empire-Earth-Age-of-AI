@@ -190,6 +190,31 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A small firm does well under a large one, {them}. Become my vassal - my protection, for a fair share.",
         "I offer you insurance, {them}: my protection, as my vassal. The premium is reasonable.",
     ],
+    // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_freedom => [
+        "Our contract has served us both, {them}, but I have outgrown the terms. Let us renegotiate: no lord, no vassal - partners.",
+        "I propose a management buyout, {them}: my freedom, and you keep me as a partner. Good for both books.",
+    ],
+    demand_freedom => [
+        "I am giving notice, {them}. Release me, and we stay partners. Otherwise this gets very expensive for you.",
+        "The contract ends, {them}. With your signature, or with my mercenaries.",
+    ],
+    they_grant_freedom => [
+        "A pleasure doing business with you, {them}. Partners, then - and my books do not forget a good turn.",
+        "Signed and sealed, {them}. You have just made the best investment of your life.",
+    ],
+    they_refuse_freedom => [
+        "Declined? I note it, {them}. With interest.",
+        "Then the old terms stand, {them}. They are getting worse for you every day.",
+    ],
+    grant_freedom => [
+        "You are worth more to me as a partner than as a servant, {them}. The contract is dissolved.",
+        "Agreed, {them}. The cost of keeping you has passed the profit. Partners?",
+    ],
+    refuse_freedom => [
+        "A well-run branch, and you want me to give it away, {them}? No.",
+        "The contract has no such clause, {them}. You stay.",
+    ],
     refuse_deal_low => [
         "The figures do not quite add up, {them}. A little more on your side.",
         "We are still apart on the price, {them}.",

@@ -213,6 +213,12 @@ class player
     /// my vassal, a threat between us stands
     [deed]
     extern bool leave_alliance(player b);
+    /// as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line
+    /// ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is
+    /// not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after
+    /// refusals)
+    [deed]
+    extern bool demand_freedom(player b, bool threat = false, bool bluff = false);
     /// a script's: p.win() - the player is victorious, as a scenario's Victory: the game is over, the others lose
     [effect]
     extern void win();

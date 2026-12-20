@@ -579,8 +579,10 @@ internal int lc_demand(ee_player *pl, int ai, uint32_t now);     // ... a demand
 internal int lc_res(int ai, int j);                              // ... the resource AI ai claims a mine of from j (0: none)
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
-enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE };       // ... its deeds (saved: new ones at the end)
+enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF };       // ... its deeds (saved: new ones at the end)
 internal int deed_ask(int ai, int what, int j);
+internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
+internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);
 internal const char *deed_refused(int ai, int what, int j, uint32_t now);   // ... why it can't be done now (NULL: it can)
 internal void deeds_new_game(void);
 internal int lc_target(int ai);                                  // ... the territory its pushes go for first (-1)
@@ -1520,14 +1522,20 @@ internal void pairs_dump(char *out, int ai, int allies) {
 
 // AI ai's own initiative (every 60 s)
 internal void diplo_initiative(ee_player *pl, int ai, uint32_t now) {
-    if (!g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || now < 600000) return;
+    if (!g_ai_diplomacy || TEAMS_LOCKED || scenario_game()) return;
+    int due = is_vassal(ai) ? 0 : threat_due(ai);   // its threat refused, no bluff: the war, before anything else (ai/treaty.c AN AI THREATENS) - whenever it threatened
+    if (due) { peace_break(pl, ai, due, now, 1); return; }
     if (is_vassal(ai)) {   // (no diplomacy of its own: diplo.c VASSALS)
         int l = g_lord[ai];
-        if (regard_dislikes(ai, l) && g_mem.part[ai][l][OP_SERVITUDE] <= -5) persona_say(pl, L_RESENT_LORD, player_at(l), NULL);   // (its cooldown)
+        if (freedom_due(ai)) {   // its threat for its freedom refused, no bluff: the war
+            if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min rebels: its lord P%d refused to set it free\n", ai, now / 60000.0, l);
+            rebel_now(pl, ai, now);
+            return;
+        }
+        if (now >= 600000 && regard_dislikes(ai, l) && g_mem.part[ai][l][OP_SERVITUDE] <= -5) persona_say(pl, L_RESENT_LORD, player_at(l), NULL);   // (its cooldown)
         return;
     }
-    int due = threat_due(ai);   // its threat refused, no bluff: the war, before anything else (ai/treaty.c AN AI THREATENS)
-    if (due) { peace_break(pl, ai, due, now, 1); return; }
+    if (now < 600000) return;
     if (wn_diplo(pl, ai, now)) return;   // another side about to win by its Wonders (ai/wonders.c)
     int lead = strongest_enemy(pl, ai);
     // alliance against the leader (decide seek_ally: me = pl, enemy = the leader; ally_score: them = the candidate)
@@ -2783,6 +2791,13 @@ internal void cmd_diplo(char *out, const char *args) {
         const char *why = !mod_ai(a) || !is_vassal(a) ? "no vassal of anyone's" : deed_refused(a, DEED_WAR, g_lord[a], game_time());
         if (!why) rebel_now(player_at(a), a, game_time());
         REPLY("P%d %s%s\n", a, why ? "doesn't rebel: " : "rebels", why ? why : "");
+        return;
+    }
+    if (sscanf(args, "freedom %d", &a) == 1) {   // diplo freedom V [threat|bluff]: vassal V asks its lord for its freedom, now, whatever its rules say
+        const char *why = NULL;
+        int bluff = strstr(args, "bluff") != NULL, threat = bluff || strstr(args, "threat") != NULL, l = g_lord[pslot(a)];
+        if (!freedom_make(pslot(a), game_time(), threat, bluff, &why)) { REPLY("P%d doesn't ask for its freedom: %s\n", a, why ? why : "?"); return; }
+        REPLY("P%d %s P%d for its freedom: %s\n", a, threat ? "threatens" : "asks", l, !g_lord[pslot(a)] ? "set free" : mod_ai(l) ? "refused" : "waits for the answer");
         return;
     }
     if (sscanf(args, "peace %d", &a) == 1) {   // diplo peace A: whom AI A is at peace with, since when, and why it keeps each (PEACE BROKEN) - nothing done

@@ -236,6 +236,31 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Darling {them}, you are so small and the world is so rough. Come under my wing - be mine, and nothing will happen to you.",
         "Such a pretty little realm, {them}, and so unguarded. Let me look after it: become my vassal.",
     ],
+    // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_freedom => [
+        "Darling {them}, we have rather outgrown this arrangement, haven't we? Set me free, and I stay at your side - because I want to.",
+        "You have been such a charming lord, {them}. You would make an even more charming ally. Let me go, and see.",
+    ],
+    demand_freedom => [
+        "I have been sweet about it long enough, {them}. Open the cage, or I shall have to break it - and whatever stands around it.",
+        "Darling {them}, this ends today. As friends, or the other way. You choose.",
+    ],
+    they_grant_freedom => [
+        "Free! You do have a heart, {them}. I knew it all along. We shall be wonderful allies.",
+        "How gallant, {them}. I never forget those who open a door for me.",
+    ],
+    they_refuse_freedom => [
+        "No? What a pity, {them}. Then I smile and serve. You do know that smile, don't you?",
+        "As you wish, my lord. I only asked. I shall not forget that I had to.",
+    ],
+    grant_freedom => [
+        "How could I keep you, {them}? Off you go. But do stay close - you are still mine to dine with.",
+        "You have grown so, {them}. Very well, I let you go. A favour like that is worth remembering.",
+    ],
+    refuse_freedom => [
+        "Let you go, {them}? But I have only just got used to you. No.",
+        "Oh, {them}. One does not give away the best piece of the collection.",
+    ],
     refuse_deal_low => [
         "Almost charming, {them}. Try a little harder.",
         "Darling {them}, surely you can do better than that.",

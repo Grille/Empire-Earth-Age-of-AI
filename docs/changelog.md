@@ -289,6 +289,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   rebels when the moment is there: when it and those already at war with its lord are together strong enough
   against the lord's side (1 to 3 times, by its loyalty and pride). As a lord you keep a vassal by taking a
   smaller share, giving, fighting its enemies - or by staying out of wars you cannot win.
+- **Diplomacy - a vassal can be set free, and stay an ally:** until now a vassal could only rebel. A computer player that
+  has grown about as strong as its lord now asks to be set free: the two stay allied, as equals, and the share of its
+  income it paid ends. One that dislikes its lord - and Khan Temur always - says "or else war" and rebels when refused;
+  one that likes its lord stays a vassal, thinks less of it and asks again later. As its lord you get the request as a
+  card with Accept and Reject; letting it go makes a friend that lasts. On the diplomacy screen the item "Freedom for
+  the vassal" stands where "Becomes a vassal" does for others: give a vassal its freedom, sell it, or ask your own lord
+  for yours. A computer player lets a strong vassal go rather than risk a rebellion, and wants a lot for a weak one.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
@@ -574,6 +581,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   in conditions: `me.peace_minutes(p)`, `p.same_side(q)`, `p.side_strength(me)`, `me.common_cause(p)`, `me.dislikes(p)`,
   `p.income_share(me)`, `p.gave_in_minutes(me)`, `me.claim_minutes(p)`, `me.vassal_minutes`, `me.attitude(p, "war")`,
   and `chance(10%, 1min)`. See "on_second" in the personalities' README.
+- **A vassal's freedom:** `me.demand_freedom(lord)`, with `true` as "or else war"; `attitude` has `freedom` (its chance a
+  minute) and `freedom_threat`, `memory` has `freed`. New lines: `ask_freedom`, `demand_freedom`, `they_grant_freedom`,
+  `they_refuse_freedom` and, as the lord, `grant_freedom`, `refuse_freedom`. A personality without them uses the mod's.
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one
   that starts with `they_` what the other player did (`they_accept_vassalage`). The handlers (`on_<key>`) and the
   language model's texts (`sit_<key>`, `pair_<key>`) changed with them. An old name in a personality of yours is a

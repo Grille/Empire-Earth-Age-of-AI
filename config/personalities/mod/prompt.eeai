@@ -318,6 +318,18 @@ prompt = {
     sit_accept_alliance => "{them} offered you an alliance, and you accept it: you are allies now",
     // in braces: {them}
     sit_refuse_alliance => "{them} offered you an alliance, and you refuse it",
+    // in braces: {them}
+    sit_ask_freedom => "you are the vassal of {them} and have grown as strong as they are: you ask them to set you free and stay your ally, as equals",
+    // in braces: {them}
+    sit_demand_freedom => "you are the vassal of {them} and will not serve any longer: they set you free and stay your ally, or you go to war with them",
+    // in braces: {them}
+    sit_they_grant_freedom => "you were the vassal of {them}, and they set you free: you are still allied, as equals now",
+    // in braces: {them}
+    sit_they_refuse_freedom => "you asked {them}, your lord, to set you free, and they refuse: you remain their vassal, and you resent it",
+    // in braces: {them}
+    sit_grant_freedom => "{them}, your vassal, wants to be free, and you agree: they serve you no longer, you are still allied, as equals now",
+    // in braces: {them}
+    sit_refuse_freedom => "{them}, your vassal, wants to be free, and you refuse: they remain your vassal",
     // in braces: {them} {enemy}
     sit_offer_alliance => "you offer {them} an alliance against {enemy}, your common enemy",
     // in braces: {them}
@@ -451,6 +463,18 @@ prompt = {
     pair_accept_alliance => "{me} accepted the alliance {them} offered: they are allies now",
     // in braces: {me} {them}
     pair_refuse_alliance => "{me} refused the alliance {them} offered",
+    // in braces: {me} {them}
+    pair_ask_freedom => "{me}, the vassal of {them}, has outgrown its lord and asks to be set free and stay an ally, as equals",
+    // in braces: {me} {them}
+    pair_demand_freedom => "{me}, the vassal of {them}, demands to be set free and stay an ally - or it goes to war with its lord",
+    // in braces: {me} {them}
+    pair_they_grant_freedom => "{them} set its vassal {me} free: the two are still allied, as equals now",
+    // in braces: {me} {them}
+    pair_they_refuse_freedom => "{them} refuses to set its vassal {me} free, who asked for it and resents the answer",
+    // in braces: {me} {them}
+    pair_grant_freedom => "{me} sets its vassal {them} free: the two are still allied, as equals now",
+    // in braces: {me} {them}
+    pair_refuse_freedom => "{me} refuses to set its vassal {them} free",
     // in braces: {me} {them} {enemy}
     pair_offer_alliance => "{me} offers {them} an alliance against {enemy}, their common enemy",
     // in braces: {them} {me}

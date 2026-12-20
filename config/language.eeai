@@ -2049,6 +2049,16 @@ ds_ti_leave_with = {
     pl = "Zerwać sojusz z",
     ru = "Выйти из союза с",
 }
+ds_ti_free = {
+    en = "Freedom for the vassal",
+    de = "Freiheit für den Vasallen",
+    fr = "Liberté pour le vassal",
+    es = "Libertad para el vasallo",
+    it = "Libertà per il vassallo",
+    pt_br = "Liberdade para o vassalo",
+    pl = "Wolność dla wasala",
+    ru = "Свобода вассалу",
+}
 ds_ti_vassal = {
     en = "Becomes a vassal",
     de = "Wird Vasall",
@@ -2339,6 +2349,16 @@ ds_tr_r_vassal = {
     pt_br = "só um jogador do computador que não seja vassalo pode sê-lo",
     pl = "tylko gracz komputerowy, który nie jest wasalem, może nim zostać",
     ru = "вассалом может стать только компьютерный игрок, который им ещё не является",
+}
+ds_tr_r_free = {
+    en = "only a lord can set its own vassal free",
+    de = "nur ein Lehnsherr kann seinen eigenen Vasallen freigeben",
+    fr = "seul un suzerain peut libérer son propre vassal",
+    es = "solo un señor puede liberar a su propio vasallo",
+    it = "solo un signore può liberare il proprio vassallo",
+    pt_br = "só um senhor pode libertar o seu próprio vassalo",
+    pl = "tylko pan może uwolnić własnego wasala",
+    ru = "только сюзерен может освободить своего вассала",
 }
 ds_tr_r_leave_vassal = {
     en = "a vassal and its lord don't part this way",
@@ -2749,6 +2769,16 @@ ds_in_threatens_see = {
     pt_br = "ameaça você - 3 minutos para responder (Diplomacia)",
     pl = "grozi ci - 3 minuty na odpowiedź (Dyplomacja)",
     ru = "угрожает вам - 3 минуты на ответ (Дипломатия)",
+}
+ds_free_unanswered = {
+    en = "The request for freedom went unanswered.",
+    de = "Die Bitte um Freiheit blieb unbeantwortet.",
+    fr = "La demande de liberté est restée sans réponse.",
+    es = "La petición de libertad quedó sin respuesta.",
+    it = "La richiesta di libertà è rimasta senza risposta.",
+    pt_br = "O pedido de liberdade ficou sem resposta.",
+    pl = "Prośba o wolność pozostała bez odpowiedzi.",
+    ru = "Просьба о свободе осталась без ответа.",
 }
 ds_threat_unanswered = {
     en = "The threat went unanswered: refused.",
@@ -3296,6 +3326,16 @@ mem_servitude = {
     pt_br = "fardo do vassalo",
     pl = "ciężar wasala",
     ru = "бремя вассала",
+}
+mem_freed = {
+    en = "set it free",
+    de = "gab ihm die Freiheit",
+    fr = "lui a rendu sa liberté",
+    es = "le devolvió la libertad",
+    it = "gli ha ridato la libertà",
+    pt_br = "devolveu-lhe a liberdade",
+    pl = "przywrócił mu wolność",
+    ru = "вернул ему свободу",
 }
 mem_threatened = {
     en = "threats",

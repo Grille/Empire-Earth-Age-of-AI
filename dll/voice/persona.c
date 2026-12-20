@@ -75,6 +75,8 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
     { "refuse_deal_insulted", 100, 15, A_NAME }, { "refuse_deal_tired", 100, 30, A_NAME },
     { "counter_offer", 100, 15, A_NAME }, { "claim_mine", 100, 0, A_NAME }, { "threaten_over_mine", 100, 0, A_NAME },
     { "accept_alliance", 100, 0, A_NAME }, { "refuse_alliance", 100, 60, A_NAME },
+    { "ask_freedom", 100, 0, A_NAME }, { "demand_freedom", 100, 0, A_NAME }, { "they_grant_freedom", 100, 0, A_NAME },
+    { "they_refuse_freedom", 100, 0, A_NAME }, { "grant_freedom", 100, 0, A_NAME }, { "refuse_freedom", 100, 0, A_NAME },
 };
 // THE KEYS' OLD NAMES (until 2026-12-20; the player: "some of the keys are a bit ambiguous, is the ai asking? is it
 // answering?"): a key says what the AI does, one with they_ what the other player did. A file with an old name is told the
@@ -447,7 +449,8 @@ internal const enum line_kind k_must[] = {
     L_THEY_KEEP_SPOILS, L_PASS_ON_SPOILS, L_END_ALLIANCE, L_RESENT_LORD, L_COMPLAIN_TO_ALLY, L_OFFER_TRADE,
     L_THEY_ALLY_WITH_ENEMY, L_WITHDRAW_OFFER, L_OFFER_PEACE, L_OFFER_PROTECTION, L_REFUSE_DEAL_LOW,
     L_REFUSE_DEAL_INSULTED, L_REFUSE_DEAL_TIRED, L_COUNTER_OFFER, L_CLAIM_MINE, L_THREATEN_OVER_MINE, L_ACCEPT_ALLIANCE,
-    L_REFUSE_ALLIANCE,
+    L_REFUSE_ALLIANCE, L_ASK_FREEDOM, L_DEMAND_FREEDOM, L_THEY_GRANT_FREEDOM, L_THEY_REFUSE_FREEDOM, L_GRANT_FREEDOM,
+    L_REFUSE_FREEDOM,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);

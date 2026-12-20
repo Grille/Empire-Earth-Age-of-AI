@@ -250,6 +250,18 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     accept_alliance => [],
     // {them} offered you an alliance, and you refuse it - heard by {them} only (at most every 60 s, without a line: refuse_peace)
     refuse_alliance => [],
+    // you are the vassal of {them} and have grown as strong as they are: you ask them to set you free and stay your ally, as equals - heard by {them} only
+    ask_freedom => [],
+    // you are the vassal of {them} and will not serve any longer: they set you free and stay your ally, or you go to war with them - heard by {them} only
+    demand_freedom => [],
+    // you were the vassal of {them}, and they set you free: you are still allied, as equals now - heard by {them} only
+    they_grant_freedom => [],
+    // you asked {them}, your lord, to set you free, and they refuse: you remain their vassal, and you resent it - heard by {them} only
+    they_refuse_freedom => [],
+    // {them}, your vassal, wants to be free, and you agree: they serve you no longer, you are still allied, as equals now - heard by {them} only
+    grant_freedom => [],
+    // {them}, your vassal, wants to be free, and you refuse: they remain your vassal - heard by {them} only
+    refuse_freedom => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and
