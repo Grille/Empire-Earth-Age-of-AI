@@ -568,7 +568,7 @@ task: a poll left running after its caller gave up keeps sending commands to wha
 - `dscreen [close | game | select P | rows | say TEXT | tr ...]`: the mod's diplomacy screen (screens/diplomacy.c)
   shown whatever `diplomacy_screen` says, or closed (when it is the top form), or the game's own (form 27) shown - to
   compare: `shot` then; `select P` as a click on P's row, `rows` the screen's texts (the rows with the dot's relation,
-  the header, the timeline, a proposal's card, your offer with its amounts and its last answer, the items - a grey
+  the header, the timeline - a line of the talk with its coloured words and their colours after it -, a proposal's card, your offer with its amounts and its last answer, the items - a grey
   one with its reason -, Propose's text: what the offer is), `say TEXT` TEXT sent to the player selected as Send does (`say -`: the line
   written, as Enter - Enter itself comes through the keyboard device, not from the pipe; `wtype` types into the line
   after a `vclick` on it); your offer to the player selected:
