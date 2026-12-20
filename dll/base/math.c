@@ -42,3 +42,15 @@ internal float det_log2f(float x) {
     float t = (b.f - 1.0f) / (b.f + 1.0f), t2 = t * t;
     return (float)e + 2.0f * t * (1.0f + t2 * (1.0f / 3 + t2 * (1.0f / 5 + t2 * (1.0f / 7)))) * 1.44269504f;
 }
+// a chance of p within `whole`, asked every `step` (the same unit): the chance of each time, 1 - (1 - p)^(step / whole).
+// Plain arithmetic, the same bits on every PC: ln(1 - p) = -2 atanh(p / (2 - p)) and e^x by their series
+internal double det_chance_step(double p, double step, double whole) {
+    if (!(p > 0)) return 0;
+    if (p >= 1) return 1;
+    double t = p / (2 - p), t2 = t * t, term = t, x = 0;
+    for (int k = 1; k < 4000 && term > 1e-18; k += 2) { x += term / k; term *= t2; }
+    x *= 2 * step / whole;   // what is left over: e^-x
+    double q = 1, e = 1;
+    for (int k = 1; k < 200 && q > 1e-18; k++) { q *= x / k; e += q; }
+    return 1 - 1 / e;
+}

@@ -504,12 +504,12 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
             if (xkey_is(key, p->field_name[i])) { tl_error(l, "a name of a field (name: type) too - one of them"); return; }
         if (!strncmp(key, "on_", 3)) {   // on_<situation>() { ... }: its handler - a situation's, no parameters, statements
             size_t n = strcspn(key + 3, "(");
-            int k = 0;
+            int k = 0, second = n == 6 && !strncmp(key + 3, "second", 6);   // (on_second(): persona_second)
             while (k < L_N && (strlen(k_lines[k].key) != n || strncmp(key + 3, k_lines[k].key, n))) k++;
-            if (k == L_N) { line_unknown(l, key + 3, n, "on_"); return; }
+            if (k == L_N && !second) { line_unknown(l, key + 3, n, "on_"); return; }
             if (strcmp(key + 3 + n, "()") || v->src[0] != X_BODY) {
                 char why[120];
-                snprintf(why, sizeof why, "a handler takes nothing and runs statements: on_%s() { ... }", k_lines[k].key);
+                snprintf(why, sizeof why, "a handler takes nothing and runs statements: on_%s() { ... }", second ? "second" : k_lines[k].key);
                 tl_error(l, why);
                 return;
             }
@@ -1911,12 +1911,31 @@ internal int persona_field_set(struct xctx *c, const char *name, const struct xv
 // are what the AI's decide expressions read, so them is only the given other (not this PC's player or a spectator's
 // stand-in) and chance(), a list's item draw from the decisions' generator - every PC runs it and must get the same.
 // Its callers raise it on every PC alike (the situation from game state, not from who plays at this PC).
+internal int persona_handler(ee_player *pl, const char *on, ee_player *other, ee_player *third, double second);
 internal void persona_on(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third) {
-    const struct persona *p = pl ? persona_of(pl) : NULL;
-    if (pl && !p && g_has_computer) p = &g_computer;
-    if (!p) return;
     char name[48];
     snprintf(name, sizeof name, "on_%s", k_lines[k].key);
+    persona_handler(pl, name, other, third, 0);
+}
+// ON_SECOND() (the player 2026-12-20; ai/deeds.c): what the AI does of its own accord, run once a second - a handler
+// like the others, but of no situation: no them in it (expr.c: a mistake when the file is read), enemy its strongest
+// enemy or nobody, as in its decide expressions. seconds: since it last ran, for chance(p, time)
+internal void persona_second(ee_player *pl, ee_player *enemy, double seconds) {
+    static uint8_t told[PLAYER_SLOTS];
+    int i = pslot(player_get_index(pl));
+    if (persona_handler(pl, "on_second", NULL, enemy, seconds)) told[i] = 0;
+    else if (!told[i]) {   // each second the same mistake: in the log once (x_error has told what it is)
+        told[i] = 1;
+        if (g_log) fprintf(g_log, "# persona: P%d %s: on_second() stops at a mistake - each second until it is mended\n", i, persona_of(pl) ? persona_of(pl)->file : "computer");
+    }
+}
+// handler `on` of pl's personality run; 0: a mistake in it (none there: 1)
+internal int persona_handler(ee_player *pl, const char *on, ee_player *other, ee_player *third, double second) {
+    const struct persona *p = pl ? persona_of(pl) : NULL;
+    if (pl && !p && g_has_computer) p = &g_computer;
+    if (!p) return 1;
+    char name[48];
+    os_strcpyn(name, on, sizeof name - 2);
     for (int i = -1; i < p->nlayer; i++) {
         const struct persona *q = i < 0 ? p : p->layer[i];
         const char *par;
@@ -1926,8 +1945,10 @@ internal void persona_on(ee_player *pl, enum line_kind k, ee_player *other, ee_p
         line_ctx_init(&l, pl, other, third);
         l.c.other = other;
         l.c.game = 1;
+        l.c.second = second;
         l.c.vars[0] = &q->vars;
         os_strcat(name, "()");
+        if (second) return x_eval(name, &l.c, &v);
 #ifdef EE_MOD_NATIVE
         // (OpenEE64: a host's file whose handlers always fail must not fill the log: the first 100 of a game)
         if (!x_eval(name, &l.c, &v) && g_log && g_handler_fails++ < 100)
@@ -1935,8 +1956,9 @@ internal void persona_on(ee_player *pl, enum line_kind k, ee_player *other, ee_p
         if (!x_eval(name, &l.c, &v) && g_log)
 #endif
             fprintf(g_log, "# persona: P%d %s.%s: a mistake (told above)\n", (int)pslot(player_get_index(pl)), q->file, name);
-        return;
+        return 1;
     }
+    return 1;
 }
 internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third);
 internal int persona_say(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third) {

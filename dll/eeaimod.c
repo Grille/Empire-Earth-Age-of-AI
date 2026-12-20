@@ -665,6 +665,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/clearing.c"      // clearing ground: buildings no longer of use taken down where a wanted one finds no spot (build.c)
 #include "ai/build.c"         // building by territory: fields, a Settlement and a tower by every mine - the same
 #include "ai/landclaim.c"     // THE CLAIM ON ANOTHER'S MINE: no mine left to settle, so it wants a neighbour's - said, traded for, demanded
+#include "ai/deeds.c"         // what an AI does of its own accord: its personality's on_second, and the deeds it asks for there
 #include "ai/research.c"      // research by rank: the Town Center's, University's and Hospital's, the fielded lines', the epoch, the rest
 #include "ai/exits.c"         // the exits: a production building's way out kept clear of the AI's idle units
 #include "ai/scen_targets.c"   // a scenario's attack and defend targets (the trigger Modify AI Military Target)
@@ -918,6 +919,7 @@ internal void x_host_install(void) {
     g_x_host.field_set = persona_field_set;
     g_x_host.value_kind = XK_PLAYER;
     g_x_host.get = x_obj_get;
+    g_x_host.deed = x_is_deed;
     g_ini_eval = x_const_eval;
     g_ini_eval_vec2 = x_const_vec2;
 }

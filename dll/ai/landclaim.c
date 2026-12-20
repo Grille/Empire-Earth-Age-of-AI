@@ -37,7 +37,7 @@
 // - ONE AFTER THE OTHER: a human hears no offer and no demand of a claim within LC_APART_MS of another's.
 // - THE WAR FOR IT (the player 2026-12-16, to the second step: "go ahead with the second step"): the claim LC_DEMAND_MS old
 //   and no deal holding it, the share of its peaces with the holder it ends grows by the personality's attitude.claim_<role>
-//   x attitude.claim_war (lc_war; diplo.c peace_break_why: PEACE BROKEN's rules, its threat first as before any such war).
+//   x attitude.claim_war (mod/computer.eeai end_peace, by me.claim_minutes: lc_minutes; its threat first as before any such war).
 //   At war with the holder, however it began, its force goes for the mine: the enemy buildings in the mine's territory count
 //   LC_ATTACK times where the shares are dealt (territories.c etw), and a push from beside it goes there before any richer
 //   neighbour (stations.c; across the water too, with no enemy beside it by land). Never with attitude.attack_<role> 0.
@@ -280,13 +280,11 @@ internal const char *lc_demand_why(ee_player *pl, int ai, uint32_t now, double *
     *chance = (100 - trait(pl, T_LOYALTY)) * trait(pl, T_AGGRESSION) * share * (age < 1 ? 1 : age > 3 ? 3 : (double)age);
     return NULL;
 }
-// what its claim adds to the share of its peaces with player j it ends (diplo.c peace_break_why)
-internal double lc_war(ee_player *pl, int ai, int j, uint32_t now) {
+// how long it has claimed a mine of j's that no deal holds and that it hasn't demanded some of yet (-1: none) - the texts'
+// me.claim_minutes(p)
+internal int lc_minutes(int ai, int j, uint32_t now) {
     const struct lc_st *c = &g_lc[pslot(ai)];
-    double role, part;
-    if (!lc_ask(ai, j) || c->gone || now - c->since < LC_DEMAND_MS || lc_eased_now(c, ai, now)) return 0;
-    if (!regard_attitude(pl, ai, j, "claim", &role) || role <= 0) return 0;
-    return persona_value(pl, player_at(j), "attitude.claim_war", &part, NULL, 0) == 1 && part > 0 ? role * part : 0;
+    return !lc_ask(ai, j) || c->gone || lc_eased_now(c, ai, now) ? -1 : (int)((now - c->since) / 60000u);
 }
 // the territory of the mine it claims of an enemy (-1: none)
 internal int lc_target(int ai) {
@@ -347,8 +345,6 @@ internal int lc_cmd(char *out, const char *args) {
           lc_eased_now(c, a, now) ? ", at rest: a deal" : "", lc_bank(a, c->res) ? "short of it" : "enough of it", c->told & LC_OFFERED ? ", its offer made" : "", c->told & LC_DEMANDED ? ", its demand made" : "");
     int lt = lc_target(a);
     if (lt >= 0) REPLY("  at war with them: its pushes beside territory %d go there first\n", lt);
-    double wr = lc_war(pl, a, c->j, now);
-    if (wr > 0) REPLY("  it adds %.0f%% to the share of its peaces with them it ends (diplo peace %d)\n", wr * 100, a);
     if (why) REPLY("  no demand: %s\n", why); else REPLY("  a demand with %.1f%% a minute\n", ch / 1000.0);
     return 1;
 }

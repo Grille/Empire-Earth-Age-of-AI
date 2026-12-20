@@ -105,11 +105,13 @@ def read_all():   # {class name: Kind} of every file in dll_cs/lang/
     return out
 
 
-def xm_kind(m):   # a player member's kind in relations.c's terms (XM_ ...): a value, a player, a relation, a method, an effect
+def xm_kind(m):   # a player member's kind in relations.c's terms (XM_ ...): a value, a player, a relation, a method, an effect, a deed
     if m.has('relation'):
         return 'XM_REL'
     if m.has('effect'):
         return 'XM_DO'
+    if m.has('deed'):
+        return 'XM_DEED'
     if m.has('method'):
         return 'XM_FILTER'
     return 'XM_LINK' if m.type.rstrip('?') == 'player' else 'XM_PLAYER'

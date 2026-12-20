@@ -22,8 +22,8 @@ persona += src('players.c')   # the player colours (game/players.c)
 lang = lang_read.read_all()   # the players' values and relations, the texts' own names, the game's members (dll_cs/lang/)
 members = [(m.name, lang_read.xm_kind(m)) for m in lang['player'].members]
 globals_ = [m.name for m in lang['situation'].members] + [m.name for m in lang['game'].members if m.arity[0] < 0]
-member_names = [n for n, k in members if k not in ('XM_REL', 'XM_FILTER', 'XM_DO')]
-relations = [n for n, k in members if k in ('XM_REL', 'XM_FILTER', 'XM_DO')]   # called: A.kills(B), A.count(kind.towers), p.win()
+member_names = [n for n, k in members if k not in ('XM_REL', 'XM_FILTER', 'XM_DO', 'XM_DEED')]
+relations = [n for n, k in members if k in ('XM_REL', 'XM_FILTER', 'XM_DO', 'XM_DEED')]   # called: A.kills(B), A.count(kind.towers), p.win()
 game_members = [m.name for m in lang['game'].members]   # game.time ...
 # without a player: the globals (opinion, at_war, allied among them: mine with them), my epoch and traits (me.)
 bare = globals_ + ['epoch'] + \

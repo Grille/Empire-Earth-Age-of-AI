@@ -137,10 +137,11 @@ internal const char *x_code_placeholders(const char *file, const char *sec, cons
     if (!strcmp(sec, "lines")) return " tribute tribute_total ";   // a personality's line (line_ctx_init)
     return all;
 }
-// the names the code guarantees for a key (g_x_host.has): lord where only a vassal's texts are said (diplo.c: is_vassal;
+// the names the code guarantees for a key (g_x_host.has; !them: nobody there): lord where only a vassal's texts are said (diplo.c: is_vassal;
 // diplo_vassal the diplomacy screen's vassal rows)
 internal const char *x_code_has(const char *file, const char *sec, const char *key) {
     (void)file;
+    if (!*sec && !strcmp(key, "on_second()")) return " !them ";   // of no one (persona.c ON_SECOND)
     if (!strcmp(sec, "system") && (!strcmp(key, "vassal_ask_lord") || !strcmp(key, "diplo_vassal"))) return " lord ";
     if (!strcmp(sec, "prompt") && !strcmp(key, "terms_vassal")) return " lord ";
     if (!os_strcmpi(file, "language.eeai") && !strcmp(sec, "vassal_of")) return " lord ";   // used in diplo_vassal only

@@ -83,6 +83,8 @@ class player
     float talk;
     /// its lord, the player it capitulated to - a player: them.lord.name, lord == them; nothing when it has none
     player? lord;
+    /// how long it has served its lord - nothing when it has none
+    int? vassal_minutes;
     /// its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100
     [set]
     int food;
@@ -137,6 +139,36 @@ class player
     /// how long A and B have been allied - nothing when they are not
     [relation]
     extern int? alliance_minutes(player b);
+    /// how long A and B have been at peace: neither at war nor allied (one of them an AI) - nothing when they are not
+    [relation]
+    extern int? peace_minutes(player b);
+    /// 1 when A and B are on one side: allied with each other, or through others (an ally's ally)
+    [relation]
+    extern bool same_side(player b);
+    /// the strength of A and all on its side together, B not counted - whom B would have against it: p.side_strength(me)
+    [relation]
+    extern int side_strength(player b);
+    /// 1 while AI A dislikes B: its opinion under regard.disliked, or a betrayal it still holds against B - as it is now,
+    /// where role(p) follows only once it has been so for some minutes
+    [relation]
+    extern bool dislikes(player b);
+    /// 1 while AI A and its ally B have a common enemy - or had one until lately: within regard.common_cause minutes
+    [relation]
+    extern bool common_cause(player b);
+    /// the share of what it gathers that A gives B, by a treaty or as its vassal: 25%, 50%, 75% - 0 without one
+    [relation]
+    extern float income_share(player b);
+    /// minutes since A last gave in to a threat of B's - nothing when it never did
+    [relation]
+    extern int? gave_in_minutes(player b);
+    /// how long AI A has claimed a mine of B's (claim) - nothing without a claim, while a deal for that resource
+    /// holds it, after A demanded some of it already, and while A has enough of it
+    [relation]
+    extern int? claim_minutes(player b);
+    /// what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, "war") is
+    /// attitude.war_<role> of p's role, 0 while p has none - or of a row without roles: me.attitude(p, "bluff")
+    [relation]
+    extern float attitude(player b, text row);
     /// how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is
     /// war, not betrayal) - (B, minutes): in the last minutes; in they_betray the betrayals before the one it is about
     [relation]
@@ -166,6 +198,21 @@ class player
     /// units), me.kills(them, 10, kind.tank), them.kills(me, 20, buildings)
     [relation]
     extern int kills(player b, float minutes = 0, filter of = default);
+    /// I go to war with B: on an ally - the alliance betrayed - and on all on its side (my line betray); on my lord - I
+    /// rebel - the same; at peace with B on B alone (my line break_peace). true: it will be done - towards you, with the
+    /// language model deciding, a betrayal and a rebellion are put to the model; false: not now - at war with B
+    /// already, an offer or a threat between us stands, I am another's vassal, not met, fixed teams, a scenario
+    [deed]
+    extern bool declare_war(player b);
+    /// I threaten B, at peace with me: a tribute - or a share of what they gather - or war (attitude's threat_tribute and
+    /// threat_share, my line threaten; refused, I declare the war - not with bluff true). false: as declare_war, or
+    /// I threatened B in the last 10 minutes, or they have nothing to give
+    [deed]
+    extern bool threaten(player b, bool bluff = false);
+    /// I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or
+    /// my vassal, a threat between us stands
+    [deed]
+    extern bool leave_alliance(player b);
     /// a script's: p.win() - the player is victorious, as a scenario's Victory: the game is over, the others lose
     [effect]
     extern void win();

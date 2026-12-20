@@ -38,7 +38,7 @@ for key, chance, cooldown, a in lines:
 situations = '\n'.join(t)
 
 # values
-kinds = {'XM_PLAYER': [], 'XM_LINK': [], 'XM_REL': [], 'XM_FILTER': [], 'XM_DO': []}   # XM_DO: a script's effects (docs/scripts.md), not a text's
+kinds = {'XM_PLAYER': [], 'XM_LINK': [], 'XM_REL': [], 'XM_FILTER': [], 'XM_DO': [], 'XM_DEED': []}   # XM_DO: a script's effects (docs/scripts.md), not a text's
 for m in lang['player'].members:
     if not m.has('script'):   # (a script's only: p.units() - docs/scripts.md)
         kinds[lang_read.xm_kind(m)].append((m.name, m.doc))
@@ -62,6 +62,8 @@ values = '\n\n'.join([
     '(`16.5` too), without it (or with 0) the whole game. Older events are the whole game minus the window - '
     '`them.betrayals(me) - them.betrayals(me, 20)` counts those more than 20 minutes ago, `me.kills(them, 60, buildings) - '
     'me.kills(them, 20, buildings)` those 20 to 60 minutes ago; a negative window is a mistake:\n\n' + table(kinds['XM_REL'], 'A.', 'Relation', '(B)'),
+    '**Deeds** - what I do, only in a handler\'s `{ }` or a function\'s with statements ("What an AI does of its own accord"). Each gives '
+    'whether it can be done now:\n\n' + table(kinds['XM_DEED'], 'me.', 'Deed', '(B)'),
     '**The situation** (`using aoai.situation`):\n\n' + table([(m.name, m.doc) for m in lang['situation'].members], '', 'Name') +
     '\n\n**The game** (`using aoai.game`: by their own names, else `game.minutes`):\n\n' +
     table([(m.name, m.doc) for m in lang['game'].members if m.arity[0] < 0], '', 'Name'),

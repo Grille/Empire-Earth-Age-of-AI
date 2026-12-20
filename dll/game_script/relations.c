@@ -105,6 +105,7 @@ internal void x_member(const struct xctx *c, void *px, const struct xmember *m, 
     else if (!strcmp(n, "centers")) r = g_ws.centers[x];
     else if (!strcmp(n, "territories")) r = news_territories(x);   // ai/news.c THE HOLDERS
     else if (!strcmp(n, "strength")) r = (double)(int32_t)g_ws.power[x];   // int32_t: a long is 8 bytes on Linux
+    else if (!strcmp(n, "vassal_minutes")) { if (!x_lord(px)) return; r = (double)((game_time() - g_lord_since[x]) / 60000u); }
     else if (!strcmp(n, "rank")) { r = 1; for (int j = 1; j < nplayers(); j++) r += j != x && x_alive(j) && g_ws.power[j] > g_ws.power[x]; }
     else if (!strcmp(n, "alive")) r = !is_out(px);
     else if (!strcmp(n, "unit_limit")) r = game_unit_limit(px);
@@ -160,6 +161,26 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
     else if (!strcmp(n, "alliance_minutes")) {
         if (!ally) return;
         r = (double)((now - g_hist.since[a][b]) / 60000u);
+    }
+    else if (!strcmp(n, "peace_minutes")) {   // an AI's look of the minute (diplo.c peace_track)
+        uint32_t at = g_players[a] ? g_peace_since[a][b] : g_peace_since[b][a];
+        if (!at || relation_of(a, b) != REL_NEUTRAL || relation_of(b, a) != REL_NEUTRAL) return;
+        r = (double)((now - at) / 60000u);
+    }
+    else if (!strcmp(n, "same_side")) r = same_side(a, b);
+    else if (!strcmp(n, "side_strength")) r = (double)(int32_t)side_power(a, b);
+    else if (!strcmp(n, "dislikes")) r = g_players[a] && regard_dislikes(a, b);
+    else if (!strcmp(n, "common_cause")) r = g_players[a] && ally && cause_holds(a, b);
+    else if (!strcmp(n, "income_share")) r = treaty_share_of(a, b) / 100.0;
+    else if (!strcmp(n, "gave_in_minutes")) {
+        uint32_t at = threat_gave_in(a, b);
+        if (!at) return;
+        r = (double)((now - at) / 60000u);
+    }
+    else if (!strcmp(n, "claim_minutes")) {
+        int min = g_players[a] ? lc_minutes(a, b, now) : -1;
+        if (min < 0) return;
+        r = min;
     }
     else if (!strcmp(n, "betrayals")) r = whole ? g_hist.betrayals[a][b] : hlog_sum(HE_BETRAYAL, a, b, since);
     else if (!strcmp(n, "refusals")) r = whole ? g_hist.refused[a][b] : hlog_sum(HE_REFUSED, a, b, since);
@@ -249,7 +270,7 @@ internal int x_builtin(struct xctx *c, const char *name, struct xval *v) {
     if (dot) {   // <player>.<member>
         void *p = x_path(c, name, (int)(dot - name), &ok, who);
         const struct xmember *m = ok ? x_find_member(dot + 1, (int)strlen(dot + 1)) : NULL;
-        if (!m || m->kind == XM_REL || m->kind == XM_FILTER || m->kind == XM_DO) return 0;   // a relation needs its other player: them.opinion(me)
+        if (!m || m->kind == XM_REL || m->kind == XM_FILTER || m->kind == XM_DO || m->kind == XM_DEED) return 0;   // a relation needs its other player: them.opinion(me)
         if (!p) { x_missing(c, who); xnothing(v); return 1; }   // lord.soldiers without a lord
         if (m->kind == XM_LINK) { x_player(v, x_lord(p), name); return 1; }   // them.lord: a player, to be checked
         x_member(c, p, m, v);
@@ -305,7 +326,7 @@ internal int x_name_valid(const char *name) {
         s += k;
     }
     const struct xmember *m = x_find_member(dot + 1, (int)strlen(dot + 1));
-    return m && m->kind != XM_REL && m->kind != XM_DO;
+    return m && m->kind != XM_REL && m->kind != XM_DO && m->kind != XM_DEED;
 }
 // a filter of unit types: unit.<identifier>, kind.<kind> (each type of that family) or a list of them, nested too -
 // any of them: into sel (set, not cleared); 0: something else in it (a mistake, told)
@@ -353,6 +374,8 @@ internal int x_count_of(struct xctx *c, void *p, const char *who, const char *na
 internal int x_count(struct xctx *c, const char *name, const char *dot, const struct xval *f, struct xval *v);
 internal int x_method_of(struct xctx *c, void *pa, const char *who, const char *name, const struct xmember *m,
                          const struct xval *a, int na, struct xval *v);
+internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xval *a, int na, struct xval *v);
+internal PRINTF_LIKE(2, 3) void x_host_fail(struct xctx *c, const char *fmt, ...);
 internal int x_method(struct xctx *c, const char *name, const struct xval *a, int na, struct xval *v) {
     if (!strncmp(name, "game.", 5)) return x_game_path(c, name, a, na, 1, v);   // game.player(3)
     if (!strchr(name, '.') && strlen(name) < 40 && x_game_method(name)) {   // player(3): the same (using aoai.game)
@@ -365,13 +388,51 @@ internal int x_method(struct xctx *c, const char *name, const struct xval *a, in
     const struct xmember *m = x_find_member(rel, (int)strlen(rel));
     if (m && m->kind == XM_FILTER && strcmp(rel, "units")) return na == 1 && x_count(c, name, dot, a, v);   // (units: a script's)
     // (B) or, counting events, (B, minutes) - kills also with a filter last: (B, kind.tank), (B, 10, kind.tank) - dll_cs/lang/player.cs
-    if (!m || m->kind != XM_REL || na < m->amin || na > m->amax) return 0;
+    if (!m || (m->kind != XM_REL && m->kind != XM_DEED) || na < m->amin || na > m->amax) return 0;
     int ok = 1;
     char who[24] = "me";
     void *pa = dot ? x_path(c, name, (int)(dot - name), &ok, who) : (x_players(c), c->pl);
     if (!ok) return 0;
     if (!v) return 1;
+    if (m->kind == XM_DEED) { x_deed(c, pa, name, a, na, v); return 1; }
     return x_method_of(c, pa, who, name, m, a, na, v);
+}
+// <AI>.attitude(p, "war"): its personality's attitude.war_<its role for p>, or attitude.war - with p as them
+internal void x_attitude(struct xctx *c, const char *name, void *pa, void *pb, const struct xval *row, struct xval *v) {
+    int i = pidx(pa), j = pidx(pb);
+    double d = 0;
+    char e[64];
+    xnothing(v);
+    if (!row->has_s || row->has_n || !*row->s || strlen(row->s) > 30) { x_host_fail(c, "%s(..., %.40s): a row of the attitude record - \"war\"", name, xtext_of(row)); return; }
+    if (!mod_ai(i)) { x_host_fail(c, "%s(...): player %d has no personality", name, i); return; }
+    if (i == j) { x_host_fail(c, "%s(...): of another player", name); return; }
+    snprintf(e, sizeof e, "attitude.%s", row->s);
+    const struct persona *p = persona_of(pa);
+    if (!p) p = &g_computer;
+    if (xvars_find(&p->vars, e) >= 0) {   // a row of its own: bluff, threaten
+        if (persona_value(pa, pb, e, &d, NULL, 0) == 1) xnum(v, d); else x_host_fail(c, "%s is no number", e);
+        return;
+    }
+    const char *role = regard_role_key(i, j);
+    snprintf(e, sizeof e, "attitude.%s_%s", row->s, *role == '-' ? k_rg_key[1] : role);
+    if (xvars_find(&p->vars, e) < 0) { x_host_fail(c, "%s(..., \"%s\"): the attitude record has no %s", name, row->s, e + 9); return; }
+    if (*role != '-' && persona_value(pa, pb, e, &d, NULL, 0) != 1) { x_host_fail(c, "%s is no number", e); return; }
+    xnum(v, d);   // (no role yet: 0)
+}
+// me.declare_war(p) ...: a deed of the speaker's, noted and done when its handler is through (ai/deeds.c)
+internal int x_is_deed(const char *name) {
+    const struct xmember *m = x_find_member(name, (int)strlen(name));
+    return m && m->kind == XM_DEED;
+}
+internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xval *a, int na, struct xval *v) {
+    void *pb = x_player_of(&a[0]);
+    const char *dot = strrchr(name, '.');
+    xnothing(v);
+    if (dot) name = dot + 1;
+    if (c->script || !c->game || !pa || pa != c->pl) { x_host_fail(c, "%s(...): an AI's own, in its personality's handlers - a script has p.war(q), p.ally(q)", name); return; }
+    if (!pb) { x_host_fail(c, "%s(%.40s): not a player", name, xtext_of(&a[0])); return; }
+    int what = name[0] == 'd' ? DEED_WAR : name[0] == 'l' ? DEED_LEAVE : na > 1 && a[1].n != 0 ? DEED_BLUFF : DEED_THREAT;
+    xnum(v, deed_ask(pidx(pa), what, pidx(pb)));
 }
 // relation m of player pa (who: as written, pa NULL - none there) with the arguments a - the count checked before
 internal int x_method_of(struct xctx *c, void *pa, const char *who, const char *name, const struct xmember *m,
@@ -390,6 +451,7 @@ internal int x_method_of(struct xctx *c, void *pa, const char *who, const char *
         xnothing(v);
         return 1;
     }
+    if (!strcmp(m->name, "attitude")) { x_attitude(c, name, pa, pb, &a[1], v); return 1; }
     int fl = kr && na > 1 && (a[na - 1].ln || a[na - 1].has_s), nw = na - fl;   // anything but a number last: the filter
     if (nw > 1 && (a[1].ln || a[1].has_s)) {   // tribute(B, kind.tank), kills(B, "army", 5): no minutes
         char t[48];
@@ -652,6 +714,7 @@ internal int x_obj_member_of(struct xctx *c, const struct xval *o, const char *n
         else if (m->kind == XM_PLAYER) x_member(c, p, m, v);
         else if (m->kind == XM_LINK) x_player(v, x_lord(p), "lord");
         else if (m->kind == XM_FILTER) x_count_of(c, p, "player", name, &a[0], v);
+        else if (m->kind == XM_DEED) x_deed(c, p, name, a, na, v);
         else if (m->kind == XM_DO) x_player_do(c, o->obj - 1, name, a, na, v);
         else x_method_of(c, p, "player", name, m, a, na, v);
         return 1;

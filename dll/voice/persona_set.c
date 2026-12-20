@@ -368,7 +368,7 @@ internal void ps_get_persona(struct ps_in *in, struct persona *p, struct persona
     }
     p->registered = 1;
 }
-// WHAT A NEWER MOD KNOWS AND THE SAVE'S DID NOT: a situation, a decision, a prompt - the save's computer.eeai and
+// WHAT A NEWER MOD KNOWS AND THE SAVE'S DID NOT: a situation, a decision, a prompt, on_second() - the save's computer.eeai and
 // prompt.eeai have none for it, and nobody would speak of it: today's files' then, with the names they may need (those
 // the save's own file hasn't)
 internal void ps_newer(const struct ps_in *in, struct persona *p, const struct persona *now) {
@@ -383,6 +383,8 @@ internal void ps_newer(const struct ps_in *in, struct persona *p, const struct p
             if (kind == 0) p->line[k] = src; else if (kind == 1) p->decide[k] = src; else p->prompt[k] = src;
             took++;
         }
+    const char *par;
+    if (!xvars_fn(&p->vars, "on_second", &par) && xvars_fn(&now->vars, "on_second", &par)) took++;   // what the AI does of its own accord was the mod's until 2026-12-20 (ai/deeds.c)
     for (int i = 0; took && i < now->vars.n; i++)
         if (xvars_find(&p->vars, now->vars.key[i]) < 0) ps_var(&p->vars, now->vars.key[i], now->vars.val[i], xvars_ns_at(&now->vars, i));
     if (took) log_locked("# persona: %d texts of %s.eeai the save's mod didn't know yet: today's\n", took, now->file);

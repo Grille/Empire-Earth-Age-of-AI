@@ -1,0 +1,36 @@
+// on_second.eeai's: deeds where none may be, them where there is none - and a handler that is right
+namespace aoai.personalities
+using aoai.unitkinds
+using aoai.situation
+using aoai.game
+class deeds : computer
+darling: player?
+warned = dict<player, int>()
+broken = 0
+// only where statements run
+quick(p) => me.declare_war(p)
+// of oneself only
+meddle(p) { p.declare_war(me) }
+// no such deed
+wrong(p) { me.declare_peace(p) }
+// right: its darling's enemies are its own
+help_darling() {
+    if darling != null && darling.alive && me.allied(darling) {
+        for p in players {
+            if p != me && p.alive && p.at_war(darling) && me.peace_minutes(p) != null && !p.same_side(me)
+                && chance(30%, 1min) && me.declare_war(p) {
+                broken += 1
+            }
+        }
+    }
+}
+on_they_accept_alliance() { darling = them }
+on_refuse_peace() { if me.threaten(them, true) { warned[them] = minutes } }
+// nobody is them here
+override on_second() {
+    help_darling()
+    if at_war { me.leave_alliance(them) }
+}
+merge lines = {
+    greeting => me.declare_war(them) ? "War." : "Peace.",
+}

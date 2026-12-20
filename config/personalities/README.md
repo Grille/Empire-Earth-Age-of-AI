@@ -362,7 +362,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | Logic | `a && b` (both), `a \|\| b` (either), `!a` (not) - as in C#, TypeScript and C; `!=` is a comparison. The words `and`, `or`, `not` are a mistake, a single `&` or `\|` too |
 | Choice | `a ? b : c`, `a ? b` (nothing when `a` doesn't hold), `a ?? b` (`b` when `a` is nothing) |
 | Lists | `[a, b, c]` - leaving out what is nothing, a list in a list giving its items. A list holds its items only: a line and a `{placeholder}` say one of them at random, `pick(l)` takes one; where one value belongs otherwise (`+`, `<`, a number's place) it is a mistake. A list with items is true, an empty one nothing |
-| Functions | `chance(p)` - true with the probability p, 0 to 1: `chance(25%)` or `chance(0.25)` (`chance(25)` is a mistake); `rnd()` - a random number, 0 up to but not 1 (`rnd() < 25%` is `chance(25%)`); `rnd(n)` - 0 up to n; `min(a, b, ...)`, `max(a, b, ...)`, `abs(a)`, `round(a)`, `floor(a)` (down to a whole number: `floor(me.gold / 4)`), `ceil(a)` (up), `int(a)` (toward 0: `int(-2.5)` is -2; `int(epoch)` its number) - the four give an int, `log2(a)` (of a number above 0: `log2(2)` is 1, `log2(0.5)` is -1 - for ratios: `log2(them.strength / me.strength)`) |
+| Functions | `chance(p)` - true with the probability p, 0 to 1: `chance(25%)` or `chance(0.25)` (`chance(25)` is a mistake); `chance(p, time)` - only in `on_second()`, which asks every second: true once within that time with the probability p (`chance(10%, 1min)`); `rnd()` - a random number, 0 up to but not 1 (`rnd() < 25%` is `chance(25%)`); `rnd(n)` - 0 up to n; `min(a, b, ...)`, `max(a, b, ...)`, `abs(a)`, `round(a)`, `floor(a)` (down to a whole number: `floor(me.gold / 4)`), `ceil(a)` (up), `int(a)` (toward 0: `int(-2.5)` is -2; `int(epoch)` its number) - the four give an int, `log2(a)` (of a number above 0: `log2(2)` is 1, `log2(0.5)` is -1 - for ratios: `log2(them.strength / me.strength)`) |
 | List functions | `pick(l)` - one of its items at random (`pick([10, 20]) + 5`; a single value is itself); `len(l)` - how many items (a single value 1, nothing 0); `first(l)` - the first item, not a random one (`first([a ? "x", b ? "y", "z"])`: the first that holds); `item(l, i)` - the i-th, from 1 (nothing past the end); `contains(l, x)` - an item equal to x (as `==`); `map_range(x, [limits], [values])` - the value of the first limit x is below, the last value when it is below none: `map_range(ratio, [0.25, 0.67, 1.5, 4], ["much weaker", "weaker", "about as strong", "stronger", "much stronger"])`. A value that is no list counts as a list of one. |
 | Text and number | `str(x)` - x as a text only (`str(epoch)` is "Copper Age", `str(epoch) == "Copper Age"`); `number(x)` - x as a number: a value's number, or a text that is one (`number("12") + 1` is 13), else nothing (`number(t) ?? 0`). Rarely needed - for a text that holds a number |
 | Vectors | `vec(x, y)`, `vec(x, y, z)`, `vec(x, y, z, w)` - one value of 2 to 4 numbers (a place, a colour - not a list): `home.x`, `.y`, `.z`, `.w` its numbers (of a name holding one, or right after a call or `( )`: `step(home).x`, `(a + b).y`); `+ -` two vectors of as many numbers, `*` a vector and a number, `/` a vector by a number, `== !=` (no `<`); `distance(a, b)`; in a text `(12, 40)`. `rgb(r, g, b)` - a colour, 0 to 255 each as a colour picker shows it: `rgb(128, 64, 0)` is `vec(0.5, 0.25, 0)` (`vec` takes the 0 to 1 itself). Anything else with a vector (`vec(1, 2) + 1`, `abs(v)`) is a mistake |
@@ -479,6 +479,8 @@ lines = {
   `me`, `them`, `enemy` as its lines have them. One runs every time its situation happens, whether a line is said or
   not (none written, its chance, the talk switched off, the language model's words), and after the line - the line
   sees the state from before. The AI's own file's handler counts, else its nearest base's that has one.
+- **`on_second() { ... }`** runs once a second for each AI of the class: what it does of its own accord ("What an AI
+  does of its own accord", below). Of no situation: there is no `them` in it, `enemy` is the AI's strongest enemy, or nobody.
 - **Statements** - `let`, `if`, `for`, `while`, `x = ...`, `x += ...`, `return` - only inside a function's `{ }`
   (docs/scripts.md has them all). A line or a `=>` name never changes anything: a function with statements is a
   mistake there (lines are worked out more often than said - to choose one, for the model's prompts), so state
@@ -609,6 +611,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `X.allies` | how many are allied with it (both ways), still in - allies alone: mine |
 | `X.enemies` | how many it treats as enemies, still in - enemies alone: mine |
 | `X.aggression`, `X.loyalty`, `X.pride`, `X.greed`, `X.forgiveness`, `X.caution`, `X.talk` | its traits, a share: 0% .. 100% (50% without a personality) - aggression &gt; 60%, {pride:%} in a text |
+| `X.vassal_minutes` | how long it has served its lord - nothing when it has none |
 | `X.food`, `X.wood`, `X.stone`, `X.gold`, `X.iron` | its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100 |
 | `X.stock` | the five resources together - to scale amounts: them.tribute(me) &gt; me.stock / 2 |
 | `X.unit_limit` | its unit limit: the game's setting and its own share (a scenario's Pop Cap changes that) - a script sets it: p.unit_limit = 300 |
@@ -629,6 +632,15 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.claim(B)` | the resource - "gold", "iron" or "stone" - AI A claims a mine of B's for: it is short of it, has no mine of its own left to settle, and B holds one beside its land or across the water - "" without a claim |
 | `A.war_minutes(B)` | how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't end it; in accept_peace: the war just ended) - nothing without a war |
 | `A.alliance_minutes(B)` | how long A and B have been allied - nothing when they are not |
+| `A.peace_minutes(B)` | how long A and B have been at peace: neither at war nor allied (one of them an AI) - nothing when they are not |
+| `A.same_side(B)` | 1 when A and B are on one side: allied with each other, or through others (an ally's ally) |
+| `A.side_strength(B)` | the strength of A and all on its side together, B not counted - whom B would have against it: p.side_strength(me) |
+| `A.dislikes(B)` | 1 while AI A dislikes B: its opinion under regard.disliked, or a betrayal it still holds against B - as it is now, where role(p) follows only once it has been so for some minutes |
+| `A.common_cause(B)` | 1 while AI A and its ally B have a common enemy - or had one until lately: within regard.common_cause minutes |
+| `A.income_share(B)` | the share of what it gathers that A gives B, by a treaty or as its vassal: 25%, 50%, 75% - 0 without one |
+| `A.gave_in_minutes(B)` | minutes since A last gave in to a threat of B's - nothing when it never did |
+| `A.claim_minutes(B)` | how long AI A has claimed a mine of B's (claim) - nothing without a claim, while a deal for that resource holds it, after A demanded some of it already, and while A has enough of it |
+| `A.attitude(B)` | what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, "war") is attitude.war_&lt;role&gt; of p's role, 0 while p has none - or of a row without roles: me.attitude(p, "bluff") |
 | `A.betrayals(B)` | how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is war, not betrayal) - (B, minutes): in the last minutes; in they_betray the betrayals before the one it is about |
 | `A.refusals(B)` | how often A refused B's offers of peace or alliance - (B, minutes): in the last minutes |
 | `A.ignored(B)` | B's alliance offers A left unanswered until B withdrew them, in a row - in they_ignore_offer those before this one |
@@ -637,6 +649,14 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.in_town(B)` | 1 when A's army is in B's town: its soldiers have stayed near B's base for a while (an AI's base) |
 | `A.attack_minutes(B)` | minutes since A's last attack set out against B - nothing if none (an AI's: its pushes, the game's attack waves) |
 | `A.kills(B)` | B's units and buildings A has destroyed - (B, minutes): in the last minutes (whole minutes, the current one counts); a filter last picks which, as count's: unit.&lt;identifier&gt;, kind.&lt;kind&gt;, a list of them - or one of mod/units.eeai's lists (units, army, airforce, marine, military, civilians, buildings): them.kills(me, units), me.kills(them, 10, kind.tank), them.kills(me, 20, buildings) |
+
+**Deeds** - what I do, only in a handler's `{ }` or a function's with statements ("What an AI does of its own accord"). Each gives whether it can be done now:
+
+| Deed | |
+|---|---|
+| `me.declare_war(B)` | I go to war with B: on an ally - the alliance betrayed - and on all on its side (my line betray); on my lord - I rebel - the same; at peace with B on B alone (my line break_peace). true: it will be done - towards you, with the language model deciding, a betrayal and a rebellion are put to the model; false: not now - at war with B already, an offer or a threat between us stands, I am another's vassal, not met, fixed teams, a scenario |
+| `me.threaten(B)` | I threaten B, at peace with me: a tribute - or a share of what they gather - or war (attitude's threat_tribute and threat_share, my line threaten; refused, I declare the war - not with bluff true). false: as declare_war, or I threatened B in the last 10 minutes, or they have nothing to give |
+| `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
 
 **The situation** (`using aoai.situation`):
 
@@ -1129,6 +1149,9 @@ What it gives counts one and a half times - half as much again from 50%, two and
 times at 75%; what it gets counts 0.7 times (it may end) less the tribute fee, and a share it gets and would lose
 counts in full.
 
+The numbers of `betray`, `war`, `leave`, `rebel`, `claim_war`, `threaten` and `bluff` are read by the AI's own rules in
+`on_second()`, next.
+
 ```
 merge attitude = {
     // even a ward only as long as it suits him
@@ -1147,6 +1170,49 @@ merge attitude = {
     war_prey = 300%,
 }
 ```
+
+## on_second: what an AI does of its own accord
+
+Once a second each AI's `on_second()` runs. eeaimod's (`mod/computer.eeai`, at the end) is the rules of the `attitude`
+record above - when it betrays an ally, ends a peace or threatens first, leaves an alliance, rebels against its lord.
+Change a number in `attitude` and they follow it; or write rules of your own:
+
+```
+darling: player?   // fields: the one I stand by, and the promises I have broken for them
+broken = 0
+
+on_they_accept_alliance() { darling = them }
+override on_second() {
+    if minutes >= 10 && darling != null && darling.alive && me.allied(darling) {
+        for p in players {   // whoever is at war with my darling is at war with me - within a few minutes
+            if p != me && p.alive && p.at_war(darling) && me.peace_minutes(p) != null && !p.same_side(me)
+                && chance(30%, 1min) && me.declare_war(p) {
+                broken += 1
+            }
+        }
+    }
+    by_attitude()   // and eeaimod's rules as before
+}
+```
+
+- **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)` (the table "Deeds"
+  above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
+  betrayal, on my lord the rebellion - with the line (`break_peace`, `betray`), the war on those on their side and the
+  memory of it that go with each. They work in every handler (`on_refuse_peace() { me.threaten(them) }`) and in the
+  functions with statements a handler calls; in a line or a `=>` name they are a mistake.
+- **Each gives true or false**: true, it will be done - when the handler is through, so `me.at_war(p)` holds from the next
+  second on. false, it can't be now, and nothing happens: the table says when. One deed towards a player at a time.
+- **When is yours to say.** Nothing holds a deed back but what the table names - no minute 10, no ten minutes of peace:
+  those are eeaimod's own rules. Without a chance or a condition that passes, the AI acts in the first second it can.
+- **A chance is asked every second**: `chance(10%)` there comes true within ten seconds or so. `chance(10%, 1min)` is
+  meant for the minute: 10% of the minutes, whenever in them.
+- **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
+- `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
+  `would_rebel(l)`, `end_peace(p)`, `second_front()` -, each to be replaced with `override`.
+- Alliances offered, demands for vassalage, peace in a quiet war and what an AI does about Wonders are the mod's
+  yet, once a minute.
+
+Every PC of a multiplayer game runs it alike. A mistake in it ends that second's run - told in the log, with the code it stopped at.
 
 ## mod/system.eeai and mod/prompt.eeai
 

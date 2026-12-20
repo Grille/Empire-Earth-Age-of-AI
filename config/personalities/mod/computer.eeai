@@ -439,3 +439,75 @@ lines = {
     surrender => "We give up.",
     defeated => "We have been defeated.",
 }
+
+// WHAT I DO OF MY OWN ACCORD: on_second() runs once a second. These are the mod's rules - whom I turn on, threaten or
+// leave, by the numbers of my attitude, above. A personality changes a number there, one of the functions here
+// (override second_front() => false), or writes its own: override on_second() { ...  by_attitude() }, with the mod's
+// rules after it or without them. A chance is meant for a minute (chance(10%, 1min)): however often it is asked.
+on_second() { by_attitude() }
+
+by_attitude() {
+    if minutes < 10 { return }
+    if lord != null && lord.alive && me.allied(lord) {   // a vassal has no diplomacy of its own - but to rebel
+        if would_rebel(lord) { me.declare_war(lord) }
+        return
+    }
+    for p in players {
+        if p == me || !p.alive { continue }
+        if me.allied(p) {
+            if would_betray(p) { me.declare_war(p) } else if would_leave(p) { me.leave_alliance(p) }
+        } else if (me.peace_minutes(p) ?? 0) >= 10 {
+            end_peace(p)
+        }
+    }
+}
+// true about as often within a minute as x says, whenever it is asked each second
+within_a_minute(x) => x > 0 && chance(min(100%, x), 1min)
+// how quick I am to break my word: the share of it an attitude number is times a minute
+faithless => (100% - loyalty) * aggression / 10
+// at war with someone no weaker than I am: no war more that I can afford
+second_front() => enemy && enemy.strength >= max(1, me.strength)
+
+// attitude.betray: an ally of 10 minutes whose side is under half my strength, and that pays me nothing
+would_betray(p) => ((me.alliance_minutes(p) ?? 0) >= 10 && p.income_share(me) == 0
+    && p.side_strength(me) * 2 <= me.strength
+    && within_a_minute(faithless * me.attitude(p, "betray")))
+
+// attitude.leave: an ally of 10 minutes I dislike, or have no common enemy with any more - unless it is my vassal, pays
+// me, or fights someone beside me who is no weaker than I am
+would_leave(p) {
+    if (me.alliance_minutes(p) ?? 0) < 10 || p.lord == me || p.income_share(me) > 0 { return false }
+    if me.common_cause(p) && !me.dislikes(p) { return false }
+    for e in players {
+        if e != me && e != p && e.alive && me.at_war(e) && p.at_war(e) && e.strength >= max(1, me.strength) { return false }
+    }
+    return within_a_minute((100% - loyalty) / 10 * me.attitude(p, "leave"))
+}
+
+// attitude.war, and claim_war for a mine of theirs I have claimed for 10 minutes: a peace ended - announced by a threat
+// first, as often as attitude.threaten says. Where I can't afford the war I only threaten, if I bluff at all
+end_peace(p) {
+    if me.same_side(p) || p.income_share(me) > 0 || (p.gave_in_minutes(me) ?? 10) < 10 { return }
+    let for_the_mine = (me.claim_minutes(p) ?? 0) >= 10 ? me.attitude(p, "claim") * me.attitude(p, "claim_war") : 0
+    let often = faithless * (max(0, me.attitude(p, "war")) + for_the_mine)
+    let bluff = max(0, min(100%, me.attitude(p, "bluff")))
+    if second_front() {
+        if within_a_minute(often * bluff) { me.threaten(p, true) }
+        return
+    }
+    if !within_a_minute(often) { return }
+    if chance(min(100%, me.attitude(p, "threaten"))) && me.threaten(p, chance(bluff)) { return }
+    me.declare_war(p)
+}
+
+// attitude.rebel: my lord of 10 minutes, once I and those at war with it are strong enough together against its side -
+// as strong, and more so the more loyal and the less proud I am
+would_rebel(l) {
+    if (me.vassal_minutes ?? 0) < 10 { return false }
+    let against = me.strength
+    for p in players {
+        if p != me && p.alive && !p.same_side(l) && p.at_war(l) { against += p.strength }
+    }
+    if against < (200% + loyalty - pride) * l.side_strength(me) { return false }
+    return within_a_minute((100% - loyalty) * pride / 5 * me.attitude(l, "rebel"))
+}

@@ -691,6 +691,7 @@ internal void lsp_top(struct lsp_items *it) {   // a personality file's top: its
     lsp_item(it, "using aoai.game", 14, "the game's names: time, minutes, players_in, player(n) ... (else game.minutes)", "`using aoai.game`", "using aoai.game", 0, "1");
     lsp_item(it, "const", 14, "the class's own value: the same in every AI, never set (a class's name = value is a field)", "`const recent_minutes = 20`", "const ${1:name} = $0", 1, "1");
     lsp_item(it, "merge", 14, "a base's record: its entries over the base's, the rest stay the base's", "`merge lines = { ... }`", "merge ", 0, "1");
+    lsp_item(it, "on_second", 23, "what it does of its own accord: statements run once a second", NULL, "on_second() {\n\t$0\n}", 1, "2");
     for (int k = 0; k < L_N; k++) {
         char lab[64], ins[96];
         snprintf(lab, sizeof lab, "on_%s", k_lines[k].key);
@@ -715,7 +716,7 @@ internal void lsp_members(struct lsp_items *it, const char *base) {
     if (kind == XK_PLAYER)
         for (int i = 0; i < N_XMEMBERS; i++) {
             const struct xmember *m = &k_xmembers[i];
-            int call = m->kind == XM_REL || m->kind == XM_FILTER || m->kind == XM_DO;
+            int call = m->kind == XM_REL || m->kind == XM_FILTER || m->kind == XM_DO || m->kind == XM_DEED;
             char det[96], ins[64];
             snprintf(det, sizeof det, "%s%s", call ? "a relation or method " : "", lsp_type_text(m->type, ty, sizeof ty));
             snprintf(ins, sizeof ins, call ? "%s($0)" : "%s", m->name);
@@ -849,6 +850,8 @@ internal void lsp_hover(int d, int line, int ch, struct lsb *out) {
     } else if (at.kind == LW_KEY && !strcmp(at.rec, "decide")) {
         for (int k = 0; k < D_N; k++) if (!strcmp(k_decide_keys[k], word)) { snprintf(m, sizeof m, "**%s** - a decision\n\n%s", word, k_lsp_decide_doc[k]); lsb_str(&h, m); }
     } else if (at.kind == LW_TOP) {
+        if (!strcmp(word, "on_second")) lsb_str(&h, "**on_second** - runs once a second for each AI of the class: what it does of its own accord (`me.declare_war(p)` ...). "
+                                                    "No `them` in it, `enemy` is its strongest enemy (or none)");
         if (!strncmp(word, "on_", 3))
             for (int k = 0; k < L_N; k++) if (!strcmp(k_lines[k].key, word + 3)) { snprintf(m, sizeof m, "**%s** - runs each time **%s** is raised\n\n", word, word + 3); lsb_str(&h, m); lsp_sit_doc(scope, k, &h); }
         for (size_t i = 0; i < sizeof k_lsp_rec_doc / sizeof *k_lsp_rec_doc; i++) if (!strcmp(k_lsp_rec_doc[i][0], word)) { snprintf(m, sizeof m, "**%s** - %s", word, k_lsp_rec_doc[i][1]); lsb_str(&h, m); }

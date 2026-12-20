@@ -566,6 +566,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### For modders (.eeai files)
 
+- **Computer players can be scripted.** A personality may have a handler `on_second()`: statements that run once a second
+  and decide what its computer player does of its own accord, with `me.declare_war(p)`, `me.threaten(p)` and
+  `me.leave_alliance(p)`. How the shipped ones betray allies, break a peace, leave an alliance and rebel is written that
+  way now, in `mod/computer.eeai`, with the same chances a minute as before; it still reads the `attitude` numbers. New
+  in conditions: `me.peace_minutes(p)`, `p.same_side(q)`, `p.side_strength(me)`, `me.common_cause(p)`, `me.dislikes(p)`,
+  `p.income_share(me)`, `p.gave_in_minutes(me)`, `me.claim_minutes(p)`, `me.vassal_minutes`, `me.attitude(p, "war")`,
+  and `chance(10%, 1min)`. See "on_second" in the personalities' README.
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one
   that starts with `they_` what the other player did (`they_accept_vassalage`). The handlers (`on_<key>`) and the
   language model's texts (`sit_<key>`, `pair_<key>`) changed with them. An old name in a personality of yours is a

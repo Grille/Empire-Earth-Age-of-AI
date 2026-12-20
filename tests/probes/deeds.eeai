@@ -1,0 +1,21 @@
+// deeds.eeai: what an AI does of its own accord (ai/deeds.c, mod/computer.eeai's on_second) with something to decide
+// about: in a fresh game of five AIs alliances, peaces and a vassal from minute 1 on, where otherwise an hour goes by
+// before there are any. Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1 (a test has it off). From
+// minute 10: "# diplomacy: P3 at 14.2 min betrays P2", "breaks its peace", "exit: ... ends its alliance", "rebels",
+// "# treaty: ... threatens" - each AI by its personality's attitude record; none: "# texts:" a mistake in on_second().
+using aoai.game
+
+wait_until(1min)
+neutral(2, 3, "allied")
+neutral(4, 6, "allied")
+neutral(3, 5, "allied")
+neutral(2, 4, "neutral")
+neutral(2, 6, "neutral")
+neutral(3, 4, "neutral")
+neutral(4, 5, "neutral")
+diplo("capit", 6, 5)
+wait_until(9.9min)
+for a in 2..6 {
+    diplo("exit", a)
+    diplo("peace", a)
+}

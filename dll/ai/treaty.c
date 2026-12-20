@@ -478,6 +478,7 @@ internal int threat_paid(int from, int to, uint32_t now) {
     uint32_t gave = g_tr_made.gave[pslot(from)][pslot(to)];
     return gave && now >= gave && now - gave < THREAT_AGAIN_MS;
 }
+internal uint32_t threat_gave_in(int by, int to) { return g_tr_made.gave[pslot(to)][pslot(by)]; }
 // the weight of from's threat (leave: to leave their alliance, else of war) in AI ai's answer; part (may be NULL):
 // belief, cost, yield, paid (1: it gave in to one lately - the weight 0)
 internal float threat_weight(int from, int ai, int leave, float *part) {
@@ -1144,25 +1145,37 @@ internal int threat_demand(int ai, int j, int *res) {
     while (amount >= 10 && tr_cost(pj, amount) > has) amount = amount > 2 * has ? has / 10 * 10 : amount - 10;   // (down to what it can pay)
     return amount < 10 ? 0 : amount;
 }
+// the threat of AI ai's to j as a treaty (*t; what it asks in words: ask, 64 bytes): why it can't make it, NULL: it can
+internal const char *threat_treaty(int ai, int j, struct treaty *t, int *res, int *share, char *ask) {
+    ee_player *pl = player_at(ai), *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
+    const char *bad;
+    *res = 5, *share = pl && pj && j != ai ? share_asked(ai, j, "attitude.threat_share") : 0;   // (the extreme case: instead of the tribute)
+    int amount = pl && pj && !*share ? threat_demand(ai, j, res) : 0;
+    memset(t, 0, sizeof *t);
+    t->from = (uint8_t)ai, t->to = (uint8_t)j, t->op = TR_PROPOSE, t->n = 2;
+    t->item[0].by = (uint8_t)j;
+    if (*share) t->item[0].kind = TI_SHARE, t->item[0].amount = *share, snprintf(ask, 64, "%d%% of what they gather", *share);
+    else t->item[0].kind = TI_TRIBUTE, t->item[0].res = (uint8_t)*res, t->item[0].amount = amount, snprintf(ask, 64, "%d of res %d", amount, *res);
+    t->item[1].kind = TI_WAR, t->item[1].by = (uint8_t)ai, t->item[1].third = (uint8_t)j;
+    if (!pl || !pj || j == ai || is_out(pj)) return "no player in the game";
+    if (relation_of(ai, j) != REL_NEUTRAL || relation_of(j, ai) != REL_NEUTRAL) return "not at peace with it (a threat of war is for the neutral stance)";
+    if (threat_open(ai, j)) return "its threat to them stands";
+    if (!amount && !*share) return "nothing to ask: its personality's attitude.threat_tribute and threat_share, or they have nothing to pay with";
+    return (bad = treaty_check(t)) != NULL ? word(bad) : NULL;
+}
+internal const char *threat_wont(int ai, int j) {   // why AI ai can't threaten j now, nothing done (ai/deeds.c)
+    struct treaty t;
+    int res, share;
+    char ask[64];
+    return threat_treaty(ai, j, &t, &res, &share, ask);
+}
 // AI ai threatens j now: 1 made (answered at once by an AI, waiting for a human), 0 not - *why (may be NULL)
 internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **why) {
-    ee_player *pl = player_at(ai), *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
-    const char *no = NULL, *bad;
     struct treaty t;
-    int res = 5, share = pl && pj && j != ai ? share_asked(ai, j, "attitude.threat_share") : 0;   // (the extreme case: instead of the tribute)
-    int amount = pl && pj && !share ? threat_demand(ai, j, &res) : 0;
+    int res, share;
     char ask[64];
-    memset(&t, 0, sizeof t);
-    t.from = (uint8_t)ai, t.to = (uint8_t)j, t.op = TR_PROPOSE, t.n = 2;
-    t.item[0].by = (uint8_t)j;
-    if (share) t.item[0].kind = TI_SHARE, t.item[0].amount = share, snprintf(ask, sizeof ask, "%d%% of what they gather", share);
-    else t.item[0].kind = TI_TRIBUTE, t.item[0].res = (uint8_t)res, t.item[0].amount = amount, snprintf(ask, sizeof ask, "%d of res %d", amount, res);
-    t.item[1].kind = TI_WAR, t.item[1].by = (uint8_t)ai, t.item[1].third = (uint8_t)j;
-    if (!pl || !pj || j == ai || is_out(pj)) no = "no player in the game";
-    else if (relation_of(ai, j) != REL_NEUTRAL || relation_of(j, ai) != REL_NEUTRAL) no = "not at peace with it (a threat of war is for the neutral stance)";
-    else if (threat_open(ai, j)) no = "its threat to them stands";
-    else if (!amount && !share) no = "nothing to ask: its personality's attitude.threat_tribute and threat_share, or they have nothing to pay with";
-    else if ((bad = treaty_check(&t)) != NULL) no = word(bad);
+    const char *no = threat_treaty(ai, j, &t, &res, &share, ask);
+    ee_player *pl = player_at(ai), *pj = no ? NULL : player_at(j);
     if (why) *why = no;
     if (no) return 0;
     g_tr_made.last[ai][j] = now ? now : 1;

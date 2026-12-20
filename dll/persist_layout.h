@@ -67,6 +67,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_haggle", 0x7550CBAFU },
     { "g_lc", 0x5E823AB1U },
     { "g_contact", 0x9E9704DCU },
+    { "g_deeds", 0x9D0ECFFBU },
 };
 
 // EARLIER ERAS OF THE PLAYERS' NUMBER (persist_layout.py ERAS): a block saved while PLAYER_SLOTS was another
@@ -1003,6 +1004,21 @@ internal void persist_era16_g_contact(const uint8_t *p) {
     memcpy(&g_contact.init, &(*o).init, sizeof g_contact.init);
     free(o);
 }
+typedef struct { typeof((g_deeds).at[0]) at[(16)]; typeof((g_deeds).what[0][0]) what[(16)][(16)]; } persist_era16_g_deeds_t;
+internal void persist_era16_g_deeds(const uint8_t *p) {
+    persist_era16_g_deeds_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o).at / sizeof (*o).at[0] && i0 < sizeof g_deeds.at / sizeof g_deeds.at[0]; i0++) {
+        memcpy(&g_deeds.at[i0], &(*o).at[i0], sizeof g_deeds.at[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).what / sizeof (*o).what[0] && i0 < sizeof g_deeds.what / sizeof g_deeds.what[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).what[i0] / sizeof (*o).what[i0][0] && i1 < sizeof g_deeds.what[i0] / sizeof g_deeds.what[i0][0]; i1++) {
+            memcpy(&g_deeds.what[i0][i1], &(*o).what[i0][i1], sizeof g_deeds.what[i0][i1]);
+        }
+    }
+    free(o);
+}
 internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size; void (*load)(const uint8_t *p); } k_layout_era[] = {
     { "g_diplo_seen", 16, 0x92759C04U, sizeof(persist_era16_g_diplo_seen_t), persist_era16_g_diplo_seen },
     { "g_diplo_prev", 16, 0xDCEED261U, sizeof(persist_era16_g_diplo_prev_t), persist_era16_g_diplo_prev },
@@ -1064,4 +1080,5 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_haggle", 16, 0xBCB5F67BU, sizeof(persist_era16_g_haggle_t), persist_era16_g_haggle },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },
     { "g_contact", 16, 0x2C773BF2U, sizeof(persist_era16_g_contact_t), persist_era16_g_contact },
+    { "g_deeds", 16, 0x31E0852FU, sizeof(persist_era16_g_deeds_t), persist_era16_g_deeds },
 };

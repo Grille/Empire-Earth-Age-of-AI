@@ -104,6 +104,7 @@ struct xctx {
                                             // working it out (x_fail, told); not an expression; too deep
     int nogame;                             // before the game (a personality's color): its values and players are mistakes
     int game;                               // a decision (decide): it changes the game - draws from the game's generator
+    double second;                          // on_second(): the seconds since it last ran (chance(p, time)); 0: anything else
     int fixed;                              // an ini file's value (ini.c): no draws, no lists, told quietly - 1 no names, 2
                                             // only the key's section's (vars[0], x_const_vec2)
     int missed;                             // x_missing from the game's values (diplo.c): the primary fails
@@ -2920,7 +2921,7 @@ internal void x_compiled_drop(void) {
 // the builtin functions: their number by name and argument count (0: none - a vars function or a relation)
 // THE BUILTIN FUNCTIONS: name, arguments lo..hi, their number (x_fn_id; also listed by the language server, check/lsp.c)
 internal const struct { const char *name; signed char lo, hi, id; } k_x_fns[] = {
-    { "chance", 1, 1, 1 }, { "min", 1, 127, 2 }, { "max", 1, 127, 2 }, { "abs", 1, 1, 3 }, { "round", 1, 1, 4 }, { "rnd", 0, 1, 5 },
+    { "chance", 1, 2, 1 }, { "min", 1, 127, 2 }, { "max", 1, 127, 2 }, { "abs", 1, 1, 3 }, { "round", 1, 1, 4 }, { "rnd", 0, 1, 5 },
     { "floor", 1, 1, 6 }, { "len", 1, 1, 7 }, { "first", 1, 1, 8 }, { "item", 2, 2, 9 }, { "contains", 2, 2, 10 },
     { "map_range", 3, 3, 11 }, { "str", 1, 1, 12 }, { "number", 1, 1, 13 }, { "log2", 1, 1, 14 }, { "pick", 1, 1, 15 },
     { "vec", 2, 4, 16 }, { "rgb", 3, 3, 17 }, { "distance", 2, 2, 18 }, { "has", 2, 2, 19 }, { "int", 1, 1, 20 }, { "ceil", 1, 1, 21 } };
@@ -3073,6 +3074,14 @@ internal void xn_facts(struct xcheck *k, const struct xnode *c, int want) {
     case XN_NAME: case XN_CALL: if (want) xn_push(k, c); break;
     default: break;
     }
+}
+// them, or a relation with them written alone (opinion, at_war), in a key the code has nobody for (" !them ": host.h has)
+internal int x_no_them(const char *name, size_t len) {
+    char w[24];
+    struct xctx c = { .found = 1 };
+    if (!g_x_check_has || !strstr(g_x_check_has, "!them") || len >= sizeof w) return 0;
+    os_strcpyn(w, name, (int)len + 1);
+    return !strcmp(w, "them") || (g_x_host.name_class(w) == X_FROM_SITUATION && g_x_host.method(&c, w, NULL, 1, NULL));
 }
 internal void xn_has(struct xcheck *k) {   // the key's guaranteed names (g_x_check_has): there from the start
     for (const char *w = g_x_check_has; w && *w && k->n_nn < 32; ) {
@@ -4749,6 +4758,10 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
             if (gd && gd->gen) { snprintf(k->whybuf, sizeof k->whybuf, "%s is a generic function - it is called (its types from the call's arguments), no value", n->s); return xc_fail(k, n, k->whybuf); }
         }
         if (f) return 1;   // a parameter or a variable (its members: diplo.c)
+        if (x_no_them(n->s, len)) {
+            snprintf(k->whybuf, sizeof k->whybuf, "%.*s: there is no them in on_second() - for p in players { ... }, me.opinion(p)", (int)len, n->s);
+            return xc_fail(k, n, k->whybuf);
+        }
         if (k->script && !strcmp(n->s, "stop")) return 1;
         if (x_ambiguous(n->s, k->whybuf, sizeof k->whybuf)) return xc_fail(k, n, k->whybuf);   // two usings have it
         if (k->script) {
@@ -5190,6 +5203,7 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
         } else if (hasref) return xc_fail(k, n, "ref ...: a script's");
         int nk = n->n_items < 8 ? n->n_items : 8, f = x_fn_id(name, nk);
         struct xsv a0 = nk ? xsv_of(n->items[0]) : (struct xsv){ 0, 0, 0, 0 };
+        if (f == 1 && nk == 2 && k->script) return xc_fail(k, n, "chance(p, time): only a personality's, in on_second() - which asks each second");
         if (f == 1 && a0.has_n && a0.n > 1) return xc_fail(k, n, "chance takes a probability, 0 to 1: chance(70%) or chance(0.7)");
         if (f) return 1;
         if (!xsc_find(sc, name, strlen(name), NULL))   // a relation's, a method's, a command's: a player that is there
@@ -5266,6 +5280,16 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
         }
         if (k->script && !strcmp(name, "game.setup"))   // (one at the script's top is checked there, not here)
             return xc_fail(k, n, "game.setup(() => { ... }): a statement at the script's top (its function runs before the game starts)");
+        if (k->texts && dot && g_x_host.deed(dot + 1)) {   // me.declare_war(p): it changes the game - where statements run, of oneself
+            if (!k->body) {
+                snprintf(k->whybuf, sizeof k->whybuf, "%s(...) does something in the game - only in a handler's { } (on_second() { ... }) or a function's with statements", name);
+                return xc_fail(k, n, k->whybuf);
+            }
+            if (strncmp(name, "me.", 3) || dot != name + 2) {
+                snprintf(k->whybuf, sizeof k->whybuf, "%s(...): an AI acts for itself only - me.%s(...)", name, dot + 1);
+                return xc_fail(k, n, k->whybuf);
+            }
+        }
         if ((k->script || k->texts) && dot) {   // p.opinion(q), game.player(2): a method of its kind (a variable of no kind known: when it runs)
             int known, r = x_path_kind(k, n, name, (size_t)(dot - name), sc, &known);
             if (r < 0) return 0;
@@ -5288,6 +5312,11 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
                 if (r == XT_REC || (xct_of(r) && xct_of(r)->kind == XCT_REC)) return x_rec_call(k, n, r, dot + 1);
                 return x_check_method(k, n, r, dot + 1, n->n_items);
             }
+        }
+        if (k->texts && dot && strcspn(name, ".") == (size_t)(dot - name) && xsc_find(sc, name, (size_t)(dot - name), NULL)) {   // p.opinion(q) of a loop's p, a parameter: a player's, as me's
+            char own[64];
+            snprintf(own, sizeof own, "me%s", dot);
+            if (g_x_host.method(k->c, own, NULL, nk, NULL)) return 1;
         }
         if (!g_x_host.method(k->c, name, NULL, nk, NULL)) {
             if (!k->script) return xc_fail(k, n, "an unknown function or relation (or the wrong number of arguments)");
@@ -6873,7 +6902,12 @@ internal void x_call_apply(struct xe *e, const char *name, struct xval *a, int n
         e->err = 1; e->why = "an unknown function or relation (or the wrong number of arguments)";
         return;
     }
-    if (f == 1) xnum(v, x_rnd01(e->c) < xto_num(&a[0]));   // a probability: chance(70%), chance(0.7)
+    if (f == 1 && na == 2) {   // chance(10%, 1min): of on_second(), which asks every c->second s - once within that time with 10%
+        double whole = xto_num(&a[1]);
+        if (!(e->c->second > 0)) { x_fail(e, "chance(p, time): only in on_second(), which asks each second - elsewhere chance(p)"); return; }
+        if (!(whole >= 1)) { x_fail(e, "chance(p, %g): a time of a second or more - 1min", whole); return; }
+        xnum(v, x_rnd01(e->c) < det_chance_step(xto_num(&a[0]), e->c->second, whole));
+    } else if (f == 1) xnum(v, x_rnd01(e->c) < xto_num(&a[0]));   // a probability: chance(70%), chance(0.7)
     else if (f == 2) {
         int mx = x_name_eq(name, "max");
         double r = xto_num(&a[0]);
@@ -8106,7 +8140,11 @@ internal void tfile_parse_at(const char *path, const char *file, const char *tex
             if (n < 0) ;   // (its mistake told)
             else if (isfn && *l.s == '{') {   // name(a, b) { ... }: a function of statements
                 if (depth) tl_error(&l, "a function in a record - at the file's top: name(a) { ... }");
-                else tl_body(&l, key, fn, arg, file);
+                else {
+                    g_x_check_has = g_x_host.has(file, record, key);
+                    tl_body(&l, key, fn, arg, file);
+                    g_x_check_has = NULL;
+                }
             } else if (!n || *l.s != '=') tl_error(&l, "no name = value (or name => ...)");
             else if (isfn && !arrow) {
                 char why[120];

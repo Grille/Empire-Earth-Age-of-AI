@@ -31,6 +31,11 @@ public sealed class relation : Attribute { }
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class effect : Attribute { }
 
+// a deed: what an AI does of its own accord - me.declare_war(q) - in its personality's handlers (on_second() and the
+// others), of itself alone; gives whether it can be done now (ai/deeds.c)
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class deed : Attribute { }
+
 // a method that is neither: p.count(filter), game.player(3)
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class method : Attribute { }

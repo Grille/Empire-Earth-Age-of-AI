@@ -1,0 +1,6 @@
+deeds.eeai:11: me.declare_war(...) does something in the game - only in a handler's { } (on_second() { ... }) or a function's with statements - skipped
+deeds.eeai:13: p.declare_war(...): an AI acts for itself only - me.declare_war(...) - skipped
+deeds.eeai:15: an unknown function or relation (or the wrong number of arguments) - skipped
+deeds.eeai:30: at_war: there is no them in on_second() - for p in players { ... }, me.opinion(p) - skipped
+deeds.eeai:35: me.declare_war(...) does something in the game - only in a handler's { } (on_second() { ... }) or a function's with statements - skipped
+ageofai_check: 5 mistake(s)

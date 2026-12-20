@@ -815,7 +815,7 @@
           "match": "\\b(?:and|or|not)\\b"
         },
         {
-          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|attack_minutes|war_minutes|betrayals|refusals|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
+          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|gave_in_minutes|attack_minutes|leave_alliance|peace_minutes|side_strength|claim_minutes|common_cause|income_share|war_minutes|declare_war|same_side|betrayals|dislikes|attitude|refusals|threaten|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
           "captures": {
             "1": {
               "name": "variable.language.game-value.eeaimod"
@@ -838,7 +838,7 @@
         },
         {
           "name": "variable.language.game-value.eeaimod",
-          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
+          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
         },
         {
           "name": "invalid.illegal.unknown-member.eeaimod",
@@ -1120,7 +1120,7 @@
           "match": "\\b(?:and|or|not)\\b"
         },
         {
-          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|attack_minutes|war_minutes|betrayals|refusals|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
+          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:alliance_minutes|gave_in_minutes|attack_minutes|leave_alliance|peace_minutes|side_strength|claim_minutes|common_cause|income_share|war_minutes|declare_war|same_side|betrayals|dislikes|attitude|refusals|threaten|opinion|hostile|ignored|tribute|in_town|at_war|allied|count|units|trust|claim|kills|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
           "captures": {
             "1": {
               "name": "variable.language.game-value.eeaimod"
@@ -1143,7 +1143,7 @@
         },
         {
           "name": "variable.language.game-value.eeaimod",
-          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
+          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
         },
         {
           "name": "invalid.illegal.unknown-member.eeaimod",
