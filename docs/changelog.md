@@ -213,6 +213,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   more ("Master Builder Hedda offers an alliance against Princess Livia.") - how to answer and what it means is
   on the diplomacy screen. With the game's own screen (`diplomacy_screen = 0`) the line still adds "Set ... to
   allied to accept."
+  What a computer player says itself when it surrenders or thanks for a tribute names no amounts either: the Khan
+  says "Take your spoils", not "Take your 200 gold, 800 iron". The amounts are in the offer.
 - **Diplomacy - an alliance offer that ends says why:** a computer player's open offer of an alliance against
   someone used to end with its "you did not answer" line whatever the reason. Now: you allied with the very enemy
   it was against - it tells you so (new line `offer_spurned`); it made peace with that enemy itself - it says the

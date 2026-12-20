@@ -321,8 +321,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Enough. Keep this land, {them} - for now.",
         "The Khan withdraws. But the steppe never forgets.",
     ],
-    capitulate => "Enough blood, {them}. {tribute} in tribute, and you leave my last tents standing.",
-    capitulate_accepted => "The Khan keeps his word. Take your {tribute} - and do not get used to it.",
+    capitulate => "Enough blood, {them}. Take my tribute, and leave my last tents standing.",
+    capitulate_accepted => "The Khan keeps his word. Take your spoils - and do not get used to it.",
     demand_vassal => [
         "Open your gates, {them}. Those who kneel to the Khan keep their heads.",
         "Submit, {them}, and your tents may stand. Refuse, and the grass grows over them.",

@@ -306,8 +306,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Fine! FINE! I give up! Next time, {them}!",
         "Bah! Nobody left to smash with. I'm out!",
     ],
-    capitulate => "Okay, OKAY! You're strong, {them}! {tribute} and we're mates? Quick, before I change my mind!",
-    capitulate_accepted => "Here, {tribute}! Now we smash the others together!",
+    capitulate => "Okay, OKAY! You're strong, {them}! I pay up and we're mates? Quick, before I change my mind!",
+    capitulate_accepted => "Here, take it! Now we smash the others together!",
     capitulate_refused => "No? NO?! Then come on, all of you!",
     all_submitted => "FINE, {them}, you're the boss now! Happy?!",
     other_victory => lord == them ? [

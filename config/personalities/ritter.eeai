@@ -320,11 +320,11 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     capitulate => [
         oathbreaker ? [
-            "{them}, you once broke faith with me - yet I keep mine. {tribute} and my sword at your side. Accept, and you have my oath.",
-            "{them}, I yield - to one who once broke his word to me. Yet my oath does not hang on yours: {tribute} and my sword at your side, if you accept.",
+            "{them}, you once broke faith with me - yet I keep mine. I offer tribute, and my sword at your side. Accept, and you have my oath.",
+            "{them}, I yield - to one who once broke his word to me. Yet my oath does not hang on yours: tribute, and my sword at your side, if you accept.",
         ],
-    ] ?? "{them}, you have bested me. I offer {tribute} and my sword at your side - accept, and you have my oath.",
-    capitulate_accepted => "{tribute}, as sworn. My word is my bond, {them}.",
+    ] ?? "{them}, you have bested me. I offer tribute, and my sword at your side - accept, and you have my oath.",
+    capitulate_accepted => "The tribute, as sworn. My word is my bond, {them}.",
     capitulate_refused => "You refuse my oath? Then I fall with honour.",
     all_submitted => "Every knight in this land has sworn fealty to you, {them}.",
     other_victory => lord == them ? [

@@ -222,7 +222,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "A down payment, {them}? This war costs a great deal more than that.",
             "My enemy pays in coppers, {them}? Come back when you mean to buy peace.",
         ],
-        big_spender && chance(60%) ? "{tribute}? Small - but it brings you to {them.tribute(me) + tribute_total} in all, {them}. I keep count.",
+        big_spender && chance(60%) ? "Small - but it brings you to {them.tribute(me) + tribute_total} in all, {them}. I keep count.",
     ] ?? [
         "A tip, {them}? Well, it's something.",
         "Small change, {them}. Still - every coin counts.",
@@ -323,8 +323,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "This venture no longer pays. I withdraw.",
         "I close my books. Congratulations, {them}.",
     ],
-    capitulate => "{them}, let us be sensible. War is bad for business. {tribute} for peace - do we have a deal?",
-    capitulate_accepted => "A pleasure doing business. {tribute}, as agreed.",
+    capitulate => "{them}, let us be sensible. War is bad for business. I pay, you put the swords away - do we have a deal?",
+    capitulate_accepted => "A pleasure doing business, {them}. The payment is yours.",
     capitulate_refused => "No deal? A pity. For both of us.",
     all_submitted => "The market is yours, {them} - every competitor pays you tribute.",
     other_victory => lord == them ? [

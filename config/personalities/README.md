@@ -304,8 +304,8 @@ lines = {
 | `help_naval` | you send ships to help an ally - only while the game's computer player runs (aoai_enabled = 0) | its allies | always | 30 s |  |
 | `help_none` | you have no troops to send an ally who asked for help - only while the game's computer player runs (aoai_enabled = 0) | its allies | always | 30 s |  |
 | `surrender` | you give up the game | everyone | always |  | `defeated` |
-| `capitulate` | you capitulate: {them} is beating you, and you offer to PAY them a tribute ({tribute}) for peace - you give, they receive | {them} | always |  |  |
-| `capitulate_accepted` | {them} accepted your capitulation: you PAY them the tribute ({tribute}) and serve them from now on | {them} | always |  |  |
+| `capitulate` | you capitulate: {them} is beating you, and you offer to PAY them a tribute for peace - you give, they receive; {them} sees the amounts in your offer, you name none | {them} | always |  |  |
+| `capitulate_accepted` | {them} accepted your capitulation: you PAY them the tribute you offered and serve them from now on - you name no amounts | {them} | always |  |  |
 | `capitulate_refused` | {them} did not accept your capitulation, and you withdraw it: the war goes on | {them} | always |  |  |
 | `attack_threat` | your army is about to attack {them} | {them} | 60% | 300 s |  |
 | `all_submitted` | every other player has submitted to {them}, your lord | {them} | always |  |  |

@@ -308,13 +308,13 @@ lines = {
     ] ?? "Our alliance is over, {them}.",
     tribute_thanks => [
         at_war ? [
-            "Tribute received, {them}: {tribute}. We are still at war.",
+            "Tribute received, {them}. We are still at war.",
             "Your tribute is noted, {them}. It does not end the war.",
         ],
-        them.tribute(me) > big_tribute && chance(50%) ? "Tribute received: {tribute}. {them.tribute(me) + tribute_total} resources from you so far, {them}. Thank you.",
-    ] ?? "Tribute received: {tribute}. Thank you, {them}.",
-    capitulate => "{them}, we surrender. We offer {tribute} for peace.",
-    capitulate_accepted => "{tribute} paid. We will stand by you, {them}.",
+        them.tribute(me) > big_tribute && chance(50%) ? "Tribute received. {them.tribute(me) + tribute_total} resources from you so far, {them}. Thank you.",
+    ] ?? "Tribute received. Thank you, {them}.",
+    capitulate => "{them}, we surrender. We offer tribute for peace.",
+    capitulate_accepted => "The tribute is paid. We will stand by you, {them}.",
     capitulate_refused => "No answer, {them}. Then we fight on.",
     block_refuse => "We refuse, {them}: no peace while {enemy} is your ally.",
     block_refuse_own => "We refuse, {them}: our ally {enemy} will not make peace with you.",

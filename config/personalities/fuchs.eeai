@@ -400,8 +400,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I know when a game is lost. Well played, {them}.",
         "Time for a graceful exit.",
     ],
-    capitulate => "Darling {them}, why fight when we could be friends? {tribute} say we are.",
-    capitulate_accepted => "{tribute} - a small price for such good company.",
+    capitulate => "Darling {them}, why fight when we could be friends? I even have a little present for you.",
+    capitulate_accepted => "A small price for such good company.",
     demand_vassal => [
         "Darling {them}, you have lost - you just haven't noticed yet. Come under my wing, and nothing more need break.",
         "Such a pretty little realm, {them}. Be mine, and I will see that it stays pretty.",

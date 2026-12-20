@@ -318,13 +318,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You win, {them}. Build something good here.",
     ],
     capitulate => them.kills(me, buildings) > 5 ? [
-        "{them}, you have torn down {them.kills(me, buildings)} of my buildings. Enough. {tribute} if you leave the rest standing.",
-        "Enough, {them}. {them.kills(me, buildings)} of my buildings lie in ruins, and I mean to keep the rest. {tribute} for peace.",
+        "{them}, you have torn down {them.kills(me, buildings)} of my buildings. Enough. I will pay you if you leave the rest standing.",
+        "Enough, {them}. {them.kills(me, buildings)} of my buildings lie in ruins, and I mean to keep the rest. I will pay for peace.",
     ] : [
-        "{them}, stop. Everything you burn has to be rebuilt. {tribute} if you leave the rest standing.",
-        "{them}, I would rather pay than rebuild. {tribute} - and my walls stay as they are.",
+        "{them}, stop. Everything you burn has to be rebuilt. I will pay you if you leave the rest standing.",
+        "{them}, I would rather pay than rebuild. Take what I offer - and my walls stay as they are.",
     ],
-    capitulate_accepted => "{tribute}, paid. Now let me rebuild in peace.",
+    capitulate_accepted => "Paid. Now let me rebuild in peace.",
     capitulate_refused => "Then I build until the last stone falls.",
     all_submitted => "Every wall in this land now stands for you, {them}.",
     other_victory => lord == them ? [
