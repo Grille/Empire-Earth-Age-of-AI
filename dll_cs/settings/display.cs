@@ -383,7 +383,7 @@ class display
         share ground_relief = 0;
         /// The own renderer only: the cliffs of a map made by the mod's generator have the rock of their place -
         /// sandstone and red rock in hot dry lands, granite and slate in cold ones, in layers, an island or a continent's
-        /// part of one set that goes together - and frost by the climate and the height, from the game's own cliff texture. Off, and on every other map: the game's
+        /// part of one set that goes together - frost by the climate and the height, wet, dust and moss by the weather there, from the game's own cliff texture. Off, and on every other map: the game's
         /// three cliff textures (the control pipe: picture rock on | off):
         bool cliff_rock = true;
         /// The own renderer only: the ground is made this much wider and taller than the screen (100% = twice its

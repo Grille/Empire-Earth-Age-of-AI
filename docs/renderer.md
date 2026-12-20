@@ -1481,7 +1481,8 @@ render_ground.c `rgb_height`, 2026-11-10 (`[display] ground_blend`, default off 
 
 The player, 2026-12-19: "generate "procuderal" cliffs based on the games own look, getting a saturation map for color, a
 brightness map, a overlay to apply for frost. and than a thried biome value for rock type" (`[display] cliff_rock`; the
-pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <0..1>` - one rock, one frost for all).
+pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <0..1>` - one rock, one frost for all -,
+`picture weather map | <temperature>,<moisture> | <strength>`: one climate for all, or the weather weaker, 0 none).
 - The game's six cliff textures are one 256 x 256 picture: Cliff_2 is Cliff_1 turned by 90 degrees; Cliff_11 / _12
   (CliffRock) the same through one colour matrix (0.4 of 255 left over); the Cliffwinters through another on 84% of their
   texels, ice painted on the rest. Cliff_1's colour goes by its brightness but for 4.9 of 255 (three colours between dark
@@ -1511,6 +1512,13 @@ pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <
   under it, it has run out to a point. In quiet stretches of 40 tiles the third starts later still and the second goes on
   alone. The whole tilted and waved by noise, the edges going round the picture's stones; over the third layer the
   second and the third in turn. Thin lighter and darker bands lie in what water and wind laid down, none in granite and basalt.
+- The weather on the rock (the player, the same evening: "in colod weather the rock is wet and icy, turning its a bit
+  darker. in hot dry its dusty etc."; render_3d.c `rkw`, under the frost): by the temperature at the pixel's height and the
+  record's moisture. Wet about freezing (meltwater; none in the deep cold, nor without rain) and in the hot rainy lands: up to
+  a third darker and fuller in colour, a dark rock half of that, in streaks of noise over the map alone, which run down a steep
+  face. Moss where it is rainy and not cold, in patches, in the cracks and on flatter ground. Dust where it is hot and
+  dry: the sand's colour and the rock's own, on ledges and bright faces, hardly on the rest - a veil over all of it would
+  look flat. None under water, none on the moons and at the points beside them; the alien planet's moisture is kept as 0, so it has dust only.
 - engine/render_rock.c: the pictures read from the player's data.ssa at the first frame that needs them (50 ms), the
   ground's textures known for cliffs' pieces by their pixels (24 of a map's 88), whichever of the six sets a tile has drawn
   alike; the shader (render_3d.c `rock`) reads the grid between its points at a place shifted by noise. Frost by the
@@ -1523,6 +1531,7 @@ pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <
   again, the planets; the record written and read back in a program of its own (six map sizes, single rocks and sets); over
   eight huge maps all five sets come up, volcanic on about a tenth of the land. With the layers of changing thickness a frame of cliffs takes 0.5 to
   1.6 ms more of the graphics card than the game's cliffs (RTX 3080 with test games beside it; the ground 2.2 to 5.9 ms).
+  The weather at its dearest, hot and wet with cliffs all over the screen: 0.0, 0.9 and 1.0 ms more.
 
 ## Shadows
 

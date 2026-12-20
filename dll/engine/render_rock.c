@@ -43,6 +43,7 @@ internal float rk_ramp(int r, float dark[3], float mid[3], float light[3]) {
 internal struct {
     int force, fail, rock;         // the pipe's on / off (-1: the setting); no pictures (the game's cliffs then); the pipe's one rock for all (-1: the map's)
     float frost;                   // the pipe's one frost for all (< 0: the climate's)
+    float weather, temp, wet;      // the pipe's: how strong the climate is on the rock (1), one temperature and moisture for all (wet < 0: the map's)
     int pictures;                  // read
     uint8_t sig[24][8][8][3];      // a piece's colours in 8 x 8: Cliff_1's four, _2's, Cliffwinter_1's, _2's, Cliff_11's, _12's
     uint8_t known[24];
@@ -52,8 +53,9 @@ internal struct {
     int form, draw;                // the pipe's: how a set it shows lies (gc_form), its draw 0 .. 7
     LONG ver;                      // the climate (g_gc_ver) the grid's texture is of, and what the pipe set for it then
     int was_rock;
+    float was_temp, was_wet;
     int side, step;
-} g_rk = { .force = -1, .rock = -1, .frost = -1, .ver = -1, .was_rock = -1 };
+} g_rk = { .force = -1, .rock = -1, .frost = -1, .weather = 1, .wet = -1, .ver = -1, .was_rock = -1 };
 internal int rk_on(void) { return !g_rk.fail && g_gc.side && (g_rk.force < 0 ? g_set.cliff_rock : g_rk.force); }
 
 // the colours of a w x h picture in 8 x 8 means
@@ -191,23 +193,28 @@ internal int rk_pictures(void) {
                (double)(qpc_ticks() - t0) / (double)rd_qpc_ms(1));
     return ok;
 }
-// the map's points for the shader when they changed, a slice each: temperature, moisture, how far its
+// the map's points for the shader when they changed, a slice each: temperature, moisture (-1 on a moon: no weather on its rock), how far its
 // layers are shifted, what lies over the third (gc_over); then for each layer from the lowest on the dark colour and the share of the picture's colours, the
 // middle one and the bands' strength, the light one, the second tone
 internal int rk_grid(void) {
-    if (g_rk.grid && g_rk.ver == g_gc_ver && g_rk.was_rock == g_rk.rock) return 1;
+    if (g_rk.grid && g_rk.ver == g_gc_ver && g_rk.was_rock == g_rk.rock && g_rk.was_temp == g_rk.temp && g_rk.was_wet == g_rk.wet) return 1;
     float *o = malloc((size_t)GC_SIDE * GC_SIDE * RK_SLICES * 4 * sizeof *o);
     if (!o) return 0;
     os_lock_enter(&g_lock);
     int side = g_gc.side, k = side * side;
     g_rk.ver = g_gc_ver;
     g_rk.was_rock = g_rk.rock;
+    g_rk.was_temp = g_rk.temp; g_rk.was_wet = g_rk.wet;
     g_rk.side = side;
     g_rk.step = g_gc.step;
     for (int i = 0; i < k; i++) {
         int v = g_rk.rock >= 0 ? g_rk.rock : g_gc.rock[i];
         float *p = o + i * 4;
-        p[0] = (float)g_gc.temp[i] / GC_TEMP; p[1] = (float)g_gc.wet[i] / 255; p[2] = v < GC_SET0 ? 0 : (float)((v - GC_SET0) % 8) * GC_SHIFT; p[3] = (float)gc_over(v);
+        p[0] = g_rk.wet >= 0 ? g_rk.temp : (float)g_gc.temp[i] / GC_TEMP;
+        int moon = v == GC_MOON;   // (the points beside a moon's too: between the two the moon's rim would be a hot dry land's)
+        for (int y = i / side - 1; y <= i / side + 1; y++) for (int x = i % side - 1; x <= i % side + 1; x++) moon |= x >= 0 && y >= 0 && x < side && y < side && g_gc.rock[y * side + x] == GC_MOON;
+        p[1] = moon ? -1 : g_rk.wet >= 0 ? g_rk.wet : (float)g_gc.wet[i] / 255;
+        p[2] = v < GC_SET0 ? 0 : (float)((v - GC_SET0) % 8) * GC_SHIFT; p[3] = (float)gc_over(v);
         for (int l = 0; l < 3; l++) {
             int r = gc_layer(v, l);
             float *d = p + k * 4 * (1 + 4 * l), *m = d + k * 4, *h = m + k * 4, *t = h + k * 4;
@@ -230,7 +237,7 @@ internal int rk_grid(void) {
 }
 internal void *rd3_sampler_of(const DWORD *ts, int clamp);
 // the shader's constants (gck: render_3d.c): on and the marks' place in the materials' table, a tile's share of the grid, the
-// height step's inverse; the pipe's frost, the grid's side; the picture's own ramp. 0: the game's cliffs this frame
+// height step's inverse; the pipe's frost, the weather's strength; the picture's own ramp. 0: the game's cliffs this frame
 internal int rk_consts(float *o) {
     memset(o, 0, 20 * sizeof *o);
     if (!rk_on() || !rk_pictures() || !rk_grid()) return 0;
@@ -240,16 +247,24 @@ internal int rk_consts(float *o) {
     g_rk.samp = rd3_sampler_of(ts, 0);
     float step = map_get_height_step(g_rg.map);
     o[0] = RG_MATERIALS; o[1] = 1.0f / (float)g_rk.step; o[2] = step > 0 ? 1 / step : 1; o[3] = (float)g_rk.side;
-    o[4] = g_rk.frost;
+    o[4] = g_rk.frost; o[5] = g_rk.weather;
     rk_ramp(GC_OWN, o + 8, o + 12, o + 16);
     return 1;
 }
-// the pipe: picture rock [on | off | map | <a rock's or a set's name>], picture layers <form><draw>, picture frost [map | <0..1>]
+// the pipe: picture rock [on | off | map | <a rock's or a set's name>], picture layers <form><draw>, picture frost [map | <0..1>],
+// picture weather [map | <temperature>,<moisture> for all | <strength>]
 internal int rk_pipe(char *out, const char *mode, const char *arg) {
     if (!strcmp(mode, "frost")) {
         float e = (float)atof(arg);
         if (arg[0] && strcmp(arg, "map") && (e < 0 || e > 1)) { REPLY("error: usage: picture frost map | <0..1>\n"); return 1; }
         if (arg[0]) g_rk.frost = strcmp(arg, "map") ? e : -1;
+    } else if (!strcmp(mode, "weather")) {
+        const char *c = strchr(arg, ',');
+        float a = (float)atof(arg), w = c ? (float)atof(c + 1) : -1;
+        if (arg[0] && strcmp(arg, "map") && (c ? a < -2 || a > 2 || w < 0 || w > 1 : a < 0 || a > 2)) { REPLY("error: usage: picture weather map | <temperature -2..2>,<moisture 0..1> | <strength 0..2>\n"); return 1; }
+        if (!strcmp(arg, "map")) { g_rk.weather = 1; g_rk.wet = -1; }
+        else if (c) { g_rk.temp = a; g_rk.wet = w; }
+        else if (arg[0]) g_rk.weather = a;
     } else if (!strcmp(mode, "rock")) {
         int k = 0;
         while (k < GC_ROCKS && strcmp(arg, k_rock[k].name)) k++;
@@ -273,7 +288,10 @@ internal int rk_pipe(char *out, const char *mode, const char *arg) {
     for (int m = 0; m < g_rg.nmat; m++) marks += g_rg.inv_n[RG_MATERIALS + m] > 0;
     REPLY("the cliffs' rock %s: the map %s, %d of its %d textures cliffs'; rock %s, frost ", rk_on() ? "on" : "off", g_gc.side ? "has a climate" : "has no climate", marks, g_rg.nmat,
           g_rk.rock < 0 ? "the map's" : g_rk.rock < GC_SET0 ? k_rock[g_rk.rock].name : k_gc_set[(g_rk.rock - GC_SET0) / 8 % GC_SETS].name);
-    if (g_rk.frost < 0) REPLY("by the climate\n");
-    else REPLY("%.2f\n", (double)g_rk.frost);
+    if (g_rk.frost < 0) REPLY("by the climate");
+    else REPLY("%.2f", (double)g_rk.frost);
+    REPLY(", the weather on it at strength %.2f, ", (double)g_rk.weather);
+    if (g_rk.wet < 0) REPLY("the map's climate\n");
+    else REPLY("temperature %.2f and moisture %.2f for all\n", (double)g_rk.temp, (double)g_rk.wet);
     return 1;
 }

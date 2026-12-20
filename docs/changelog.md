@@ -307,7 +307,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   limestone), grey (basalt, slate, granite), alpine (slate, granite, limestone) or volcanic (black basalt under red), by
   the climate there. Some lands show one rock of their set, some two, some all three in layers, the lowest at the water;
   a layer is thick in one place, thin in the next, and runs out altogether in another. Frost and ice lie where it is cold: all over in the north, on the peaks of a milder range, none in the
-  south - before, a whole range was either icy or brown, next to green meadows too. It is the game's own cliff texture
+  south - before, a whole range was either icy or brown, next to green meadows too. The weather shows on the rock: wet and
+  darker where the ice melts, dusty in the hot dry lands, damp with patches of moss in the rainy ones. It is the game's own cliff texture
   in other colours, and goes with the map into its saves and scenarios. All other maps, and saves from before, keep the game's
   cliffs. Own renderer only; `[display] cliff_rock = 0` turns it off.
 - A unit behind a building or a tree has its silhouette behind their see-through parts too (leaves, glass).

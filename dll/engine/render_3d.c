@@ -425,6 +425,23 @@ internal const char k_rd3_shader[] =
     "float3 rkl(float2 q, int i, float over, float u, float3 rest, float tp, float bd) { float L = 1 + 4 * (i <= 0 ? 0 : i > 2 && over < 0.5 ? 2 : 1 + ((i - 1) & 1));"
     " float4 d = rkg.SampleLevel(ghw, float3(q, L), 0), m = rkg.SampleLevel(ghw, float3(q, L + 1), 0); float3 l = rkg.SampleLevel(ghw, float3(q, L + 2), 0).rgb;"
     " return (rkr(u, d.rgb, m.rgb, l) + rest * d.w) * lerp(float3(1, 1, 1), rkg.SampleLevel(ghw, float3(q, L + 3), 0).rgb, tp) * (1 + m.w * bd); }\n"
+    // THE WEATHER ON THE ROCK o (the player 2026-12-19: "in colod weather the rock is wet and icy, turning its a bit darker. in hot
+    // dry its dusty etc."), by the temperature T at this height and the moisture W (under 0: the moons, no weather), a
+    // strength: wet where it is about freezing - meltwater, none in the deep cold nor where no rain falls - and where it is hot and
+    // rainy, darker and its colour fuller - a dark rock the less, it would be black -, in streaks: noise over the map alone, so that it runs down a steep face;
+    // moss where it is rainy and not cold, in the dark cracks and on the ledges (e: how much of one the picture and the ground have
+    // here) in patches; dust where it is hot and dry, the sand's colour and the rock's own, on the ledges and the flatter
+    // faces - the steep ones keep their dark and light
+    "float3 rkw(float3 o, float2 q, float3 p, float T, float W, float u, float e, float nz, float a) { [branch] if (a <= 0 || W < 0) return o;"
+    " float C = smoothstep(0.12, -0.15, T) * smoothstep(-0.95, -0.5, T) * smoothstep(0.08, 0.3, W), M = smoothstep(0.46, 0.7, W) * smoothstep(-0.25, 0.2, T);"
+    " float D = smoothstep(0.12, 0.5, T) * smoothstep(0.55, 0.36, W), R = max(C, M * (0.35 + 0.4 * smoothstep(0.2, 0.6, T))), l = dot(o, float3(0.299, 0.587, 0.114));"
+    " [branch] if (R > 0) { float r = a * R * (0.4 + 0.6 * smoothstep(0.4, 0.62, gbn(p.xy * 2.3 + 13.1) * 0.6 + gbn(p.xy * 5.1 + 3.7) * 0.4));"
+    "  o = max(0, lerp(l, o, 1 + 0.3 * r)) * (1 - r * lerp(0.14, 0.32, smoothstep(0.08, 0.4, l))); }"
+    " [branch] if (M > 0) { float m = (gbn(p.xy * 0.5 + 61) - 0.5) * 0.9 + (gbn(p.xy * 1.9 + 29) - 0.5) * 0.6 + (nz - 0.7) * 0.8 - u * 1.2;"
+    "  o = lerp(o, float3(0.4, 0.47, 0.2) * (0.35 + 1.1 * l), a * 0.6 * M * smoothstep(0.08, 0.5, m)); }"
+    " [branch] if (D > 0) { float3 s = lerp(float3(0.86, 0.7, 0.49), rkg.SampleLevel(ghw, float3(q, 2), 0).rgb * 1.15, 0.4);"
+    "  float d = 0.06 + 0.52 * smoothstep(0.6, 1.05, e + (gbn(p.xy * 0.7 + 83) - 0.5) * 0.5); o = lerp(o, s * (0.42 + 0.95 * l), a * D * d); }"
+    " return o; }\n"
     "float3 rock(float2 uv, float2 dx, float2 dy, uint k, float3 p, float3 n, float sk) { float4 b = rkp.SampleGrad(rks, float3(uv, k), dx, dy);"
     " if (sk > 0) b = lerp(b, rkp.SampleLevel(rks, float3(uv, k), 8), sk);"
     " float2 q = p.xy + (float2(gbn(p.xy * 0.35), gbn(p.xy * 0.35 + float2(31.7, 11.3))) - 0.5) * 5;"
@@ -447,8 +464,8 @@ internal const char k_rd3_shader[] =
     " float bd = gbn(float2(h * 3.1, dot(p.xy, float2(0.11, 0.07)))) * 2 - 1;"
     " float3 o = rkl(q, ia, A.w, saturate(u + 0.5), b.rgb - own, tp, bd);"
     " [branch] if (lm < 0.13) o = lerp(rkl(q, ib, A.w, saturate(u + 0.5), b.rgb - own, tp, bd), o, smoothstep(0, 0.13, lm));"
-    " o = saturate(o);"
     " float T = A.x - max(0, p.z * gck[0].z - 5) * 0.07 * (1 - 0.67 * smoothstep(0, 0.6, A.x));"
+    " o = rkw(saturate(o), q, p, T, A.y, u, b.a + (n.z - 0.6) * 0.5, n.z, gck[1].y * saturate(p.z * gck[0].z * 2));"
     " float f = gck[1].x >= 0 ? gck[1].x : p.z > 0 ? 0.9 * smoothstep(0.15, 1.15, -T) : 0;"
     " float w = lerp(0.07, 0.5, saturate(log2(max(length(dx), length(dy)) * 256) / 6)), e = b.a + (n.z - 0.6) * 0.5 + (gbn(p.xy * 0.6) - 0.5) * 0.4 - 1 + f;"
     // thin rime round it, the rock through it, then the ice, its own bumps the rock's

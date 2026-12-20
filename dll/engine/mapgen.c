@@ -5651,7 +5651,8 @@ internal void mg_climate_keep(const struct mg *g) {
         int r = region[p] - 1, x = p % side * step, y = p / side * step;
         c->rock[p] = r < 0 ? GC_OWN : (uint8_t)(GC_SET0 + 8 * (GC_SETS * reg[r].form + reg[r].set) + reg[r].shift);
         if (mg_moon(g, x < g->n ? x : g->n - 1, y < g->n ? y : g->n - 1)) { c->rock[p] = GC_MOON; c->temp[p] = (int8_t)(1.5f * GC_TEMP); }
-        else if (r >= 0 && land[p]) { tiles[reg[r].set]++; forms[reg[r].form]++; all++; }
+        else if (r >= 0 && reg[r].body == 1) c->wet[p] = 0;   // (no rain on the alien planet: no moss and no meltwater on its rock)
+        if (c->rock[p] != GC_MOON && r >= 0 && land[p]) { tiles[reg[r].set]++; forms[reg[r].form]++; all++; }
     }
     if (g_log) {
         if (!all) all = 1;
