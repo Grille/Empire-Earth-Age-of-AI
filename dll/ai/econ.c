@@ -2159,6 +2159,13 @@ internal void budget_reserve(ee_player *pl, int reserve[7]) {
 // N - 80% of what its income brings in within H: food spent on citizens while gold and iron are still missing
 // grows back by the time they are ready; the bottleneck stays reserved. Before farms the full copper-plan reserve
 // stays: wild food is finite (suites: releasing it there delayed the Copper Age by 1.5-3 minutes).
+// THE SOLDIERS THROUGH IT, tried 2026-12-20 and left out (the savings hold gold and iron from them about a sixth of minutes
+// 90-145 on gigantic Continental, half the population free): from the Copper Age on, land soldiers see only a share of
+// the income held for the epoch. Every AI alike (seeds 811-816, 150 min) nothing held gives 40-80% more soldiers at minute
+// 145 and 1.7 epochs less. Head-to-head (2 of 4 AIs, seeds 871-876, seats swapped, 12 games a map; with - without), nothing
+// held, gigantic Continental / gigantic Plains / large Continental: kills -70 (se 49) / -132 (38) / -60 (28), losses +105
+// (25) / +76 (58) / +61 (48), epochs -1.5 / -1.3 / -0.6, soldiers at the end +8 (13) / -1 (21) / +15 (16), razed level:
+// more soldiers trained, an epoch behind, and killed. Half the income held: level (kills -12 (42) / -46 (26) / +19 (37))
 internal void spend_reserve(ee_player *pl, unsigned idx, int reserve[7], float *horizon) {
     if (horizon) *horizon = -1;
     memset(reserve, 0, 7 * sizeof *reserve);
