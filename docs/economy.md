@@ -911,13 +911,13 @@ ships on the big island maps. 13-20 expensive units (value 100+, siege, heroes, 
 (mostly warships); the base AI loses 2-6x more under the mod's towers than the mod under its.
 
 **fall_back** ([ai_base], bits, `v_fall_back`; per unit, an attack is never called back; mod AIs only):
-- 1 HEAL: a land unit worth `fall_back_value` (100) or more below `fall_back_hp` (40%) walks to the nearest own Hospital
+- 1 HEAL: a land unit worth `fall_back_value` (40) or more below `fall_back_hp` (80%) walks to the nearest own Hospital
   on its land within `fall_back_dist` (60) tiles (no enemy seen near it), 2 tiles from its centre, stays until 90% (4
   minutes at most) - its attack subgroup's orders refused meanwhile (landing.c hook_asg_give_goal, as for the fleet)
   - then the subgroup has it again.
-- 2 BREAK: a land unit with enemies seen within ~8-16 tiles whose fight is clearly lost - the estimate with only what
+- 2 BREAK: a land unit with enemies seen within ~8-16 tiles whose fight would be lost - the estimate with only what
   the AI sees (its fighters and the allies' within 10 tiles, the enemy's seen, the enemy defences whose reach covers
-  the spot) below `fall_back_ratio` (50%) - falls back to cover: the nearest own defence building on its land within
+  the spot) below `fall_back_ratio` (90%) - falls back to cover: the nearest own defence building on its land within
   `fall_back_dist` tiles that no known enemy defence covers, 2 tiles on the base's side of it; else a Hospital; else
   the base. Held until 20 s after it arrived (90 s at most), not while within 4 tiles of the cover already (it fights
   there, the towers with it). On another island without own cover it fights on. Estimates cached per 4-tile cell.
@@ -958,6 +958,27 @@ warships +8.1 (2.1), sunk +12.3 (4.3), ships lost -5.6 (2.5), value lost -2302 (
 60 min, 24 games) +11.5 (6.7), kills +8.3 (3.5), alive +0.06 (0.03); lowpop (Continental e9, unit limit 60, 20 games)
 +21.1 (6.9), kills +10.7 (4.4), losses -10.4 (3.1). **On by default (`fall_back=hospital|tower_cover|fleet_cover`).** The build with it off plays the
 games of the build before (Continental e0 and Small Islands Large, 25 min: every # mil / # battle / # eco line the same).
+
+**The thresholds** (2026-12-20: 90%, 80%, 40; before 50%, 60%, 100). One side with the new ones, the seats swapped;
+kills - losses in thousand resources (se), the gain over the old:
+
+| `fall_back_ratio` / `fall_back_value` / `fall_back_hp` | zz_drip, minute 134-210, 24 games | against hunters (`hunt.eeai`), 8 games | fresh, epoch 8, 4 AIs, 120 min, 24 games |
+|---|---|---|---|
+| 70% / 100 / 60% | +14.2 (2.5) | | |
+| 50% / 40 / 60% | +19.0 (2.1) | | |
+| 50% / 100 / 80% | +3.2 (1.6) | | |
+| 70% / 40 / 60% | +20.2 (3.2) | | |
+| 90% / 40 / 60% | +38.3 (3.2) | +11.6 (2.5) | |
+| 70% / 40 / 80% | +51.9 (4.0) | +10.5 (3.0) | +12.5 (4.8) |
+| **90% / 40 / 80%** | +44.5 (3.3) | +17.7 (2.9) | +16.1 (5.0) |
+
+The last two are level on zz_drip (other builds, too); against hunters, the nearest to a player, 90% is ahead: 319
+soldiers lost to the old thresholds' 446, the hunters' kills 5 to 13. Fresh games: Continental +24.7 (8.0), Small
+Islands +7.5 (4.0). Pushes started +0.7 (0.3) and won +1.1 (0.2) a game on zz_drip: it doesn't only stay at home.
+Every AI with the new ones against every AI with the old (10 games each): no stalemate - pushes won 1.1 (0.3) against
+1.2 (0.3) on zz_drip, 3.5 (0.9) against 4.0 (0.6) in fresh Continental games to minute 150; buildings razed 79 (4)
+against 96 (9), and 407 (31) against 382 (28).
+Without HEAL at all -18.3 (2.5), without BREAK -29.4 (2.8), without both -48.3 (3.1).
 Left: Hospitals - the AIs have 0-1 on Continental (HEAL rarely acts there); a unit that breaks off away from cover on
 an enemy island fights on; the estimate counts a static tower out of reach of anything that outranges it (ships
 dying to towers show "won" fights).

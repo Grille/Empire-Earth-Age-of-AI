@@ -409,7 +409,7 @@ class ai_base
             /// the nearest own Hospital on its land (fall_back_dist tiles at most), heals there to 90% (4 minutes at
             /// most) and rejoins
             bool hospital;
-            /// a land unit whose fight is clearly lost - the fight estimate with what the AI sees (its fighters, the
+            /// a land unit in a fight it would lose - the fight estimate with what the AI sees (its fighters, the
             /// enemy's, the enemy towers known) below fall_back_ratio - falls back under the nearest own tower (else
             /// a Hospital, the base), 20 s there, then its attack has it again
             bool tower_cover;
@@ -429,14 +429,14 @@ class ai_base
         /// Its parts:
         [advanced, on("hospital, tower_cover, fleet_cover")]
         fall_back_fields fall_back;
+        /// 90%, 80% and 40 (nearly every soldier) since 2026-12-20, 50%, 60% and 100 before: one side with them, big
+        /// armies (76 minutes of a Renaissance war), kills - losses +45000 resources (se 4000), 400 soldiers further ahead
         [advanced, range(0, 10), commented]
-        share fall_back_ratio = 0.5;
-        /// 60% since 2026-12-14 (40% before: half of those sent died on the way); head-to-head twice as many came back
-        /// healed, kills +34 a game (se 14), losses -15 (se 13)
+        share fall_back_ratio = 0.9;
         [advanced, range(0, 1), commented]
-        share fall_back_hp = 0.6;
+        share fall_back_hp = 0.8;
         [advanced, commented]
-        int fall_back_value = 100;
+        int fall_back_value = 40;
         [advanced, commented]
         int fall_back_dist = 60;
         [advanced, commented]

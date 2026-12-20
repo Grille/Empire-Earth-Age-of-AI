@@ -24,11 +24,11 @@
 // the Hospitals, the Docks, elsewhere; Hospitals and Docks standing; what fall_back did.
 //
 // fall_back ([ai_base], bits; [autotest] v_fall_back for the variant players; per unit, never an attack called back):
-// 1 HEAL: a land unit worth fall_back_value (100) or more below fall_back_hp (60%) of its hit points walks to the
+// 1 HEAL: a land unit worth fall_back_value (40) or more below fall_back_hp (80%) of its hit points walks to the
 //   nearest own Hospital on its land within fall_back_dist (60) tiles (none seen near it) and stays until 90% (4
 //   minutes at most) - its attack subgroup's orders refused meanwhile (landing.c hook_asg_give_goal) - then rejoins.
-// 2 BREAK: a land unit with enemies seen near (its cell or the cells around) whose fight is clearly lost - the
-//   estimate with only what the AI sees (enemy defences known: their reach) below fall_back_ratio (50%) - falls back to
+// 2 BREAK: a land unit with enemies seen near (its cell or the cells around) whose fight would be lost - the
+//   estimate with only what the AI sees (enemy defences known: their reach) below fall_back_ratio (90%) - falls back to
 //   cover: the nearest own defence building (towers, fortress) on its land within fall_back_dist tiles that no known
 //   enemy defence covers, 2 tiles on the base's side of it; else a Hospital; else the base. Held 20 s after it arrived
 //   (90 s at most), then the subgroup has it again. Not while within 4 tiles of the cover already (it fights there).
@@ -41,8 +41,9 @@
 //   one with no own cover near falls back toward home; an attack most of whose units gave up is called off.
 // Measured (base AI at hard, 6 maps x both cheats, 40 games a cell; head-to-head): docs/economy.md "Fall back to
 // cover" - 7 on by default; 8 no clear gain (docs/economy.md "8 END"), off.
+// The three thresholds since 2026-12-20 (50%, 60%, 100 before): docs/economy.md "Fall back to cover", "The thresholds".
 internal int g_fall_back = 7, g_v_fall_back = -1;
-internal int g_fb_ratio = 50, g_fb_hp = 40, g_fb_value = 100, g_fb_dist = 60, g_fb_breaks = 2, g_fb_end = 50;
+internal int g_fb_ratio = 90, g_fb_hp = 80, g_fb_value = 40, g_fb_dist = 60, g_fb_breaks = 2, g_fb_end = 50;
 #define FALL_BACK(idx) PV(idx, g_v_fall_back, g_fall_back)
 #define CV_N 8192
 #define CV_TOMB ((ee_unit *)1)

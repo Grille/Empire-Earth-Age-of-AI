@@ -34,6 +34,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   by up to double. A bug kept computer players from ever sending more than the first five into a Town Center; their
   food piled up instead. They now fill the ones beside worked mines: 6 to 9 Capitols after two and a half hours on a
   gigantic map, where they had one, and fewer citizens at work for the same or more gold and iron.
+- **Soldiers get out of a losing fight sooner, and nearly all of them heal.** A soldier now breaks off as soon as the
+  fight around it tips against its side, not only when the enemy is twice as strong, and walks to a Hospital at 80% of
+  its hit points instead of 60%; cheap soldiers do too, not only those worth 100 resources or more. In long tests
+  computer players with this lost a fifth fewer units and won more of their attacks. Expect armies that keep their
+  strength. (`fall_back_ratio`, `fall_back_hp`, `fall_back_value` in `ageofai.ini`.)
 - **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
   bomb took a whole block before - and at their Airports too. Two guns a town are the base; beyond that they rely on
   mobile anti-air, which stands in groups of about four between the towns and drives to wherever aircraft attack. Guns
