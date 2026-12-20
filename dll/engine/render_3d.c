@@ -466,10 +466,14 @@ internal const char k_rd3_shader[] =
     " [branch] if (lm < 0.13) o = lerp(rkl(q, ib, A.w, saturate(u + 0.5), b.rgb - own, tp, bd), o, smoothstep(0, 0.13, lm));"
     " float T = A.x - max(0, p.z * gck[0].z - 5) * 0.07 * (1 - 0.67 * smoothstep(0, 0.6, A.x));"
     " o = rkw(saturate(o), q, p, T, A.y, u, b.a + (n.z - 0.6) * 0.5, n.z, gck[1].y * saturate(p.z * gck[0].z * 2));"
-    " float f = gck[1].x >= 0 ? gck[1].x : p.z > 0 ? 0.9 * smoothstep(0.15, 1.15, -T) : 0;"
-    " float w = lerp(0.07, 0.5, saturate(log2(max(length(dx), length(dy)) * 256) / 6)), e = b.a + (n.z - 0.6) * 0.5 + (gbn(p.xy * 0.6) - 0.5) * 0.4 - 1 + f;"
+    " float lo = smoothstep(0, 0.8, p.z * gck[0].z), f = lo * (gck[1].x >= 0 ? gck[1].x : 0.9 * smoothstep(0.15, 1.15, -T));"
+    // (the brightest faces have e over 0 at f = 0 already: from there to a little over freezing, and down to the water, their
+    // patches shrink to nothing (lo) - they ended in a straight line along the height, the player 2026-12-20: "the cuttof
+    // for ice is very noticable")
+    " lo *= gck[1].x >= 0 ? smoothstep(0, 0.1, f) : smoothstep(-0.12, 0.24, -T);"
+    " float w = lerp(0.07, 0.5, saturate(log2(max(length(dx), length(dy)) * 256) / 6)), e = b.a + (n.z - 0.6) * 0.5 + (gbn(p.xy * 0.6) - 0.5) * 0.4 - 1 + f - 0.5 * (1 - lo);"
     // thin rime round it, the rock through it, then the ice, its own bumps the rock's
-    " float g = f > 0 ? 0.35 * smoothstep(-0.22 - w, 0.05, e) + 0.6 * smoothstep(-w, w, e) : 0;"
+    " float g = (0.35 * smoothstep(-0.22 - w, 0.05, e) + 0.6 * smoothstep(-w, w, e)) * smoothstep(0, 0.25, lo);"
     // the frozen rock bluer, as the game's winter cliffs; the frost from blue ice to white snow, by patches of a few tiles
     // and by the thickness; on it the ice the game painted, its pools and icicles
     " o *= lerp(float3(1, 1, 1), float3(0.86, 0.97, 1.06), saturate(f * 2));"

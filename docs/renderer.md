@@ -1523,7 +1523,10 @@ pipe: `picture rock on | off | map | <a rock> | <a set>`, `picture frost map | <
   ground's textures known for cliffs' pieces by their pixels (24 of a map's 88), whichever of the six sets a tile has drawn
   alike; the shader (render_3d.c `rock`) reads the grid between its points at a place shifted by noise. Frost by the
   temperature at the pixel's height, as the generator's ground is cooled (gc_cooling): the picture's alpha is the order its
-  texels freeze in - the game's own ice first, then bright faces - spread evenly, so a frost of f covers the share f.
+  texels freeze in - the game's own ice first, then bright faces - spread evenly, so a frost of f covers the share f. At its
+  lower end, from a little under freezing to a little over it, and down to the water, the patches shrink to nothing: the
+  brightest faces were still frozen where f reached 0 and ended in a straight line along the height (the player,
+  2026-12-20: "the cuttof for ice is very noticable").
   Its colour goes from blue ice to white snow by patches; over it lies the ice the game painted (the teal pools, the white
   icicles: what in Cliffwinter isn't Cliff_1's rock), and frozen rock turns a little bluer.
 - Checked: the generator's maps unchanged (the log's lines the same, 152 and 440 tiles a side), a save and its load, a
