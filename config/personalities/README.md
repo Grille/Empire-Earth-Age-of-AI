@@ -1141,7 +1141,7 @@ an alliance in the same treaty, or under a threat ("no trade with an enemy"). As
 the resource you can pay of which the least does it: what it is short of.
 
 `rate` makes its own offers: an AI that has been short of a resource for 2 minutes (by 100 or more) and has
-another to spare offers the spare one for it - as much as it can spare, no more than fills the gap, in steps of
+another to spare offers a spare one for it - as much as it can spare, no more than fills the gap, in steps of
 50, and `rate` of what it gives asked back (70%: with the tribute fee of 40% you then pay about what you get; 0:
 it makes no offers of its own). It asks the players it is not at war with and does not dislike, the one it thinks
 most of first: another AI that would say yes by these same rules (to the whole, a half or a quarter of it),
@@ -1149,7 +1149,9 @@ else you, cut to what you can pay - its line
 `offer_trade` and a card on the diplomacy screen, with 3 minutes to answer. No answer and a refusal cost nothing.
 It asks the same AI again after 5 minutes at the earliest. You are asked less: nothing under 200, one AI's offer
 in 5 minutes, the same AI's after 10 - and 20, 30, 40 once you refused or ignored one, two, three of its offers in
-a row.
+a row. Of what it can spare it offers what the other has least of (another AI: least beyond its own plans), and
+another AI that refuses is offered its other spare resources in turn. You are offered a trade only if it evens out
+your stock: after it, with the fee, you still have at least as much of what you give as of what you get.
 
 How an AI answers a threat - yours from the diplomacy screen ("... or else war", "... or else the alliance ends")
 or another AI's: the threat adds to what the deal is worth to it, belief x cost x yield. Belief is the

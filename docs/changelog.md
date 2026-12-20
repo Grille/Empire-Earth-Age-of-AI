@@ -103,6 +103,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - An AI with 3,000 food or more in the bank no longer sends citizens out to look for food.
 - Computer players reckon with their civilization's prices: a discount or surcharge on a unit or a building was not in
   what they saved for and judged a price by - a Temple at 191 wood and 42 stone was saved for at 225 and 50.
+- Computer players offer trades that fit the other's stock: of what they can spare they offer what the other has
+  least of, and another computer player that refuses is offered their other spare resources in turn. You only get an
+  offer that evens out your stock - after it you still have at least as much of what you give as of what you get - so
+  no more offers of your last gold for wood you have plenty of.
 - Computer players trade for the last units of their next epoch: one that lacks only a little of one resource for it
   asks the others for just that, and pays with anything it doesn't need for the epoch. Two AIs on the player's save
   stood before the Copper Age for over 40 minutes, one 60 iron short, the other 26 gold; now they swap and both

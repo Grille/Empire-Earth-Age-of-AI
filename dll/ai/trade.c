@@ -17,7 +17,7 @@
 // that has the AI give anything while the two are at war, without peace or an alliance in it and no threat, is
 // refused whatever it offers (ds_tr_r_war_trade).
 // ITS OWN OFFERS (trade_pass, each AI's minute, from minute 10): short of a resource for TRADE_SHORT_MIN minutes in a
-// row (the one it lacks most) and with another spare, it offers the spare one for it - as much as is spare (with
+// row (the one it lacks most) and with another spare, it offers a spare one for it - as much as is spare (with
 // its fee) and no more than fills the lack, trade.rate of what it gives asked back (eeaimod's 70%: with the fee of
 // 40% the other pays about what it gets; 0: it makes no offers), in steps of TRADE_STEP, TRADE_MIN at least. To
 // whom: the players it is not at war with and does not dislike, the one it thinks most of first - an AI that would
@@ -25,6 +25,11 @@
 // screen's card; TRADE_ANSWER_MS to answer, then the offer is gone - no answer costs nothing, nor does a refusal).
 // The offer is cut to what the other can pay, and for an AI that would refuse it tried at a half and a quarter (the
 // first units of a trade are the best ones for both: its spare stock is finite, as is what the other lacks).
+// WHAT IT GIVES (the player 2026-12-20: "maybe the ai should "see" the other players resources before offering a
+// trade deal? ... offering deals that are more likely to be relevant"): of its spare resources the one the other has
+// least of - a human's stock, an AI's stock less what its plans hold -, the next ones in turn for an AI that refuses.
+// A human is offered a trade only if it evens out his stock: what he gives, fee and all, leaves him at least as much
+// of it as he has of what he gets (an offer of his last gold for wood he has plenty of is no offer he takes).
 // Not the same player again within TRADE_AGAIN_MS, one offer a minute. A human is not pestered: TRADE_MIN_HUMAN at
 // least, one AI's offer in TRADE_HUMAN_ANY_MS, the same AI's after TRADE_HUMAN_MS - twice, three, four times that
 // after one, two, three of its offers he refused or left unanswered in a row. Line offer_trade.
@@ -167,6 +172,37 @@ internal float trade_points(const struct treaty *t, int ai, const char **hard) {
     return (in - (gives ? trade_margin(pl, player_at(h)) : 1) * out) / tribute_worth(pl);
 }
 
+// what of resource r AI ai has beyond its plans and their cushion (over 0: spare)
+internal float trade_over(const struct trade_view *v, int r) { return (float)(v->stock[r] - v->need[r]) - v->cushion[r]; }
+// what AI pl gives of resource give for resource want it lacks: as much as is spare, no more than fills the lack
+// (0: too little for an offer); *w what it asks back, at its trade.rate
+internal int trade_size(ee_player *pl, const struct trade_view *v, int want, int give, int *w) {
+    double rate = 0;
+    *w = 0;
+    if (persona_number(pl, "trade.rate", &rate) != 1 || rate <= 0) return 0;
+    if (rate > 10) rate = 10;
+    int lack = v->need[want] - v->stock[want];
+    int g = (int)(trade_over(v, give) / (1 + (v->fee > 0 ? v->fee : 0)));
+    if ((double)g * rate > lack) g = (int)(lack / rate);
+    g = g / TRADE_STEP * TRADE_STEP;
+    *w = (int)(g * rate) / 10 * 10;
+    return g < TRADE_MIN || *w < TRADE_STEP ? 0 : g;
+}
+// how much player j has of each resource as a trade with it goes: a human's stock, an AI's beyond its plans
+internal void trade_has(int j, int has[7]) {
+    ee_player *pj = player_at(j);
+    struct trade_view pv;
+    if (mod_ai(j)) trade_view_of(pj, j, &pv);
+    for (int r = 2; r < 7; r++) has[r] = mod_ai(j) ? pv.stock[r] - pv.need[r] : player_get_stock(pj, r);
+}
+// WHAT IT GIVES: whether trade t evens out human h's stock - what he gives costs him no more than leaves him as much
+// of it as he then has of what he gets (an AI: always)
+internal int trade_evens(const struct treaty *t, int h) {
+    ee_player *ph = player_at(h);
+    if (mod_ai(h)) return 1;
+    int give = t->item[0].res, get = t->item[1].res;
+    return player_get_stock(ph, get) - tr_cost(ph, (int)t->item[1].amount) >= player_get_stock(ph, give) + (int)t->item[0].amount;
+}
 // the trade AI ai would offer now, as a treaty without its other side yet (item 0 what it gives, item 1 what it
 // asks, t->to 0); why not (NULL: it would). claimed: for the resource it claims another's mine of alone
 internal const char *trade_offer(ee_player *pl, int ai, const struct trade_view *v, struct treaty *t, int claimed) {
@@ -181,17 +217,12 @@ internal const char *trade_offer(ee_player *pl, int ai, const struct trade_view 
     if (!want) return "short of nothing for 2 minutes";
     for (int r = 2; r < 7; r++) {
         float over = (float)(v->stock[r] - v->need[r]) - v->cushion[r];
-        if (r != want && over > 0 && (!give || over > (float)(v->stock[give] - v->need[give]) - v->cushion[give])) give = r;
+        if (r != want && over > 0 && (!give || over > trade_over(v, give))) give = r;
     }
     if (!give) return "nothing spare";
     if (persona_number(pl, "trade.rate", &rate) != 1 || rate <= 0) return "its personality makes no offers (trade.rate)";
-    if (rate > 10) rate = 10;
-    int lack = v->need[want] - v->stock[want];
-    int g = (int)(((float)(v->stock[give] - v->need[give]) - v->cushion[give]) / (1 + (v->fee > 0 ? v->fee : 0)));
-    if ((double)g * rate > lack) g = (int)(lack / rate);
-    g = g / TRADE_STEP * TRADE_STEP;
-    int w = (int)(g * rate) / 10 * 10;
-    if (g < TRADE_MIN || w < TRADE_STEP) return "too little spare, or too little lacking, for an offer";
+    int w, g = trade_size(pl, v, want, give, &w);
+    if (!g) return "too little spare, or too little lacking, for an offer";
     t->from = (uint8_t)ai, t->op = TR_PROPOSE, t->n = 2;
     t->item[0].kind = TI_TRIBUTE, t->item[0].by = (uint8_t)ai, t->item[0].res = (uint8_t)give, t->item[0].amount = g;
     t->item[1].kind = TI_TRIBUTE, t->item[1].res = (uint8_t)want, t->item[1].amount = w;
@@ -213,25 +244,38 @@ internal const char *trade_gate(int ai, int j, int g, uint32_t now) {
     if (threat_open(ai, j) || threat_open(j, ai)) return "a threat between the two stands";
     return NULL;
 }
-// why AI ai does not offer its trade t to player j now (NULL: it does, t made j's and cut to its size for j)
-internal const char *trade_partner(int ai, int j, struct treaty *t, uint32_t now) {
+// why AI ai does not offer its trade t to player j now (NULL: it does, t made j's, with what it gives chosen and cut
+// to its size for j)
+internal const char *trade_partner(ee_player *pl, int ai, const struct trade_view *v, int j, struct treaty *t, uint32_t now) {
     ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
-    int g0 = t->item[0].amount, w0 = t->item[1].amount;
-    const char *bad, *hard = NULL, *why = trade_gate(ai, j, g0, now);
+    int want = t->item[1].res, give0 = t->item[0].res, g0 = t->item[0].amount, w0 = t->item[1].amount;
+    const char *bad, *hard = NULL, *why = trade_gate(ai, j, -1, now);
     if (why) return why;
-    why = "they have too little of it to pay";
+    why = "nothing spare to offer";
     float fee = player_get_tribute_fee(pj);
-    int min = mod_ai(j) ? TRADE_MIN : TRADE_MIN_HUMAN, g = g0;
-    int can = (int)((float)player_get_stock(pj, t->item[1].res) / (1 + (fee > 0 ? fee : 0)));
-    if (w0 > can) g = (int)((double)can * g0 / w0) / TRADE_STEP * TRADE_STEP;   // no more than they can pay
+    int min = mod_ai(j) ? TRADE_MIN : TRADE_MIN_HUMAN, has[7], tried[7] = { 0 };
+    int can = (int)((float)player_get_stock(pj, want) / (1 + (fee > 0 ? fee : 0)));
+    trade_has(j, has);
     t->to = (uint8_t)j, t->item[1].by = (uint8_t)j;
-    for (int k = 0; k < 3 && g >= min; k++, g = g / 2 / TRADE_STEP * TRADE_STEP) {
-        t->item[0].amount = g, t->item[1].amount = ((int)((double)g * w0 / g0) + 5) / 10 * 10;   // (the same rate, to the nearest 10)
-        if ((bad = treaty_check(t)) != NULL) { why = word(bad); continue; }
-        if (!mod_ai(j) || (treaty_score(t, j, &hard) > 0 && !hard)) return NULL;
-        why = "they would refuse";
+    for (;;) {   // WHAT IT GIVES: what they have least of first
+        int give = 0, w1, g1, g;
+        for (int r = 2; r < 7; r++)
+            if (!tried[r] && r != want && trade_over(v, r) > 0 && (!give || has[r] < has[give])) give = r;
+        if (!give) break;
+        tried[give] = 1;
+        if (!(g = g1 = trade_size(pl, v, want, give, &w1))) continue;
+        if (w1 > can) g = (int)((double)can * g1 / w1) / TRADE_STEP * TRADE_STEP;   // no more than they can pay
+        if (g < min) why = !mod_ai(j) && g == g1 ? "too small an offer for a human" : "they have too little of it to pay";
+        t->item[0].res = (uint8_t)give;
+        for (int k = 0; k < 3 && g >= min; k++, g = g / 2 / TRADE_STEP * TRADE_STEP) {
+            t->item[0].amount = g, t->item[1].amount = ((int)((double)g * w1 / g1) + 5) / 10 * 10;   // (the same rate, to the nearest 10)
+            if ((bad = treaty_check(t)) != NULL) { why = word(bad); continue; }
+            if (!trade_evens(t, j)) { why = "it would not even out their stock"; continue; }
+            if (!mod_ai(j) || (treaty_score(t, j, &hard) > 0 && !hard)) return NULL;
+            why = "they would refuse";
+        }
     }
-    t->item[0].amount = g0, t->item[1].amount = w0;   // (as it was, for the next one asked)
+    t->item[0].res = (uint8_t)give0, t->item[0].amount = g0, t->item[1].amount = w0;   // (as it was, for the next one asked)
     return why;
 }
 // THE EPOCH'S LAST UNITS: AI ai's trade with player j for them, made t; why none (NULL: it would offer it)
@@ -245,7 +289,8 @@ internal const char *trade_epoch(ee_player *pl, int ai, const struct trade_view 
     if (rate > 10) rate = 10;
     ee_player *pj = player_at(j);
     float fee = player_get_tribute_fee(pj);
-    int w = (v->epoch[v->last] - v->stock[v->last] + 9) / 10 * 10;
+    int w = (v->epoch[v->last] - v->stock[v->last] + 9) / 10 * 10, least[7] = { 0 };
+    if (!mod_ai(j)) trade_has(j, least);
     int part = v->last, has = player_get_stock(pj, part);
     if (mod_ai(j) && g_rs_epoch[j]) has -= epoch_cost(pj, g_rs_epoch[j], part);
     if (tr_cost(pj, w) > has) w = (int)((float)has / (1 + (fee > 0 ? fee : 0))) / 10 * 10;   // a part of it then
@@ -258,20 +303,21 @@ internal const char *trade_epoch(ee_player *pl, int ai, const struct trade_view 
     why = "nothing beyond the epoch's price to pay with";
     for (int k = 0; k < (mod_ai(j) ? (int)(sizeof more / sizeof *more) : 1); k++) {   // (a human: one offer, at its rate)
         int g = ((int)((double)w / rate * more[k]) + 9) / 10 * 10, tried[7] = { 0 };
-        for (;;) {   // the cheapest to it first
+        for (;;) {   // the cheapest to it first (a human: WHAT IT GIVES, what he has least of first)
             int give = 0;
             float cost = 0;
             for (int r = 2; r < 7; r++) {
                 float s = (float)v->stock[r], out = (float)tr_cost(pl, g), c;   // (the fee is its own to pay)
                 if (tried[r] || r == v->last || s - out < (float)v->epoch[r]) continue;
                 c = trade_span(v, r, s - out, s);
-                if (!give || c < cost) give = r, cost = c;
+                if (!give || (mod_ai(j) ? c < cost : least[r] < least[give])) give = r, cost = c;
             }
             if (!give) break;
             tried[give] = 1;
-            if (cost >= trade_span(v, part, (float)v->stock[part], (float)(v->stock[part] + w))) { why = "they ask more than it is worth"; break; }
+            if (cost >= trade_span(v, part, (float)v->stock[part], (float)(v->stock[part] + w))) { why = "they ask more than it is worth"; if (mod_ai(j)) break; continue; }
             t->item[0].res = (uint8_t)give, t->item[0].amount = g;
             if (treaty_check(t)) { why = "no such treaty"; continue; }
+            if (!trade_evens(t, j)) { why = "it would not even out their stock"; continue; }
             if (!mod_ai(j) || (treaty_score(t, j, &hard) > 0 && !hard)) return NULL;
             why = "they would refuse";
         }
@@ -307,16 +353,17 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
         if (ep && !mod_ai(j) != (q >= n)) continue;
         int named = !ep && lc_res(ai, j) == (q < 3 * n ? ct : t).item[1].res, open = named && lc_open(ai, j, now);   // A MINE CLAIMED: theirs, for that resource
         if (named && !open && !mod_ai(j)) continue;
-        if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(ai, j, q < 3 * n ? &ct : &t, now)) continue;
+        if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(pl, ai, &v, j, q < 3 * n ? &ct : &t, now)) continue;
         if (ep) t = e; else if (q < 3 * n) t = ct;
         g_trade.asked[ai][j] = now ? now : 1;
         if (g_trade.offered[ai] < 60000) g_trade.offered[ai]++;
         if (mod_ai(j) && g_trade.agreed[ai] < 60000) g_trade.agreed[ai]++;
         if (!mod_ai(j)) g_trade.human_at[j] = now ? now : 1;
-        if (g_log) fprintf(g_log, "# trade: P%d at %.1f min offers P%d (%s, opinion %.0f) %d %s for %d %s - it has %d %s, its plans hold %d; %d %s, holding %d (short for %d min)%s\n",
+        if (g_log) fprintf(g_log, "# trade: P%d at %.1f min offers P%d (%s, opinion %.0f) %d %s for %d %s - it has %d %s, its plans hold %d; %d %s, holding %d (short for %d min); they have %d %s, %d %s%s\n",
                            ai, now / 60000.0, j, mod_ai(j) ? "AI" : "human", g_opinion[ai][j], (int)t.item[0].amount, k_trade_res[t.item[0].res], (int)t.item[1].amount,
                            k_trade_res[t.item[1].res], v.stock[t.item[0].res], k_trade_res[t.item[0].res], v.need[t.item[0].res], v.stock[t.item[1].res],
-                           k_trade_res[t.item[1].res], v.need[t.item[1].res], g_trade.short_min[ai][t.item[1].res], ep ? " - the last of its epoch's price" : "");
+                           k_trade_res[t.item[1].res], v.need[t.item[1].res], g_trade.short_min[ai][t.item[1].res], player_get_stock(player_at(j), t.item[0].res),
+                           k_trade_res[t.item[0].res], player_get_stock(player_at(j), t.item[1].res), k_trade_res[t.item[1].res], ep ? " - the last of its epoch's price" : "");
         persona_say(pl, open ? L_CLAIM_MINE : L_OFFER_TRADE, player_at(j), NULL);
         if (open) lc_offered(ai, now);
         treaty_proposed(&t);
@@ -372,7 +419,7 @@ internal void trade_dump(char *out, int a, int b) {
     if (!pb || b == a) return;
     REPLY("  with P%d (opinion %.0f): it wants %.0f%% of what it gives back, by worth\n", b, g_opinion[a][b], trade_margin(pl, pb) * 100);
     if (why) return;
-    why = trade_partner(a, b, &t, game_time());
+    why = trade_partner(pl, a, &v, b, &t, game_time());
     if (!mod_ai(b)) REPLY("  P%d is a human: %d of its offers not taken in a row\n", b, g_trade.ignored[a][pslot(b)]);
     if (why) REPLY("  its offer does not go to P%d: %s\n", b, why);
     else REPLY("  its offer would go to P%d: %d %s for %d %s\n", b, (int)t.item[0].amount, k_trade_res[t.item[0].res], (int)t.item[1].amount, k_trade_res[t.item[1].res]);
