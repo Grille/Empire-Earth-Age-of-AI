@@ -802,8 +802,8 @@ internal inline void unit_enqueue(ee_unit *unit, int tech, char now) { fn_unit_e
 internal inline int patch_train_citizen_at(unit_enqueue_fn h, int *of) { return patch_calls(calls_train_citizen_at, 2, (uintptr_t)fn_unit_enqueue, (void *)h, of); }
 // its tile (+0x1C / +0x20) changes to x, y: its map cell looked up (map +0x1816D4 by y * size + x; none past the
 // map's square), and with link set and x changed its place in the world's x-sorted unit list again (EEWorld.resort,
-// whose walk runs off the list's end for an x past the map - the player's crash at 594.7 min, Empire
-// Earth.exe+228D6F under a holder's unload 0x5F04AD); (-10000, -10000) takes it off the map (garrisoned, loaded)
+// which reads NULL+8 for a unit fallen out of that list - Empire Earth.exe+228D6F under a holder's unload
+// 0x5F04AD; engine/offmap.c); (-10000, -10000) takes it off the map (garrisoned, loaded)
 // put at matrix m (a GETransformation; its tile set by it, link as set_tile's): EESEARotateUnits' vf1
 typedef void (__thiscall *unit_place_matrix_fn)(ee_unit *, float *, char);
 internal unit_place_matrix_fn fn_unit_place_matrix;

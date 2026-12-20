@@ -809,8 +809,8 @@ unsafe struct EEComplexUnit
     extern void enqueue(int32 tech, char8 now);
     /// its tile (+0x1C / +0x20) changes to x, y: its map cell looked up (map +0x1816D4 by y * size + x; none past the
     /// map's square), and with link set and x changed its place in the world's x-sorted unit list again (EEWorld.resort,
-    /// whose walk runs off the list's end for an x past the map - the player's crash at 594.7 min, Empire
-    /// Earth.exe+228D6F under a holder's unload 0x5F04AD); (-10000, -10000) takes it off the map (garrisoned, loaded)
+    /// which reads NULL+8 for a unit fallen out of that list - Empire Earth.exe+228D6F under a holder's unload
+    /// 0x5F04AD; engine/offmap.c); (-10000, -10000) takes it off the map (garrisoned, loaded)
     /// put at matrix m (a GETransformation; its tile set by it, link as set_tile's): EESEARotateUnits' vf1
     [address((ee)0x005F043B, (aoc)0x005FE7A8)]
     extern void place_matrix(float32* m, char8 link);

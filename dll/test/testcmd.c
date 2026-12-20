@@ -1562,7 +1562,8 @@ internal void cmd_aitoggle(char *out, const char *args) {
 
 // ---- from offmap.c ----
 // offmap x y (test): the unit nearest x, y (within 5 tiles) to a tile 3 past the map's east edge, through the guard
-// (engine/offmap.c hook_set_tile) - without it the game would crash at 0x628D6F; it should stand on the edge
+// (engine/offmap.c hook_set_tile); it should stand on the edge. offmap x y unlinked: taken out of the unit list first and
+// moved 2 tiles east - without list_relink the game crashes at 0x628D6F
 internal void __thiscall hook_set_tile(ee_unit *u, uint32_t x, uint32_t y, char link);
 internal void cmd_offmap(char *out, const char *args) {
     int x = 0, y = 0;
@@ -1572,10 +1573,17 @@ internal void cmd_offmap(char *out, const char *args) {
     long bd = 26;
     for (struct grid_it it = grid_it_box(x, y, 5, 1); grid_it_next(&it); ) {
         long d = ivec2_dist2(unit_get_tile(it.u), iv2(x, y));
-        if (it.td && unit_alive(it.u) && unit_type_get_class_id(it.td) == CLS_LAND && d < bd) { bd = d; best = it.u; }
+        if (it.td && unit_alive(it.u) && (unit_type_get_class_id(it.td) == CLS_LAND || is_citizen_type(unit_type_get_id(it.td))) && d < bd) { bd = d; best = it.u; }
     }
     if (!best) { REPLY("error: no land unit within 5 tiles of %d,%d\n", x, y); return; }
     int size = (int)map_get_size(map);
+    if (strstr(args, "unlinked")) {
+        unit_unlink(best);
+        hook_set_tile(best, (uint32_t)(unit_get_x(best) + 2), (uint32_t)unit_get_y(best), 1);
+        void **node = unit_get_list_node(best);
+        REPLY("the unit at %d,%d taken out of the list and moved: now at %d,%d, %s the list\n", x, y, unit_get_x(best), unit_get_y(best), node && node[1] ? "in" : "NOT in");
+        return;
+    }
     hook_set_tile(best, (uint32_t)(size + 3), (uint32_t)unit_get_y(best), 1);
     REPLY("the unit at %d,%d sent to %d,%d: now at %d,%d (map %d)\n", x, y, size + 3, unit_get_y(best), unit_get_x(best), unit_get_y(best), size);
 }
