@@ -135,6 +135,7 @@ internal const char *peace_offer_refused(int ai, int j, uint32_t now) {
 internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now) {
     ee_player *pj = player_at(j);
     float score = peace_score(pl, ai, j, now) + peace_quiet(pl, ai, j, now);   // (the log's)
+    const char *war = war_quiet_why(ai, j, now) ? "a war still fought" : "a quiet war";   // (a personality's rules may offer peace in either)
     g_offer_last[ai][j] = now ? now : 1;
     persona_say(pl, L_OFFER_PEACE, pj, NULL);
     if (!mod_ai(j)) {   // a human: it stands (diplo.c STANDING OFFERS)
@@ -142,8 +143,8 @@ internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now) {
         g_offer_kind[ai][j] = 4;
         g_offer_vs[ai][j] = 0;
         offer_line(j, pl, sysf("peace_offer", pl, pj, NULL, NULL));
-        if (g_log) fprintf(g_log, "# diplomacy: quiet: P%d at %.1f min offers P%d (human) peace - no fighting between the two (%u units in %d "
-                           "minutes), its %s, score %.0f - it stands\n", ai, now / 60000.0, j, fought_within(ai, j, QUIET_MIN), QUIET_MIN,
+        if (g_log) fprintf(g_log, "# diplomacy: quiet: P%d at %.1f min offers P%d (human) peace - %s (%u units lost between the two in %d "
+                           "minutes), its %s, score %.0f - it stands\n", ai, now / 60000.0, j, war, fought_within(ai, j, QUIET_MIN), QUIET_MIN,
                            regard_role_key(ai, j), score);
         return;
     }
@@ -151,8 +152,8 @@ internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now) {
     memset(&t, 0, sizeof t);
     t.from = (uint8_t)ai, t.to = (uint8_t)j, t.op = TR_PROPOSE, t.n = 1;
     t.item[0].kind = TI_PEACE, t.item[0].by = (uint8_t)ai;
-    if (g_log) fprintf(g_log, "# diplomacy: quiet: P%d at %.1f min offers P%d (AI) peace - no fighting between the two (%u units in %d "
-                       "minutes), its %s, score %.0f; P%d its %s, the quiet war %+.0f in its answer\n", ai, now / 60000.0, j,
+    if (g_log) fprintf(g_log, "# diplomacy: quiet: P%d at %.1f min offers P%d (AI) peace - %s (%u units lost between the two in %d "
+                       "minutes), its %s, score %.0f; P%d its %s, the quiet war %+.0f in its answer\n", ai, now / 60000.0, j, war,
                        fought_within(ai, j, QUIET_MIN), QUIET_MIN, regard_role_key(ai, j), score, ai, regard_role_key(j, ai),
                        peace_quiet(pj, j, ai, now));
     treaty_proposed(&t);

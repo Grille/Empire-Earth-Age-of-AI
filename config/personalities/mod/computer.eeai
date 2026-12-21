@@ -358,7 +358,10 @@ lines = {
         "An ally of {enemy} is no ally of ours, {them}. We end our alliance.",
     ],
     // we are at war with {them} and do not fight each other: we offer peace
-    offer_peace => never_fought ? [
+    offer_peace => me.fighting(them) ? [
+        "This war costs us both, {them}. We offer you peace.",
+        "Enough, {them}. Let us end this war: we offer you peace.",
+    ] : never_fought ? [
         "{them}, we are at war and have never fought. We propose peace.",
         "There is no fighting between us, {them}. We offer you peace.",
     ] : [
@@ -511,6 +514,13 @@ within_a_minute(x) => x > 0 && chance(min(100%, x), 1min)
 faithless => (100% - loyalty) * aggression / 10
 // at war with someone no weaker than I am: no war more that I can afford
 second_front() => enemy && enemy.strength >= max(1, me.strength)
+// someone fights me now - or did in the last 10 minutes (fighting)
+fighting_anyone() {
+    for p in players {
+        if p != me && p.alive && me.fighting(p) { return true }
+    }
+    return false
+}
 
 // attitude.betray: an ally of 10 minutes whose side is under half my strength, and that pays me nothing
 would_betray(p) => ((me.alliance_minutes(p) ?? 0) >= 10 && p.income_share(me) == 0
@@ -546,11 +556,11 @@ end_peace(p) {
     me.declare_war(p)
 }
 
-// my strongest enemy half again as strong as I am: an alliance against it, asked of its other enemies I am at war with -
-// not one whose army is in my town, nor an ally's ally (the mod makes peace with them for our ally's sake first) -, the
-// one I think most of first, ally_score above -20%
+// when need_ally(): an alliance against my strongest enemy, asked of its other enemies I am at war with - not one whose
+// army is in my town, nor an ally's ally (the mod makes peace with them for our ally's sake first) -, the one I think
+// most of first, ally_score above -20%
 seek_ally() {
-    if !enemy || enemy.strength <= 1.5 * max(1, me.strength) { return false }
+    if !need_ally() { return false }
     let ps = []
     let ss = []
     for p in players {
@@ -566,14 +576,15 @@ seek_ally() {
     return false
 }
 ally_score(p) => me.opinion(p) + me.attitude(p, "ally")
+// my strongest enemy half again as strong as I am
+need_ally() => enemy && enemy.strength > 1.5 * max(1, me.strength)
 
-// attitude.demand_vassal and vassal: vassalage demanded of an enemy I fight - in a war where nobody fights nothing was
-// won to demand it by -, the weakest first
+// vassalage demanded of each player may_demand(p) says, the weakest first
 demand_submission() {
     let ps = []
     let ss = []
     for p in players {
-        if p != me && p.alive && me.at_war(p) && me.fighting(p) && could_be_my_vassal(p) {
+        if p != me && p.alive && may_demand(p) {
             ps = [ps, p]
             ss = [ss, -max(1, p.strength)]
         }
@@ -583,6 +594,8 @@ demand_submission() {
     }
     return false
 }
+// attitude.demand_vassal and vassal: an enemy I fight - in a war where nobody fights nothing was won to demand it by
+may_demand(p) => me.at_war(p) && me.fighting(p) && could_be_my_vassal(p)
 // attitude.quiet: peace offered in a war where nobody fights, to one I would make it with, the highest
 // quiet_peace_score first
 offer_quiet_peace() {

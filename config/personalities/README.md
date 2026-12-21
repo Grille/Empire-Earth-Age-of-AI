@@ -340,7 +340,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `offer_trade` | you are short of one resource and have another to spare, and you offer {them} a trade now: some of what you can spare for some of what you lack - {them} sees the amounts in your offer | {them} | always |  |  |
 | `they_ally_with_enemy` | you offered {them} an alliance against {enemy}, and {them} has allied with {enemy} instead: your offer is off, and you tell {them} what you think of their choice | {them} | always |  |  |
 | `withdraw_offer` | you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong | {them} | always |  |  |
-| `offer_peace` | you are at war with {them}, but there has been no fighting between the two of you for a while: you offer {them} peace | {them} | always |  |  |
+| `offer_peace` | you are at war with {them} and you offer {them} peace | {them} | always |  |  |
 | `offer_protection` | you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat | {them} | always |  |  |
 | `refuse_deal_low` | {them} proposes a deal to you, and you refuse it: it is not enough - you name no amount | {them} | always | 15 s |  |
 | `refuse_deal_insulted` | {them} proposes a deal to you that is so far from what it would take that you feel insulted: you refuse it | {them} | always | 15 s |  |
@@ -1239,11 +1239,19 @@ override on_second() {
   meant for the minute: 10% of the minutes, whenever in them.
 - **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
 - `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
-  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()`, `seek_ally()` with `ally_score(p)`,
-  `demand_submission()`, `offer_quiet_peace()` with `quiet_peace_score(p)`, `protect_weaker()`, `could_be_my_vassal(p)` -, each to be replaced
-  with `override`. The offers and demands are one a minute (the field `last_offer`), in that order: each asks its candidates the best first
+  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()`, `seek_ally()` with `need_ally()` and
+  `ally_score(p)`, `demand_submission()` with `may_demand(p)`, `offer_quiet_peace()` with `quiet_peace_score(p)` (above 0:
+  peace offered - by its name in a quiet war, but an override may offer it in any war), `protect_weaker()`,
+  `could_be_my_vassal(p)`, `fighting_anyone()` -, each to be replaced with `override`. The offers and demands are one a minute (the field `last_offer`), in that order: each asks its candidates the best first
   (`by_score(players, scores)`), and one the mod refuses (asked lately, an ally of its can't stand them) passes the
   question to the next.
+- Each of eeaimod's personalities has rules of its own at the end of its file, a few overrides each: Hedda wages one
+  war at a time (`second_front()`: anyone fighting her) and seeks allies against an enemy as strong as she is; Temur
+  asks help only against one twice his strength and never of a weakling, demands the knee of every weakling at war
+  with him, fought or not, and makes peace only with the worthy; Benedict courts those who paid him and offers peace
+  in a war that costs him more than it brings; Brann, once nobody has fought him for 10 minutes, declares war on the
+  biggest he is at peace with, and offers peace after a good brawl; Gunther never betrays or leaves an ally, offers
+  the beaten peace and an oathbreaker nothing; Livia goes by her books.
 - What stays the mod's own, once a minute: what an AI says about Wonders, a refused threat carried out, and an ally
   allied with its enemy (the ultimatum).
 

@@ -170,13 +170,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Forget my offer, {them}. {enemy} and I have agreed where the wall runs.",
         "My offer is off, {them}: {enemy} and I have laid down our tools. Nothing you did.",
     ],
-    offer_peace => never_fought ? [
-        "We have not traded a single blow, {them}. Let us put this war away - I have building to do.",
-        "A war nobody fights is a waste of good stone, {them}. Peace?",
-    ] : [
-        "Our swords have been idle for a while, {them}, and I like it that way. Peace - I have building to do.",
-        "You have left my walls alone lately, {them}. Let us make it official: peace.",
-    ],
+    offer_peace => [!me.fighting(them) ? (never_fought ? [
+            "We have not traded a single blow, {them}. Let us put this war away - I have building to do.",
+            "A war nobody fights is a waste of good stone, {them}. Peace?",
+        ] : [
+            "Our swords have been idle for a while, {them}, and I like it that way. Peace - I have building to do.",
+            "You have left my walls alone lately, {them}. Let us make it official: peace.",
+        ])],   // in a war still fought: computer's
     offer_protection => [
         "Your walls are thin, {them}. Build behind mine: become my vassal, and I will see that they hold.",
         "A small house stands well beside a big one, {them}. Come under my roof - as my vassal.",
@@ -380,3 +380,9 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     wonder_threat => "A wonder? Impressive. Sadly also a worthwhile target.",
     help_none => "I cannot leave my walls unmanned.",
 }
+
+// WHAT SHE DOES OF HER OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), with a builder's care
+// one war at a time: while anyone fights her she starts no other - she only threatens, and then only if she bluffs
+override second_front() { return fighting_anyone() }
+// walls need friends: an alliance sought against an enemy as strong as she is, not only half again as strong
+override need_ally() => enemy && enemy.strength >= max(1, me.strength)

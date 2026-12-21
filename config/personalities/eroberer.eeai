@@ -190,13 +190,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The Khan has come to terms with {enemy}, {them}. My offer rides no further.",
         "{enemy} and I have sheathed our swords, {them}. Forget my offer.",
     ],
-    offer_peace => never_fought ? [
-        "The Khan's riders have never met yours, {them}. Why call it war? Peace.",
-        "The steppe is wide, {them}, and our swords have not crossed. The Khan offers peace.",
-    ] : [
-        "Our riders have not met for many moons, {them}. Let the blood dry. The Khan offers peace.",
-        "The dust between us has settled, {them}. Peace - while the Khan is in the mood.",
-    ],
+    offer_peace => [!me.fighting(them) ? (never_fought ? [
+            "The Khan's riders have never met yours, {them}. Why call it war? Peace.",
+            "The steppe is wide, {them}, and our swords have not crossed. The Khan offers peace.",
+        ] : [
+            "Our riders have not met for many moons, {them}. Let the blood dry. The Khan offers peace.",
+            "The dust between us has settled, {them}. Peace - while the Khan is in the mood.",
+        ])],   // in a war still fought: computer's
     offer_protection => [
         "A small herd needs a strong herdsman, {them}. Ride under the Khan's banner as his vassal, and no wolf will touch you.",
         "The Khan offers you his shield, {them}. Swear to him, and his riders guard your tents.",
@@ -403,3 +403,12 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     help_none => "I can spare no one. Fight for yourself.",
 }
 on_territory_taken() { conquests += 1 }
+
+// WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), the Khan's way
+// help asked only against one twice his strength - and never of a weakling: that is no ally but prey
+override need_ally() => enemy && enemy.strength > 2 * max(1, me.strength)
+override ally_score(p) => p.strength * 2 < me.strength ? -100% : me.opinion(p) + me.attitude(p, "ally")
+// the knee demanded of every weakling at war with him, fought or not: his word is enough
+override may_demand(p) => me.at_war(p) && could_be_my_vassal(p)
+// peace in a quiet war only for the worthy: a weakling gets the demand instead
+override quiet_peace_score(p) => (p.strength * 2 < me.strength || (me.quiet(p) ?? 0) <= 0 ? 0 : me.peace_will(p) + (me.quiet(p) ?? 0))

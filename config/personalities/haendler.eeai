@@ -179,7 +179,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My offer is off the table, {them}: {enemy} and I have closed a deal of our own.",
         "{enemy} and I have settled our accounts, {them}. The offer I made you is void - no fault of yours.",
     ],
-    offer_peace => never_fought ? [
+    offer_peace => me.fighting(them) ? [
+        "This war is eating my profits, {them} - and yours. Let us cut our losses: peace.",
+        "Every day of this war costs us both good money, {them}. I propose we settle: peace.",
+    ] : never_fought ? [
         "A war without fighting earns nobody anything, {them}. I propose we close the books on it: peace.",
         "{them}, we have been at war over nothing and with nothing. Bad business. Peace?",
     ] : [
@@ -384,4 +387,20 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Help is coming - at a friendly price.",
     ],
     help_none => "Sorry, all my mercenaries are fully booked.",
+}
+
+// WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), by his books
+// partners by what they paid him: a good customer before others, a big spender before anyone
+override ally_score(p) => me.opinion(p) + me.attitude(p, "ally") + (p.tribute(me) > big_tribute ? 40% : p.tribute(me) > 0 ? 20% : 0)
+// a war that costs more than it brings is bad business: peace offered once it has gone on for 10 minutes and his losses
+// in the last 10 are 10 or more and half again what he took from them - as in a quiet war; a good customer's sooner
+override quiet_peace_score(p) {
+    let custom = p.tribute(me) > 0 ? 20% : 0
+    let q = me.quiet(p) ?? 0
+    if q > 0 { return me.peace_will(p) + q + custom }
+    let costs = p.kills(me, 10, units)
+    if me.at_war(p) && (me.war_minutes(p) ?? 0) >= 10 && costs >= 10 && costs > 1.5 * me.kills(p, 10, units) {
+        return max(10%, me.peace_will(p) + 30% + custom)
+    }
+    return 0
 }

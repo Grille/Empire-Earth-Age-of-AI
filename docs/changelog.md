@@ -307,10 +307,21 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   card with Accept and Reject; letting it go makes a friend that lasts. On the diplomacy screen the item "Freedom for
   the vassal" stands where "Becomes a vassal" does for others: give a vassal its freedom, sell it, or ask your own lord
   for yours. A computer player lets a strong vassal go rather than risk a rebellion, and wants a lot for a weak one.
-- **Diplomacy - Princess Livia keeps her books:** she asks her favourite for an alliance before anyone, never the one
-  who has wronged her most, and offers no peace to anyone who owes her. Once someone has declared war on her three
-  times (or betrayed her twice) and is at peace with her but weaker, she calls the account in: pay a share of what you
-  gather, or war. Paying settles it.
+- **Diplomacy - each personality goes its own way:** until now they differed only by their numbers; now each has a
+  few rules of its own.
+  - Princess Livia keeps her books: she asks her favourite for an alliance before anyone, never the one who has
+    wronged her most, and offers no peace to anyone who owes her. Once someone has declared war on her three times
+    (or betrayed her twice) and is at peace with her but weaker, she calls the account in: pay a share of what you
+    gather, or war. Paying settles it.
+  - Master Builder Hedda wages one war at a time: while anyone fights her she starts no other. She looks for allies
+    as soon as an enemy is as strong as she is.
+  - Khan Temur asks for help only against an enemy twice his strength, and never of a weakling. A weakling at war
+    with him is told to kneel, fought or not; peace he makes only with the worthy.
+  - Merchant Benedict courts those who have paid him, and offers peace in a war that costs him more than it brings.
+  - Chieftain Brann gets restless: when nobody has fought him for ten minutes, he declares war on the biggest
+    neighbour he is at peace with, without a threat first. After a good brawl he offers peace just as quickly.
+  - Sir Gunther never betrays an ally or leaves one. He offers peace to an enemy he has beaten, and nothing to one
+    who betrayed him.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
@@ -604,7 +615,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)`, and in
   conditions `me.fighting(p)`, `me.quiet(p)`, `me.peace_will(p)`, `me.wins_by_wonders(p)`. The `decide` keys `seek_ally`
   and `ally_score` are gone: `seek_ally()` and `ally_score(p)` in `mod/computer.eeai` do their work (to be replaced with
-  `override`).
+  `override`). Each shipped personality has a few such overrides at the end of its file, to start from.
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one
   that starts with `they_` what the other player did (`they_accept_vassalage`). The handlers (`on_<key>`) and the
   language model's texts (`sit_<key>`, `pair_<key>`) changed with them. An old name in a personality of yours is a

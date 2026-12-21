@@ -159,7 +159,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Forget it, {them}! {enemy} and I are done fighting - for now!",
         "No alliance, {them}! {enemy} and I shook hands. Boring, I know!",
     ],
-    offer_peace => never_fought ? [
+    offer_peace => me.fighting(them) ? [
+        "HA! What a brawl, {them}! My arms are tired - peace, and we drink to it!",
+        "Good fight, {them}! Best in ages! Let's call it a draw - peace!",
+    ] : never_fought ? [
         "We're at war and you never even showed up, {them}! Boring! Let's call it peace!",
         "Not one brawl between us, {them}! What kind of war is that? Peace, then!",
     ] : [
@@ -368,4 +371,33 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Haha! Be right there!",
     ],
     help_none => "I'm busy myself! Hit them yourself!",
+}
+
+// WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), and a brawler's restlessness
+// nobody to fight: once no one has fought him for 10 minutes, war on the biggest he has been at peace with for 10 - no
+// threat, he doesn't ask first -, but not on one whose side is over twice his strength, nor one that pays him or gave in
+// to him lately
+override on_second() {
+    if minutes >= 15 && lord == null && !fighting_anyone() && chance(10%, 1min) {
+        let big = me
+        for p in players {
+            if p != me && p.alive && (me.peace_minutes(p) ?? 0) >= 10 && !me.same_side(p) && p.income_share(me) == 0
+                && (p.gave_in_minutes(me) ?? 10) >= 10 && p.side_strength(me) <= 2 * max(1, me.strength)
+                && (big == me || p.strength > big.strength) {
+                big = p
+            }
+        }
+        if big != me { me.declare_war(big) }
+    }
+    by_attitude()
+}
+// and the grudge forgotten as fast: peace offered after 20 minutes of a war with blood on both sides in the last 10 - a
+// good brawl - as in a quiet war
+override quiet_peace_score(p) {
+    let q = me.quiet(p) ?? 0
+    if q > 0 { return me.peace_will(p) + q }
+    if me.at_war(p) && (me.war_minutes(p) ?? 0) >= 20 && me.kills(p, 10, units) >= 10 && p.kills(me, 10, units) >= 10 {
+        return max(10%, me.peace_will(p) + 30%)
+    }
+    return 0
 }

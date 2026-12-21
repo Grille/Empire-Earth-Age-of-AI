@@ -176,7 +176,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I withdraw my offer, {them}: there is peace between {enemy} and me, and I keep my word.",
         "{enemy} and I have made peace, {them}. I cannot offer you a war I have ended.",
     ],
-    offer_peace => never_fought ? [
+    offer_peace => me.fighting(them) ? [
+        "You have fought bravely, {them}, and you are beaten. I do not cut down a fallen foe - I offer you peace.",
+        "Lay down your arms, {them}. There is no honour in finishing a beaten enemy. I offer you peace.",
+    ] : never_fought ? [
         "No blow has been struck between us, {them}. There is no honour in a war of words - I offer you peace.",
         "We are at war in name only, {them}. Let us end it as it was fought: without bloodshed.",
     ] : [
@@ -389,3 +392,20 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     help_none => "It shames me, but I can send no one.",
 }
+
+// WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), a knight's
+// his word holds: he never turns on an ally, nor leaves one
+override would_betray(p) => false
+override would_leave(p) => false
+// mercy for the beaten: peace offered to an enemy whose side is under half his strength after 10 minutes of war - as in
+// a quiet war; never to an oathbreaker (one who betrayed him), nor an alliance
+override quiet_peace_score(p) {
+    if p.betrayals(me) > 0 { return 0 }
+    let q = me.quiet(p) ?? 0
+    if q > 0 { return me.peace_will(p) + q }
+    if me.at_war(p) && (me.war_minutes(p) ?? 0) >= 10 && p.side_strength(me) * 2 < me.strength {
+        return max(10%, me.peace_will(p) + 30%)
+    }
+    return 0
+}
+override ally_score(p) => (p.betrayals(me) > 0 ? -100% : me.opinion(p) + me.attitude(p, "ally"))

@@ -1,0 +1,13 @@
+// personas.eeai: one personality a seat, to compare them - P2 Hedda (baumeister), P3 Temur (eroberer), P4 Benedict
+// (haendler), P5 Brann (hitzkopf), P6 Gunther (ritter). Base ini random_map=Plains,map_scale=medium,ai_count=5,
+// first_contact=0,ai_diplomacy=1,quit_minutes=60, a seed each. What to read: "# diplomacy:" and "quiet:" lines by
+// player - each one's own rules at the end of its file (on_second's overrides).
+using aoai.game
+
+game.setup(() => {
+    game.slot(2).persona = persona.baumeister
+    game.slot(3).persona = persona.eroberer
+    game.slot(4).persona = persona.haendler
+    game.slot(5).persona = persona.hitzkopf
+    game.slot(6).persona = persona.ritter
+})

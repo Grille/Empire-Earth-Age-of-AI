@@ -1,0 +1,24 @@
+// personas_fight.eeai: the personalities' rules for a war still fought (each at the end of its file). Seats as in
+// personas.eeai - P2 Hedda, P3 Temur, P4 Benedict, P5 Brann, P6 Gunther. Base ini random_map=Plains,map_scale=medium,
+// ai_count=5,first_contact=0,ai_diplomacy=1,quit_minutes=25, a seed each. At 8 min Gunther gets 40 War Elephants (his
+// enemies' sides under half his strength: his mercy), at 9 min Brann 12 by Benedict's town and Benedict 25 of his own
+// there (Benedict's losses, a war that costs him - more for Brann and he would capitulate). What to read: "quiet: P6 ... offers P... peace" and "quiet: P4 ... offers P5 (AI) peace - a war
+// still fought" from minute 10 or so.
+using aoai.game
+
+game.setup(() => {
+    game.slot(2).persona = persona.baumeister
+    game.slot(3).persona = persona.eroberer
+    game.slot(4).persona = persona.haendler
+    game.slot(5).persona = persona.hitzkopf
+    game.slot(6).persona = persona.ritter
+})
+
+wait_until(8min)
+let p6 = player(6)
+let home6 = p6.units([unit.b_capitol, unit.b_town_center])[1].pos
+p6.spawn(unit.cav04_war_elephant, vec(home6.x + 6, home6.y + 6), 40)
+wait_until(9min)
+let home4 = player(4).units([unit.b_capitol, unit.b_town_center])[1].pos
+player(5).spawn(unit.cav04_war_elephant, vec(home4.x + 5, home4.y + 5), 12)
+player(4).spawn(unit.cav04_war_elephant, vec(home4.x - 5, home4.y - 5), 25)

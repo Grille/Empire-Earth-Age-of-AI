@@ -230,7 +230,7 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     they_ally_with_enemy => [],
     // you offered {them} an alliance against {enemy}, but you have made peace with {enemy} yourself: you tell {them} that your offer no longer stands - {them} did nothing wrong - heard by {them} only
     withdraw_offer => [],
-    // you are at war with {them}, but there has been no fighting between the two of you for a while: you offer {them} peace - heard by {them} only
+    // you are at war with {them} and you offer {them} peace - heard by {them} only
     offer_peace => [],
     // you are at peace with {them}, who is far weaker than you, and you offer {them} your protection: {them} would become your vassal and stand under your shield - an offer made in friendship, not a threat - heard by {them} only
     offer_protection => [],
