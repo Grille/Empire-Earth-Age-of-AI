@@ -479,55 +479,15 @@ recent = {
     pl = "Ostatnie:",
     ru = "Недавние:",
 }
-slots_taken = {
-    en = "{1} of {2} free slots taken",
-    de = "{1} von {2} freien Feldern belegt",
-    fr = "{1} cases libres sur {2} occupées",
-    es = "{1} de {2} casillas libres ocupadas",
-    it = "{1} di {2} caselle libere occupate",
-    pt_br = "{1} de {2} casas livres ocupadas",
-    pl = "Zajęte {1} z {2} wolnych pól",
-    ru = "Занято {1} из {2} свободных ячеек",
-}
 slots_short = {
-    en = "only {1} slots free",
-    de = "nur {1} Felder frei",
-    fr = "seulement {1} cases libres",
-    es = "solo {1} casillas libres",
-    it = "solo {1} caselle libere",
-    pt_br = "só {1} casas livres",
-    pl = "wolnych pól tylko: {1}",
-    ru = "свободных ячеек только: {1}",
-}
-hint_ramp = {
-    en = "Click near an end of the strip to choose which end to change.",
-    de = "Klicken Sie nahe einem Ende des Streifens, um dieses Ende zu ändern.",
-    fr = "Cliquez près d'une extrémité de la bande pour choisir laquelle modifier.",
-    es = "Haga clic cerca de un extremo de la franja para elegir cuál cambiar.",
-    it = "Fai clic vicino a un'estremità della striscia per scegliere quale modificare.",
-    pt_br = "Clique perto de uma ponta da faixa para escolher qual mudar.",
-    pl = "Kliknij przy końcu paska, aby wybrać, który koniec zmienić.",
-    ru = "Щёлкните у края полосы, чтобы выбрать, какой край изменить.",
-}
-hint_each = {
-    en = "Click a slot to choose which to change.",
-    de = "Klicken Sie auf ein Feld, um es zu ändern.",
-    fr = "Cliquez sur une case pour choisir laquelle modifier.",
-    es = "Haga clic en una casilla para elegir cuál cambiar.",
-    it = "Fai clic su una casella per sceglierla.",
-    pt_br = "Clique numa casa para escolhê-la.",
-    pl = "Kliknij pole, aby je zmienić.",
-    ru = "Щёлкните ячейку, чтобы изменить её.",
-}
-hint_flat = {
-    en = "Its colour: choose it below.",
-    de = "Die Farbe: unten wählen.",
-    fr = "Sa couleur : choisissez-la ci-dessous.",
-    es = "Su color: elíjalo abajo.",
-    it = "Il suo colore: sceglilo qui sotto.",
-    pt_br = "Sua cor: escolha abaixo.",
-    pl = "Kolor: wybierz poniżej.",
-    ru = "Цвет: выберите ниже.",
+    en = "Only {1} slots free",
+    de = "Nur {1} Felder frei",
+    fr = "Seulement {1} cases libres",
+    es = "Solo {1} casillas libres",
+    it = "Solo {1} caselle libere",
+    pt_br = "Só {1} casas livres",
+    pl = "Wolnych pól tylko: {1}",
+    ru = "Свободных ячеек только: {1}",
 }
 
 // THE GAME SETUP: the player's colour screen (its colour square's left click)
@@ -540,36 +500,6 @@ colour_player = {
     pt_br = "Sua cor",
     pl = "Twój kolor",
     ru = "Ваш цвет",
-}
-colour_game = {
-    en = "The game's:",
-    de = "Die des Spiels:",
-    fr = "Celles du jeu :",
-    es = "Los del juego:",
-    it = "Quelli del gioco:",
-    pt_br = "Os do jogo:",
-    pl = "Z gry:",
-    ru = "Из игры:",
-}
-colour_lighter = {
-    en = "Units show it a little lighter.",
-    de = "Einheiten zeigen sie etwas heller.",
-    fr = "Les unités l'affichent un peu plus claire.",
-    es = "Las unidades lo muestran algo más claro.",
-    it = "Le unità lo mostrano un po' più chiaro.",
-    pt_br = "As unidades mostram a cor um pouco mais clara.",
-    pl = "Jednostki pokazują go nieco jaśniej.",
-    ru = "Юниты показывают его чуть светлее.",
-}
-colour_kept = {
-    en = "The computer players take no colour close to yours.",
-    de = "Die Computerspieler nehmen keine Farbe nahe deiner.",
-    fr = "Les joueurs ordinateur ne prennent aucune couleur proche de la vôtre.",
-    es = "Los jugadores de la computadora no toman ningún color parecido al tuyo.",
-    it = "I giocatori del computer non prendono colori vicini al tuo.",
-    pt_br = "Os jogadores do computador não pegam cor parecida com a sua.",
-    pl = "Gracze komputerowi nie biorą koloru podobnego do twojego.",
-    ru = "Компьютерные игроки не берут цвет, близкий к вашему.",
 }
 
 // THE MAIN MENU: the Multiplayer button while [general] multiplayer is off (mp_block.c)

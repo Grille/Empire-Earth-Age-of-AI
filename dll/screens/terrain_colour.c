@@ -1,21 +1,21 @@
 // THE TERRAIN COLOUR SCREEN (the scenario editor's terrain panel: a colour type of the map's own, engine/terrain_dialog.c
 // g_td): a Windows dialog over the game until 2026-12-21, a screen of the game's interface since (the player: the last
 // of the mod's dialogs brought into the game, in both looks). A screen of options (options.c) whose three rows are its
-// own - the kind, a ramp's blend, the slots -, under them the slots free and a hint, the type's colours as a strip (a
-// click chooses the slot the picker works on: a ramp's end nearer the click), the picker (colour_pick.c: the square,
-// the hues, the fields, the colour over what it was, the colours used last), Delete (a type of the map's own), OK and
-// Cancel.
+// own - the kind, a ramp's blend, the slots -, under them the type's colours as a strip (a click chooses the slot
+// the picker works on: a ramp's end nearer the click), the picker (colour_pick.c: the square, the hues, the fields, the
+// colour over what it was, the colours used last), Delete (a type of the map's own), OK and Cancel. The one text besides
+// the names: too few slots free, over OK, which is refused then.
 enum { TCOL_KIND, TCOL_BLEND, TCOL_SLOTS, TCOL_ROWS };
 #define TCOL_W 500          // the inner width (design pixels: screen.c THE SCALE)
-#define TCOL_LINE 22        // the slots free, the hint: a line each
 #define TCOL_GAP 10
+#define TCOL_FEW 34         // the gap over the buttons: too few slots free is told in it
 #define TCOL_STRIP 36       // the strip's height
 internal struct {
     struct opt_screen o;
     struct cpick k;       // the picker; its own picture the strip
-    ee_ui_control *status, *hint, *del;
+    ee_ui_control *few, *del;
     void *del_click;
-    char title[SCR_TEXT], status_text[SCR_TEXT], hint_text[SCR_TEXT];
+    char title[SCR_TEXT], few_text[SCR_TEXT];
     unsigned on;          // the slot the picker began on, + 1 (0: none yet)
     enum td_answer answer;
 } g_tcol;
@@ -49,22 +49,13 @@ internal void tcol_strip(uint32_t *px, int w, int h) {
         if (td_choosable(k)) cpick_cell(px, w, h, l, 0, r, h, k == g_td.sel);
     }
 }
-internal void tcol_texts(void) {   // the slots free, the hint
-    char s[SCR_TEXT];
-    if (g_td.n <= g_td.avail) word_fill(s, sizeof s, "slots_taken", g_td.n, g_td.avail);
-    else word_fill(s, sizeof s, "slots_short", g_td.avail, 0);
-    scr_set(g_tcol.status, g_tcol.status_text, s);
-    scr_label_color(g_tcol.status, g_td.n <= g_td.avail ? g_scr_look->text : k_cpick_red);
-    scr_set(g_tcol.hint, g_tcol.hint_text, word(g_td.mode == TP_RAMP ? "hint_ramp" : g_td.mode == TP_EACH ? "hint_each" : "hint_flat"));
-}
 // what follows a change of the kind, the slots or the slot chosen: the picker begins on the slot chosen (the one
-// before into the recent colours, if changed), the texts, the pictures
+// before into the recent colours, if changed), the pictures
 internal void tcol_follow(void) {
     if (g_tcol.on != g_td.sel + 1) {
         g_tcol.on = g_td.sel + 1;
         cpick_begin(&g_tcol.k);
     }
-    tcol_texts();
     cpick_draw_all(&g_tcol.k);
 }
 internal void tcol_choose(unsigned k) {   // the slot the picker works on
@@ -72,6 +63,7 @@ internal void tcol_choose(unsigned k) {   // the slot the picker works on
     tcol_follow();
 }
 internal void tcol_strip_press(float across, float down) { (void)down; tcol_choose(td_slot_at(across)); }
+internal void tcol_place_again(void);
 // a choice taken in the rows: the type follows (one colour 1 slot, a ramp 8 at least from one)
 internal void tcol_changed(void) {
     int *v = g_tcol.o.v, slots = v[TCOL_SLOTS] != (int)g_td.n;   // (a row at a time)
@@ -82,16 +74,17 @@ internal void tcol_changed(void) {
     tcol_judge();
     opt_rows();
     tcol_follow();
+    tcol_place_again();   // (too few slots free: told or no more)
 }
 // a ramp's slots between its ends follow its colour
 internal const struct cpick_owner k_tcol_pick = { tcol_colour, td_derive, tcol_strip, tcol_strip_press, CPICK_TEX_WIDE, "terrain palette" };
 
-// THE LAYOUT: the rows' column; under it the slots free and the hint, the strip, the picker (as tall as four rows),
-// the recent colours, Delete and OK, Cancel
+// THE LAYOUT: the rows' column; under it the strip, the picker (as tall as four rows), the recent colours, Delete and OK,
+// Cancel; too few slots free in the gap over the buttons, so that nothing moves when it comes and goes
 internal struct opt_place tcol_layout(void) {
     struct opt_place c;
     float w = (float)g_tcol.o.w, h = (float)g_tcol.o.h, col = (float)TCOL_ROWS * g_scr_look->row + 2 * SCR_PAD;
-    float below = TCOL_GAP + 2 * TCOL_LINE + TCOL_GAP + TCOL_STRIP + TCOL_GAP + cpick_picker_h() + TCOL_GAP + SCR_FIELD_H + 2 * TCOL_GAP + g_scr_look->high;
+    float below = TCOL_GAP + TCOL_STRIP + TCOL_GAP + cpick_picker_h() + TCOL_GAP + SCR_FIELD_H + TCOL_FEW + g_scr_look->high;
     float want = scr_px(OPT_MARGIN + OPT_HEAD_H + col + below + OPT_MARGIN), wide = scr_px(TCOL_W + 2 * OPT_MARGIN);
     c.l = scr_whole((w - wide) / 2), c.r = c.l + wide;
     c.t = scr_whole((h - want) / 2), c.b = c.t + want;
@@ -101,37 +94,42 @@ internal struct opt_place tcol_layout(void) {
     return c;
 }
 internal void tcol_texts_hide(void) {   // under a list: the texts are drawn after the backgrounds and pictures, they would stand in it
-    scr_hide(g_tcol.status), scr_hide(g_tcol.hint), scr_hide(g_tcol.del);
+    scr_hide(g_tcol.few), scr_hide(g_tcol.del), scr_hide(g_tcol.o.ok), scr_hide(g_tcol.o.cancel);
     cpick_hide_texts(&g_tcol.k);
 }
 internal void tcol_place(const struct opt_place *c) {
-    float gap = scr_px(TCOL_GAP), x0 = c->o0, x1 = c->o1, y = c->fb + gap, bh = scr_px(g_scr_look->high), pad = scr_px(SCR_PAD);
-    scr_put(g_tcol.status, x0 + pad, y, x1, y + scr_px(TCOL_LINE), scr_body_font());
-    y += scr_px(TCOL_LINE);
-    scr_put(g_tcol.hint, x0 + pad, y, x1, y + scr_px(TCOL_LINE), scr_small_font());
-    y += scr_px(TCOL_LINE) + gap;
+    float gap = scr_px(TCOL_GAP), x0 = c->o0, x1 = c->o1, y = c->fb + gap, bh = scr_px(g_scr_look->high);
     cpick_put(&g_tcol.k, CPICK_P_OWN, x0, y, x1, y + scr_px(TCOL_STRIP));
     y += scr_px(TCOL_STRIP) + gap;
     y = cpick_place(&g_tcol.k, x0, x1, y, cpick_picker_h()) + gap;
-    y = cpick_place_recent(&g_tcol.k, x0, x1, y, g_tcol.o.measure) + 2 * gap;
+    y = cpick_place_recent(&g_tcol.k, x0, x1, y, g_tcol.o.measure);
+    if (g_td.n > g_td.avail) {
+        char s[SCR_TEXT];
+        word_fill(s, sizeof s, "slots_short", g_td.avail, 0);
+        scr_set(g_tcol.few, g_tcol.few_text, s);
+        scr_label_color(g_tcol.few, k_cpick_red);
+        scr_put(g_tcol.few, x0, y + scr_px(7), scr_whole(x0 + scr_width(g_tcol.o.measure, s) + scr_px(12)), y + scr_px(TCOL_FEW - 7), scr_body_font());
+    } else scr_hide(g_tcol.few);
+    y += scr_px(TCOL_FEW);
     float mid = scr_whole((x0 + x1) / 2), g8 = scr_px(8);
     if (g_td.type >= 0) scr_put_button(g_tcol.del, x0, y, scr_whole(x0 + (x1 - x0) / 4), y + bh, scr_btn_font());
     else scr_hide(g_tcol.del);
     opt_put_answers(mid + g8 / 2, x1, y);
     if (g_tcol.k.listed) tcol_texts_hide();
-    tcol_texts();
     cpick_draw_all(&g_tcol.k);
+}
+internal void tcol_place_again(void) {
+    struct opt_place c = tcol_layout();
+    tcol_place(&c);
 }
 internal void tcol_listed(int on) {
     g_tcol.k.listed = on;
     if (on) { g_tcol.k.drag = 0; tcol_texts_hide(); return; }
-    struct opt_place c = tcol_layout();
-    tcol_place(&c);
+    tcol_place_again();
 }
 internal void tcol_look(void) {
     scr_set(g_tcol.o.title, g_tcol.title, word(g_td.type < 0 ? "colour_new" : "colour_edit"));
-    scr_look_label(g_tcol.status, 0);
-    scr_look_label(g_tcol.hint, 0);
+    scr_look_label(g_tcol.few, 0);
     cpick_look(&g_tcol.k);
     scr_look_button(g_tcol.del);
 }
@@ -154,8 +152,7 @@ internal void tcol_answered(int ok) {
 }
 internal int tcol_make(ee_ui_form *f, int *index) {
     if (!cpick_make(&g_tcol.k, f, index, &k_tcol_pick)) return 0;
-    if (!(g_tcol.status = scr_label(f, index, "", scr_body_font(), OPT_G_MAIN))) return 0;
-    if (!(g_tcol.hint = scr_label(f, index, "", scr_small_font(), OPT_G_MAIN))) return 0;
+    if (!(g_tcol.few = scr_label(f, index, "", scr_small_font(), OPT_G_MAIN))) return 0;
     return (g_tcol.del = opt_button(f, index, word("delete"), OPT_G_MAIN, &g_tcol.del_click)) != NULL;
 }
 internal const struct opt_def k_tcol = {

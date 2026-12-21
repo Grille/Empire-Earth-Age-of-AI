@@ -2,19 +2,17 @@
 // square? (with the 16 default colors in a list to the side)"): a single-player setup's colour square, left clicked
 // (engine/setup_rows.c THE COLOUR SQUARE), opens it over the setup screen in the menus' look. The game's 16 colours
 // as two columns of 8 (a click takes one; the one the colour is framed in yellow) beside the picker (colour_pick.c:
-// the square, the hues, the fields, the colour over what it was, the colours used last), two lines of what follows of
-// it, OK and Cancel. OK gives the player one of the 16 if the colour is one, else an own colour (game/players.c OWN
+// the square, the hues, the fields, the colour over what it was, the colours used last), OK and Cancel; no text explains
+// them (the player 2026-12-21: "do you think all the explanation is needed"). OK gives the player one of the 16 if the colour is one, else an own colour (game/players.c OWN
 // COLOURS) - the setup's square shows it at once, the game starts with it. A screen of options (options.c) without
 // rows: the picker is all of it.
 #define PCOL_W 500          // the inner width (design pixels: screen.c THE SCALE)
-#define PCOL_LINE 22        // the list's label, the hints: a line each
 #define PCOL_GAP 10
 #define PCOL_CELL_W 32      // a colour of the 16: two columns ...
 #define PCOL_CELL_H 24      // ... of 8 rows - the picker as tall
 internal struct {
     struct opt_screen o;
     struct cpick k;       // the picker; its own picture the 16
-    ee_ui_control *label, *lighter, *kept;
     char title[SCR_TEXT];
     uint8_t rgb[3];       // the colour chosen
 } g_pcol;
@@ -46,13 +44,13 @@ internal void pcol_press(float across, float down) {
 }
 internal const struct cpick_owner k_pcol_pick = { pcol_colour, NULL, pcol_list, pcol_press, CPICK_TEX, "setup colour" };
 
-// THE LAYOUT: the list's label; the 16 and the picker beside them; the recent colours; the two hints; OK, Cancel. The
-// options' column has nothing to show: its frame out of the window
+// THE LAYOUT: the 16 and the picker beside them; the recent colours; OK, Cancel. The options' column has nothing to
+// show: its frame out of the window
 internal float pcol_picker_h(void) { return (float)(COLOR_STEPS / 2) * PCOL_CELL_H; }
 internal struct opt_place pcol_layout(void) {
     struct opt_place c;
     float w = (float)g_pcol.o.w, h = (float)g_pcol.o.h;
-    float body = PCOL_LINE + pcol_picker_h() + PCOL_GAP + SCR_FIELD_H + PCOL_GAP + 2 * PCOL_LINE + 2 * PCOL_GAP + g_scr_look->high;
+    float body = pcol_picker_h() + PCOL_GAP + SCR_FIELD_H + 2 * PCOL_GAP + g_scr_look->high;
     float want = scr_px(OPT_MARGIN + OPT_HEAD_H + body + OPT_MARGIN), wide = scr_px(PCOL_W + 2 * OPT_MARGIN);
     c.l = scr_whole((w - wide) / 2), c.r = c.l + wide;
     c.t = scr_whole((h - want) / 2), c.b = c.t + want;
@@ -61,26 +59,17 @@ internal struct opt_place pcol_layout(void) {
     return c;
 }
 internal void pcol_place(const struct opt_place *c) {
-    float m = scr_px(OPT_MARGIN), gap = scr_px(PCOL_GAP), line = scr_px(PCOL_LINE), pad = scr_px(SCR_PAD);
+    float m = scr_px(OPT_MARGIN), gap = scr_px(PCOL_GAP);
     float x0 = c->l + m, x1 = c->r - m, y = c->t + scr_px(OPT_MARGIN + OPT_HEAD_H);
-    scr_put(g_pcol.label, x0, y, x1, y + line, scr_body_font());
-    y += line;
     float lx1 = scr_whole(x0 + scr_px(2 * PCOL_CELL_W));
     cpick_put(&g_pcol.k, CPICK_P_OWN, x0, y, lx1, y + scr_whole(scr_px(pcol_picker_h())));
     y = cpick_place(&g_pcol.k, scr_whole(lx1 + scr_px(16)), x1, y, pcol_picker_h()) + gap;
-    y = cpick_place_recent(&g_pcol.k, x0, x1, y, g_pcol.o.measure) + gap;
-    scr_put(g_pcol.lighter, x0 + pad, y, x1, y + line, scr_small_font());
-    y += line;
-    scr_put(g_pcol.kept, x0 + pad, y, x1, y + line, scr_small_font());
-    y += line + 2 * gap;
+    y = cpick_place_recent(&g_pcol.k, x0, x1, y, g_pcol.o.measure) + 2 * gap;
     opt_put_answers(scr_whole((x0 + x1) / 2) + scr_px(4), x1, y);
     cpick_draw_all(&g_pcol.k);
 }
 internal void pcol_look(void) {
     scr_set(g_pcol.o.title, g_pcol.title, word("colour_player"));
-    scr_look_label(g_pcol.label, 0);
-    scr_look_label(g_pcol.lighter, 0);
-    scr_look_label(g_pcol.kept, 0);
     cpick_look(&g_pcol.k);
 }
 internal int pcol_clicked(void *ev) { return cpick_clicked(&g_pcol.k, ev, g_pcol.o.form); }
@@ -101,12 +90,7 @@ internal void pcol_answered(int ok) {
     }
     sr_colour_set(c);
 }
-internal int pcol_make(ee_ui_form *f, int *index) {
-    if (!cpick_make(&g_pcol.k, f, index, &k_pcol_pick)) return 0;
-    if (!(g_pcol.label = scr_label(f, index, word("colour_game"), scr_body_font(), OPT_G_MAIN))) return 0;
-    if (!(g_pcol.lighter = scr_label(f, index, word("colour_lighter"), scr_small_font(), OPT_G_MAIN))) return 0;
-    return (g_pcol.kept = scr_label(f, index, word("colour_kept"), scr_small_font(), OPT_G_MAIN)) != NULL;
-}
+internal int pcol_make(ee_ui_form *f, int *index) { return cpick_make(&g_pcol.k, f, index, &k_pcol_pick); }
 internal const struct opt_def k_pcol = {
     .own = &k_pcol_own, .title = "colour_player", .prefix = "colour", .what = "setup colour",
     .arrange = pcol_layout, .make = pcol_make, .look = pcol_look, .place = pcol_place, .clicked = pcol_clicked, .update = pcol_update,
