@@ -71,6 +71,9 @@ struct x_host {
     // a method's argument that names a row of one of the files' records - written as the record's member, by name:
     // me.attitude(p, attitude.war) ("attitude" for attitude's argument 1). NULL: an argument as any, a value
     const char *(*named_row)(const char *method, int arg);
+    // member (of the record rec) is a cell of its row `row`: the member of that name, or one of the row's members
+    // by the program's rule (attitude: war_<role>, a role after it - war_rival, not war_chest)
+    int (*row_cell)(const char *rec, const char *row, const char *member);
 };
 internal int xh_value(struct xctx *c, const char *name, struct xval *v) { (void)c; (void)name; (void)v; return 0; }
 internal int xh_name(const char *name) { (void)name; return 0; }
@@ -97,7 +100,8 @@ internal int xh_field_set(struct xctx *c, const char *name, const struct xval *v
 }
 internal int xh_entry_arrow(const char *file, const char *sec, const char *key) { (void)file; (void)sec; (void)key; return -1; }
 internal const char *xh_named_row(const char *method, int arg) { (void)method; (void)arg; return NULL; }
+internal int xh_row_cell(const char *rec, const char *row, const char *member) { (void)rec; return !strcmp(row, member); }
 internal struct x_host g_x_host = { xh_value, xh_name, xh_name, xh_method, xh_object, xh_constant, xh_rnd, xh_rnd, xh_scan,
                                   xh_placeholders, xh_name, xh_name, xh_kind, xh_name, xh_member, xh_set, xh_name,
                                   xh_name, xh_name, xh_placeholders, xh_obj_key, xh_field_get, xh_field_set, 0, xh_get, xh_entry_arrow, xh_name,
-                                  xh_named_row };
+                                  xh_named_row, xh_row_cell };

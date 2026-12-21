@@ -409,6 +409,16 @@ internal int x_method(struct xctx *c, const char *name, const struct xval *a, in
 // The row is written as the record's member, by name (x_named_row: the language hands it over as the text "war", and
 // its check holds it against the record)
 internal const char *x_named_row(const char *method, int arg) { return arg == 1 && !strcmp(method, "attitude") ? "attitude" : NULL; }
+// ... and which members are a row's cells (host.h row_cell): the member of its name (bluff), or its name and a role's
+// (war_rival) - as x_attitude reads them
+internal int x_row_cell(const char *rec, const char *row, const char *member) {
+    size_t n = strlen(row);
+    (void)rec;
+    if (strncmp(member, row, n)) return 0;
+    if (!member[n]) return 1;
+    for (int k = 1; member[n] == '_' && k < RG_N; k++) if (!strcmp(member + n + 1, k_rg_key[k])) return 1;
+    return 0;
+}
 internal void x_attitude(struct xctx *c, const char *name, void *pa, void *pb, const struct xval *row, struct xval *v) {
     int i = pidx(pa), j = pidx(pb);
     double d = 0;

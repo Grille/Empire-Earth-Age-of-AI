@@ -370,8 +370,10 @@ struct xsfile {
     int statics;       // using aoai.situation, aoai.game: X_FROM_SITUATION | X_FROM_GAME (USING A CLASS)
     char cls[64], base[64];   // class cls : base (CLASSES) - "" none; base as written
     struct { char name[40]; char mod, code; } *rec;   // its records at its top: mod 'o' override, 'm' merge; code: one the program reads
-    char (*mem)[80];   // its records' members as written, "attitude.war_rival" (x_row_known: a row named in a call)
-    int nnm, cnm, nfn, cfn, nfld, cfld, nuse, abstract_, nrec, crec, nmem, cmem;
+    char (*mem)[120];  // its records' members as written, by their paths: "attitude.war_rival", "memory.freed.cap"
+    char (*ref)[80];   // the names with a dot its text has anywhere but in a comment, each once: "regard.liked",
+                       // "me.opinion" - what it reads of the records (tl_entry_why)
+    int nnm, cnm, nfn, cfn, nfld, cfld, nuse, abstract_, nrec, crec, nmem, cmem, nref, cref;
 };
 internal struct xsfile *g_xsf;
 internal int g_xsf_n, g_xsf_cap, g_xsf_cur = -1, g_xfn_scanned;
@@ -385,7 +387,7 @@ internal void *x_grow(void *p, int *cap, int need, size_t size) {   // room for 
     return q;
 }
 internal void x_scan_clear(struct xsfile *f) {
-    free(f->nm); free(f->fn); free(f->fld); free(f->rec); free(f->mem);
+    free(f->nm); free(f->fn); free(f->fld); free(f->rec); free(f->mem); free(f->ref);
     memset(f, 0, sizeof *f);
 }
 internal void x_scan_reset(void) {   // every file forgotten (the host scans them all again)
@@ -454,40 +456,93 @@ internal void x_scan_rec(int fi, const char *b, size_t n, char mod, int code) {
 internal int x_comment(const char *s);
 internal int x_string_at(const char *s);
 internal int x_string(const char *s, char *out, int cap, const char **end, const char **why);
-// the members of the record name = { ... } (open: its {), as written: a name at an entry's start - after the { or a
-// comma of the record itself, not of a call, a list or a record in it - with = or => after it
+// the members of the record name = { ... } (open: its {), as written, by their paths (attitude.war_rival; a record
+// in it: memory.freed, memory.freed.cap): a name at an entry's start - after the { or a comma of a record itself, not
+// of a call, a list or braces that are no entry's value - with = or => after it
 internal void x_scan_members(int fi, const char *b, size_t n, const char *open) {
     struct xsfile *f = fi >= 0 ? &g_xsf[fi] : NULL;
     if (!f || !n || n >= 40 || *open != '{') return;
-    int depth = 0, par = 0, start = 0;
+    enum { DEEP = 8 };
+    char seg[DEEP + 1][40];   // seg[d]: the entry open at depth d (seg[0] the record)
+    int rec[DEEP + 2] = { 0 };   // rec[d]: the braces at depth d are a record (an entry's value)
+    int depth = 0, par = 0, start = 0, value = 1;   // value: the next { is an entry's value (the record's own first)
+    os_strcpyn(seg[0], b, (int)n + 1);
     for (const char *q = open; *q; q++) {
         if (x_comment(q)) { while (*q && *q != '\n') q++; if (!*q) break; continue; }
+        if (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n') continue;
+        int val = value;
+        value = 0;
         if (x_string_at(q)) {
             const char *e, *why;
             if (x_string(q, NULL, 0, &e, &why) < 0) break;
             q = e - 1;
             start = 0;
-        } else if (*q == '{') { start = !depth++; }
-        else if (*q == '}') { if (!--depth) break; start = 0; }
+        } else if (*q == '{') {
+            if (depth > DEEP) break;
+            rec[++depth] = val && !par;
+            start = rec[depth];
+        } else if (*q == '}') { if (!--depth) break; start = 0; }
         else if (*q == '(' || *q == '[') { par++; start = 0; }
         else if (*q == ')' || *q == ']') { if (par) par--; start = 0; }
-        else if (*q == ',') start = depth == 1 && !par;
-        else if (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n') {}
+        else if (*q == ',') start = !par && rec[depth];
         else if (start && (x_isalpha((unsigned char)*q) || *q == '_')) {
             const char *m = q;
             while (x_isalnum((unsigned char)*q) || *q == '_') q++;
             size_t mn = (size_t)(q - m);
             const char *e = q;
             while (*e == ' ' || *e == '\t') e++;
-            if (*e == '=' && e[1] != '=' && mn < 39) {
-                void *g = x_grow(f->mem, &f->cmem, f->nmem + 1, sizeof *f->mem);
-                if (!g) return;
-                f->mem = g;
-                snprintf(f->mem[f->nmem++], sizeof *f->mem, "%.*s.%.*s", (int)n, b, (int)mn, m);
+            start = 0;
+            if (*e == '=' && e[1] != '=' && mn < 40) {
+                char path[sizeof *f->mem];
+                size_t o = 0;
+                os_strcpyn(seg[depth], m, (int)mn + 1);
+                for (int d = 0; d <= depth && o < sizeof path; d++) o += (size_t)snprintf(path + o, sizeof path - o, d ? ".%s" : "%s", seg[d]);
+                if (o < sizeof path) {
+                    void *g = x_grow(f->mem, &f->cmem, f->nmem + 1, sizeof *f->mem);
+                    if (!g) return;
+                    f->mem = g;
+                    os_strcpy(f->mem[f->nmem++], path);
+                }
+                q = e + (e[1] == '>' ? 1 : 0);   // (after its = or =>: a { next is its value, a record)
+                value = 1;
+                continue;
             }
             q--;
-            start = 0;
         } else start = 0;
+    }
+}
+// the names with a dot in the file's text - in its strings too ({regard.liked} in a line), not in its comments -,
+// each once: what the file reads of the records (and much else: me.opinion, p.strength)
+internal void x_scan_refs(int fi, const char *text) {
+    struct xsfile *f = fi >= 0 ? &g_xsf[fi] : NULL;
+    const char *str_end = NULL;   // in a string up to here: // is no comment there
+    for (const char *q = text; f && *q; q++) {
+        if (str_end && q >= str_end) str_end = NULL;
+        if (!str_end && x_comment(q)) { while (*q && *q != '\n') q++; if (!*q) break; continue; }
+        if (!str_end && x_string_at(q)) {
+            const char *e, *why;
+            if (x_string(q, NULL, 0, &e, &why) >= 0 && e > q) str_end = e;
+            continue;
+        }
+        if (!x_isalpha((unsigned char)*q) && *q != '_') continue;
+        const char *m = q;
+        int dots = 0;
+        for (;;) {
+            while (x_isalnum((unsigned char)*q) || *q == '_') q++;
+            if (*q != '.' || (!x_isalpha((unsigned char)q[1]) && q[1] != '_')) break;
+            q++;
+            dots++;
+        }
+        size_t n = (size_t)(q - m);
+        q--;
+        if (!dots || n >= sizeof *f->ref) continue;
+        int have = 0;
+        for (int k = 0; k < f->nref && !have; k++) have = !strncmp(f->ref[k], m, n) && !f->ref[k][n];
+        if (have) continue;
+        void *g = x_grow(f->ref, &f->cref, f->nref + 1, sizeof *f->ref);
+        if (!g) return;
+        f->ref = g;
+        os_strcpyn(f->ref[f->nref++], m, (int)n + 1);
     }
 }
 internal void x_scan_ensure(void) {   // (a host without files - a dry run: none)
@@ -907,6 +962,7 @@ internal int x_string(const char *s, char *out, int cap, const char **end, const
 internal void x_scan_file(const char *id, const char *text) {
     int fi = x_scan_open(id);
     if (fi < 0) return;
+    x_scan_refs(fi, text);
     int depth = 0;   // records (and braces) open at the line's start
     int head = 0, head_brace = 0;   // the line before a namespace, using or class one; a { after one open: no record
     for (const char *s = text; *s; ) {
@@ -1038,22 +1094,76 @@ internal int x_var_kind(const char *name) {
     return 0;
 }
 internal int x_var_known(const char *name) { return x_var_kind(name) > 0; }
-// a row of the files' record rec, as a call names it (host.h named_row: me.attitude(p, attitude.war)): its member of that
-// name, or members of that name and a _ (war_rival ...: a row by role). A view without that record: not known here,
-// 1 (a script that doesn't see the personalities' files - the call tells it when it runs)
+internal int x_var_data(const char *name) { return x_var_kind(name) == 2; }
+// a row of the files' record rec, as a call names it (host.h named_row: me.attitude(p, attitude.war)): one of its
+// members is a cell of that row (host.h row_cell: the member of that name, war_rival ... a row by role). A view
+// without that record: not known here, 1 (a script that doesn't see the personalities' files - the call tells it
+// when it runs)
 internal int x_row_known(const char *rec, const char *row) {
-    size_t rn = strlen(rec), wn = strlen(row);
+    size_t rn = strlen(rec);
     int has = 0;
     for (int pos = 0, i; (i = x_view_at(&pos)) >= 0; )
         for (int k = 0; k < g_xsf[i].nmem; k++) {
             const char *m = g_xsf[i].mem[k];
-            if (strncmp(m, rec, rn) || m[rn] != '.') continue;
+            if (strncmp(m, rec, rn) || m[rn] != '.' || strchr(m + rn + 1, '.')) continue;
             has = 1;
-            if (!strncmp(m + rn + 1, row, wn) && (!m[rn + 1 + wn] || m[rn + 1 + wn] == '_')) return 1;
+            if (g_x_host.row_cell(rec, row, m + rn + 1)) return 1;
         }
     return !has;
 }
-internal int x_var_data(const char *name) { return x_var_kind(name) == 2; }
+// A RECORD'S MEMBERS (the player 2026-12-21: roles.wardd passed the check and was only told in a game's log). A
+// record of the files' own - not one the program reads (lines, personality: their reader knows their keys) - has the
+// members written in it, in the file and its bases' (merge adds, the view has them all): reading another is a mistake
+// when the file is read. x_mem_find: a member by its path in the view - under: any member below that path
+internal int x_mem_find(const char *path, int under) {
+    size_t n = strlen(path);
+    for (int pos = 0, i; (i = x_view_at(&pos)) >= 0; )
+        for (int k = 0; k < g_xsf[i].nmem; k++) {
+            const char *m = g_xsf[i].mem[k];
+            if (!strncmp(m, path, n) && (under ? m[n] == '.' : !m[n])) return 1;
+        }
+    return 0;
+}
+internal int x_view_rec(const char *name) {   // a record of the files' own in the view
+    for (int pos = 0, i; (i = x_view_at(&pos)) >= 0; )
+        for (int k = 0; k < g_xsf[i].nrec; k++) if (!g_xsf[i].rec[k].code && !strcmp(g_xsf[i].rec[k].name, name)) return 1;
+    return 0;
+}
+// name read (roles.wardd, memory.freed.capp): the mistake when its head is such a record and a part of the path no
+// member - with the members there are (why NULL: only whether) -, NULL none. A member that holds a value ends the
+// path's check: what follows is the value's own (a vector's .x)
+internal const char *x_rec_member_why(const char *name, char *why, size_t cap) {
+    const char *dot = strchr(name, '.');
+    char cur[120], next[120];
+    if (!dot || dot - name >= 40 || strlen(name) >= sizeof cur) return NULL;
+    os_strcpyn(cur, name, (int)(dot - name) + 1);
+    if (!x_view_rec(cur) || !x_mem_find(cur, 1)) return NULL;
+    for (const char *s = dot + 1;; ) {
+        size_t n = strcspn(s, ".");
+        snprintf(next, sizeof next, "%s.%.*s", cur, (int)n, s);
+        if (!x_mem_find(next, 0)) break;
+        if (!s[n] || !x_mem_find(next, 1)) return NULL;
+        os_strcpy(cur, next);
+        s += n + 1;
+    }
+    if (!why) return "";
+    size_t cn = strlen(cur), o = (size_t)snprintf(why, cap, "%s has no %s - it has", cur, next + cn + 1);
+    int shown = 0, more = 0;
+    for (int pos = 0, i; (i = x_view_at(&pos)) >= 0; )
+        for (int k = 0; k < g_xsf[i].nmem; k++) {
+            const char *m = g_xsf[i].mem[k];
+            if (strncmp(m, cur, cn) || m[cn] != '.' || strchr(m + cn + 1, '.')) continue;
+            int seen = 0;   // (a merge writes its base's names again)
+            for (int pos2 = 0, i2; !seen && (i2 = x_view_at(&pos2)) >= 0; )
+                for (int k2 = 0; k2 < g_xsf[i2].nmem && !seen && (i2 != i || k2 < k); k2++) seen = !strcmp(g_xsf[i2].mem[k2], m);
+            if (seen) continue;
+            if (shown == 12 || o + strlen(m + cn + 1) + 8 >= cap) { more = 1; continue; }
+            o += (size_t)snprintf(why + o, cap - o, "%s %s", shown ? "," : "", m + cn + 1);
+            shown++;
+        }
+    if (more && o + 5 < cap) snprintf(why + o, cap - o, " ...");
+    return why;
+}
 // THE NAMES CHECK while a file is read (tfile_parse): a name that is nothing known - no parameter, constant, vars
 // entry of any file, game value or placeholder the code fills for this key - is told with its file and line (strict
 // parsing: in the startup box); the key is kept, at run time the name fails what it is in (x_fail)
@@ -1070,7 +1180,8 @@ internal int x_name_known(const char *name) {   // a parameter, constant, vars e
     const char *dot = strchr(name, '.');
     if (dot && dot - name < 40) {   // r.a, home.x: a member path - its head a parameter, vars entry (a file's record) or field
         os_strcpyn(w, name, (int)(dot - name) + 1);
-        if (x_check_par_has(w, (int)strlen(w)) || x_var_known(w) || x_field_known(w)) return 1;
+        if (x_check_par_has(w, (int)strlen(w))) return 1;
+        if (x_var_known(w) || x_field_known(w)) return !x_rec_member_why(name, NULL, 0);   // (a record's: a member it has)
     }
     os_sprintf(w, " %s ", name);
     return x_check_par_has(name, (int)strlen(name)) || g_x_host.constant(name, &t) || x_var_known(name) || x_field_known(name) || g_x_host.name_valid(name) ||
@@ -1079,6 +1190,8 @@ internal int x_name_known(const char *name) {   // a parameter, constant, vars e
 internal const char *x_case_twin(const char *name);
 internal void x_name_check(const char *name) {
     if (!g_x_check_file || x_name_known(name)) return;
+    char rw[400];
+    if (x_rec_member_why(name, rw, sizeof rw)) { x_error("%s:%d: %s", g_x_check_file, g_x_check_line, rw); return; }
     const char *twin = x_case_twin(name);
     if (twin) x_error("%s:%d: an unknown name: %s - %s is one (names are case-sensitive)", g_x_check_file, g_x_check_line, name, twin);
     else x_error("%s:%d: an unknown name: %s", g_x_check_file, g_x_check_line, name);
@@ -4845,6 +4958,7 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
         if (x_ambiguous(n->s, k->whybuf, sizeof k->whybuf)) return xc_fail(k, n, k->whybuf);   // two usings have it
         if (k->script) {
             if (x_name_known(n->s)) return 1;
+            if (x_rec_member_why(n->s, k->whybuf, sizeof k->whybuf)) return xc_fail(k, n, k->whybuf);
             const char *twin = NULL;   // one in another case: the script's own (a variable, a parameter) or the files'
             for (const struct xscope *s = sc; s && !twin; s = s->up)
                 for (int i = 0; i < s->n && !twin; i++) if (strlen(s->name[i]) == len && !os_strnicmp(s->name[i], n->s, len)) twin = s->name[i];
@@ -8021,6 +8135,33 @@ internal void tl_class_line(struct tlex *l, const char *key, const char *file, i
     for (int depth = 0; b >= 0 && depth < 16; b = x_class_base(b), depth++)
         if (b == fi) { tl_error(l, "a circle of bases - a class is no base of its own"); return; }
 }
+// an entry key of the record `record` (its path) in file, a record of the file's own written with merge or override:
+// one no base's record has - new here - that nothing reads is a mistake (the player 2026-12-21: merge attitude =
+// { betray_wardd = 25% } added a cell nobody looks at, silently). Read: its path in any file's text (a member below
+// it too), or a row named in a call that it is a cell of (host.h row_cell: attitude.raid for raid_ward). What the
+// program reads by itself a base has already - the mod's own files have every such key. NULL: none
+internal const char *tl_entry_why(const char *file, const char *record, const char *key, char *why, size_t cap) {
+    x_scan_ensure();
+    int fi = x_scan_find(file);
+    size_t tn = strcspn(record, ".");
+    char top[40], path[120], mod = 0;
+    if (fi < 0 || !g_xsf[fi].cls[0] || tn >= sizeof top || g_x_host.code_record(record)) return NULL;
+    os_strcpyn(top, record, (int)tn + 1);
+    for (int k = 0; k < g_xsf[fi].nrec; k++) if (!strcmp(g_xsf[fi].rec[k].name, top)) mod = g_xsf[fi].rec[k].mod;
+    if (!mod || (size_t)snprintf(path, sizeof path, "%s.%s", record, key) >= sizeof path) return NULL;
+    for (int b = x_class_base(fi), depth = 0; b >= 0 && depth < 16; depth++, b = x_class_base(b))
+        for (int k = 0; k < g_xsf[b].nmem; k++) if (!strcmp(g_xsf[b].mem[k], path)) return NULL;
+    size_t pn = strlen(path);
+    for (int i = 0; i < g_xsf_n; i++)
+        for (int k = 0; k < g_xsf[i].nref; k++) {
+            const char *r = g_xsf[i].ref[k];
+            if (!strncmp(r, path, pn) && (!r[pn] || r[pn] == '.')) return NULL;
+            if (!record[tn] && !strncmp(r, top, tn) && r[tn] == '.' && !strchr(r + tn + 1, '.') && g_x_host.row_cell(top, r + tn + 1, key)) return NULL;
+        }
+    snprintf(why, cap, "%s %s: %s is new - no base's %s has it - and nothing reads it (%s): a misspelt name, or a new one no rule reads yet",
+             mod == 'o' ? "override" : "merge", top, key, record, path);
+    return why;
+}
 // a member written at a class file's top - key its name (a function's with its parameters), mod 'o' override, 'm'
 // merge, 0 neither; kind 'n' a name or function, 'r' a record, 'f' a field (name: type) - against its bases (CLASSES): the
 // mistake, NULL none. why: room for it
@@ -8247,6 +8388,11 @@ internal void tfile_parse_at(const char *path, const char *file, const char *tex
                 const char *mw = tl_member_why(file, key, mod, rec ? 'r' : 'n', why, sizeof why);
                 if (mw) x_error("%s:%d: %s", file, l.line, mw);
             } else if (mod) mod = 0;
+            if (depth && n > 0 && !isfn) {   // a merge's or override's new entry nothing reads (A RECORD'S MEMBERS)
+                char why[400];
+                const char *ew = tl_entry_why(file, record, key, why, sizeof why);
+                if (ew) x_error("%s:%d: %s", file, l.line, ew);
+            }
             if (n < 0) ;   // (its mistake told)
             else if (isfn && *l.s == '{') {   // name(a, b) { ... }: a function of statements
                 if (depth) tl_error(&l, "a function in a record - at the file's top: name(a) { ... }");

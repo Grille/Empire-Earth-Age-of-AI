@@ -653,6 +653,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   now. A row the attitude record has not (`attitude.wra`) is told with file and line when the file is read, by
   `ageofai_check.exe` too; before, only once that rule ran in a game. Rows of your own (`merge attitude = { raid_ward =
   10%, ... }`) are named the same way: `attitude.raid`.
+- **A record's members are checked:** a member a record of the files hasn't got - `roles.wardd`, `regard.likedd`,
+  `memory.freed.capp`, in a rule or in a line's `{...}` - is a mistake when the file is read, told with the members it
+  has; before, it passed and failed in the game, seen only in the log. And an entry `merge` or `override` adds to such
+  a record that no base has and nothing reads (`merge attitude = { betray_wardd = 25% }`) is a mistake too - a new
+  entry is fine as soon as a rule or a line reads it.
 - **Families of personalities.** A personality can be the child of an abstract family that holds the lines, rules and
   fields: `fuchs.eeai` is now the schemers' family and `livia.eeai` Princess Livia (`persona.livia` in scripts;
   `persona.fuchs` is a mistake now), and `eroberer.eeai` the conquerors' family of Khan Temur (`temur.eeai`,

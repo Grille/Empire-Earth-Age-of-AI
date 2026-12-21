@@ -920,6 +920,7 @@ internal void x_host_install(void) {
     g_x_host.get = x_obj_get;
     g_x_host.deed = x_is_deed;
     g_x_host.named_row = x_named_row;
+    g_x_host.row_cell = x_row_cell;
     g_ini_eval = x_const_eval;
     g_ini_eval_vec2 = x_const_vec2;
 }
