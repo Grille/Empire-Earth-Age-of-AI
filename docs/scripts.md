@@ -726,12 +726,12 @@ script's names (they don't exist yet) - only its own `let`s, and the players to 
 |---|---|
 | `game.slots`, `game.slot(2)` | the players to be by number (the human and computer slots in order) - only here; `game.players` after |
 | `s.number`, `s.human` | the player it becomes; 1: a human's |
-| `s.persona = persona.fuchs` | a computer's personality: `persona.<its file>` (personalities\fuchs.eeai) - an unknown one a mistake when the file is read |
+| `s.persona = persona.livia` | a computer's personality: `persona.<its file>` (personalities\livia.eeai) - an unknown one (or an abstract family: `persona.fuchs`) a mistake when the file is read |
 | `s.color = color.red`, `= rgb(40, 200, 120)` | its colour: one of the game's, or (a computer's) its own |
 
 ```
 game.setup(() => {
-    game.slot(2).persona = persona.fuchs
+    game.slot(2).persona = persona.livia
     game.slot(3).color = rgb(40, 200, 120)
     for s in game.slots {
         if !s.human && s.number > 3 {
@@ -747,7 +747,7 @@ scripts at the game's start now (setup=...); a dry run leaves the setup out.
 
 Only a skirmish gives its computer players personalities by itself (since 2026-11-16): a scenario's and a campaign's
 keep their own names and have none - no personality's lines, name or civilization - unless a script gives one, with the
-`persona` command: `persona(2, "fuchs")` (player 2 is personalities\fuchs.eeai from now on: its name, civilization and
+`persona` command: `persona(2, "livia")` (player 2 is personalities\livia.eeai from now on: its name, civilization and
 lines), in setup.eeai's `on_scenario()` / `on_campaign()` or a scenario's own script. A saved game keeps who had which.
 
 ## setup.eeai: every game's script

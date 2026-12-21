@@ -616,6 +616,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   conditions `me.fighting(p)`, `me.quiet(p)`, `me.peace_will(p)`, `me.wins_by_wonders(p)`. The `decide` keys `seek_ally`
   and `ally_score` are gone: `seek_ally()` and `ally_score(p)` in `mod/computer.eeai` do their work (to be replaced with
   `override`). Each shipped personality has a few such overrides at the end of its file, to start from.
+- **Families of personalities.** A personality can be the child of an abstract family that holds the lines, rules and
+  fields: `fuchs.eeai` is now the schemers' family and `livia.eeai` Princess Livia (`persona.livia` in scripts;
+  `persona.fuchs` is a mistake now). A child sets its name, gender, colours, character and the family's words
+  (`override dear => "my friend"`) - the same lines then sound like someone else. New for it: the `gender` key of
+  `personality` and `X.gender` ("female", "male", "" without one; the language model is told it too), and `cap(t)`
+  for a word at a sentence's start (`"{cap(dear)} {them}, ..."`). Fixed for it: a base's lines and `decide` keys
+  were worked out with the base's own names, so an `override` of a name they use did not reach them - they see the
+  child's now, as the README always said.
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one
   that starts with `they_` what the other player did (`they_accept_vassalage`). The handlers (`on_<key>`) and the
   language model's texts (`sit_<key>`, `pair_<key>`) changed with them. An old name in a personality of yours is a

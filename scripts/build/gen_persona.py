@@ -103,6 +103,8 @@ for t in ['air_force', 'navy', 'early_anti_air', 'pressure', 'defences', 'spread
     w('    %s = 50%%,' % t)
 w('    # for the AI voice: who this is, in a few words (the model plays it)')
 w('    character = "",')
+w('    # "female" or "male" (left out: none): X.gender - for words in the lines (female ? "Queen" : "King"), the model')
+w('    #gender = "female",')
 w('}')
 w('')
 w('style = {')

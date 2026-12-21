@@ -1,4 +1,4 @@
-// livia.eeai: Princess Livia's own rules (config/personalities/fuchs.eeai, the end: her books on top of mod/computer.eeai's
+// livia.eeai: Princess Livia's own rules (config/personalities/fuchs.eeai, her family, the end: her books on top of mod/computer.eeai's
 // on_second). Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=11,game_seed=11,dice_seed=11,first_contact=0,
 // ai_diplomacy=1,quit_minutes=30. P3 is Livia. P4 breaks its peace with her three times (a war declared: 2 in her book
 // each - 6, a full page: P4 her nemesis), at peace again after each; at 8 min she gets 40 War Elephants. What to read:
@@ -8,7 +8,7 @@
 using aoai.game
 
 game.setup(() => {
-    game.slot(3).persona = persona.fuchs
+    game.slot(3).persona = persona.livia
 })
 
 for k in 1..3 {

@@ -1,5 +1,8 @@
-// AI personality for eeaimod - the format and every key: _template.eeai.
-// Princess Livia keeps books: what each player did to her and for her, and the ground that changed hands - fields of
+// AI personality family for eeaimod - the format and every key: _template.eeai.
+// THE SCHEMERS (fuchs, the fox): no AI gets this class itself - its children do (livia.eeai: Princess Livia), each a few
+// lines: a name, a gender, colours, a character, the family's words below (house, dear) and a trait or two of its own.
+// All the rest is the family's: its books, its rules, its lines. The words are what makes a child's voice its own.
+// Livia keeps books: what each player did to her and for her, and the ground that changed hands - fields of
 // her own (README.md "State: what an AI remembers"), each AI that plays her with its own books, saved with the game.
 // The handlers at the bottom write them when something happens; her lines read them (a line sees the books as they
 // stood before the handler wrote what just happened - hence the "+ 1" where a line counts what is happening now).
@@ -7,14 +10,14 @@ namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
 using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
 using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
-class fuchs : computer   // a personality: an AI may get it - mod/computer.eeai its base
+abstract class fuchs : computer   // a family: its children are the personalities - mod/computer.eeai its base
 
 personality = {
-    name = "Livia",
-    // a queen when her court comes of age, an empress once her books hold five lands taken (conquered, below)
-    title => conquered >= 5 ? "Empress" : epoch >= epoch.middle ? "Queen" : "Princess",
-    civilization => conquered >= 5 ? "Silver Empire" : "Silver Court",
-    color = ["magenta", "purple"],
+    // a queen when the court comes of age, an empress once the books hold five lands taken (conquered, below) - a
+    // prince, a king, an emperor by the child's gender
+    title => (conquered >= 5 ? (female ? "Empress" : "Emperor") : epoch >= epoch.middle ? (female ? "Queen" : "King")
+        : (female ? "Princess" : "Prince")),
+    civilization => conquered >= 5 ? "{house} Empire" : "{house} Court",
     aggression = 60%,
     loyalty = 15%,
     pride = 40%,
@@ -29,9 +32,14 @@ personality = {
     pressure = 45%,
     defences = 55%,
     spread = 45%,
-    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A scheming princess, charming and polite on the surface, cold and calculating beneath; keeps a little book of every slight and every favour; enjoys hints and veiled threats.",
 }
+
+// THE FAMILY'S WORDS: a child gives its own (override dear => "my friend") - the lines read them
+house => "Silver"     // the court's name: the Silver Court, the Silver Empire
+dear => "darling"     // how the other is addressed: "{cap(dear)} {them}, ..." at a sentence's start
+female => me.gender == "female"
+lady => female ? "lady" : "gentleman"   // "You know how to treat a lady"
+curtsy => female ? "curtsy" : "bow"
 
 // HER BOOKS
 slights = dict<player, int>()           // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
@@ -177,7 +185,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.refusals(me) > 0 && chance(60%) ? "I know, {them}, you turned me down before. But {enemy} changes things, doesn't it?",
         them.opinion(me) > 30% && chance(60%) ? "You have always thought so well of me, {them}. Let us make it official - against {enemy}.",
     ] ?? [
-        "{them}, darling, {enemy} will devour us both. Shouldn't we ... work together?",
+        "{them}, {dear}, {enemy} will devour us both. Shouldn't we ... work together?",
         "A proposal, {them}: the two of us against {enemy}. What do you say?",
     ],
     accept_alliance => [
@@ -223,27 +231,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     withdraw_offer => [
         "Oh, forget my little offer, {them}. {enemy} and I have made up - you know how these things go.",
-        "Darling {them}, my offer is off: {enemy} and I are friends again. For the moment.",
+        "{cap(dear)} {them}, my offer is off: {enemy} and I are friends again. For the moment.",
     ],
     offer_peace => [!me.fighting(them) ? (never_fought ? [
-            "Darling {them}, we are at war and have never so much as scratched each other. Shall we stop pretending? Peace.",
+            "{cap(dear)} {them}, we are at war and have never so much as scratched each other. Shall we stop pretending? Peace.",
             "A war without a single quarrel, {them} - how tedious. Let us have peace instead.",
         ] : [
             "It has been so quiet between us lately, {them}. I find I rather like it. Peace?",
-            "Darling {them}, we seem to have forgotten our little war. Shall we forget it properly? Peace.",
+            "{cap(dear)} {them}, we seem to have forgotten our little war. Shall we forget it properly? Peace.",
         ])],   // in a war still fought: computer's
     offer_protection => [
-        "Darling {them}, you are so small and the world is so rough. Come under my wing - be mine, and nothing will happen to you.",
+        "{cap(dear)} {them}, you are so small and the world is so rough. Come under my wing - be mine, and nothing will happen to you.",
         "Such a pretty little realm, {them}, and so unguarded. Let me look after it: become my vassal.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
     ask_freedom => [
-        "Darling {them}, we have rather outgrown this arrangement, haven't we? Set me free, and I stay at your side - because I want to.",
+        "{cap(dear)} {them}, we have rather outgrown this arrangement, haven't we? Set me free, and I stay at your side - because I want to.",
         "You have been such a charming lord, {them}. You would make an even more charming ally. Let me go, and see.",
     ],
     demand_freedom => [
         "I have been sweet about it long enough, {them}. Open the cage, or I shall have to break it - and whatever stands around it.",
-        "Darling {them}, this ends today. As friends, or the other way. You choose.",
+        "{cap(dear)} {them}, this ends today. As friends, or the other way. You choose.",
     ],
     they_grant_freedom => [
         "Free! You do have a heart, {them}. I knew it all along. We shall be wonderful allies.",
@@ -263,27 +271,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     refuse_deal_low => [
         "Almost charming, {them}. Try a little harder.",
-        "Darling {them}, surely you can do better than that.",
+        "{cap(dear)} {them}, surely you can do better than that.",
     ],
     refuse_deal_insulted => [
         "Oh, {them}. Did you mean that as a joke? I did laugh.",
         "How sweet, {them}. Now a real offer, please - or none at all.",
     ],
     refuse_deal_tired => [
-        "Darling {them}, you are beginning to bore me. Let me miss you for a while.",
+        "{cap(dear)} {them}, you are beginning to bore me. Let me miss you for a while.",
         "Again, {them}? Even I grow tired of being courted.",
     ],
     counter_offer => [
         "Let me help you with that, {them}. How about this?",
-        "So close, darling {them}. Sign mine instead.",
+        "So close, {dear} {them}. Sign mine instead.",
     ],
     claim_mine => [
         "What a lovely {claim} mine you have there, {them}. Sell me a little of it, would you?",
-        "Darling {them}, all that {claim}, so close to my border. Let us share it - I am paying, of course.",
+        "{cap(dear)} {them}, all that {claim}, so close to my border. Let us share it - I am paying, of course.",
     ],
     threaten_over_mine => [
         "I did admire your {claim} so politely, {them}. Now be a dear and share it - before I stop asking.",
-        "A little {claim}, darling {them}, and we stay friends. Otherwise that mine will need a new owner.",
+        "A little {claim}, {dear} {them}, and we stay friends. Otherwise that mine will need a new owner.",
     ],
     betray => [
         them.betrayals(me) > 0 ? [
@@ -292,7 +300,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         ],
         in_debt && chance(70%) ? "I have kept your page in my book all this time, {them}: {slights[them]} entries against {favours[them]}. The sums no longer add up.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for all the gifts, {them}. They will pay for the war.",
-        pawn && chance(60%) ? "You have become such a burden, {them}. A lady must travel light.",
+        pawn && chance(60%) ? "You have become such a burden, {them}. A {lady} must travel light.",
     ] ?? [
         "I am so sorry, {them}. No, not really.",
         "You were useful, {them}. Now you are not.",
@@ -309,7 +317,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.tribute(me) > big_tribute && chance(60%) ? "{them.tribute(me) + tribute_total} in gifts already, {them}. One could almost think you were afraid of me.",
     ] ?? [
         "For me? How thoughtful, {them}.",
-        "You know how to treat a lady, {them}.",
+        "You know how to treat a {lady}, {them}.",
     ],
     they_send_small_tribute => at_war ? [
         "A trinket in the middle of a war, {them}? You do value yourself cheaply.",
@@ -417,7 +425,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     desperate => [
         lord && chance(70%) ? "My lord {lord}! Your humble servant needs you - now!",
-        darling != null && darling.alive && me.allied(darling) && chance(70%) ? "{darling}, darling! Now would be a lovely moment to remember everything I did for you!",
+        darling != null && darling.alive && me.allied(darling) && chance(70%) ? "{darling}, {dear}! Now would be a lovely moment to remember everything I did for you!",
         allies > 0 && chance(60%) ? "Friends, now would be a lovely moment to remember everything I did for you!",
     ] ?? [
         "I am not giving up - I am merely changing tactics!",
@@ -444,21 +452,21 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I know when a game is lost. Well played, {them}.",
         "Time for a graceful exit.",
     ],
-    capitulate => "Darling {them}, why fight when we could be friends? I even have a little present for you.",
+    capitulate => "{cap(dear)} {them}, why fight when we could be friends? I even have a little present for you.",
     they_accept_capitulation => "A small price for such good company.",
     demand_vassalage => [
-        "Darling {them}, you have lost - you just haven't noticed yet. Come under my wing, and nothing more need break.",
+        "{cap(dear)} {them}, you have lost - you just haven't noticed yet. Come under my wing, and nothing more need break.",
         "Such a pretty little realm, {them}. Be mine, and I will see that it stays pretty.",
     ],
     accept_vassalage => "How could I refuse you, {them}? I am yours. Truly.",
-    refuse_vassalage => "Kneel to you, {them}? Darling, I do not even curtsy.",
+    refuse_vassalage => "Kneel to you, {them}? {cap(dear)}, I do not even {curtsy}.",
     they_accept_vassalage => "There - that wasn't so hard, was it, {them}? Welcome to my little collection.",
     break_peace => claim != "" ? [
-        "Darling {them}, it was never about you - only about your {claim}. I shall fetch that mine myself.",
+        "{cap(dear)} {them}, it was never about you - only about your {claim}. I shall fetch that mine myself.",
     ] : [
-        "Darling {them}, our peace was lovely while it lasted. Do try not to take this personally.",
+        "{cap(dear)} {them}, our peace was lovely while it lasted. Do try not to take this personally.",
     ],
-    threaten => "Darling {them}, peace is such an expensive habit. A small gift - or must I be cross with you?",
+    threaten => "{cap(dear)} {them}, peace is such an expensive habit. A small gift - or must I be cross with you?",
     give_in_to_threat => "Oh, {them}, you needn't shout. Take it - I always pay my debts. All of them.",
     they_refuse_capitulation => "Pity. I would have made such a charming ally.",
     all_submitted => "Well, {them}, it seems we all work for you now. Take your bow.",

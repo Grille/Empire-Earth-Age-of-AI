@@ -162,6 +162,7 @@ struct persona {
     char ovr_rec[8][40];   // its own records it overrides (override colors = { ... }): its bases' members left out
     int novr;
     unsigned trait_set;   // the traits it sets itself (bit per trait): the others from its layers, else 50%
+    int gender;           // gender=: 1 "female", 2 "male" - 0 none written (its layers', else none: X.gender "")
     int lean[LN_N];       // its leanings (ai/settings.c THE LEANINGS) 0 to 100, as the traits
     unsigned lean_set;
     int nfield;   // its fields, name: type at its top (PERSONALITY STATE): each AI's own, starting as field_src
@@ -482,7 +483,8 @@ internal const char *record_of_key(const char *key) {
     for (int k = 0; k < L_N; k++) if (!strcmp(key, k_lines[k].key)) return "lines";
     for (int t = 0; t < T_N; t++) if (!strcmp(key, k_trait_keys[t])) return "personality";
     for (int t = 0; t < LN_N; t++) if (!strcmp(key, k_lean_keys[t])) return "personality";
-    if (!strcmp(key, "name") || !strcmp(key, "title") || !strcmp(key, "civilization") || !strcmp(key, "character") || !strcmp(key, "color")) return "personality";
+    if (!strcmp(key, "name") || !strcmp(key, "title") || !strcmp(key, "civilization") || !strcmp(key, "character") || !strcmp(key, "color")
+        || !strcmp(key, "gender")) return "personality";
     if (decide_key(key) < D_N) return "decide";
     if (style_key(key) >= 0) return "style";
     if (tpl_key(key) >= 0) return "prompt";
@@ -549,6 +551,12 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
             char **at = key[0] == 't' || key[0] == 'T' ? &p->title : &p->civ;
             free(*at);
             *at = os_strdup(v->src);
+            return;
+        }
+        if (!strcmp(key, "gender")) {   // for the lines' and the language model's words (X.gender) - and the translations'
+            int g = v->kind == TV_STRING ? !strcmp(v->text, "female") ? 1 : !strcmp(v->text, "male") ? 2 : 0 : 0;
+            if (!g) { tl_error(l, "gender = \"female\" or \"male\" (left out: none)"); return; }
+            p->gender = g;
             return;
         }
         if (!strcmp(key, "character")) {
@@ -776,6 +784,7 @@ internal void persona_layers(struct persona *p, int depth) {
             if (!p->title && q->title) p->title = os_strdup(q->title);
             if (!p->civ && q->civ) p->civ = os_strdup(q->civ);
             if (!p->character[0]) os_strcpy(p->character, q->character);
+            if (!p->gender) p->gender = q->gender;
             if (!p->color && q->color) p->color = os_strdup(q->color);
         }
         if (!(stop & ST_STYLE))
@@ -1016,7 +1025,8 @@ internal double persona_decide(ee_player *pl, int k, ee_player *them, ee_player 
         struct xctx c;
         memset(&c, 0, sizeof c);
         c.pl = pl; c.other = them; c.third = enemy; c.found = 1;
-        c.vars[0] = &q->vars;
+        c.vars[0] = &p->vars;   // its names, a child's overrides too, with q's namespace and usings (line_pick)
+        c.nsr = q->vars.ns;
         c.vars[2] = &g_vars_sys;
         c.game = 1;
         struct xval x;
@@ -1058,12 +1068,17 @@ internal int persona_number(ee_player *pl, const char *expr, double *out) { retu
 internal uint32_t text_hash(const char *s) { uint32_t h = 2166136261u; while (*s) h = (h ^ (uint8_t)*s++) * 16777619u; return h | 1; }
 // p's line for situation k, worked out now (out, cap bytes): its value - one of a list's items, what holds of its
 // conditions; not the text said last time (`last`, a hash) when it can be another (up to 3 tries). Returns how many
-// it was chosen from, 0 when nothing is left (or the line is no expression: logged).
-internal int line_pick(struct persona *p, int k, struct xctx *c, uint32_t last, char *out, int cap) {
+// it was chosen from, 0 when nothing is left (or the line is no expression: logged). who: the personality that
+// speaks, p itself or one built on it - its names, so that a base's line sees what a child overrides (CLASSES:
+// "override name => ..." everywhere; a family's words, fuchs.eeai's dear), worked out with p's own namespace and usings
+internal int line_pick(struct persona *p, const struct persona *who, int k, struct xctx *c, uint32_t last, char *out, int cap) {
     struct xval x;
-    c->vars[0] = &p->vars;
-    int f0 = c->failed;
-    if (!x_eval(p->line[k], c, &x)) {   // a mistake while working it out (told): nothing to say - the fallback
+    c->vars[0] = &who->vars;
+    const struct xnsref *ns = c->nsr;
+    c->nsr = p->vars.ns;
+    int f0 = c->failed, ok = x_eval(p->line[k], c, &x);
+    c->nsr = ns;
+    if (!ok) {   // a mistake while working it out (told): nothing to say - the fallback
         if (c->failed == f0) x_log_bad("a line that is no expression", p->line[k]);
         return 0;
     }
@@ -1085,7 +1100,7 @@ internal struct persona *line_source(ee_player *pl, int k, int *kk, struct xctx 
     for (int i = -1; p && i < p->nlayer && layer_counts(p, i, ST_LINES); i++) {
         struct persona *q = i < 0 ? p : p->layer[i];
         for (int t = k; t >= 0; t = line_fallback(t))
-            if (q->line[t] && (*n = line_pick(q, t, c, t == k ? last : 0, out, cap)) > 0) { *kk = t; return q; }
+            if (q->line[t] && (*n = line_pick(q, p, t, c, t == k ? last : 0, out, cap)) > 0) { *kk = t; return q; }
     }
     return NULL;
 }
@@ -1454,6 +1469,10 @@ internal const char *persona_bare_name(int p) {
     if (p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 && g_pname[p][0]) return g_pname[p];
     ee_player *pl = p >= 0 ? player_at(p) : NULL;
     return pl ? player_name(pl) : "?";
+}
+internal const char *persona_gender(int p) {   // X.gender: its personality's, "" without one (a human, the game's own AI)
+    static const char *const g[3] = { "", "female", "male" };
+    return p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 ? g[g_personas[g_persona_of[p]].gender] : "";
 }
 internal const char *persona_title(int p) { return p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 && g_ptitle[p][0] ? g_ptitle[p] : NULL; }   // X.title
 

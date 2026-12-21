@@ -94,9 +94,9 @@ fighting_report(minutes) => "The fighting between you so far: you killed {me.kil
 
 prompt = {
     // the system message: who the AI is
-    // in braces: {me} {llm_equal ? "" : " (played by the computer)"}
-    intro => ("You are {me}, a leader in the real-time strategy game Empire "
-        "Earth{llm_equal ? "" : " (played by the computer)"}."),
+    // in braces: {me} {me.gender == "female" ? ", a woman" : me.gender == "male" ? ", a man" : ""} {llm_equal ? "" : " (played by the computer)"}
+    intro => ("You are {me}{me.gender == "female" ? ", a woman" : me.gender == "male" ? ", a man" : ""}, a leader in the "
+        "real-time strategy game Empire Earth{llm_equal ? "" : " (played by the computer)"}."),
     // in braces: {aggression:%} {loyalty:%} {pride:%} {greed:%} {forgiveness:%} {caution:%}
     nature => ("Your nature: aggression {aggression:%}, loyalty {loyalty:%}, pride {pride:%}, greed {greed:%}, "
         "forgiveness {forgiveness:%}, caution {caution:%}."),

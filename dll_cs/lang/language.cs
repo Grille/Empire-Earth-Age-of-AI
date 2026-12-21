@@ -44,7 +44,7 @@ public sealed class method : Attribute { }
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Field)]
 public sealed class script : Attribute { }
 
-// a value a script may set: p.gold = 500, slot.persona = persona.fuchs
+// a value a script may set: p.gold = 500, slot.persona = persona.livia
 [AttributeUsage(AttributeTargets.Field)]
 public sealed class set : Attribute { }
 

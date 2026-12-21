@@ -975,16 +975,19 @@ internal void llm_system(struct sbuf *b, ee_player *pl, int ai, int h, int tools
     if (p && p->character[0]) tcat(t, &o, sizeof t, " %s", p->character);
     tput(t, &o, sizeof t, "nature", NULL);
     // a few of its own lines, as examples of its voice: worked out as it would say them to h now (its conditions,
-    // the names filled) - a situation whose line has nothing to say now is left out
+    // the names filled) - a situation whose line has nothing to say now is left out. Its own: its file's, else its
+    // family's (a base of its own, fuchs.eeai for livia.eeai) - not mod/computer.eeai's neutral ones
     if (p) {
         char ex_text[600] = "", l[XVAL_CAP];
         int shown = 0, eo = 0;
         static const int ex[] = { L_GREETING, L_THEY_DECLARE_WAR, L_REFUSE_PEACE, L_WINNING, L_LOSING, L_UNDER_ATTACK, L_EPOCH_UP };
         for (size_t i = 0; i < sizeof ex / sizeof *ex && shown < 4; i++) {
-            if (!p->line[ex[i]]) continue;
+            struct persona *q = p;
+            for (int j = 0; !q->line[ex[i]] && j < p->nlayer && p->layer[j] != &g_computer && p->layer[j] != &g_prompt; j++) q = p->layer[j];
+            if (!q->line[ex[i]]) continue;
             struct line_ctx lc;
             line_ctx_init(&lc, pl, player_at(h), NULL);
-            if (!line_pick(p, ex[i], &lc.c, 0, l, sizeof l) || !l[0]) continue;
+            if (!line_pick(q, p, ex[i], &lc.c, 0, l, sizeof l) || !l[0]) continue;
             tcat(ex_text, &eo, sizeof ex_text, "%s\"%s\"", shown ? " / " : "", l);
             shown++;
         }

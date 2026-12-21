@@ -8,7 +8,7 @@ class slot
     int number;
     /// a human's (else a computer's)
     bool human;
-    /// its personality (a computer's): persona.fuchs - its file
+    /// its personality (a computer's): persona.livia - its file
     [set]
     text? persona;
     /// its colour: color.red, or (a computer's) rgb(40, 200, 120)

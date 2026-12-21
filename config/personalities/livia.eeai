@@ -1,0 +1,15 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Princess Livia: the schemer of fuchs.eeai - its books, its rules, its lines - as she has always played.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class livia : fuchs   // a personality: an AI may get it - fuchs.eeai its family
+
+merge personality = {
+    name = "Livia",
+    gender = "female",
+    color = ["magenta", "purple"],
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A scheming princess, charming and polite on the surface, cold and calculating beneath; keeps a little book of every slight and every favour; enjoys hints and veiled threats.",
+}

@@ -18,6 +18,7 @@ tells at its start; the log names every linked folder (`# texts: ... is ... (fol
 | File | What it is |
 |---|---|
 | `eroberer.eeai`, `haendler.eeai`, ... | One personality each (`class eroberer : computer`): a name, colours, character traits and the lines it says |
+| `fuchs.eeai`, `livia.eeai` | A family and its child: `fuchs.eeai` (`abstract class fuchs : computer`) holds the schemers' books, rules and lines, no AI gets it itself; `livia.eeai` (`class livia : fuchs`) is Princess Livia - her name, gender, colours and character, the rest the family's (below, "A family") |
 | `_template.eeai` | An empty personality with every key, to copy |
 | `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`. AIs without a personality speak with it |
 | `mod/prompt.eeai` | What the mod tells the language model (`[llm]` in ageofai.ini): who the AI is, the game as it stands, the situations, the tools - for every personality that doesn't say it its own way |
@@ -368,7 +369,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | Logic | `a && b` (both), `a \|\| b` (either), `!a` (not) - as in C#, TypeScript and C; `!=` is a comparison. The words `and`, `or`, `not` are a mistake, a single `&` or `\|` too |
 | Choice | `a ? b : c`, `a ? b` (nothing when `a` doesn't hold), `a ?? b` (`b` when `a` is nothing) |
 | Lists | `[a, b, c]` - leaving out what is nothing, a list in a list giving its items. A list holds its items only: a line and a `{placeholder}` say one of them at random, `pick(l)` takes one; where one value belongs otherwise (`+`, `<`, a number's place) it is a mistake. A list with items is true, an empty one nothing |
-| Functions | `chance(p)` - true with the probability p, 0 to 1: `chance(25%)` or `chance(0.25)` (`chance(25)` is a mistake); `chance(p, time)` - only in `on_second()`, which asks every second: true once within that time with the probability p (`chance(10%, 1min)`); `rnd()` - a random number, 0 up to but not 1 (`rnd() < 25%` is `chance(25%)`); `rnd(n)` - 0 up to n; `min(a, b, ...)`, `max(a, b, ...)`, `abs(a)`, `round(a)`, `floor(a)` (down to a whole number: `floor(me.gold / 4)`), `ceil(a)` (up), `int(a)` (toward 0: `int(-2.5)` is -2; `int(epoch)` its number) - the four give an int, `log2(a)` (of a number above 0: `log2(2)` is 1, `log2(0.5)` is -1 - for ratios: `log2(them.strength / me.strength)`) |
+| Functions | `chance(p)` - true with the probability p, 0 to 1: `chance(25%)` or `chance(0.25)` (`chance(25)` is a mistake); `chance(p, time)` - only in `on_second()`, which asks every second: true once within that time with the probability p (`chance(10%, 1min)`); `rnd()` - a random number, 0 up to but not 1 (`rnd() < 25%` is `chance(25%)`); `rnd(n)` - 0 up to n; `min(a, b, ...)`, `max(a, b, ...)`, `abs(a)`, `round(a)`, `floor(a)` (down to a whole number: `floor(me.gold / 4)`), `ceil(a)` (up), `int(a)` (toward 0: `int(-2.5)` is -2; `int(epoch)` its number) - the four give an int, `log2(a)` (of a number above 0: `log2(2)` is 1, `log2(0.5)` is -1 - for ratios: `log2(them.strength / me.strength)`); `cap(t)` - the text t with a capital first letter, for a word at a sentence's start: `"{cap(dear)} {them}, ..."` |
 | List functions | `pick(l)` - one of its items at random (`pick([10, 20]) + 5`; a single value is itself); `len(l)` - how many items (a single value 1, nothing 0); `first(l)` - the first item, not a random one (`first([a ? "x", b ? "y", "z"])`: the first that holds); `item(l, i)` - the i-th, from 1 (nothing past the end); `contains(l, x)` - an item equal to x (as `==`); `map_range(x, [limits], [values])` - the value of the first limit x is below, the last value when it is below none: `map_range(ratio, [0.25, 0.67, 1.5, 4], ["much weaker", "weaker", "about as strong", "stronger", "much stronger"])`. A value that is no list counts as a list of one. |
 | Text and number | `str(x)` - x as a text only (`str(epoch)` is "Copper Age", `str(epoch) == "Copper Age"`); `number(x)` - x as a number: a value's number, or a text that is one (`number("12") + 1` is 13), else nothing (`number(t) ?? 0`). Rarely needed - for a text that holds a number |
 | Vectors | `vec(x, y)`, `vec(x, y, z)`, `vec(x, y, z, w)` - one value of 2 to 4 numbers (a place, a colour - not a list): `home.x`, `.y`, `.z`, `.w` its numbers (of a name holding one, or right after a call or `( )`: `step(home).x`, `(a + b).y`); `+ -` two vectors of as many numbers, `*` a vector and a number, `/` a vector by a number, `== !=` (no `<`); `distance(a, b)`; in a text `(12, 40)`. `rgb(r, g, b)` - a colour, 0 to 255 each as a colour picker shows it: `rgb(128, 64, 0)` is `vec(0.5, 0.25, 0)` (`vec` takes the 0 to 1 itself). Anything else with a vector (`vec(1, 2) + 1`, `abs(v)`) is a mistake |
@@ -500,7 +501,7 @@ lines = {
   lines, decisions, priorities, leanings and style at once; its name and colour stay, and its fields, matched by name:
   one you renamed or removed is left out, a new one starts as written, another type starts afresh (told in the log).
   An AI whose file is gone has no personality. Not in a multiplayer game.
-- A whole example: `fuchs.eeai` (Princess Livia) keeps books - the slights against her and the favours by player, the
+- A whole example: `fuchs.eeai` (Princess Livia's family) keeps books - the slights against her and the favours by player, the
   territories taken and lost, whom she courts, her nemesis - written by her handlers and read by her lines ("That makes
   {lost[them] + 1}. Every one of them is in my book."), and by her title: five lands taken make Princess Livia an
   Empress.
@@ -551,6 +552,38 @@ A class an AI may get must reach `computer`; `abstract class` is one no AI gets.
 (`abstract class knights : computer` in a file of its own name): packs dropped into this folder then never depend
 on each other.
 
+**A family**: several characters that play alike, with one set of lines. The abstract base holds the lines, the rules
+and the fields; a child is a few lines - its `name`, `gender`, `color`, `character`, a trait or two - and the family's
+**words**, names the lines read, given anew with `override`. `fuchs.eeai` and `livia.eeai`:
+
+```
+// fuchs.eeai (abstract class fuchs : computer)
+personality = {
+    title => (conquered >= 5 ? (female ? "Empress" : "Emperor") : epoch >= epoch.middle ? (female ? "Queen" : "King")
+        : (female ? "Princess" : "Prince")),
+    civilization => conquered >= 5 ? "{house} Empire" : "{house} Court",
+    ...
+}
+house => "Silver"     // the court's name
+dear => "darling"     // how the other is addressed
+female => me.gender == "female"
+lady => female ? "lady" : "gentleman"
+merge lines = {
+    threaten => "{cap(dear)} {them}, peace is such an expensive habit. A small gift - or must I be cross with you?",
+    ...
+}
+```
+
+```
+// a child of it: class lucius : fuchs
+merge personality = { name = "Lucius", gender = "male", color = ["silver", "darkgrey"], character = "...", }
+override house => "Iron"
+override dear => "my friend"
+```
+
+A word that may start a sentence is written `{cap(dear)}` there: `cap(t)`, t with a capital first letter. A word that
+depends on who speaks follows `me.gender` (`lady`, the titles): a brother says the same lines as his sister.
+
 ## The game's values
 
 A line is said by one AI - **me** - to or about another player - **them**. Some lines also involve a
@@ -597,6 +630,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 |---|---|
 | `X.name` | its name - the same as the player itself in a text: {them} = {them.name} (an AI's with its title: "King Brann") |
 | `X.title` | an AI's title as its personality's title =&gt; gives it now ("King" - worked out every 10 s) - nothing without one |
+| `X.gender` | an AI's gender as its personality's gender = gives it: "female", "male" - "" without one (a human, the game's own computer player): {me.gender == "female" ? "Queen" : "King"} |
 | `X.soldiers` | its soldiers (all numbers of units are counted every 10 seconds) |
 | `X.citizens` | its citizens |
 | `X.population` | its units: soldiers and citizens - to scale a number to the game's stage: population_limit, max_population |
@@ -835,6 +869,7 @@ value: `{epoch}` is always the speaker's epoch, wherever it stands.
 | `talk` | how often it says the lines that are not always said |
 | `air_force`, `navy`, `early_anti_air`, `pressure`, `defences`, `spread` | Its leanings, 0% to 100% like the traits (50% when left out), read with `strategy_plans` in ageofai.ini: what it puts into each - the air force, the warships, the anti-air it builds before any aircraft is seen (0%: only in answer to them), the army's share of the income (high: early pressure, low: the economy first), the towers and walls along its borders (sooner, with less stone in the bank), the claims of empty territories (high: wide, low: compact) - and how likely it picks a plan that puts more into it. Every AI picks a plan at the start (balanced, air power, sea power, guarded, pressure, economy first, fortress, expansion) by its leanings and by chance, and changes it when the fighting shows its plan brings back too little; `hitzkopf.eeai`: `pressure = 85%`, `early_anti_air = 20%` |
 | `character` | For the AI voice: who this is, in a few words - the model plays it |
+| `gender` | `"female"` or `"male"` (left out: none) - `X.gender`, for the lines' words (a family's titles: `female ? "Queen" : "King"`), the language model (told whether it is a woman or a man) and the translations to come |
 
 `style = { ... }` is **experimental** and only read with `ai_style=1` in ageofai.ini (off by default: every AI plays the same,
 tested way). Its keys are ageofai.ini settings that replace the difficulty's values for this AI - those the mod's own

@@ -23,7 +23,8 @@
 // chance(p) (true with the probability p, 0..1: chance(70%)), rnd(n) (0 <= x < n, n 1 when left out), min, max, abs,
 // round, floor (down to a whole number), log2 (of a number above 0), the lists' len(l), first(l), item(l, i) (from 1), contains(l, x) and
 // map_range(x, [limits], [values]) (the value of the first limit x is below, the last past them all - a value no
-// list is a list of one), str(x) / number(x) (its text only / its number, a text's when it is one, else nothing), and
+// list is a list of one), str(x) / number(x) (its text only / its number, a text's when it is one, else nothing),
+// cap(t) (t with a capital first letter: a word at a sentence's start), and
 // the host's relations: them.opinion(me) (script/host.h method). A player (me, them, ...) is a value: its
 // name, equal only to itself. A vector, vec(x, y), vec(x, y, z), vec(x, y, z, w), is one value of 2 to 4 numbers (a
 // place, a colour - not a list: a list's items are values each): home.x .y .z .w its numbers (of a parameter,
@@ -2924,7 +2925,7 @@ internal const struct { const char *name; signed char lo, hi, id; } k_x_fns[] = 
     { "chance", 1, 2, 1 }, { "min", 1, 127, 2 }, { "max", 1, 127, 2 }, { "abs", 1, 1, 3 }, { "round", 1, 1, 4 }, { "rnd", 0, 1, 5 },
     { "floor", 1, 1, 6 }, { "len", 1, 1, 7 }, { "first", 1, 1, 8 }, { "item", 2, 2, 9 }, { "contains", 2, 2, 10 },
     { "map_range", 3, 3, 11 }, { "str", 1, 1, 12 }, { "number", 1, 1, 13 }, { "log2", 1, 1, 14 }, { "pick", 1, 1, 15 },
-    { "vec", 2, 4, 16 }, { "rgb", 3, 3, 17 }, { "distance", 2, 2, 18 }, { "has", 2, 2, 19 }, { "int", 1, 1, 20 }, { "ceil", 1, 1, 21 } };
+    { "vec", 2, 4, 16 }, { "rgb", 3, 3, 17 }, { "distance", 2, 2, 18 }, { "has", 2, 2, 19 }, { "int", 1, 1, 20 }, { "ceil", 1, 1, 21 }, { "cap", 1, 1, 22 } };
 #define N_X_FNS (int)(sizeof k_x_fns / sizeof *k_x_fns)
 internal int x_fn_id(const char *name, int na) {
     for (int i = 0; i < N_X_FNS; i++) if (na >= k_x_fns[i].lo && na <= k_x_fns[i].hi && x_name_eq(name, k_x_fns[i].name)) return k_x_fns[i].id;
@@ -3430,7 +3431,7 @@ internal int xt_builtin(struct xcheck *k, const struct xnode *n, int f, const st
             }
         return xt_elem(a0) | X_NULLABLE;
     case 11: r = n->n_items > 2 ? x_stype(k, n->items[2], sc) : X_ANY; return xt_items(r);   // map_range
-    case 12: return XT_TEXT;                                       // str
+    case 12: case 22: return XT_TEXT;                              // str, cap
     case 13: return XT_FLOAT | X_NULLABLE;                         // number: nothing for a text that is none
     case 16: return n->n_items == 2 ? XT_VEC2 : n->n_items == 3 ? XT_VEC3 : XT_VEC4;   // vec
     case 17: return XT_VEC3;                                       // rgb
@@ -6779,7 +6780,7 @@ internal void x_call_apply(struct xe *e, const char *name, struct xval *a, int n
         x_fail(e, "chance(%g): a probability is 0 to 1 - chance(70%%) or chance(0.7)", a[0].n);
         return;
     }
-    if (f && (f <= 6 || f == 14 || f >= 20))   // the number functions: numbers (or nothing) only
+    if (f && (f <= 6 || f == 14 || f == 20 || f == 21))   // the number functions: numbers (or nothing) only (int, ceil; not cap)
         for (int i = 0; i < na; i++) if (!x_numeric_ok(e, &a[i])) return;
     if (f == 9 ? !x_numeric_ok(e, &a[1]) : f == 11 && !x_numeric_ok(e, &a[0])) return;
     if (f == 14 && !(xto_num(&a[0]) > 0)) { x_fail(e, "log2(%g): only of a number above 0", xto_num(&a[0])); return; }
@@ -6924,6 +6925,14 @@ internal void x_call_apply(struct xe *e, const char *name, struct xval *a, int n
         else if (f == 12) xstr(v, xtext_of(&a[0]));
         else if (a[0].has_n) xnum(v, a[0].n);
         else if (xnumeric(a[0].s, &x)) xnum(v, x);
+    }
+    else if (f == 22) {   // cap(t): t with its first letter a capital - a word of a field at a sentence's start
+        if (a[0].ln) x_fail(e, "cap(%.40s): a list - pick(l) for one of its items", xtext_of(&a[0]));
+        else if (a[0].w) {
+            xstr(v, xtext_of(&a[0]));
+            char *s = (char *)v->s;   // (x_strdup's own copy in the region)
+            if (*s >= 'a' && *s <= 'z') *s = (char)(*s - 'a' + 'A');
+        }
     }
     else if (f == 7) xnum(v, a[0].ln ? a[0].ln : a[0].w);   // len: how many items (one value 1, nothing 0)
     else if (f == 8 || f == 9 || f == 11) {   // an item: first(l), item(l, i) from 1, map_range(x, limits, values)

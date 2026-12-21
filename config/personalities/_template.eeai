@@ -75,6 +75,8 @@ personality = {
     spread = 50%,
     // for the AI voice: who this is, in a few words (the model plays it)
     character = "",
+    // "female" or "male" (left out: none): X.gender - for words in the lines (female ? "Queen" : "King"), the model
+    //gender = "female",
 }
 
 style = {

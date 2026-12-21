@@ -83,6 +83,7 @@ internal void x_member(const struct xctx *c, void *px, const struct xmember *m, 
     if (!strcmp(n, "stock")) { xnum(v, r); return; }
     if (!strcmp(n, "name")) { xstr(v, player_name(px)); return; }
     if (!strcmp(n, "title")) { const char *s = persona_title(x); if (s) xstr(v, s); return; }   // voice/persona.c THE SHOWN NAME
+    if (!strcmp(n, "gender")) { xstr(v, persona_gender(x)); return; }
     if (!strcmp(n, "epoch")) {   // its text as the colour's: the game's localized one, the English one in a decision
         char ep[96];
         if (c->game) os_strcpyn(ep, epoch_name(current_epoch(px)), sizeof ep);

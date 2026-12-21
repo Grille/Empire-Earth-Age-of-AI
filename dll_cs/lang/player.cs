@@ -10,6 +10,9 @@ class player
     text name;
     /// an AI's title as its personality's title => gives it now ("King" - worked out every 10 s) - nothing without one
     text? title;
+    /// an AI's gender as its personality's gender = gives it: "female", "male" - "" without one (a human, the game's own
+    /// computer player): {me.gender == "female" ? "Queen" : "King"}
+    text gender;
     /// its soldiers (all numbers of units are counted every 10 seconds)
     int soldiers;
     /// its citizens

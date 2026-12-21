@@ -800,7 +800,7 @@
         },
         {
           "name": "support.function.eeaimod",
-          "match": "\\b(?:map_range|contains|distance|chance|number|first|floor|round|ceil|item|log2|pick|abs|has|int|len|max|min|rgb|rnd|str|vec)\\b(?=\\s*\\()"
+          "match": "\\b(?:map_range|contains|distance|chance|number|first|floor|round|ceil|item|log2|pick|abs|cap|has|int|len|max|min|rgb|rnd|str|vec)\\b(?=\\s*\\()"
         },
         {
           "name": "constant.language.boolean.eeaimod",
@@ -838,7 +838,7 @@
         },
         {
           "name": "variable.language.game-value.eeaimod",
-          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
+          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|gender|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
         },
         {
           "name": "invalid.illegal.unknown-member.eeaimod",
@@ -1105,7 +1105,7 @@
         },
         {
           "name": "support.function.eeaimod",
-          "match": "\\b(?:map_range|contains|distance|chance|number|first|floor|round|ceil|item|log2|pick|abs|has|int|len|max|min|rgb|rnd|str|vec)\\b(?=\\s*\\()"
+          "match": "\\b(?:map_range|contains|distance|chance|number|first|floor|round|ceil|item|log2|pick|abs|cap|has|int|len|max|min|rgb|rnd|str|vec)\\b(?=\\s*\\()"
         },
         {
           "name": "constant.language.boolean.eeaimod",
@@ -1143,7 +1143,7 @@
         },
         {
           "name": "variable.language.game-value.eeaimod",
-          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
+          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|gender|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
         },
         {
           "name": "invalid.illegal.unknown-member.eeaimod",

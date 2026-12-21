@@ -141,9 +141,10 @@ internal void ps_persona(struct ps_out *w, const struct persona *p) {
     pb_str(o, p->file);
     ps_text(w, p->name); ps_text(w, p->title); ps_text(w, p->civ); ps_text(w, p->color);
     pb_str(o, p->character);
-    pb_int(o, T_N + LN_N);
+    pb_int(o, T_N + LN_N + 1);
     for (int t = 0; t < T_N; t++) { pb_str(o, k_trait_keys[t]); pb_int(o, p->trait[t]); pb_int(o, p->trait_set >> t & 1); }
     for (int t = 0; t < LN_N; t++) { pb_str(o, k_lean_keys[t]); pb_int(o, p->lean[t]); pb_int(o, p->lean_set >> t & 1); }
+    pb_str(o, "gender"); pb_int(o, p->gender); pb_int(o, 1);   // (since 2026-12-21: an older save's has none)
     ps_pairs(w, p->style_key, p->style_val, p->nstyle);
     ps_pairs(w, p->prio_key, p->prio_val, p->nprio);
     for (int k = 0; k < L_N; k++) n += p->line[k] != NULL;
@@ -313,6 +314,7 @@ internal void ps_get_persona(struct ps_in *in, struct persona *p, struct persona
         int v = pr_int(r), set = pr_int(r) & 1;
         for (int t = 0; t < T_N; t++) if (!strcmp(key, k_trait_keys[t])) { p->trait[t] = v; p->trait_set |= (unsigned)set << t; }
         for (int t = 0; t < LN_N; t++) if (!strcmp(key, k_lean_keys[t])) { p->lean[t] = v; p->lean_set |= (unsigned)set << t; }
+        if (!strcmp(key, "gender") && v >= 0 && v <= 2) p->gender = v;
     }
     p->nstyle = ps_get_pairs(in, p->style_key, p->style_val);
     p->nprio = ps_get_pairs(in, p->prio_key, p->prio_val);
