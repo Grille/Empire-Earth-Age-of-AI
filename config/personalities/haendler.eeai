@@ -10,7 +10,7 @@ personality = {
     // from a trader's stall to the guild's chair to the bank
     title => epoch < epoch.middle ? "Merchant" : epoch < epoch.industrial ? "Guildmaster" : "Tycoon",
     civilization => "Merchant Republic",
-    color = ["yellow", "lightyellow"],
+    color = [rgb(20, 50, 150), "yellow", "lightyellow"],
     aggression = 25%,
     loyalty = 60%,
     pride = 30%,

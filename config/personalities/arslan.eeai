@@ -11,7 +11,7 @@ class arslan : eroberer   // a personality: an AI may get it - eroberer.eeai its
 merge personality = {
     name = "Arslan",
     gender = "male",
-    color = ["pink", "darkgrey2"],
+    color = [rgb(215, 185, 135), "pink", "darkgrey2"],
     aggression = 75%,
     loyalty = 45%,
     pride = 70%,

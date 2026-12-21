@@ -10,7 +10,7 @@ personality = {
     // the clans grow up with him: a chieftain's war band, a king's realm, a general's army
     title => epoch < epoch.dark ? "Chieftain" : epoch < epoch.industrial ? "King" : "General",
     civilization => epoch < epoch.dark ? "Wild Clans" : epoch < epoch.industrial ? "Clan Kingdom" : "Clan Legions",
-    color = ["green", "lime"],
+    color = [rgb(100, 120, 20), "green", "lime"],
     aggression = 90%,
     loyalty = 60%,
     pride = 60%,

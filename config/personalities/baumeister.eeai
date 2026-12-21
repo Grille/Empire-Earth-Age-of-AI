@@ -10,7 +10,7 @@ personality = {
     // her craft grows with the age: stone and timber, then cathedrals, then steel
     title => epoch < epoch.middle ? "Master Builder" : epoch < epoch.industrial ? "Grand Architect" : "Chief Engineer",
     civilization => "Walled Cities",
-    color = ["orange", "grey"],
+    color = [rgb(150, 75, 30), "orange", "grey"],
     aggression = 20%,
     loyalty = 70%,
     pride = 50%,

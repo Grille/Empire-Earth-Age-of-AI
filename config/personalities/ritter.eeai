@@ -10,7 +10,7 @@ personality = {
     // the order raises him: a knight, its grand master, then a field marshal of the new armies
     title => epoch < epoch.middle ? "Sir" : epoch < epoch.industrial ? "Grand Master" : "Field Marshal",
     civilization => "Sworn Order",
-    color = ["lightblue", "blue"],
+    color = [rgb(130, 50, 210), "lightblue", "blue"],
     aggression = 55%,
     loyalty = 95%,
     pride = 75%,

@@ -330,6 +330,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   makes peace or an alliance with anyone who has killed many of her warriors. Sultan Arslan of the Lion Sultanate
   sends his mamluks out of the desert; he asks the weak to kneel sooner but takes only a quarter of what they gather,
   not half, and builds a few more ships and walls.
+- **Each personality has a colour of its own,** none of the game's 17: Temur gold, Tomyris teal, Arslan sand, Livia
+  crimson, Lucius steel blue, Hedda brown, Benedict navy, Brann olive, Gunther violet. A 16-player game no longer
+  runs out of colours for them, and the game's own colours stay free for humans. A second copy of a personality in
+  one game takes its old colours.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival

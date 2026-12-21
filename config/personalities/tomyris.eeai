@@ -11,7 +11,7 @@ class tomyris : eroberer   // a personality: an AI may get it - eroberer.eeai it
 merge personality = {
     name = "Tomyris",
     gender = "female",
-    color = ["cyan", "lightblue"],
+    color = [rgb(0, 150, 125), "cyan", "lightblue"],
     aggression = 80%,
     pride = 70%,
     greed = 20%,
