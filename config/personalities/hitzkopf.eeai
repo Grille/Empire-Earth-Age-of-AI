@@ -1,16 +1,18 @@
-// AI personality for eeaimod - the format and every key: _template.eeai.
+// AI personality family for eeaimod - the format and every key: _template.eeai.
+// THE BRAWLERS (hitzkopf): a fight is the best of company, a grudge forgotten by the next one. No AI gets this class
+// itself - its children do (brann.eeai, sigrun.eeai), each a few lines: a name, a gender, colours, a character, a
+// title of its own or the family's, the family's words and numbers below. All the rest is the family's: its rules,
+// its lines.
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
 using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
 using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
-class hitzkopf : computer   // a personality: an AI may get it - mod/computer.eeai its base
+abstract class hitzkopf : computer   // a family: its children are the personalities - mod/computer.eeai its base
 
 personality = {
-    name = "Brann",
     // the clans grow up with him: a chieftain's war band, a king's realm, a general's army
     title => epoch < epoch.dark ? "Chieftain" : epoch < epoch.industrial ? "King" : "General",
     civilization => epoch < epoch.dark ? "Wild Clans" : epoch < epoch.industrial ? "Clan Kingdom" : "Clan Legions",
-    color = [rgb(100, 120, 20), "green", "lime"],
     aggression = 90%,
     loyalty = 60%,
     pride = 60%,
@@ -25,11 +27,15 @@ personality = {
     pressure = 85%,
     defences = 20%,
     spread = 60%,
-    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A loud, hot-headed tribal chieftain who loves a brawl: shouts, laughs, insults, forgets a grudge as fast as he picks one.",
 }
 
 // Brann sizes everyone up for a brawl
+// THE FAMILY'S WORDS: a child gives its own (override club => "axe") - the lines read them
+club => "club"      // the weapon: "with my club"
+clubs => "clubs"
+// THE FAMILY'S NUMBERS
+restless => 10      // minutes at peace with someone before it picks a fight with them, when nobody fights it
+
 pushover => them.strength * 2 < me.strength
 big_one => me.strength * 2 < them.strength
 // a proper brawl: blood on both sides
@@ -46,7 +52,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         allied && chance(50%) ? "We're on the same side, {them}? Pity! Then we beat up the others together!",
     ] ?? [
         "HA! Who wants a beating first?",
-        "I am Brann! And I am in a bad mood!",
+        "I am {me}! And I am in a bad mood!",
         "Fighting! Fighting again at last!",
     ],
     they_declare_war => [
@@ -64,7 +70,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     they_betray => me.betrayals(them) > 0 ? [
         "HA! I stabbed you in the back once, now you stab me. Fair's fair, {them} - NOW WE FIGHT!",
-        "Ha, you learned that trick from me, {them}! Good student! Now let me teach you the next lesson - with my club!",
+        "Ha, you learned that trick from me, {them}! Good student! Now let me teach you the next lesson - with my {club}!",
     ] : them.betrayals(me) > 0 ? [
         "AGAIN, {them}?! I'd only just forgotten the first time! Now I remember BOTH!",
         "Twice, {them}?! Even I can count that far! And next I count the lumps on your skull!",
@@ -76,7 +82,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         good_fight && chance(60%) ? "Haha, what a brawl, {them}! All right, peace - let me catch my breath.",
         them.betrayals(me) > 0 ? [
             "You knifed me once, {them}? Pfft, forgotten already. Well. Almost.",
-            "Peace, {them}. But from now on I sleep with my club in my arms - you know why!",
+            "Peace, {them}. But from now on I sleep with my {club} in my arms - you know why!",
         ],
     ] ?? [
         "All right, {them}. But only because it's you.",
@@ -121,19 +127,19 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     accept_alliance => [
         them.betrayals(me) > 0 ? [
             "You want to be mates again, {them}? HA! All right! But I'm keeping an eye on that knife!",
-            "Friends with you again, {them}? Why not! Somebody has to carry my spare club!",
+            "Friends with you again, {them}? Why not! Somebody has to carry my spare {club}!",
         ],
         enemy ? "You and me against {enemy}, {them}? I thought you'd never ask!",
     ] ?? [
         "You and me, {them}? YES! Who do we hit first?",
-        "Ha! Deal, {them}! Any friend with a club is a friend of mine!",
+        "Ha! Deal, {them}! Any friend with a {club} is a friend of mine!",
     ],
     refuse_alliance => [
         them.betrayals(me) > 0 ? "Mates with you, {them}? I still can't reach the spot where you stabbed me! NO!",
         them.refusals(me, 30) > 0 && chance(60%) ? "I asked YOU first, {them}, and you said no! Now you know how that feels! HA!",
     ] ?? [
         "Allies? Then who am I supposed to hit, {them}?",
-        "Nah, {them}! You'd only get in the way of my club!",
+        "Nah, {them}! You'd only get in the way of my {club}!",
     ],
     they_accept_alliance => [
         them.betrayals(me) > 0 ? [
@@ -146,7 +152,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     they_ignore_offer => them.ignored(me) > 0 ? [
         "Nothing AGAIN, {them}? You're duller than a stone!",
-        "I've shouted at you {them.ignored(me) + 1} times now, {them}! Next time I'll shout with my club!",
+        "I've shouted at you {them.ignored(me) + 1} times now, {them}! Next time I'll shout with my {club}!",
     ] : [
         "Bore, {them}! Fine, then not!",
         "Not a word, {them}? Fine! Then somebody else gets the fun!",
@@ -234,9 +240,9 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "Presents in the middle of a fight? Funny one, {them}! I'll take them and keep hitting!",
             "You throw me gold while I throw rocks at you, {them}? You're doing this fight wrong! HA!",
         ],
-        them.tribute(me) > big_tribute && chance(60%) ? "MORE?! {them}, you're my favourite! I'll name a club after you!",
+        them.tribute(me) > big_tribute && chance(60%) ? "MORE?! {them}, you're my favourite! I'll name a {club} after you!",
     ] ?? [
-        "Ha! Thanks, {them}! I'll buy new clubs with that!",
+        "Ha! Thanks, {them}! I'll buy new {clubs} with that!",
         "Presents! I love presents!",
     ],
     they_send_small_tribute => at_war ? [
@@ -270,7 +276,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         ],
     ] ?? [
         "HA! They come to US! How handy!",
-        "Visitors at last! Get the clubs!",
+        "Visitors at last! Get the {clubs}!",
     ],
     building_lost => [
         "My house! Someone's getting a beating for that!",
@@ -374,14 +380,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
 }
 
 // WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), and a brawler's restlessness
-// nobody to fight: once no one has fought him for 10 minutes, war on the biggest he has been at peace with for 10 - no
+// nobody to fight: once no one has fought it for 10 minutes, war on the biggest it has been at peace with for restless - no
 // threat, he doesn't ask first -, but not on one whose side is over twice his strength, nor one that pays him or gave in
 // to him lately
 override on_second() {
     if minutes >= 15 && lord == null && !fighting_anyone() && chance(10%, 1min) {
         let big = me
         for p in players {
-            if p != me && p.alive && (me.peace_minutes(p) ?? 0) >= 10 && !me.same_side(p) && p.income_share(me) == 0
+            if p != me && p.alive && (me.peace_minutes(p) ?? 0) >= restless && !me.same_side(p) && p.income_share(me) == 0
                 && (p.gave_in_minutes(me) ?? 10) >= 10 && p.side_strength(me) <= 2 * max(1, me.strength)
                 && (big == me || p.strength > big.strength) {
                 big = p

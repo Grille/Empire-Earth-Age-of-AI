@@ -1,0 +1,30 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Engineer Vauban of the Star Forts: a builder of baumeister.eeai - its rules, its lines -, a siege engineer who
+// builds to attack as much as to hold. Bolder than Hedda: he trusts his forts against an enemy half again his
+// strength before he asks for help.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class vauban : baumeister   // a personality: an AI may get it - baumeister.eeai its family
+
+merge personality = {
+    name = "Vauban",
+    gender = "male",
+    // from the trench to the citadel: an engineer, a marshal of forts, then of the whole front
+    title => epoch < epoch.middle ? "Engineer" : epoch < epoch.industrial ? "Marshal" : "Marshal General",
+    civilization => "Star Forts",
+    color = [rgb(180, 160, 220), "lightblue", "silver"],
+    aggression = 45%,
+    pride = 60%,
+    caution = 70%,
+    // leanings (strategy_plans): walls, guns - and the army to go out of the gate
+    pressure = 55%,
+    defences = 90%,
+    spread = 40%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A siege engineer who measures everything in angles and fields of fire: dry, exact, confident in his forts, and patient as a siege.",
+}
+
+// his forts hold: help asked only against an enemy half again his strength
+override ally_at => 150%

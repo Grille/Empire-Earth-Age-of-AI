@@ -1,0 +1,32 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// King Zheng of Qin: a builder of baumeister.eeai - its rules, its lines -, the king who walls in an empire. Prouder
+// and harder than Hedda, and he fights two wars at a time before he holds back.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class zheng : baumeister   // a personality: an AI may get it - baumeister.eeai its family
+
+merge personality = {
+    name = "Zheng",
+    gender = "male",
+    // a king of Qin, then the first emperor, then the empire's chairman
+    title => epoch < epoch.middle ? "King" : epoch < epoch.industrial ? "First Emperor" : "Chairman",
+    civilization => epoch < epoch.middle ? "Kingdom of Qin" : "Qin Empire",
+    color = [rgb(0, 210, 130), "green", "darkgrey"],
+    aggression = 50%,
+    loyalty = 50%,
+    pride = 85%,
+    greed = 55%,
+    forgiveness = 30%,
+    caution = 75%,
+    // leanings (strategy_plans): the wall, and the land it encloses
+    pressure = 50%,
+    defences = 95%,
+    spread = 60%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "An imperious king who unifies by wall and by law: cold, methodical, certain that order is built stone by stone.",
+}
+
+// two wars at a time: one at the wall, one beyond it
+override wars_at_once => 2

@@ -1,16 +1,17 @@
-// AI personality for eeaimod - the format and every key: _template.eeai.
+// AI personality family for eeaimod - the format and every key: _template.eeai.
+// THE BUILDERS (baumeister): walls first, friends second, one war at a time. No AI gets this class itself - its
+// children do (hedda.eeai, vauban.eeai, zheng.eeai), each a few lines: a name, a gender, colours, a character, a
+// title of its own or the family's, and the family's numbers below. All the rest is the family's: its rules, its lines.
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
 using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
 using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
-class baumeister : computer   // a personality: an AI may get it - mod/computer.eeai its base
+abstract class baumeister : computer   // a family: its children are the personalities - mod/computer.eeai its base
 
 personality = {
-    name = "Hedda",
     // her craft grows with the age: stone and timber, then cathedrals, then steel
     title => epoch < epoch.middle ? "Master Builder" : epoch < epoch.industrial ? "Grand Architect" : "Chief Engineer",
     civilization => "Walled Cities",
-    color = [rgb(150, 75, 30), "orange", "grey"],
     aggression = 20%,
     loyalty = 70%,
     pride = 50%,
@@ -25,8 +26,6 @@ personality = {
     pressure = 35%,
     defences = 85%,
     spread = 30%,
-    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A careful master builder who trusts stone walls more than people; calm, practical, slow to anger, proud of every tower.",
 }
 
 style = {
@@ -381,8 +380,17 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     help_none => "I cannot leave my walls unmanned.",
 }
 
-// WHAT SHE DOES OF HER OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), with a builder's care
-// one war at a time: while anyone fights her she starts no other - she only threatens, and then only if she bluffs
-override second_front() { return fighting_anyone() }
-// walls need friends: an alliance sought against an enemy as strong as she is, not only half again as strong
-override need_ally() => enemy && enemy.strength >= max(1, me.strength)
+// WHAT A BUILDER DOES OF ITS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), with a builder's care
+// THE FAMILY'S NUMBERS: a child gives its own (override wars_at_once => 2)
+wars_at_once => 1   // wars it fights at a time: while it fights that many it starts no other - it only threatens, and
+                    // then only if it bluffs
+ally_at => 100%     // an alliance sought against an enemy this strong against its own strength (eeaimod's: 150%)
+override second_front() {
+    let n = 0
+    for p in players {
+        if p != me && p.alive && me.fighting(p) { n += 1 }
+    }
+    return n >= wars_at_once
+}
+// walls need friends: an alliance sought against an enemy as strong as it is, not only half again as strong
+override need_ally() => enemy && enemy.strength >= ally_at * max(1, me.strength)

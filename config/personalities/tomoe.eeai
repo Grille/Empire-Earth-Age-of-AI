@@ -1,0 +1,35 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Tomoe of the Minamoto: a knight of ritter.eeai - its rules, its lines -, a samurai of the bow and the blade. Bolder
+// than Gunther and harder to satisfy: she spares an enemy only once its side is under a third of her strength.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class tomoe : ritter   // a personality: an AI may get it - ritter.eeai its family
+
+merge personality = {
+    name = "Tomoe",
+    gender = "female",
+    // a samurai, a general of the clan, then of the nation
+    title => epoch < epoch.middle ? "Lady" : epoch < epoch.industrial ? "Daimyo" : "General",
+    civilization => "Minamoto Clan",
+    color = [rgb(250, 110, 70), "red", "orange"],
+    aggression = 70%,
+    pride = 85%,
+    forgiveness = 30%,
+    caution = 40%,
+    talk = 40%,
+    // leanings (strategy_plans): riders and archers: the land army, and on the move
+    pressure = 75%,
+    defences = 55%,
+    spread = 55%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A samurai of legendary courage, archer and swordswoman: terse, fierce, formal, bound by duty and her word.",
+}
+
+// the family's words: her samurai, the gods
+override knights => "samurai"
+override knight => "samurai"
+override god => "the gods"
+// mercy only for the truly beaten: a side under a third of her strength
+override mercy => 33%

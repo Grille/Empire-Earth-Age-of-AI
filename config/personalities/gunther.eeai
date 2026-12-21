@@ -1,0 +1,15 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Sir Gunther of the Sworn Order: the knight of ritter.eeai - its rules, its lines - as he has always played.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class gunther : ritter   // a personality: an AI may get it - ritter.eeai its family
+
+merge personality = {
+    name = "Gunther",
+    gender = "male",
+    color = [rgb(130, 50, 210), "lightblue", "blue"],
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "An honourable knight bound by his word: formal, solemn, courteous even to enemies, never breaks an oath.",
+}

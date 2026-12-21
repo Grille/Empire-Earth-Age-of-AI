@@ -1,16 +1,18 @@
-// AI personality for eeaimod - the format and every key: _template.eeai.
+// AI personality family for eeaimod - the format and every key: _template.eeai.
+// THE MERCHANTS (haendler): every war a cost, every friend a customer. No AI gets this class itself - its
+// children do (benedict.eeai, amalia.eeai, marco.eeai), each a few lines: a name, a gender, colours, a character,
+// a title of its own or the family's, and the family's numbers below. All the rest is the family's: its rules, its
+// lines.
 namespace aoai.personalities
 using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
 using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
 using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
-class haendler : computer   // a personality: an AI may get it - mod/computer.eeai its base
+abstract class haendler : computer   // a family: its children are the personalities - mod/computer.eeai its base
 
 personality = {
-    name = "Benedict",
     // from a trader's stall to the guild's chair to the bank
     title => epoch < epoch.middle ? "Merchant" : epoch < epoch.industrial ? "Guildmaster" : "Tycoon",
     civilization => "Merchant Republic",
-    color = [rgb(20, 50, 150), "yellow", "lightyellow"],
     aggression = 25%,
     loyalty = 60%,
     pride = 30%,
@@ -25,8 +27,6 @@ personality = {
     pressure = 30%,
     defences = 45%,
     spread = 75%,
-    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A merchant prince who sees everything as a deal: friendly, chatty, always counting, talks of profit, prices and interest.",
 }
 
 style = {
@@ -392,14 +392,16 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
 // WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), by his books
 // partners by what they paid him: a good customer before others, a big spender before anyone
 override ally_score(p) => me.opinion(p) + me.attitude(p, "ally") + (p.tribute(me) > big_tribute ? 40% : p.tribute(me) > 0 ? 20% : 0)
-// a war that costs more than it brings is bad business: peace offered once it has gone on for 10 minutes and his losses
-// in the last 10 are 10 or more and half again what he took from them - as in a quiet war; a good customer's sooner
+// THE FAMILY'S NUMBERS: a child gives its own (override cost_ratio => 100%)
+cost_ratio => 150%   // a war is bad business once its losses are this much of what it takes from the enemy
+// a war that costs more than it brings is bad business: peace offered once it has gone on for 10 minutes and the losses
+// in the last 10 are 10 or more and cost_ratio of what was taken from them - as in a quiet war; a good customer's sooner
 override quiet_peace_score(p) {
     let custom = p.tribute(me) > 0 ? 20% : 0
     let q = me.quiet(p) ?? 0
     if q > 0 { return me.peace_will(p) + q + custom }
     let costs = p.kills(me, 10, units)
-    if me.at_war(p) && (me.war_minutes(p) ?? 0) >= 10 && costs >= 10 && costs > 1.5 * me.kills(p, 10, units) {
+    if me.at_war(p) && (me.war_minutes(p) ?? 0) >= 10 && costs >= 10 && costs > cost_ratio * me.kills(p, 10, units) {
         return max(10%, me.peace_will(p) + 30% + custom)
     }
     return 0

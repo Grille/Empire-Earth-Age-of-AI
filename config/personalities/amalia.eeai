@@ -1,0 +1,33 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Banker Amalia of the Banking House: a merchant of haendler.eeai - its rules, its lines -, who lends rather than
+// sells. More careful than Benedict: a war is bad business for her as soon as it costs as much as it brings.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class amalia : haendler   // a personality: an AI may get it - haendler.eeai its family
+
+merge personality = {
+    name = "Amalia",
+    gender = "female",
+    // from the money changer's bench to the bank to the central bank
+    title => epoch < epoch.middle ? "Banker" : epoch < epoch.industrial ? "Financier" : "Governor",
+    civilization => "Banking House",
+    color = [rgb(140, 70, 90), "purple", "darkred"],
+    aggression = 15%,
+    loyalty = 70%,
+    pride = 40%,
+    greed = 85%,
+    forgiveness = 60%,
+    caution = 80%,
+    talk = 60%,
+    // leanings (strategy_plans): the vault behind walls: guns and towers, fewer ships than a trader's
+    navy = 50%,
+    defences = 65%,
+    spread = 55%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A cool, courteous banker who lends to kings: precise, patient, never raises her voice, and always collects.",
+}
+
+// bad business sooner: a war that costs as much as it brings
+override cost_ratio => 100%

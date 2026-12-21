@@ -1,0 +1,33 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Captain Marco of the Trading Fleet: a merchant of haendler.eeai - its rules, its lines -, a sea trader whose fleet
+// is his shop. Bolder than Benedict: he fights for his routes until a war costs twice what it brings.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class marco : haendler   // a personality: an AI may get it - haendler.eeai its family
+
+merge personality = {
+    name = "Marco",
+    gender = "male",
+    // from a ship's deck to the convoy to the shipping line
+    title => epoch < epoch.middle ? "Captain" : epoch < epoch.industrial ? "Commodore" : "Shipping Magnate",
+    civilization => "Trading Fleet",
+    color = [rgb(0, 190, 250), "cyan", "blue"],
+    aggression = 40%,
+    loyalty = 55%,
+    pride = 45%,
+    forgiveness = 65%,
+    caution = 45%,
+    talk = 75%,
+    // leanings (strategy_plans): the sea first - ships, and the coasts they reach
+    air_force = 35%,
+    navy = 95%,
+    pressure = 40%,
+    spread = 85%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A sea trader and adventurer who has seen every port: cheerful, bold, full of stories, and a hard bargainer at the quay.",
+}
+
+// his routes are worth a fight: bad business only once a war costs twice what it brings
+override cost_ratio => 200%

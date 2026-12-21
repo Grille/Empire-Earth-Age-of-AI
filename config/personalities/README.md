@@ -17,9 +17,12 @@ tells at its start; the log names every linked folder (`# texts: ... is ... (fol
 
 | File | What it is |
 |---|---|
-| `haendler.eeai`, `ritter.eeai`, ... | One personality each (`class haendler : computer`): a name, colours, character traits and the lines it says |
 | `fuchs.eeai`, `livia.eeai`, `lucius.eeai` | A family and its children: `fuchs.eeai` (`abstract class fuchs : computer`) holds the schemers' books, rules and lines, no AI gets it itself; `livia.eeai` (`class livia : fuchs`) is Princess Livia - her name, gender, colours and character, the rest the family's -, `lucius.eeai` Prince Lucius, the same family with words, traits and numbers of his own (below, "A family") |
 | `eroberer.eeai`, `temur.eeai`, `tomyris.eeai`, `arslan.eeai` | The conquerors, a family the same way: `eroberer.eeai` (`abstract class eroberer : computer`) holds the rules, the tally of conquests and the lines, its children are Khan Temur, Queen Tomyris (no peace with whoever killed many of hers) and Sultan Arslan (his mamluks, the desert, a lighter yoke) - no kin of each other, one family of play |
+| `baumeister.eeai`, `hedda.eeai`, `vauban.eeai`, `zheng.eeai` | The builders: walls first, one war at a time; Master Builder Hedda, Engineer Vauban (asks help only against an enemy half again his strength: `ally_at`) and King Zheng of Qin (two wars at a time: `wars_at_once`) |
+| `haendler.eeai`, `benedict.eeai`, `amalia.eeai`, `marco.eeai` | The merchants: every war a cost, every friend a customer; Merchant Benedict, Banker Amalia (peace once a war costs as much as it brings: `cost_ratio`) and Captain Marco (a sea trader, fights for his routes until a war costs twice what it brings) |
+| `hitzkopf.eeai`, `brann.eeai`, `sigrun.eeai` | The brawlers: a fight is the best of company; Chieftain Brann and Sigrun of the Longship Clans (an axe for the club, picks a fight after 6 minutes of peace, not 10: `restless`) |
+| `ritter.eeai`, `gunther.eeai`, `tomoe.eeai` | The knights: an oath kept, an ally never betrayed, the beaten spared; Sir Gunther and Lady Tomoe of the Minamoto (her samurai, the gods; mercy only once an enemy's side is under a third of her strength: `mercy`) |
 | `_template.eeai` | An empty personality with every key, to copy |
 | `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`, `peace_base`. AIs without a personality speak with it |
 | `mod/prompt.eeai` | What the mod tells the language model (`[llm]` in ageofai.ini): who the AI is, the game as it stands, the situations, the tools - for every personality that doesn't say it its own way |
@@ -1290,14 +1293,16 @@ override on_second() {
   `could_be_my_vassal(p)`, `fighting_anyone()` -, each to be replaced with `override`. The offers and demands are one a minute (the field `last_offer`), in that order: each asks its candidates the best first
   (`by_score(players, scores)`), and one the mod refuses (asked lately, an ally of its can't stand them) passes the
   question to the next.
-- Each of eeaimod's personalities has rules of its own at the end of its file, a few overrides each: Hedda wages one
-  war at a time (`second_front()`: anyone fighting her) and seeks allies against an enemy as strong as she is; the
+- Each of eeaimod's personalities has rules of its own at the end of its file, a few overrides each: the builders
+  (Hedda, Vauban, Zheng) wage one war at a time (`second_front()`: `wars_at_once` fought - Zheng two) and seek allies
+  against an enemy as strong as they are (`ally_at` - Vauban one half again as strong); the
   conquerors (Temur, Tomyris, Arslan) ask help only against one twice their strength and never of a weakling, demand
   the knee of every weakling at war with them, fought or not, and make peace only with the worthy - Tomyris never with
-  one who killed many of hers; Benedict courts those who paid him and offers peace
-  in a war that costs him more than it brings; Brann, once nobody has fought him for 10 minutes, declares war on the
-  biggest he is at peace with, and offers peace after a good brawl; Gunther never betrays or leaves an ally, offers
-  the beaten peace and an oathbreaker nothing; Livia goes by her books.
+  one who killed many of hers; the merchants (Benedict, Amalia, Marco) court those who paid them and
+  offer peace in a war that costs more than it brings (`cost_ratio`); the brawlers (Brann, Sigrun), once nobody has
+  fought them for 10 minutes, declare war on the biggest they have been at peace with for `restless` minutes, and offer
+  peace after a good brawl; the knights (Gunther, Tomoe) never betray or leave an ally, offer the beaten peace
+  (`mercy`) and an oathbreaker nothing; Livia and Lucius go by their books.
 - What stays the mod's own, once a minute: what an AI says about Wonders, a refused threat carried out, and an ally
   allied with its enemy (the ultimatum).
 

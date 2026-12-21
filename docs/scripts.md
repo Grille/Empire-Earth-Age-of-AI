@@ -735,7 +735,7 @@ game.setup(() => {
     game.slot(3).color = rgb(40, 200, 120)
     for s in game.slots {
         if !s.human && s.number > 3 {
-            s.persona = persona.haendler
+            s.persona = persona.benedict
         }
     }
 })

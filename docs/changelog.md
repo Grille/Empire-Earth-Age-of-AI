@@ -334,6 +334,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   crimson, Lucius steel blue, Hedda brown, Benedict navy, Brann olive, Gunther violet. A 16-player game no longer
   runs out of colours for them, and the game's own colours stay free for humans. A second copy of a personality in
   one game takes its old colours.
+- **Six new personalities, fifteen in all:** enough for a game of 16 players without a repeat. Each plays as its
+  family does, with a few numbers of its own:
+  - Engineer Vauban (a builder like Hedda) trusts his forts: he asks for allies only against an enemy half again his
+    strength. King Zheng of Qin (a builder too) walls in an empire and fights two wars at a time, where Hedda fights one.
+  - Banker Amalia (a merchant like Benedict) offers peace as soon as a war costs as much as it brings. Captain Marco
+    trades by sea with a big fleet and fights for his routes until a war costs twice what it brings.
+  - Sigrun of the Longship Clans (a brawler like Brann) swings an axe, raids by sea and picks a fight after six
+    minutes of peace, where Brann waits ten.
+  - Lady Tomoe of the Minamoto (a knight like Gunther) leads samurai, keeps every oath, and spares an enemy only
+    once its side is under a third of her strength (Gunther: half).
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
@@ -631,7 +641,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Families of personalities.** A personality can be the child of an abstract family that holds the lines, rules and
   fields: `fuchs.eeai` is now the schemers' family and `livia.eeai` Princess Livia (`persona.livia` in scripts;
   `persona.fuchs` is a mistake now), and `eroberer.eeai` the conquerors' family of Khan Temur (`temur.eeai`,
-  `persona.temur`, `personality_P2=temur`), Queen Tomyris and Sultan Arslan. `decide.peace_score`'s number is the
+  `persona.temur`, `personality_P2=temur`), Queen Tomyris and Sultan Arslan; `baumeister.eeai`, `haendler.eeai`,
+  `hitzkopf.eeai` and `ritter.eeai` the families of Hedda, Benedict, Brann and Gunther (`persona.hedda` ...) and their
+  new children. `decide.peace_score`'s number is the
   name `peace_base` now, for a personality's own to build on (`blood_feud(them) ? -100% : peace_base`). A child sets its name, gender, colours, character and the family's words
   (`override dear => "my friend"`) - the same lines then sound like someone else. New for it: the `gender` key of
   `personality` and `X.gender` ("female", "male", "" without one; the language model is told it too), and `cap(t)`
