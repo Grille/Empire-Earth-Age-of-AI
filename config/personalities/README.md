@@ -42,7 +42,8 @@ own - the computer players play on. A folder without any personality is fine: ev
 Copy `_template.eeai` to a new name in this folder, for example `seefahrer.eeai`, take the `//` from its
 `namespace`, `using` and `class` lines (the class named as the file: `class seefahrer : computer`) and fill it in.
 Every AI of a game
-gets a personality at random, each one once before any repeats; on random maps its favoured colour comes first. To
+gets a personality at random, each one once before any repeats, and one of every family (the classes built on one
+abstract class, below) before a family's second; on random maps its favoured colour comes first. To
 give a player a particular one, set `personality_P2=seefahrer` (the file name without `.eeai`) in ageofai.ini.
 `ai_lines=0` in ageofai.ini silences all lines, `ai_names=0` keeps the game's own player and civilization names.
 

@@ -1149,12 +1149,27 @@ internal int persona_forced(int player) {
         if (!os_strcmpi(g_personas[i].file, g_persona_force[player])) return i;
     return -1;
 }
+// p's family: the class its chain starts with under computer (fuchs.eeai, livia's and lucius's) - itself where it is
+// that class
+internal const char *persona_family(const struct persona *p) {
+    for (int i = 1; i < p->nlayer; i++) if (p->layer[i] == &g_computer) return p->layer[i - 1]->file;   // (computer has a base too)
+    return p->file;
+}
+// A personality for an AI without one: each once before any repeats, and of those the families least in this game
+// first - a family's children speak its lines, so two of them meet only when every family has one (the player
+// 2026-12-21: 4 AIs could be Temur, Tomyris and Arslan)
 internal int persona_random(void) {
-    int minuse = 1 << 30, n = 0, pick = -1;
+    int minuse = 1 << 30, minfam = 1 << 30, n = 0, pick = -1, fam[MAX_PERSONAS];
     for (int i = 0; i < g_npersonas; i++) if (g_persona_used[i] < minuse) minuse = g_persona_used[i];
-    for (int i = 0; i < g_npersonas; i++) n += g_persona_used[i] == minuse;
+    for (int i = 0; i < g_npersonas; i++) {   // its family's AIs so far
+        const char *f = persona_family(&g_personas[i]);
+        fam[i] = 0;
+        for (int j = 0; j < g_npersonas; j++) if (!os_strcmpi(f, persona_family(&g_personas[j]))) fam[i] += g_persona_used[j];
+        if (g_persona_used[i] == minuse && fam[i] < minfam) minfam = fam[i];
+    }
+    for (int i = 0; i < g_npersonas; i++) n += g_persona_used[i] == minuse && fam[i] == minfam;
     int r = rnd_game(n);
-    for (int i = 0; i < g_npersonas && pick < 0; i++) if (g_persona_used[i] == minuse && r-- == 0) pick = i;
+    for (int i = 0; i < g_npersonas && pick < 0; i++) if (g_persona_used[i] == minuse && fam[i] == minfam && r-- == 0) pick = i;
     return pick;
 }
 

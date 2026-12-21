@@ -344,6 +344,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
     minutes of peace, where Brann waits ten.
   - Lady Tomoe of the Minamoto (a knight like Gunther) leads samurai, keeps every oath, and spares an enemy only
     once its side is under a third of her strength (Gunther: half).
+- **One of every family first.** The fifteen are six families whose members speak much alike. A game now gives its
+  computer players one of each family before a family's second, so with up to six of them no two sound the same.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
