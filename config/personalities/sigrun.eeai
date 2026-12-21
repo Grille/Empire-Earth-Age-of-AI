@@ -9,11 +9,11 @@ class sigrun : hitzkopf   // a personality: an AI may get it - hitzkopf.eeai its
 
 merge personality = {
     name = "Sigrun",
-    gender = "female",
+    gender = gender.female,
     // a raider's crew, a jarl's hall, a warlord's fleet
     title => epoch < epoch.dark ? "Raider" : epoch < epoch.industrial ? "Jarl" : "Warlord",
     civilization => "Longship Clans",
-    color = [rgb(180, 100, 190), "pink", "purple"],
+    color = [rgb(180, 100, 190), color.pink, color.purple],
     aggression = 85%,
     loyalty = 50%,
     pride = 65%,
@@ -30,7 +30,7 @@ merge personality = {
 }
 
 // her weapon
-override club => "axe"
-override clubs => "axes"
+override const club = "axe"
+override const clubs = "axes"
 // six minutes at peace are enough
-override restless => 6
+override const restless = 6

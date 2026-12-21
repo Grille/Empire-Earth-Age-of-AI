@@ -45,10 +45,10 @@ personality = {
     // its civilization's name as the game shows it, instead of the one it plays - worked out like the title
     // (empty: keep the name it shows)
     //civilization => "",
-    // favoured player colours on random maps, the first free one wins: blue, red, yellow, magenta, orange, green,
-    // cyan, darkred, darkgrey, purple, grey, silver, lightyellow, lime, lightblue, pink (or German names, or a number
-    // 1..17: color.red or 2), or one of its own: rgb(128, 64, 0) - 0 to 255 each
-    //color = ["blue", "cyan"],
+    // favoured player colours on random maps, the first free one wins: one of the game's - color.blue, red, yellow,
+    // magenta, orange, green, cyan, darkred, darkgrey, purple, grey, silver, lightyellow, lime, lightblue, pink,
+    // darkgrey2 - or one of its own: rgb(128, 64, 0), 0 to 255 each
+    //color = [rgb(128, 64, 0), color.orange],
     // traits 0% to 100% (50% when left out). aggression: betrays, refuses peace; loyalty: keeps its alliances (a vassal
     // under 50% rebels against a clearly weaker lord, the sooner the prouder); pride: how long it holds a grudge and
     // refuses peace after a declaration of war (pride x 5 minutes), how long it fights on before it capitulates, how
@@ -75,8 +75,8 @@ personality = {
     spread = 50%,
     // for the AI voice: who this is, in a few words (the model plays it)
     character = "",
-    // "female" or "male" (left out: none): X.gender - for words in the lines (female ? "Queen" : "King"), the model
-    //gender = "female",
+    // gender.female or gender.male (left out: none): X.gender - for words in the lines (female ? "Queen" : "King"), the model
+    //gender = gender.female,
 }
 
 style = {

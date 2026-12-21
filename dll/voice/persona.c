@@ -162,7 +162,7 @@ struct persona {
     char ovr_rec[8][40];   // its own records it overrides (override colors = { ... }): its bases' members left out
     int novr;
     unsigned trait_set;   // the traits it sets itself (bit per trait): the others from its layers, else 50%
-    int gender;           // gender=: 1 "female", 2 "male" - 0 none written (its layers', else none: X.gender "")
+    int gender;           // gender=: 1 gender.female, 2 gender.male - 0 none written (its layers', else none: X.gender 0, "")
     int lean[LN_N];       // its leanings (ai/settings.c THE LEANINGS) 0 to 100, as the traits
     unsigned lean_set;
     int nfield;   // its fields, name: type at its top (PERSONALITY STATE): each AI's own, starting as field_src
@@ -490,10 +490,21 @@ internal const char *record_of_key(const char *key) {
     if (tpl_key(key) >= 0) return "prompt";
     return NULL;
 }
-struct color_read { struct tlex *l; int line; };
-internal void color_check(const char *name, void *arg) {   // a colour name as written: known? (the rest at the game start)
-    struct color_read *r = arg;
-    if (color_index(name) < 0) x_error("%s:%d: unknown colour \"%s\"", r->l->file, r->line, name);
+// color = as written: a colour is one of the game's (color.red) or one of its own (rgb(), vec()) - a text or a bare
+// number where one belongs is a mistake ("red" is color.red, 2 is color.red too but says nothing); a list's items and
+// a condition's two sides each so, the rest (a name of the file's) worked out at the game start
+internal void color_check(struct tlex *l, int line, const struct xnode *n) {
+    if (!n) return;
+    if (n->k == XN_LIST) { for (int i = 0; i < n->n_items; i++) color_check(l, line, n->items[i]); return; }
+    if (n->k == XN_COND) { color_check(l, line, n->a); color_check(l, line, n->b); return; }
+    if (n->k == XN_STR) {
+        char k[48];
+        os_strcpyn(k, n->s ? n->s : "", sizeof k);
+        for (char *s = k; *s; s++) if (*s >= 'A' && *s <= 'Z') *s = (char)(*s - 'A' + 'a');
+        int c = color_index(k);
+        x_error("%s:%d: color = \"%s\" is a text - a colour is %s%s or rgb(r, g, b)", l->file, line, n->s ? n->s : "",
+                c >= 0 ? "color." : "color.<name>", c >= 0 ? k_color_names[c][0] : "");
+    } else if (n->k == XN_NUM) x_error("%s:%d: color = %g is a number - a colour is color.<name> or rgb(r, g, b)", l->file, line, n->n);
 }
 struct name_read { struct tlex *l; int n; };
 internal void name_check(const char *name, void *arg) {   // a name as written: one the game can hold (the rest when given)
@@ -554,8 +565,8 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
             return;
         }
         if (!strcmp(key, "gender")) {   // for the lines' and the language model's words (X.gender) - and the translations'
-            int g = v->kind == TV_STRING ? !strcmp(v->text, "female") ? 1 : !strcmp(v->text, "male") ? 2 : 0 : 0;
-            if (!g) { tl_error(l, "gender = \"female\" or \"male\" (left out: none)"); return; }
+            int g = v->kind != TV_STRING ? !strcmp(v->src, "gender.female") ? 1 : !strcmp(v->src, "gender.male") ? 2 : 0 : 0;
+            if (!g) { tl_error(l, "gender = gender.female or gender.male (left out: none)"); return; }
             p->gender = g;
             return;
         }
@@ -565,8 +576,8 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
             return;
         }
         if (!strcmp(key, "color") || !strcmp(key, "colour") || !strcmp(key, "farbe")) {
-            struct color_read cr = { l, v->line };
-            x_plain_strings(v->src, color_check, &cr);
+            const struct xunit *u = x_compiled(v->src);
+            if (u->ok) color_check(l, v->line, u->root);
             free(p->color);
             p->color = os_strdup(v->src);
             return;
@@ -1180,8 +1191,8 @@ internal int persona_colors(struct persona *p, struct pcolor *out, int cap) {
                 continue;
             }
         } else {
-            int k = it->has_s ? color_index(it->s) : -1;   // a name, or a number 1..17 (color.red, 2 - "2" is a name: none)
-            if (k < 0 && !it->has_s && it->has_n && it->n >= 1 && it->n <= 17 && it->n == (int)it->n) k = (int)it->n - 1;
+            int k = -1;   // color.red: its number 1..17 (a text is none - checked when the file was read, here one of a name's)
+            if (!it->has_s && it->has_n && it->n >= 1 && it->n <= 17 && it->n == (int)it->n) k = (int)it->n - 1;
             pc.idx = k >= 0 ? k : -2;
         }
         if (pc.idx != -2) out[n++] = pc;
@@ -1470,9 +1481,8 @@ internal const char *persona_bare_name(int p) {
     ee_player *pl = p >= 0 ? player_at(p) : NULL;
     return pl ? player_name(pl) : "?";
 }
-internal const char *persona_gender(int p) {   // X.gender: its personality's, "" without one (a human, the game's own AI)
-    static const char *const g[3] = { "", "female", "male" };
-    return p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 ? g[g_personas[g_persona_of[p]].gender] : "";
+internal int persona_gender(int p) {   // X.gender: its personality's, 1 female, 2 male - 0 without one (a human, the game's own AI)
+    return p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 ? g_personas[g_persona_of[p]].gender : 0;
 }
 internal const char *persona_title(int p) { return p > 0 && p < PLAYER_SLOTS && g_persona_of[p] >= 0 && g_ptitle[p][0] ? g_ptitle[p] : NULL; }   // X.title
 

@@ -9,11 +9,11 @@ class marco : haendler   // a personality: an AI may get it - haendler.eeai its 
 
 merge personality = {
     name = "Marco",
-    gender = "male",
+    gender = gender.male,
     // from a ship's deck to the convoy to the shipping line
     title => epoch < epoch.middle ? "Captain" : epoch < epoch.industrial ? "Commodore" : "Shipping Magnate",
     civilization => "Trading Fleet",
-    color = [rgb(0, 190, 250), "cyan", "blue"],
+    color = [rgb(0, 190, 250), color.cyan, color.blue],
     aggression = 40%,
     loyalty = 55%,
     pride = 45%,
@@ -30,4 +30,4 @@ merge personality = {
 }
 
 // his routes are worth a fight: bad business only once a war costs twice what it brings
-override cost_ratio => 200%
+override const cost_ratio = 200%

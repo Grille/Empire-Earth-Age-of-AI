@@ -14,8 +14,8 @@
 // 128 a script's structs, from 0x400 the types that hold types (expr.c THE TYPES THAT HOLD TYPES: a function with its
 // parameters and result, a record with its members, a list's items when they are lists or may be null); + X_LIST_OF
 // a list of them, + X_NULLABLE or null (T?). In 15 bits: a short holds one
-enum { XT_INT = 64, XT_FLOAT, XT_BOOL, XT_TEXT, XT_VEC2, XT_VEC3, XT_VEC4, XT_EPOCH, XT_COLOR, XT_UTYPE, XT_FN, XT_REC,
-       XT_TRIG, XT_STOP, XT_VOID };
+enum { XT_INT = 64, XT_FLOAT, XT_BOOL, XT_TEXT, XT_VEC2, XT_VEC3, XT_VEC4, XT_EPOCH, XT_COLOR, XT_GENDER, XT_UTYPE, XT_FN,
+       XT_REC, XT_TRIG, XT_STOP, XT_VOID };
 #define X_NULLABLE 0x200
 #define X_TBASE(t) ((t) & 0x7CFF)   // without list and null
 enum { X_FROM_SITUATION = 1, X_FROM_GAME = 2 };   // x_host.name_class: a text's names by where they come from

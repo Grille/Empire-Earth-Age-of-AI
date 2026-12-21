@@ -5,7 +5,7 @@ struct xmember { const char *name; int kind; const char *doc; short type; signed
 internal const struct xmember k_xmembers[] = {
     { "name", XM_PLAYER, "its name - the same as the player itself in a text: {them} = {them.name} (an AI's with its title: \"King Brann\")", XT_TEXT, -1, -1, 0, 0 },
     { "title", XM_PLAYER, "an AI's title as its personality's title => gives it now (\"King\" - worked out every 10 s) - nothing without one", XT_TEXT | X_NULLABLE, -1, -1, 0, 0 },
-    { "gender", XM_PLAYER, "an AI's gender as its personality's gender = gives it: \"female\", \"male\" - \"\" without one (a human, the game's own computer player): {me.gender == \"female\" ? \"Queen\" : \"King\"}", XT_TEXT, -1, -1, 0, 0 },
+    { "gender", XM_PLAYER, "an AI's gender as its personality's gender = gives it: gender.female, gender.male - none without one (a human, the game's own computer player; \"\" in a text): {me.gender == gender.female ? \"Queen\" : \"King\"}, {me.gender} \"female\"", XT_GENDER, -1, -1, 0, 0 },
     { "soldiers", XM_PLAYER, "its soldiers (all numbers of units are counted every 10 seconds)", XT_INT, -1, -1, 0, 0 },
     { "citizens", XM_PLAYER, "its citizens", XT_INT, -1, -1, 0, 0 },
     { "population", XM_PLAYER, "its units: soldiers and citizens - to scale a number to the game's stage: population_limit, max_population", XT_INT, -1, -1, 0, 0 },
@@ -111,7 +111,7 @@ internal const struct xmember k_xglobals[] = {
 internal const struct x_kmember k_xk_player[] = {
     { "name", -1, -1, XT_TEXT, 0 },
     { "title", -1, -1, XT_TEXT | X_NULLABLE, 0 },
-    { "gender", -1, -1, XT_TEXT, 0 },
+    { "gender", -1, -1, XT_GENDER, 0 },
     { "soldiers", -1, -1, XT_INT, 0 },
     { "citizens", -1, -1, XT_INT, 0 },
     { "population", -1, -1, XT_INT, 0 },

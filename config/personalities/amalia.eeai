@@ -9,11 +9,11 @@ class amalia : haendler   // a personality: an AI may get it - haendler.eeai its
 
 merge personality = {
     name = "Amalia",
-    gender = "female",
+    gender = gender.female,
     // from the money changer's bench to the bank to the central bank
     title => epoch < epoch.middle ? "Banker" : epoch < epoch.industrial ? "Financier" : "Governor",
     civilization => "Banking House",
-    color = [rgb(140, 70, 90), "purple", "darkred"],
+    color = [rgb(140, 70, 90), color.purple, color.darkred],
     aggression = 15%,
     loyalty = 70%,
     pride = 40%,
@@ -30,4 +30,4 @@ merge personality = {
 }
 
 // bad business sooner: a war that costs as much as it brings
-override cost_ratio => 100%
+override const cost_ratio = 100%

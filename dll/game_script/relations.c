@@ -83,7 +83,7 @@ internal void x_member(const struct xctx *c, void *px, const struct xmember *m, 
     if (!strcmp(n, "stock")) { xnum(v, r); return; }
     if (!strcmp(n, "name")) { xstr(v, player_name(px)); return; }
     if (!strcmp(n, "title")) { const char *s = persona_title(x); if (s) xstr(v, s); return; }   // voice/persona.c THE SHOWN NAME
-    if (!strcmp(n, "gender")) { xstr(v, persona_gender(x)); return; }
+    if (!strcmp(n, "gender")) { int g = persona_gender(x); xdual(v, g, g == 1 ? "female" : g == 2 ? "male" : ""); return; }
     if (!strcmp(n, "epoch")) {   // its text as the colour's: the game's localized one, the English one in a decision
         char ep[96];
         if (c->game) os_strcpyn(ep, epoch_name(current_epoch(px)), sizeof ep);
@@ -511,7 +511,7 @@ internal int x_name_type(const char *name) {   // a name of its own: the situati
     return x_mine(name) ? x_member_type(name) : X_ANY;
 }
 internal int x_const_type(const char *name) {   // persona.x, color.x, resource.x, kind.x, unit.x, epoch.x
-    return !strncmp(name, "persona.", 8) ? XT_TEXT : !strncmp(name, "color.", 6) ? XT_COLOR : !strncmp(name, "resource.", 9) ? XT_INT :
+    return !strncmp(name, "persona.", 8) ? XT_TEXT : !strncmp(name, "color.", 6) ? XT_COLOR : !strncmp(name, "gender.", 7) ? XT_GENDER : !strncmp(name, "resource.", 9) ? XT_INT :
            !strncmp(name, "kind.", 5) || !strncmp(name, "unit.", 5) ? XT_UTYPE : !strncmp(name, "epoch.", 6) ? XT_EPOCH : X_ANY;
 }
 internal int x_stock_index(const char *name) {   // food .. iron: the stock's index (2..6), -1 none

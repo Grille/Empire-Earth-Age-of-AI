@@ -10,8 +10,8 @@ class arslan : eroberer   // a personality: an AI may get it - eroberer.eeai its
 
 merge personality = {
     name = "Arslan",
-    gender = "male",
-    color = [rgb(215, 185, 135), "pink", "darkgrey2"],
+    gender = gender.male,
+    color = [rgb(215, 185, 135), color.pink, color.darkgrey2],
     aggression = 75%,
     loyalty = 45%,
     pride = 70%,
@@ -28,15 +28,15 @@ merge personality = {
 }
 
 // the family's words: a sultan, his mamluks, the desert
-override rank => "Sultan"
-override high_rank => "Great Sultan"
-override house => "Lion"
-override realm => "Sultanate"
-override khan => "the Sultan"
-override riders => "mamluks"
-override horde => "host"
-override steppe => "desert"
-override out_there => "in the desert"
+override const rank = "Sultan"
+override const high_rank = "Great Sultan"
+override const house = "Lion"
+override const realm = "Sultanate"
+override const khan = "the Sultan"
+override const riders = "mamluks"
+override const horde = "host"
+override const steppe = "desert"
+override const out_there = "in the desert"
 
 // the lighter yoke: he asks once he is twice as strong (the family: 2.5 times), and who kneels pays a quarter
 merge attitude = {

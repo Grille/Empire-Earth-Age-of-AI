@@ -88,6 +88,7 @@ Everything the personalities' expressions have (numbers, `70%`, texts with `{pla
 | `20s`, `19.5min` | a time - a number of seconds (`19.5min` is 1170, as `70%` is 0.7) |
 | `unit.b_guard_tower_bronze` | a unit or building type - its number and its identifier ([units.md](units.md)) |
 | `kind.towers` | one of the game's families - every type of it, whatever the epoch ([units.md](units.md)): `p3.count(kind.towers)` |
+| `gender.female`, `gender.male` | an AI's gender, as `p.gender` has it (a human's: none) - `p.gender == gender.female` |
 | `resource.gold`, `resource.all` | a resource: food, wood, stone, gold, iron (1..5), all (0) - `give(2, 500, resource.gold)` |
 | `(a: int, b: float) => value`, `(i: int) => { ... }`, `() => ...` | a function: one value after `=>`, or statements in `{ }` with `return` - its parameters with their types ("Types") |
 | `game.player(3)`, `game` | objects - "Objects" below; `player(3)` with `using aoai.game` |
@@ -104,7 +105,7 @@ Everything the personalities' expressions have (numbers, `70%`, texts with `{pla
 
 Every value has a type the check works out when the file is read - nothing to write for it: a variable has its
 `let`'s. `int` (`5`, `p.gold`, `game.minutes`), `float` (`5.0`, `.72`, `70%`, `20s`, `game.time`, an opinion), `bool`
-(`true`, `a > b`, `p.alive`), `text`, `vec2` .. `vec4`, `epoch`, `color`, `unit type` (`unit.x`, `kind.x`), lists of
+(`true`, `a > b`, `p.alive`), `text`, `vec2` .. `vec4`, `epoch`, `color`, `gender`, `unit type` (`unit.x`, `kind.x`), lists of
 one of them, records, functions, triggers, and the game's objects (player, game, slot, unit).
 
 - An int goes where a float belongs, never the other way: `let n = 5` then `n = n * 1.5` is a mistake - `int(...)`

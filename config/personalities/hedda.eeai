@@ -9,8 +9,8 @@ class hedda : baumeister   // a personality: an AI may get it - baumeister.eeai 
 
 merge personality = {
     name = "Hedda",
-    gender = "female",
-    color = [rgb(150, 75, 30), "orange", "grey"],
+    gender = gender.female,
+    color = [rgb(150, 75, 30), color.orange, color.grey],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character = "A careful master builder who trusts stone walls more than people; calm, practical, slow to anger, proud of every tower.",
 }

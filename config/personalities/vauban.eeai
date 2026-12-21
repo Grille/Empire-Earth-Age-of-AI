@@ -10,11 +10,11 @@ class vauban : baumeister   // a personality: an AI may get it - baumeister.eeai
 
 merge personality = {
     name = "Vauban",
-    gender = "male",
+    gender = gender.male,
     // from the trench to the citadel: an engineer, a marshal of forts, then of the whole front
     title => epoch < epoch.middle ? "Engineer" : epoch < epoch.industrial ? "Marshal" : "Marshal General",
     civilization => "Star Forts",
-    color = [rgb(180, 160, 220), "lightblue", "silver"],
+    color = [rgb(180, 160, 220), color.lightblue, color.silver],
     aggression = 45%,
     pride = 60%,
     caution = 70%,
@@ -27,4 +27,4 @@ merge personality = {
 }
 
 // his forts hold: help asked only against an enemy half again his strength
-override ally_at => 150%
+override const ally_at = 150%

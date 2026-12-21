@@ -30,11 +30,11 @@ personality = {
 }
 
 // Brann sizes everyone up for a brawl
-// THE FAMILY'S WORDS: a child gives its own (override club => "axe") - the lines read them
-club => "club"      // the weapon: "with my club"
-clubs => "clubs"
+// THE FAMILY'S WORDS: a child gives its own (override const club = "axe") - the lines read them
+const club = "club"      // the weapon: "with my club"
+const clubs = "clubs"
 // THE FAMILY'S NUMBERS
-restless => 10      // minutes at peace with someone before it picks a fight with them, when nobody fights it
+const restless = 10      // minutes at peace with someone before it picks a fight with them, when nobody fights it
 
 pushover => them.strength * 2 < me.strength
 big_one => me.strength * 2 < them.strength

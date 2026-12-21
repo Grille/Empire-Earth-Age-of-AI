@@ -8,8 +8,8 @@ class gunther : ritter   // a personality: an AI may get it - ritter.eeai its fa
 
 merge personality = {
     name = "Gunther",
-    gender = "male",
-    color = [rgb(130, 50, 210), "lightblue", "blue"],
+    gender = gender.male,
+    color = [rgb(130, 50, 210), color.lightblue, color.blue],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character = "An honourable knight bound by his word: formal, solemn, courteous even to enemies, never breaks an oath.",
 }

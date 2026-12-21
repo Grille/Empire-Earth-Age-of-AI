@@ -9,11 +9,11 @@ class tomoe : ritter   // a personality: an AI may get it - ritter.eeai its fami
 
 merge personality = {
     name = "Tomoe",
-    gender = "female",
+    gender = gender.female,
     // a samurai, a general of the clan, then of the nation
     title => epoch < epoch.middle ? "Lady" : epoch < epoch.industrial ? "Daimyo" : "General",
     civilization => "Minamoto Clan",
-    color = [rgb(250, 110, 70), "red", "orange"],
+    color = [rgb(250, 110, 70), color.red, color.orange],
     aggression = 70%,
     pride = 85%,
     forgiveness = 30%,
@@ -28,8 +28,8 @@ merge personality = {
 }
 
 // the family's words: her samurai, the gods
-override knights => "samurai"
-override knight => "samurai"
-override god => "the gods"
+override const knights = "samurai"
+override const knight = "samurai"
+override const god = "the gods"
 // mercy only for the truly beaten: a side under a third of her strength
-override mercy => 33%
+override const mercy = 33%

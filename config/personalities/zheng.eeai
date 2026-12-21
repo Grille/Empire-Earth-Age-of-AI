@@ -9,11 +9,11 @@ class zheng : baumeister   // a personality: an AI may get it - baumeister.eeai 
 
 merge personality = {
     name = "Zheng",
-    gender = "male",
+    gender = gender.male,
     // a king of Qin, then the first emperor, then the empire's chairman
     title => epoch < epoch.middle ? "King" : epoch < epoch.industrial ? "First Emperor" : "Chairman",
     civilization => epoch < epoch.middle ? "Kingdom of Qin" : "Qin Empire",
-    color = [rgb(0, 210, 130), "green", "darkgrey"],
+    color = [rgb(0, 210, 130), color.green, color.darkgrey],
     aggression = 50%,
     loyalty = 50%,
     pride = 85%,
@@ -29,4 +29,4 @@ merge personality = {
 }
 
 // two wars at a time: one at the wall, one beyond it
-override wars_at_once => 2
+override const wars_at_once = 2

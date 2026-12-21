@@ -34,15 +34,15 @@ personality = {
     spread = 45%,
 }
 
-// THE FAMILY'S WORDS: a child gives its own (override dear => "my friend") - the lines read them
-house => "Silver"     // the court's name: the Silver Court, the Silver Empire
-dear => "darling"     // how the other is addressed: "{cap(dear)} {them}, ..." at a sentence's start
-female => me.gender == "female"
+// THE FAMILY'S WORDS: a child gives its own (override const dear = "my friend") - the lines read them
+const house = "Silver"     // the court's name: the Silver Court, the Silver Empire
+const dear = "darling"     // how the other is addressed: "{cap(dear)} {them}, ..." at a sentence's start
+female => me.gender == gender.female
 lady => female ? "lady" : "gentleman"   // "You know how to treat a lady"
 // THE FAMILY'S NUMBERS: when a page is full (a war declared on the schemer 2, a betrayal 3 ...), and how quick the
 // account is called in once it is (on_second, at the bottom: a chance each minute)
-page => 6
-settle => 20%
+const page = 6
+const settle = 20%
 curtsy => female ? "curtsy" : "bow"
 
 // HER BOOKS

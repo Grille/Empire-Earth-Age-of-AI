@@ -360,7 +360,9 @@ internal const char *xvars_fn(const struct xvars *v, const char *name, const cha
 // file's tables grow as it needs: no name is left out
 struct xsfile {
     char id[MAX_PATH];   // the file as the host names it: "fuchs.eeai", "mod/computer.eeai", "language.eeai", a script by its path
-    struct { char name[40]; unsigned char data; } *nm;   // data: name = value (the same everywhere), else name => ...
+    struct { char name[40]; unsigned char data; char vk; } *nm;   // data: name = value (the same everywhere), else name => ...;
+                                                                  // vk its value's kind as written: 't' a text, 'n' a number,
+                                                                  // 'b' true / false, 0 another (an override const keeps it)
     struct { char name[40]; int n, blk; } *fn;           // blk: its body is statements (name(a) { ... })
     char (*fld)[40];
     char ns[64];       // namespace a.b - "" none: one of its own
@@ -410,13 +412,14 @@ internal int x_scan_open(const char *id) {   // the file's tables, emptied - a n
     os_strcpyn(g_xsf[i].id, id, sizeof g_xsf[i].id);
     return i;
 }
-internal void x_scan_name(int fi, const char *b, size_t n, int data) {
+internal void x_scan_name(int fi, const char *b, size_t n, int data, char vk) {
     struct xsfile *f = fi >= 0 ? &g_xsf[fi] : NULL;
     if (!f || !n || n >= 40) return;
     void *q = x_grow(f->nm, &f->cnm, f->nnm + 1, sizeof *f->nm);
     if (!q) return;
     f->nm = q;
     f->nm[f->nnm].data = (unsigned char)data;
+    f->nm[f->nnm].vk = vk;
     os_strcpyn(f->nm[f->nnm++].name, b, (int)n + 1);
 }
 internal void x_scan_fn(int fi, const char *b, size_t n, int npar, int blk) {
@@ -933,7 +936,12 @@ internal void x_scan_file(const char *id, const char *text) {
                 int rec = e[1] != '>' && e[1 + strspn(e + 1, " \t")] == '{', code = rec && g_x_host.code_record(nm);
                 if (rec) x_scan_rec(fi, b, n, mod, code);   // its records, with override / merge (CLASSES)
                 if (!rec && e[1] != '>' && !konst && g_xsf[fi].cls[0]) x_scan_field(fi, b, n);   // a class's name = value: a field (tl_field)
-                else if (!code) x_scan_name(fi, b, n, e[1] != '>');
+                else if (!code) {
+                    const char *v = e + 1 + strspn(e + 1, " \t");   // a const's value: its kind as written
+                    char vk = e[1] == '>' ? 0 : *v == '"' ? 't' : (*v >= '0' && *v <= '9') || *v == '-' || *v == '.' ? 'n' :
+                              (!strncmp(v, "true", 4) || !strncmp(v, "false", 5)) && !x_isalnum((unsigned char)v[*v == 't' ? 4 : 5]) ? 'b' : 0;
+                    x_scan_name(fi, b, n, e[1] != '>', vk);
+                }
             }
         }
         for (const char *q = s; *q && *q != '\n' && !x_comment(q); q++) {   // the line's braces, strings left out
@@ -1584,8 +1592,8 @@ internal int g_xg_abstract;
 // null - its code (host.h), -1 none such.
 // Types are written with < > only: [ ] is the language's for lists as values and for indexing (list<text> = [])
 internal int x_type_named(const char *t) {
-    static const char *const own[] = { "int", "float", "bool", "text", "vec2", "vec3", "vec4", "epoch", "color", "unit_type",
-                                       "function", "record", "trigger" };
+    static const char *const own[] = { "int", "float", "bool", "text", "vec2", "vec3", "vec4", "epoch", "color", "gender",
+                                       "unit_type", "function", "record", "trigger" };
     while (*t == ' ') t++;
     size_t n = strlen(t);
     int flags = 0;
@@ -3323,8 +3331,8 @@ internal int x_path_kind(struct xcheck *k, const struct xnode *n, const char *s,
 internal const char *xan(const char *name) { return strchr("aeio", *name) || (*name == 'u' && strncmp(name, "unit", 4)) ? "n" : ""; }
 // a type's name for the messages: int, list of player, player? ...
 internal const char *xty_name(int t, char *buf, int cap) {
-    static const char *const own[] = { "int", "float", "bool", "text", "vec2", "vec3", "vec4", "epoch", "color", "unit type",
-                                       "function", "record", "trigger", "stop" };
+    static const char *const own[] = { "int", "float", "bool", "text", "vec2", "vec3", "vec4", "epoch", "color", "gender",
+                                       "unit type", "function", "record", "trigger", "stop" };
     int b = X_TBASE(t), o = 0;
     const struct xctype *c = xct_of(t);
     char in[80];
@@ -5398,7 +5406,7 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
             if (!t || xt_numeric(t) || (t >= XT_VEC2 && t <= XT_VEC4)) continue;
             snprintf(k->whybuf, sizeof k->whybuf, "%c: a%s %s is no number%s", n->k == XN_NEG ? '-' : n->op ? n->op : '+',
                      xan(xty_name(t, tn, sizeof tn)), tn,
-                     t == XT_EPOCH || t == XT_COLOR ? " - int(...) for its number" : t == XT_TEXT ? " (a text is built in its string: \"{a}{b}\")" : "");
+                     t == XT_EPOCH || t == XT_COLOR || t == XT_GENDER ? " - int(...) for its number" : t == XT_TEXT ? " (a text is built in its string: \"{a}{b}\")" : "");
             return xc_fail(k, n, k->whybuf);
         }
         return 1;
@@ -5430,7 +5438,8 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
         snprintf(k->whybuf, sizeof k->whybuf, "a%s %s %s a%s %s%s", xan(xty_name(ta, tn, sizeof tn)), tn,
                  ta == tb ? "has no order - compared with" : "compared with", xan(xty_name(tb, tm, sizeof tm)), tm,
                  ta == XT_EPOCH || tb == XT_EPOCH ? " - epoch.middle, or int(epoch) for its number" :
-                 ta == XT_COLOR || tb == XT_COLOR ? " - color.red, or int(color) for its number" : "");
+                 ta == XT_COLOR || tb == XT_COLOR ? " - color.red, or int(color) for its number" :
+                 ta == XT_GENDER || tb == XT_GENDER ? " - gender.female, gender.male" : "");
         return xc_fail(k, n, k->whybuf);
     }
     default:
@@ -7968,6 +7977,17 @@ internal const char *tl_member_why(const char *file, const char *key, char mod, 
         else if (b < 0 && mod) snprintf(why, cap, "%s %s: no base has %s = { ... } - without %s", word, name, name, word);
         else return NULL;
         return why;
+    }
+    if (mod == 'o' && b >= 0) {   // override const name = value: of its base's kind - a text for a text, a number for a number
+        char va = 0, vb = 0;
+        for (int k = 0; k < g_xsf[fi].nnm; k++) if (!strcmp(g_xsf[fi].nm[k].name, name)) va = g_xsf[fi].nm[k].vk;
+        for (int k = 0; k < g_xsf[b].nnm; k++) if (!strcmp(g_xsf[b].nm[k].name, name)) vb = g_xsf[b].nm[k].vk;
+        static const char *const kn[] = { "a text", "a number", "true or false" };
+        if (va && vb && va != vb) {
+            snprintf(why, cap, "override const %s: %s - %s's %s is %s", name, kn[va == 't' ? 0 : va == 'n' ? 1 : 2], g_xsf[b].cls, name,
+                     kn[vb == 't' ? 0 : vb == 'n' ? 1 : 2]);
+            return why;
+        }
     }
     if (mod == 'm') snprintf(why, cap, "merge is for a record a base has (merge lines = { ... }) - a name a base has: override %s => ...", name);
     else if (b >= 0 && !mod) snprintf(why, cap, "%s has %s - override %s ... replaces it (or a name of its own)", g_xsf[b].cls, name, name);

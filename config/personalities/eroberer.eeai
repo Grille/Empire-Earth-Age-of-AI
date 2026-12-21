@@ -29,18 +29,18 @@ personality = {
     spread = 80%,
 }
 
-// THE FAMILY'S WORDS: a child gives its own (override khan => "the Sultan") - the lines read them, cap(khan) at a
+// THE FAMILY'S WORDS: a child gives its own (override const khan = "the Sultan") - the lines read them, cap(khan) at a
 // sentence's start
-rank => "Khan"              // the title, and once five lands are taken high_rank
-high_rank => "Great Khan"
-house => "Golden"           // the civilization: the Golden Horde (realm), the Golden Empire
-realm => "Horde"
-khan => "the Khan"          // how the conqueror speaks of itself: "The Khan does not forget."
-riders => "riders"          // its army: "my riders"
-horde => "horde"            // its people under arms: "a place in my horde"
-steppe => "steppe"          // where it comes from: "The steppe is wide"
-out_there => "on the steppe" // out there: "On the steppe, weakness is a death sentence"
-female => me.gender == "female"
+const rank = "Khan"              // the title, and once five lands are taken high_rank
+const high_rank = "Great Khan"
+const house = "Golden"           // the civilization: the Golden Horde (realm), the Golden Empire
+const realm = "Horde"
+const khan = "the Khan"          // how the conqueror speaks of itself: "The Khan does not forget."
+const riders = "riders"          // its army: "my riders"
+const horde = "horde"            // its people under arms: "a place in my horde"
+const steppe = "steppe"          // where it comes from: "The steppe is wide"
+const out_there = "on the steppe" // out there: "On the steppe, weakness is a death sentence"
+female => me.gender == gender.female
 he => female ? "she" : "he"         // the Khan in the third person
 his => female ? "her" : "his"
 him => female ? "her" : "him"

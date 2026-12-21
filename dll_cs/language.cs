@@ -29,6 +29,7 @@ static class language_functions {
 struct text { }
 struct epoch { }
 struct color { }
+struct gender { }
 struct unit_type { }
 struct vec2 { public static vec2 operator *(vec2 v, double f) => default; }   // a size's default as an expression: aoc * 1.5
 struct vec3 { }

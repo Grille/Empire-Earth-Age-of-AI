@@ -55,7 +55,7 @@ personality = {
     name = "Ines",
     title => epoch < epoch.renaissance ? "Captain" : "Admiral",
     civilization => "Free Harbours",
-    color = ["lightblue", "cyan"],
+    color = [color.lightblue, color.cyan],
     aggression = 40%,
     loyalty = 70%,
     character = "A sea captain: dry humour, proud of her fleet, keeps her word.",
@@ -540,7 +540,8 @@ merge lines = {                      // its own lines first, the knights' and co
 A class's names are its **members**; its bases' are its own too. What it writes of a base's:
 
 - **A name or function** the base has: `override name => ...` replaces it - everywhere, the base's lines see it too
-  (`many_dead` written so changes what computer's lines count as many). Without `override` it is a mistake, as is
+  (`many_dead` written so changes what computer's lines count as many). A **const** the same way: `override const
+  name = value` (a family's words and numbers: `override const dear = "cousin"`). Without `override` it is a mistake, as is
   `override` where no base has the name.
 - **A record** the base has (`lines`, `decide`, `personality`, `style`, `priorities`, `prompt`, a record of its own):
   `merge lines = { ... }` - its entries replace the base's by key, the rest stay the base's; a line with nothing to
@@ -558,7 +559,8 @@ on each other.
 
 **A family**: several characters that play alike, with one set of lines. The abstract base holds the lines, the rules
 and the fields; a child is a few lines - its `name`, `gender`, `color`, `character`, a trait or two - and the family's
-**words**, names the lines read, given anew with `override`. `fuchs.eeai` and `livia.eeai`:
+**words** and **numbers**, consts the lines and rules read, given anew with `override const`. `fuchs.eeai` and
+`lucius.eeai`:
 
 ```
 // fuchs.eeai (abstract class fuchs : computer)
@@ -568,9 +570,10 @@ personality = {
     civilization => conquered >= 5 ? "{house} Empire" : "{house} Court",
     ...
 }
-house => "Silver"     // the court's name
-dear => "darling"     // how the other is addressed
-female => me.gender == "female"
+const house = "Silver"     // the court's name
+const dear = "darling"     // how the other is addressed
+const page = 6             // the family's numbers too: slights before the account is called in (on_second)
+female => me.gender == gender.female   // a name: worked out for whoever speaks
 lady => female ? "lady" : "gentleman"
 merge lines = {
     threaten => "{cap(dear)} {them}, peace is such an expensive habit. A small gift - or must I be cross with you?",
@@ -580,14 +583,14 @@ merge lines = {
 
 ```
 // lucius.eeai: class lucius : fuchs
-merge personality = { name = "Lucius", gender = "male", color = ["silver", "darkgrey"], aggression = 70%, character = "...", }
-override house => "Iron"
-override dear => "cousin"
-override page => 4       // the family's numbers too: his account is full sooner (on_second)
+merge personality = { name = "Lucius", gender = gender.male, color = [rgb(55, 100, 170), color.silver], aggression = 70%, character = "...", }
+override const house = "Iron"
+override const dear = "cousin"
+override const page = 4       // his account is full sooner
 ```
 
 A family's children need not be kin: `eroberer.eeai`'s are three conquerors of their own lands, its words their
-ranks and armies (`override khan => "the Sultan"`, `override riders => "mamluks"`), and a child may override a rule
+ranks and armies (`override const khan = "the Sultan"`, `override const riders = "mamluks"`), and a child may override a rule
 of the family too (Tomyris: `override blood_feud(p) => p.kills(me, units) > many_dead`).
 
 A word that may start a sentence is written `{cap(dear)}` there: `cap(t)`, t with a capital first letter. A word that
@@ -639,7 +642,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 |---|---|
 | `X.name` | its name - the same as the player itself in a text: {them} = {them.name} (an AI's with its title: "King Brann") |
 | `X.title` | an AI's title as its personality's title =&gt; gives it now ("King" - worked out every 10 s) - nothing without one |
-| `X.gender` | an AI's gender as its personality's gender = gives it: "female", "male" - "" without one (a human, the game's own computer player): {me.gender == "female" ? "Queen" : "King"} |
+| `X.gender` | an AI's gender as its personality's gender = gives it: gender.female, gender.male - none without one (a human, the game's own computer player; "" in a text): {me.gender == gender.female ? "Queen" : "King"}, {me.gender} "female" |
 | `X.soldiers` | its soldiers (all numbers of units are counted every 10 seconds) |
 | `X.citizens` | its citizens |
 | `X.population` | its units: soldiers and citizens - to scale a number to the game's stage: population_limit, max_population |
@@ -868,7 +871,7 @@ value: `{epoch}` is always the speaker's epoch, wherever it stands.
 | `name` | The player's name in the game - who it is: `"Temur"`, or a list in order of preference - the first no other player has: `["Temur", "Batu"]`; all taken (more AIs than personalities), the first with a number: "Temur II", "III" ... An expression worked out once, when the AI takes the personality, like `color` (constants, `chance()`, `pick()`, `language`, the file's names): `pick(["Gunther", "Roland"])`. A loaded game finds the personality again by the name - any text its `name` holds, also with its number, after a title or not |
 | `title` | A title before the name: "Khan" makes "Khan Temur". An expression of the game, worked out again every 10 s - written `title => ...`: `epoch < epoch.dark ? "Chieftain" : epoch < epoch.industrial ? "King" : "General"`, `me.territories`, the file's fields (`conquests >= 5 ? "Great Khan" : "Khan"`). A new title is the situation `title` (not the first one, at the start); nothing or `""`: no title. Its draws (`pick()`, `chance()`) are the same each time it is worked out: a title does not flicker. Title and name at most 40 characters together; `X.title` is the title alone |
 | `civilization` | The name of its civilization as the game shows it, instead of the one it plays (that one stays in `X.civilization_en`) - an expression of the game like `title`, worked out again every 10 s: `conquests >= 5 ? "Golden Empire" : "Golden Horde"`; nothing or `""`: the name stays as it shows |
-| `color` | Favoured colours on random maps, the first free one wins: `["blue", "cyan"]` - blue, red, yellow, magenta, orange, green, cyan, darkred, darkgrey, purple, grey, silver, lightyellow, lime, lightblue, pink (or the German names, or a number 1..17 as `them.color` has it: `color.red` or `2`, not `"2"`), or a colour of its own: `rgb(128, 64, 0)` (0 to 255 each) or `vec(0.5, 0.25, 0)` - `[rgb(128, 64, 0), "orange"]`: its brown, orange when another AI has it. The game draws such a colour like the table's everywhere and keeps it in a save; `them.color` of a player with one is nothing (no name, no number). An expression like any other, worked out when the game starts - before there are players, so only constants, `chance()`, `rnd()`, `language` and the file's names: `chance(50%) ? ["red", "orange"] : ["grey"]`, `language == "de" ? color.yellow : color.blue` |
+| `color` | Favoured colours on random maps, the first free one wins: `[color.blue, color.cyan]` - one of the game's, `color.` blue, red, yellow, magenta, orange, green, cyan, darkred, darkgrey, purple, grey, silver, lightyellow, lime, lightblue, pink, darkgrey2 (a text, `"blue"`, or a number, `2`, is a mistake), or a colour of its own: `rgb(128, 64, 0)` (0 to 255 each) or `vec(0.5, 0.25, 0)` - `[rgb(128, 64, 0), color.orange]`: its brown, orange when another AI has it. The game draws such a colour like the table's everywhere and keeps it in a save; `them.color` of a player with one is nothing (no name, no number). An expression like any other, worked out when the game starts - before there are players, so only constants, `chance()`, `rnd()`, `language` and the file's names: `chance(50%) ? [color.red, color.orange] : [color.grey]`, `language == "de" ? color.yellow : color.blue` |
 | `aggression` | 0% to 100% - written with the %: `aggression = 60%` (50% when left out): betrays, refuses peace |
 | `loyalty` | keeps its alliances; a vassal under 50% rebels against its lord once it has served 10 minutes and is clearly stronger than its lord's side (1 + 2 x (loyalty + 100% - pride) times: loyalty 35% and pride 80% 2.1 times) - with or without the language model |
 | `pride` | how long it holds a grudge and refuses peace after a declaration of war (pride x 5 minutes: 60% 3 minutes), how long it fights on before it capitulates, how soon it rebels as a vassal |
@@ -878,7 +881,7 @@ value: `{epoch}` is always the speaker's epoch, wherever it stands.
 | `talk` | how often it says the lines that are not always said |
 | `air_force`, `navy`, `early_anti_air`, `pressure`, `defences`, `spread` | Its leanings, 0% to 100% like the traits (50% when left out), read with `strategy_plans` in ageofai.ini: what it puts into each - the air force, the warships, the anti-air it builds before any aircraft is seen (0%: only in answer to them), the army's share of the income (high: early pressure, low: the economy first), the towers and walls along its borders (sooner, with less stone in the bank), the claims of empty territories (high: wide, low: compact) - and how likely it picks a plan that puts more into it. Every AI picks a plan at the start (balanced, air power, sea power, guarded, pressure, economy first, fortress, expansion) by its leanings and by chance, and changes it when the fighting shows its plan brings back too little; `hitzkopf.eeai`: `pressure = 85%`, `early_anti_air = 20%` |
 | `character` | For the AI voice: who this is, in a few words - the model plays it |
-| `gender` | `"female"` or `"male"` (left out: none) - `X.gender`, for the lines' words (a family's titles: `female ? "Queen" : "King"`), the language model (told whether it is a woman or a man) and the translations to come |
+| `gender` | `gender.female` or `gender.male` (left out: none; a text is a mistake) - `X.gender`, for the lines' words (a family's titles: `female ? "Queen" : "King"`), the language model (told whether it is a woman or a man) and the translations to come |
 
 `style = { ... }` is **experimental** and only read with `ai_style=1` in ageofai.ini (off by default: every AI plays the same,
 tested way). Its keys are ageofai.ini settings that replace the difficulty's values for this AI - those the mod's own

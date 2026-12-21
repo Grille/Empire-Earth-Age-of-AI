@@ -9,8 +9,8 @@ class lucius : fuchs   // a personality: an AI may get it - fuchs.eeai its famil
 
 merge personality = {
     name = "Lucius",
-    gender = "male",
-    color = [rgb(55, 100, 170), "silver", "darkgrey"],
+    gender = gender.male,
+    color = [rgb(55, 100, 170), color.silver, color.darkgrey],
     aggression = 70%,
     pride = 60%,
     greed = 45%,
@@ -24,8 +24,8 @@ merge personality = {
 }
 
 // the family's words: the Iron Court, and a monarch's "cousin" for everyone he speaks to
-override house => "Iron"
-override dear => "cousin"
+override const house = "Iron"
+override const dear = "cousin"
 // his account is full at 4 (two wars declared on him) and called in sooner
-override page => 4
-override settle => 30%
+override const page = 4
+override const settle = 30%

@@ -381,10 +381,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
 }
 
 // WHAT A BUILDER DOES OF ITS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), with a builder's care
-// THE FAMILY'S NUMBERS: a child gives its own (override wars_at_once => 2)
-wars_at_once => 1   // wars it fights at a time: while it fights that many it starts no other - it only threatens, and
+// THE FAMILY'S NUMBERS: a child gives its own (override const wars_at_once = 2)
+const wars_at_once = 1   // wars it fights at a time: while it fights that many it starts no other - it only threatens, and
                     // then only if it bluffs
-ally_at => 100%     // an alliance sought against an enemy this strong against its own strength (eeaimod's: 150%)
+const ally_at = 100%     // an alliance sought against an enemy this strong against its own strength (eeaimod's: 150%)
 override second_front() {
     let n = 0
     for p in players {

@@ -10,8 +10,8 @@ class tomyris : eroberer   // a personality: an AI may get it - eroberer.eeai it
 
 merge personality = {
     name = "Tomyris",
-    gender = "female",
-    color = [rgb(0, 150, 125), "cyan", "lightblue"],
+    gender = gender.female,
+    color = [rgb(0, 150, 125), color.cyan, color.lightblue],
     aggression = 80%,
     pride = 70%,
     greed = 20%,
@@ -27,9 +27,9 @@ merge personality = {
 }
 
 // the family's words: a queen, the Saka
-override rank => "Queen"
-override high_rank => "Queen of Queens"
-override house => "Saka"
-override khan => "the Queen"
+override const rank = "Queen"
+override const high_rank = "Queen of Queens"
+override const house = "Saka"
+override const khan = "the Queen"
 // her dead: one who has destroyed more of hers than a skirmish costs gets neither peace nor an alliance
 override blood_feud(p) => p.kills(me, units) > many_dead

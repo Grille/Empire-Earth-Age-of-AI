@@ -14,7 +14,7 @@ import lang_read   # noqa: E402
 OUT = os.path.join(lang_read.ROOT, 'dll', 'game_script', 'lang.h')
 KINDS = ('player', 'game', 'slot', 'unit')   # relations.c's XK_ order: k_xk_<kind> each
 OWN = {'int': 'XT_INT', 'float': 'XT_FLOAT', 'bool': 'XT_BOOL', 'text': 'XT_TEXT', 'vec2': 'XT_VEC2', 'vec3': 'XT_VEC3',
-       'vec4': 'XT_VEC4', 'epoch': 'XT_EPOCH', 'color': 'XT_COLOR', 'unit_type': 'XT_UTYPE', 'function': 'XT_FN',
+       'vec4': 'XT_VEC4', 'epoch': 'XT_EPOCH', 'color': 'XT_COLOR', 'gender': 'XT_GENDER', 'unit_type': 'XT_UTYPE', 'function': 'XT_FN',
        'record': 'XT_REC', 'trigger': 'XT_TRIG', 'player': 'XK_PLAYER', 'game': 'XK_GAME', 'slot': 'XK_SLOT', 'unit': 'XK_UNIT',
        'void': 'X_ANY', 'any': 'X_ANY', 'filter': 'X_ANY'}
 

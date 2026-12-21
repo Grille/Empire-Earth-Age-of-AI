@@ -1,4 +1,4 @@
-// THE GAME'S CONSTANTS in the text language: epoch.copper, resource.gold, color.red, kind.towers, unit.citizen
+// THE GAME'S CONSTANTS in the text language: epoch.copper, resource.gold, color.red, gender.female, kind.towers, unit.citizen
 // (script/host.h constant) - the language itself has none.
 // epoch.<name>: an epoch's number, in every language the same (the names the game's own are in another language)
 internal const char *const k_epoch_const[15] = { "prehistoric", "stone", "copper", "bronze", "dark", "middle", "renaissance",
@@ -21,6 +21,11 @@ internal int ee_constant(const char *name, struct xval *v) {
         if (k < 0) return 0;
         xnum(v, k + 1);
         return 2;
+    }
+    if (!strncmp(name, "gender.", 7)) {   // gender.female: 1 (and "female"), gender.male: 2 - as X.gender has it
+        static const char *const g[2] = { "female", "male" };
+        for (int k = 0; k < 2; k++) if (x_name_eq(name + 7, g[k])) { xdual_kept(v, k + 1, g[k]); return 2; }
+        return 0;
     }
     if (!strncmp(name, "resource.", 9)) {   // resource.gold: 4 (and "gold"); resource.all: 0 - each of them
         if (x_name_eq(name + 9, "all")) { xdual_kept(v, 0, "all"); return 2; }

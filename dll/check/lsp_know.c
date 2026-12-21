@@ -442,7 +442,7 @@ internal const char *lsp_type_text(int t, char *out, int cap) {   // a type as t
     int base = X_TBASE(t), list = (t & X_LIST_OF) != 0;
     const char *n = base == XT_INT ? "int" : base == XT_FLOAT ? "float" : base == XT_BOOL ? "bool" : base == XT_TEXT ? "text" :
                     base == XT_VEC2 ? "vec2" : base == XT_VEC3 ? "vec3" : base == XT_VEC4 ? "vec4" : base == XT_EPOCH ? "epoch" :
-                    base == XT_COLOR ? "color" : base == XT_UTYPE ? "unit type" : base == XT_TRIG ? "trigger" :
+                    base == XT_COLOR ? "color" : base == XT_GENDER ? "gender" : base == XT_UTYPE ? "unit type" : base == XT_TRIG ? "trigger" :
                     base == XK_PLAYER ? "player" : base == XK_UNIT ? "unit" : base == XK_GAME ? "game" : base == XK_SLOT ? "slot" : "";
     snprintf(out, (size_t)cap, "%s%s%s", list ? "list of " : "", n, *n && (t & X_NULLABLE) ? "?" : "");
     return out;
@@ -512,7 +512,8 @@ internal const char *const k_lsp_pers_doc[][2] = {
     { "title", "A title before the name (\"Khan\" makes \"Khan Temur\") - worked out every 10 s from the game: `epoch < epoch.dark ? \"Chieftain\" : \"King\"`. A new title is the situation `title`." },
     { "civilization", "Its civilization's name as the game shows it - worked out every 10 s, like the title." },
     { "character", "For the AI voice ([llm]): who this is, in a few words - the model plays it." },
-    { "color", "Favoured colours on random maps, the first free one wins: `[\"blue\", \"cyan\"]`, `color.red`, `rgb(128, 64, 0)`." },
+    { "color", "Favoured colours on random maps, the first free one wins: `[color.blue, color.cyan]`, `rgb(128, 64, 0)`, `[rgb(128, 64, 0), color.orange]`." },
+    { "gender", "`gender.female` or `gender.male` (left out: none): `X.gender` - for words in the lines (`female ? \"Queen\" : \"King\"`), the model's intro, the translations." },
     { "aggression", "0% to 100%: betrays, refuses peace" }, { "loyalty", "0% to 100%: keeps its alliances; a vassal under 50% rebels" },
     { "pride", "0% to 100%: how long it holds a grudge, fights on, serves" }, { "greed", "0% to 100%: what a tribute is worth to it" },
     { "forgiveness", "0% to 100%: how fast a grudge fades, how little a betrayal costs a player its trust" }, { "caution", "0% to 100%: capitulates earlier, pays more, trusts a new ally later" },
@@ -728,6 +729,7 @@ internal void lsp_members(struct lsp_items *it, const char *base) {
     }
     if (!strcmp(base, "epoch")) for (int i = 0; i < 15; i++) { char d[32]; snprintf(d, sizeof d, "epoch %d", i + 1); lsp_item(it, k_epoch_const[i], 20, d, NULL, NULL, 0, d + 6); }
     if (!strcmp(base, "color")) for (int i = 0; i < 17; i++) { char d[32]; snprintf(d, sizeof d, "colour %d", i + 1); lsp_item(it, k_color_names[i][0], 20, d, NULL, NULL, 0, NULL); }
+    if (!strcmp(base, "gender")) { lsp_item(it, "female", 20, "gender 1", NULL, NULL, 0, NULL); lsp_item(it, "male", 20, "gender 2", NULL, NULL, 0, NULL); }
     if (!strcmp(base, "resource")) { for (int i = 0; i < 5; i++) lsp_item(it, k_resource_const[i], 20, "a resource", NULL, NULL, 0, NULL); lsp_item(it, "all", 20, "every resource", NULL, NULL, 0, NULL); }
     if (!strcmp(base, "kind")) for (int i = 0; i < UNIT_KINDS; i++) if (k_kind_ident[i] && *k_kind_ident[i]) lsp_item(it, k_kind_ident[i], 20, "a kind of unit (the game's family, every epoch's)", NULL, NULL, 0, NULL);
     if (!strcmp(base, "word")) for (int i = 0; i < N_WORDS; i++) lsp_item(it, k_words[i], 21, "a word of language.eeai, in the game's language", NULL, NULL, 0, NULL);
@@ -811,7 +813,7 @@ internal void lsp_complete(int d, int line, int ch, struct lsb *out) {
     else if (at.kind == LW_CLASS) lsp_classes(&it);
     else if (at.kind == LW_MEMBER && lsp_ns_members(&it, at.base)) ;   // a namespace's (aoai.word., unitkinds.)
     else if (at.kind == LW_MEMBER) {   // by the type of what stands before the dot (check/lsp_refs.c) - in a text file
-        int guess = !at.script && (lsp_base_kind(at.base) || !strcmp(at.base, "epoch") || !strcmp(at.base, "color") ||   // only
+        int guess = !at.script && (lsp_base_kind(at.base) || !strcmp(at.base, "epoch") || !strcmp(at.base, "color") || !strcmp(at.base, "gender") ||   // only
                     !strcmp(at.base, "resource") || !strcmp(at.base, "kind") || !strcmp(at.base, "word"));              // where
         if (guess || !lsp_typed_members(d, line, ch, at.script, &it)) lsp_members(&it, at.base);                     // the name
     }                                                                                                                // doesn't tell

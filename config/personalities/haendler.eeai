@@ -392,8 +392,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
 // WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), by his books
 // partners by what they paid him: a good customer before others, a big spender before anyone
 override ally_score(p) => me.opinion(p) + me.attitude(p, "ally") + (p.tribute(me) > big_tribute ? 40% : p.tribute(me) > 0 ? 20% : 0)
-// THE FAMILY'S NUMBERS: a child gives its own (override cost_ratio => 100%)
-cost_ratio => 150%   // a war is bad business once its losses are this much of what it takes from the enemy
+// THE FAMILY'S NUMBERS: a child gives its own (override const cost_ratio = 100%)
+const cost_ratio = 150%   // a war is bad business once its losses are this much of what it takes from the enemy
 // a war that costs more than it brings is bad business: peace offered once it has gone on for 10 minutes and the losses
 // in the last 10 are 10 or more and cost_ratio of what was taken from them - as in a quiet war; a good customer's sooner
 override quiet_peace_score(p) {

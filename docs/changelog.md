@@ -643,11 +643,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `persona.fuchs` is a mistake now), and `eroberer.eeai` the conquerors' family of Khan Temur (`temur.eeai`,
   `persona.temur`, `personality_P2=temur`), Queen Tomyris and Sultan Arslan; `baumeister.eeai`, `haendler.eeai`,
   `hitzkopf.eeai` and `ritter.eeai` the families of Hedda, Benedict, Brann and Gunther (`persona.hedda` ...) and their
-  new children. `decide.peace_score`'s number is the
-  name `peace_base` now, for a personality's own to build on (`blood_feud(them) ? -100% : peace_base`). A child sets its name, gender, colours, character and the family's words
-  (`override dear => "my friend"`) - the same lines then sound like someone else. New for it: the `gender` key of
-  `personality` and `X.gender` ("female", "male", "" without one; the language model is told it too), and `cap(t)`
-  for a word at a sentence's start (`"{cap(dear)} {them}, ..."`). Fixed for it: a base's lines and `decide` keys
+  new children. `decide.peace_score`'s number is the name `peace_base` now, for a personality's own to build on
+  (`blood_feud(them) ? -100% : peace_base`). A child sets its name, gender, colours, character and the family's words
+  and numbers, consts (`override const dear = "my friend"`) - the same lines then sound like someone else. New for it:
+  the `gender` key of `personality` and `X.gender`, a type of its own like `color`: `gender = gender.female`,
+  `me.gender == gender.male` (a text there is a mistake, `gender.femal` an unknown name; in a line it reads "female",
+  nothing without one; the language model is told it too), and `cap(t)` for a word at a sentence's start
+  (`"{cap(dear)} {them}, ..."`). An `override const` keeps its base's kind of value (a text for a text).
+- **`color =` takes colours only:** `[rgb(140, 70, 90), color.purple]` - one of the game's by its constant
+  (`color.darkred`), or one of its own. A colour's name as a text (`"darkred"`, the German ones too) or a bare number
+  is a mistake now, with the constant to write instead. Fixed for it: a base's lines and `decide` keys
   were worked out with the base's own names, so an `override` of a name they use did not reach them - they see the
   child's now, as the README always said.
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one

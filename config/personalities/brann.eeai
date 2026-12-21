@@ -8,8 +8,8 @@ class brann : hitzkopf   // a personality: an AI may get it - hitzkopf.eeai its 
 
 merge personality = {
     name = "Brann",
-    gender = "male",
-    color = [rgb(100, 120, 20), "green", "lime"],
+    gender = gender.male,
+    color = [rgb(100, 120, 20), color.green, color.lime],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character = "A loud, hot-headed tribal chieftain who loves a brawl: shouts, laughs, insults, forgets a grudge as fast as he picks one.",
 }

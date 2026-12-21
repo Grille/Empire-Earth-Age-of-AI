@@ -66,6 +66,8 @@ expression = [
     {'name': 'invalid.illegal.unknown-epoch.eeaimod', 'match': r'\bepoch\.[A-Za-z_][\w.]*'},
     {'name': 'support.constant.color.eeaimod', 'match': r'\bcolor\.(?:' + '|'.join(colors) + r')\b(?!\.)'},
     {'name': 'invalid.illegal.unknown-color.eeaimod', 'match': r'\bcolor\.[A-Za-z_][\w.]*'},
+    {'name': 'support.constant.gender.eeaimod', 'match': r'\bgender\.(?:female|male)\b(?!\.)'},
+    {'name': 'invalid.illegal.unknown-gender.eeaimod', 'match': r'\bgender\.[A-Za-z_][\w.]*'},
     {'name': 'support.constant.resource.eeaimod', 'match': r'\bresource\.(?:' + '|'.join(resources) + r')\b(?!\.)'},
     {'name': 'invalid.illegal.unknown-resource.eeaimod', 'match': r'\bresource\.[A-Za-z_][\w.]*'},
     {'name': 'support.constant.unit-type.eeaimod', 'match': r'\bunit\.(?:' + '|'.join(unit_ids) + r')\b(?!\.)'},   # docs/units.md

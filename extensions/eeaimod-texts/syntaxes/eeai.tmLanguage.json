@@ -695,6 +695,14 @@
           "match": "\\bcolor\\.[A-Za-z_][\\w.]*"
         },
         {
+          "name": "support.constant.gender.eeaimod",
+          "match": "\\bgender\\.(?:female|male)\\b(?!\\.)"
+        },
+        {
+          "name": "invalid.illegal.unknown-gender.eeaimod",
+          "match": "\\bgender\\.[A-Za-z_][\\w.]*"
+        },
+        {
           "name": "support.constant.resource.eeaimod",
           "match": "\\bresource\\.(?:food|wood|stone|gold|iron|all)\\b(?!\\.)"
         },
@@ -998,6 +1006,14 @@
         {
           "name": "invalid.illegal.unknown-color.eeaimod",
           "match": "\\bcolor\\.[A-Za-z_][\\w.]*"
+        },
+        {
+          "name": "support.constant.gender.eeaimod",
+          "match": "\\bgender\\.(?:female|male)\\b(?!\\.)"
+        },
+        {
+          "name": "invalid.illegal.unknown-gender.eeaimod",
+          "match": "\\bgender\\.[A-Za-z_][\\w.]*"
         },
         {
           "name": "support.constant.resource.eeaimod",

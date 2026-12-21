@@ -29,12 +29,12 @@ personality = {
 }
 
 // the knight weighs a foe by his strength - and spares the one who cannot stand
-// THE FAMILY'S WORDS: a child gives its own (override knights => "samurai") - the lines read them
-knights => "knights"    // its warriors: "my knights"
-knight => "knight"      // one of them, and itself: "A knight answers"
-god => "God"            // what it swears by: "May God forgive me"
+// THE FAMILY'S WORDS: a child gives its own (override const knights = "samurai") - the lines read them
+const knights = "knights"    // its warriors: "my knights"
+const knight = "knight"      // one of them, and itself: "A knight answers"
+const god = "God"            // what it swears by: "May God forgive me"
 // THE FAMILY'S NUMBERS
-mercy => 50%            // peace offered to an enemy whose side is under this share of its strength
+const mercy = 50%            // peace offered to an enemy whose side is under this share of its strength
 
 worthy => them.strength > me.strength
 outmatched => them.strength * 2 < me.strength
