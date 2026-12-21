@@ -17,10 +17,11 @@ tells at its start; the log names every linked folder (`# texts: ... is ... (fol
 
 | File | What it is |
 |---|---|
-| `eroberer.eeai`, `haendler.eeai`, ... | One personality each (`class eroberer : computer`): a name, colours, character traits and the lines it says |
+| `haendler.eeai`, `ritter.eeai`, ... | One personality each (`class haendler : computer`): a name, colours, character traits and the lines it says |
 | `fuchs.eeai`, `livia.eeai`, `lucius.eeai` | A family and its children: `fuchs.eeai` (`abstract class fuchs : computer`) holds the schemers' books, rules and lines, no AI gets it itself; `livia.eeai` (`class livia : fuchs`) is Princess Livia - her name, gender, colours and character, the rest the family's -, `lucius.eeai` Prince Lucius, the same family with words, traits and numbers of his own (below, "A family") |
+| `eroberer.eeai`, `temur.eeai`, `tomyris.eeai`, `arslan.eeai` | The conquerors, a family the same way: `eroberer.eeai` (`abstract class eroberer : computer`) holds the rules, the tally of conquests and the lines, its children are Khan Temur, Queen Tomyris (no peace with whoever killed many of hers) and Sultan Arslan (his mamluks, the desert, a lighter yoke) - no kin of each other, one family of play |
 | `_template.eeai` | An empty personality with every key, to copy |
-| `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`. AIs without a personality speak with it |
+| `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`, `peace_base`. AIs without a personality speak with it |
 | `mod/prompt.eeai` | What the mod tells the language model (`[llm]` in ageofai.ini): who the AI is, the game as it stands, the situations, the tools - for every personality that doesn't say it its own way |
 | `mod/system.eeai` | The system lines the mod shows you (white, from nobody in particular) |
 
@@ -582,6 +583,10 @@ override dear => "cousin"
 override page => 4       // the family's numbers too: his account is full sooner (on_second)
 ```
 
+A family's children need not be kin: `eroberer.eeai`'s are three conquerors of their own lands, its words their
+ranks and armies (`override khan => "the Sultan"`, `override riders => "mamluks"`), and a child may override a rule
+of the family too (Tomyris: `override blood_feud(p) => p.kills(me, units) > many_dead`).
+
 A word that may start a sentence is written `{cap(dear)}` there: `cap(t)`, t with a capital first letter. A word that
 depends on who speaks follows `me.gender` (`lady`, the titles): a brother says the same lines as his sister.
 
@@ -923,6 +928,10 @@ decide = {
     peace_score => them.rank == 1 ? 50% : opinion,
 }
 ```
+
+eeaimod's number has a name of its own, `peace_base` (`mod/computer.eeai`), for a personality's to build on: the
+conquerors' (`eroberer.eeai`) is `peace_score => blood_feud(them) ? -100% : peace_base` - eeaimod's, but never with a
+blood feud.
 
 Whom it asks for an alliance itself (`seek_ally`, `ally_score` until 2026-12-20) is its `on_second()`'s, below. What
 stays the mod's: how long an offer stands, how it is answered - and no peace within pride x 5 minutes of a declaration
@@ -1282,9 +1291,10 @@ override on_second() {
   (`by_score(players, scores)`), and one the mod refuses (asked lately, an ally of its can't stand them) passes the
   question to the next.
 - Each of eeaimod's personalities has rules of its own at the end of its file, a few overrides each: Hedda wages one
-  war at a time (`second_front()`: anyone fighting her) and seeks allies against an enemy as strong as she is; Temur
-  asks help only against one twice his strength and never of a weakling, demands the knee of every weakling at war
-  with him, fought or not, and makes peace only with the worthy; Benedict courts those who paid him and offers peace
+  war at a time (`second_front()`: anyone fighting her) and seeks allies against an enemy as strong as she is; the
+  conquerors (Temur, Tomyris, Arslan) ask help only against one twice their strength and never of a weakling, demand
+  the knee of every weakling at war with them, fought or not, and make peace only with the worthy - Tomyris never with
+  one who killed many of hers; Benedict courts those who paid him and offers peace
   in a war that costs him more than it brings; Brann, once nobody has fought him for 10 minutes, declares war on the
   biggest he is at peace with, and offers peace after a good brawl; Gunther never betrays or leaves an ally, offers
   the beaten peace and an oathbreaker nothing; Livia goes by her books.

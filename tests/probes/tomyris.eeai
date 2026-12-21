@@ -1,0 +1,25 @@
+// tomyris.eeai: Queen Tomyris's blood feud (config/personalities/tomyris.eeai: no peace or alliance with one who has
+// killed more of hers than many_dead). Base ini random_map=Plains,map_scale=medium,ai_count=3,seed=11,game_seed=11,
+// dice_seed=11,first_contact=0,ai_diplomacy=1,quit_minutes=3.5. P2 is Tomyris, at war with P3 from 30 s; P3 gets 30
+// War Elephants beside 100 of her citizens. What to read at 3 min: the "texts eval" lines - blood_feud(them) 1,
+// me.peace_will(them) about -100% (she refuses peace), ally_score(them) -100%; with persona.temur in her place 0, its
+// peace_base and above.
+using aoai.game
+
+game.setup(() => {
+    game.slot(2).persona = persona.tomyris
+})
+
+wait_until(0.5min)
+diplo(2, 3, 1)
+let p2 = player(2)
+let home = p2.units([unit.b_capitol, unit.b_town_center])[1].pos
+player(3).spawn(unit.cav04_war_elephant, vec(home.x - 6, home.y - 10), 30)
+p2.spawn(unit.citizen, vec(home.x - 5, home.y - 9), 100)
+wait_until(3min)
+cmd("texts eval 2 3 them.kills(me, units)")
+cmd("texts eval 2 3 many_dead")
+cmd("texts eval 2 3 blood_feud(them)")
+cmd("texts eval 2 3 peace_base")
+cmd("texts eval 2 3 me.peace_will(them)")
+cmd("texts eval 2 3 ally_score(them)")

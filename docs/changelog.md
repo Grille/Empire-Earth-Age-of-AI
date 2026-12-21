@@ -325,6 +325,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **New personality - Prince Lucius:** Livia's elder brother keeps the same book of slights and favours, but he is
   colder and prouder, puts his army on land rather than in the air, and calls an account in sooner: two wars declared
   on him are enough. He calls everyone "cousin".
+- **New personalities - Queen Tomyris and Sultan Arslan:** two conquerors who play as Khan Temur does - the same
+  contempt for weaklings, the same demands - each in their own words. Queen Tomyris of the Saka, colder still, never
+  makes peace or an alliance with anyone who has killed many of her warriors. Sultan Arslan of the Lion Sultanate
+  sends his mamluks out of the desert; he asks the weak to kneel sooner but takes only a quarter of what they gather,
+  not half, and builds a few more ships and walls.
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival
@@ -621,7 +626,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `override`). Each shipped personality has a few such overrides at the end of its file, to start from.
 - **Families of personalities.** A personality can be the child of an abstract family that holds the lines, rules and
   fields: `fuchs.eeai` is now the schemers' family and `livia.eeai` Princess Livia (`persona.livia` in scripts;
-  `persona.fuchs` is a mistake now). A child sets its name, gender, colours, character and the family's words
+  `persona.fuchs` is a mistake now), and `eroberer.eeai` the conquerors' family of Khan Temur (`temur.eeai`,
+  `persona.temur`, `personality_P2=temur`), Queen Tomyris and Sultan Arslan. `decide.peace_score`'s number is the
+  name `peace_base` now, for a personality's own to build on (`blood_feud(them) ? -100% : peace_base`). A child sets its name, gender, colours, character and the family's words
   (`override dear => "my friend"`) - the same lines then sound like someone else. New for it: the `gender` key of
   `personality` and `X.gender` ("female", "male", "" without one; the language model is told it too), and `cap(t)`
   for a word at a sentence's start (`"{cap(dear)} {them}, ..."`). Fixed for it: a base's lines and `decide` keys

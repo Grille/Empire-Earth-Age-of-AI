@@ -8,7 +8,7 @@ using aoai.game
 
 game.setup(() => {
     game.slot(2).persona = persona.baumeister
-    game.slot(3).persona = persona.eroberer
+    game.slot(3).persona = persona.temur
     game.slot(4).persona = persona.haendler
     game.slot(5).persona = persona.hitzkopf
     game.slot(6).persona = persona.ritter

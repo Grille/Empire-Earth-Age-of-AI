@@ -1,0 +1,35 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Queen Tomyris of the Saka Horde: a conqueror of eroberer.eeai - its rules, its tally, its lines -, a queen of the
+// steppe's horse archers. Colder than Temur, and she never forgets her dead: who has killed many of hers gets
+// neither peace nor an alliance from her (blood_feud).
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class tomyris : eroberer   // a personality: an AI may get it - eroberer.eeai its family
+
+merge personality = {
+    name = "Tomyris",
+    gender = "female",
+    color = ["cyan", "lightblue"],
+    aggression = 80%,
+    pride = 70%,
+    greed = 20%,
+    forgiveness = 5%,
+    caution = 35%,
+    talk = 45%,
+    // leanings (strategy_plans): riders, and the land wide - a little less of everything else
+    pressure = 75%,
+    spread = 70%,
+    navy = 25%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A queen of the steppe's horse archers: few words, cold courtesy, contempt for the soft, and a vengeance that never forgets a warrior lost.",
+}
+
+// the family's words: a queen, the Saka
+override rank => "Queen"
+override high_rank => "Queen of Queens"
+override house => "Saka"
+override khan => "the Queen"
+// her dead: one who has destroyed more of hers than a skirmish costs gets neither peace nor an alliance
+override blood_feud(p) => p.kills(me, units) > many_dead

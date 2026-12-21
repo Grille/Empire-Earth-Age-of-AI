@@ -1,0 +1,45 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Sultan Arslan of the Lion Sultanate: a conqueror of eroberer.eeai - its rules, its tally, its lines -, a desert
+// sultan risen from the ranks of his slave soldiers. A lighter yoke than Temur's: he asks the weak to kneel sooner
+// and takes a quarter of what they gather, not half.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class arslan : eroberer   // a personality: an AI may get it - eroberer.eeai its family
+
+merge personality = {
+    name = "Arslan",
+    gender = "male",
+    color = ["pink", "darkgrey2"],
+    aggression = 75%,
+    loyalty = 45%,
+    pride = 70%,
+    greed = 50%,
+    forgiveness = 30%,
+    caution = 40%,
+    // leanings (strategy_plans): the coasts too - a few more ships, a few more walls
+    navy = 45%,
+    pressure = 70%,
+    defences = 40%,
+    spread = 70%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A desert sultan risen from slave soldier to ruler: shrewd, imperious, generous to those who kneel and merciless to those who do not.",
+}
+
+// the family's words: a sultan, his mamluks, the desert
+override rank => "Sultan"
+override high_rank => "Great Sultan"
+override house => "Lion"
+override realm => "Sultanate"
+override khan => "the Sultan"
+override riders => "mamluks"
+override horde => "host"
+override steppe => "desert"
+override out_there => "in the desert"
+
+// the lighter yoke: he asks once he is twice as strong (the family: 2.5 times), and who kneels pays a quarter
+merge attitude = {
+    demand_vassal = 200%,
+    demand_share = 25%,
+}

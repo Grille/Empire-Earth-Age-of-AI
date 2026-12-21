@@ -231,12 +231,15 @@ decide = {
 
     // Peace (or an alliance) with them: yes when above 0. How much I like them (opinion -100%..100%), how strong they
     // are against me (at most +-40%: even a much weaker player can buy peace), my temper - and +15% when they fight my
-    // strongest enemy too.
-    peace_score => (opinion
-        + max(-40%, min(40%, 25% * log2(max(1, them.strength) / max(1, me.strength))))
-        + 40% * (50% - aggression) - 30% * (pride - 50%)
-        + (enemy && enemy != them && them.hostile(enemy) ? 15% : 0)),
+    // strongest enemy too - peace_base, below, for a personality's own to build on: blood_feud ? -100% : peace_base.
+    peace_score => peace_base,
 }
+
+// decide.peace_score's number, a name of its own for a personality's to build on
+peace_base => (opinion
+    + max(-40%, min(40%, 25% * log2(max(1, them.strength) / max(1, me.strength))))
+    + 40% * (50% - aggression) - 30% * (pride - 50%)
+    + (enemy && enemy != them && them.hostile(enemy) ? 15% : 0))
 
 lines = {
     they_declare_war => [

@@ -1,0 +1,16 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Khan Temur of the Golden Horde: the conqueror of eroberer.eeai - its rules, its tally, its lines - as he has always
+// played.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class temur : eroberer   // a personality: an AI may get it - eroberer.eeai its family
+
+merge personality = {
+    name = "Temur",
+    gender = "male",
+    color = ["darkred", "red"],
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "A steppe conqueror, a warlord of horsemen: blunt, boastful, contemptuous of weakness, respects only strength.",
+}

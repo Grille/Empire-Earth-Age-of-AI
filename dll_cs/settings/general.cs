@@ -373,7 +373,7 @@ class general
         [advanced]
         bool save_state = true;
         /// a fixed personality for one player slot (file name without .eeai), e.g.:
-        [per_player, length(40), commented("eroberer", "personality_P2")]
+        [per_player, length(40), commented("temur", "personality_P2")]
         string personality_P = "";
     }
 
