@@ -39,6 +39,10 @@ house => "Silver"     // the court's name: the Silver Court, the Silver Empire
 dear => "darling"     // how the other is addressed: "{cap(dear)} {them}, ..." at a sentence's start
 female => me.gender == "female"
 lady => female ? "lady" : "gentleman"   // "You know how to treat a lady"
+// THE FAMILY'S NUMBERS: when a page is full (a war declared on the schemer 2, a betrayal 3 ...), and how quick the
+// account is called in once it is (on_second, at the bottom: a chance each minute)
+page => 6
+settle => 20%
 curtsy => female ? "curtsy" : "bow"
 
 // HER BOOKS
@@ -59,7 +63,7 @@ my_dead => them.kills(me, units) > many_dead
 their_dead => me.kills(them, units) > many_dead
 // what the books say of them: more slights than favours, a page that is full
 in_debt => slights[them] > favours[them]
-full_page => slights[them] >= 6
+full_page => slights[them] >= page
 
 // how she sees them (ai/regard.c): the weak who aren't hostile are her wards - pets to keep in hand -, and she trusts
 // no one strong, however friendly
@@ -521,14 +525,14 @@ on_betray() {
 override ally_score(p) => (p == darling ? 100% : p == nemesis ? -100% : 0) + me.opinion(p) + me.attitude(p, "ally")
 // no peace offered to one who owes her: a page with more slights than favours stays open
 override quiet_peace_score(p) => (slights[p] > favours[p] || (me.quiet(p) ?? 0) <= 0 ? 0 : me.peace_will(p) + (me.quiet(p) ?? 0))
-// the account settled: her nemesis, its page full, at peace with her and its side weaker than she is - a veiled
-// threat first (it pays, or else), war when it doesn't come to one. Once it pays (a share, or it gave in within 10
-// minutes) the account is settled
+// the account settled: her nemesis, its page full (page), at peace with her and its side weaker than she is - a veiled
+// threat first (it pays, or else), war when it doesn't come to one; settle the chance a minute. Once it pays (a share,
+// or it gave in within 10 minutes) the account is settled
 override on_second() {
     let n = nemesis
-    if minutes >= 10 && lord == null && n != null && n.alive && slights[n] >= 6 && me.peace_minutes(n) != null
+    if minutes >= 10 && lord == null && n != null && n.alive && slights[n] >= page && me.peace_minutes(n) != null
         && n.side_strength(me) < me.strength && n.income_share(me) == 0 && (n.gave_in_minutes(me) ?? 10) >= 10
-        && chance(20%, 1min) {
+        && chance(settle, 1min) {
         if !me.threaten(n) { me.declare_war(n) }
     }
     by_attitude()

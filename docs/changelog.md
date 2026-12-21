@@ -322,6 +322,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
     neighbour he is at peace with, without a threat first. After a good brawl he offers peace just as quickly.
   - Sir Gunther never betrays an ally or leaves one. He offers peace to an enemy he has beaten, and nothing to one
     who betrayed him.
+- **New personality - Prince Lucius:** Livia's elder brother keeps the same book of slights and favours, but he is
+  colder and prouder, puts his army on land rather than in the air, and calls an account in sooner: two wars declared
+  on him are enough. He calls everyone "cousin".
 - **Diplomacy - alliances end without a war:** a computer player that sees no reason for an alliance any more
   now leaves it - no war, the two are at peace ("Nothing binds us any longer ..."). Before, it could only stay or
   betray, and betrayal takes a victim under half its strength - so an AI that had come to see its ally as a rival

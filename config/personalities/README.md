@@ -18,7 +18,7 @@ tells at its start; the log names every linked folder (`# texts: ... is ... (fol
 | File | What it is |
 |---|---|
 | `eroberer.eeai`, `haendler.eeai`, ... | One personality each (`class eroberer : computer`): a name, colours, character traits and the lines it says |
-| `fuchs.eeai`, `livia.eeai` | A family and its child: `fuchs.eeai` (`abstract class fuchs : computer`) holds the schemers' books, rules and lines, no AI gets it itself; `livia.eeai` (`class livia : fuchs`) is Princess Livia - her name, gender, colours and character, the rest the family's (below, "A family") |
+| `fuchs.eeai`, `livia.eeai`, `lucius.eeai` | A family and its children: `fuchs.eeai` (`abstract class fuchs : computer`) holds the schemers' books, rules and lines, no AI gets it itself; `livia.eeai` (`class livia : fuchs`) is Princess Livia - her name, gender, colours and character, the rest the family's -, `lucius.eeai` Prince Lucius, the same family with words, traits and numbers of his own (below, "A family") |
 | `_template.eeai` | An empty personality with every key, to copy |
 | `mod/computer.eeai` | No personality but the base of every one (`abstract class computer : prompt`): neutral lines for what must not go unsaid (war, peace, offers, capitulation, victory), the `decide` rules, `this_war`, `many_dead`, `big_tribute`. AIs without a personality speak with it |
 | `mod/prompt.eeai` | What the mod tells the language model (`[llm]` in ageofai.ini): who the AI is, the game as it stands, the situations, the tools - for every personality that doesn't say it its own way |
@@ -575,10 +575,11 @@ merge lines = {
 ```
 
 ```
-// a child of it: class lucius : fuchs
-merge personality = { name = "Lucius", gender = "male", color = ["silver", "darkgrey"], character = "...", }
+// lucius.eeai: class lucius : fuchs
+merge personality = { name = "Lucius", gender = "male", color = ["silver", "darkgrey"], aggression = 70%, character = "...", }
 override house => "Iron"
-override dear => "my friend"
+override dear => "cousin"
+override page => 4       // the family's numbers too: his account is full sooner (on_second)
 ```
 
 A word that may start a sentence is written `{cap(dear)}` there: `cap(t)`, t with a capital first letter. A word that

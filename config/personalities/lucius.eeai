@@ -1,0 +1,31 @@
+// AI personality for eeaimod - the format and every key: _template.eeai.
+// Prince Lucius, Livia's elder brother: the schemer of fuchs.eeai - the same books, rules and lines - but colder. He
+// keeps the same ledger and settles it sooner, with soldiers rather than words.
+namespace aoai.personalities
+using aoai.unitkinds   // the groups of units and buildings: army, units, buildings ... (mod/units.eeai)
+using aoai.situation   // me, them, enemy, lord and my relations with them: who speaks to whom
+using aoai.game        // minutes, players_in, max_population ...: the game's values by their own names
+class lucius : fuchs   // a personality: an AI may get it - fuchs.eeai its family
+
+merge personality = {
+    name = "Lucius",
+    gender = "male",
+    color = ["silver", "darkgrey"],
+    aggression = 70%,
+    pride = 60%,
+    greed = 45%,
+    forgiveness = 35%,
+    talk = 40%,
+    // leanings (strategy_plans): the land army before the air force
+    air_force = 45%,
+    pressure = 60%,
+    // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
+    character = "Livia's elder brother, a cold and courteous prince: keeps the same little book of every slight and every favour, but settles his accounts sooner, and with soldiers rather than words.",
+}
+
+// the family's words: the Iron Court, and a monarch's "cousin" for everyone he speaks to
+override house => "Iron"
+override dear => "cousin"
+// his account is full at 4 (two wars declared on him) and called in sooner
+override page => 4
+override settle => 30%

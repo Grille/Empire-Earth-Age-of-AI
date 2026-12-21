@@ -1,0 +1,25 @@
+// lucius.eeai: Prince Lucius's account (config/personalities/lucius.eeai: fuchs.eeai's rules, a page full at 4
+// slights, called in at 30% a minute). Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=11,game_seed=11,
+// dice_seed=11,first_contact=0,ai_diplomacy=1,quit_minutes=20. P3 is Lucius. P4 breaks its peace with him twice (a war
+// declared: 2 in his book each - 4, his page full; Livia's is at 6), at peace again after each; at 8 min he gets 40 War
+// Elephants. What to read: from minute 10 "# diplomacy: P3 ... threatens P4" - with persona.livia in its place none.
+using aoai.game
+
+game.setup(() => {
+    game.slot(3).persona = persona.lucius
+})
+
+for k in 1..2 {
+    wait_until(k * 2min)
+    neutral(3, 4, "neutral")
+    wait_until(k * 2min + 20s)
+    diplo("break", 4, 3)
+}
+wait_until(7min)
+neutral(3, 4, "neutral")
+wait_until(8min)
+let p3 = player(3)
+let home = p3.units([unit.b_capitol, unit.b_town_center])[1].pos
+p3.spawn(unit.cav04_war_elephant, vec(home.x + 6, home.y + 6), 40)
+wait_until(9.9min)
+diplo("why", 3, 4)
