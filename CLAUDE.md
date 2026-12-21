@@ -32,7 +32,7 @@ and the runners, eectl, the MCP server), `results/` (log readers, scorers), `re/
   language knows no game - script/host.h asks the program); voice (base, game, ai, script); game_script (the game in
   the language: all of those); settings (base only: ageofai.ini's keys as rows, read once into `g_set` - used by
   engine, ai, voice, game_script, test and the wiring); ui (base only: Win32 controls in the game's look, from the
-  player's Data\data.ssa - ageofai_config.exe's window and the DLL's dialogs); tool (base, settings, ui, script: ageofai_config.exe, a program of
+  player's Data\data.ssa - ageofai_config.exe's window; the DLL takes only its art reader, game_art.c: its own windows went into the game's screens, screens/); tool (base, settings, ui, script: ageofai_config.exe, a program of
   its own - a name there must not be one of the DLL's too: layers.py reads the tree as one namespace);
   test, check/ and the wiring (`eeaimod.c`, `persist.c`) everything. A new crossing fails the build - put the code where it
   belongs (a shared helper down into base/ or game/) instead of adding an exception. `--why <folder>` lists the uses.
@@ -197,7 +197,7 @@ Python: `local/venv/Scripts/python.exe`.
 
 One language for personalities, system texts, prompts and test scripts (dll/script/expr.c, docs/scripts.md,
 config/personalities/README.md). Strict and explicit: a mistake is told with file and line, nothing is guessed, no
-compatibility shims before the release. English only until the release, but for the words the mod writes on the game's screens: `config/language.eeai` (2026-11-09: a record per word, `vassal = { en = "Vassal", de = "Vasall" }`; a new one also goes into dll/base/words.c k_words, the code asks `word("vassal")`, `word_w` for Win32, the system lines `{word.vassal}`). Its own language, not C# (the player
+compatibility shims before the release. English only until the release, but for the words the mod writes on the game's screens: `config/language.eeai` (2026-11-09: a record per word, `vassal = { en = "Vassal", de = "Vasall" }`; a new one also goes into dll/base/words.c k_words, the code asks `word("vassal")`, `word_fill` one with numbers, the system lines `{word.vassal}`). Its own language, not C# (the player
 2026-10-25: C#'s quirks would put modders off) - but its objects (player, game, slot, a text's names: members, types,
 arguments, docs) are declared once in `dll_cs/lang/` as C# (dll_cs/lang/language.cs: the format; `dotnet build` in dll_cs/ checks them and the settings, one project: dll_cs/language.cs the types and attributes both share - an ini value is the language's too),
 and the C tables, the README's tables and the editor's names are made of them (gen_lang.py, lang_read.py).

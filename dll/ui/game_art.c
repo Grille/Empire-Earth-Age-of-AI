@@ -217,37 +217,39 @@ internal uint32_t *art_texture(const char *name, int *w, int *h) {
     return px;
 }
 
-#ifdef _WIN32   // GDI bitmaps: theme.c's Win32 windows only
-internal HBITMAP art_bitmap(const uint32_t *px, int w, int h) {   // the pixels as a DIB section
-    BITMAPINFO bi = { 0 };
-    bi.bmiHeader.biSize = sizeof bi.bmiHeader;
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    void *bits;
-    HBITMAP bm = CreateDIBSection(NULL, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
-    if (bm) memcpy(bits, px, (size_t)w * h * 4);
-    return bm;
-}
-
-// a full-screen picture of rows x cols tiles (gamesettings: 3 x 4) as one bitmap, NULL a tile missing
-internal HBITMAP art_picture(const char *name, int rows, int cols, int *w, int *h) {
-    *w = cols * 256;
-    *h = rows * 256;
-    uint32_t *all = malloc((size_t)*w * *h * 4);
-    for (int r = 0; all && r < rows; r++)
-        for (int c = 0; c < cols; c++) {
-            char tile[64];
-            int tw, th;
-            snprintf(tile, sizeof tile, "%s_%d_%d", name, r + 1, c + 1);
-            uint32_t *t = art_texture(tile, &tw, &th);
-            if (!t || tw != 256 || th != 256) { free(t); free(all); return NULL; }
-            for (int y = 0; y < 256; y++) memcpy(all + (size_t)(r * 256 + y) * *w + c * 256, t + y * 256, 256 * 4);
-            free(t);
+#ifdef _WIN32
+// the original game's folder (the 2017 update's): Art of Conquest's archive holds only the art it adds, the rest it
+// reads from there - found as AoC finds it, HKCU\Software\SSSI\Empire Earth's "Installed From Volume" and "Directory",
+// in the registry or in the settings file the engine reads when the mod is loaded with it (ageofai\eesettings.ini
+// beside the ini: the registry's values quoted, a backslash doubled)
+internal int art_original_dir(const char *ini_path, char *dir, int cap) {
+    char vol[16] = "", sub[MAX_PATH] = "", file[MAX_PATH], *s;
+    DWORD n = sizeof vol, m = sizeof sub;
+    const char *key = "Software\\SSSI\\Empire Earth";
+    if (RegGetValueA(HKEY_CURRENT_USER, key, "Installed From Volume", RRF_RT_REG_SZ, NULL, vol, &n) != ERROR_SUCCESS ||
+        RegGetValueA(HKEY_CURRENT_USER, key, "Installed From Directory", RRF_RT_REG_SZ, NULL, sub, &m) != ERROR_SUCCESS) {
+        lstrcpynA(file, ini_path, sizeof file);
+        if ((s = strrchr(file, '\\'))) s[1] = 0; else file[0] = 0;
+        char path[MAX_PATH + 16];
+        snprintf(path, sizeof path, "%seesettings.ini", file);
+        GetPrivateProfileStringA("HKCU\\Software\\SSSI\\Empire Earth", "Installed From Volume", "", vol, sizeof vol, path);
+        GetPrivateProfileStringA("HKCU\\Software\\SSSI\\Empire Earth", "Installed From Directory", "", sub, sizeof sub, path);
+        for (char *r = sub, *w = sub; ; ) {
+            if (r[0] == '\\' && r[1] == '\\') r++;
+            if (!(*w++ = *r++)) break;
         }
-    HBITMAP bm = all ? art_bitmap(all, *w, *h) : NULL;
-    free(all);
-    return bm;
+    }
+    if (!vol[0] || !sub[0]) return 0;
+    snprintf(dir, cap, "%s%s", vol, sub);
+    size_t len = strlen(dir);
+    if (len && dir[len - 1] == '\\') dir[len - 1] = 0;
+    return 1;
+}
+#else   // Linux, macOS
+// the original game's folder: Linux and macOS have no registry and no Windows install of the game to read it from
+// (engine/mapgen.c then reads the game's folder and the mod's)
+internal int art_original_dir(const char *ini_path, char *dir, int cap) {
+    (void)ini_path, (void)dir, (void)cap;
+    return 0;
 }
 #endif

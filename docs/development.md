@@ -129,7 +129,8 @@ dll/              the mod (C), one translation unit: eeaimod.c includes every pa
                     g_set / g_set_ai (a value per AI difficulty) - the parts read those, never the file
   ui/               theme.c Win32 controls drawn in the game's look (buttons, check boxes, dropdowns, fields, scrollbars,
                     the settings screen's painting under them), game_art.c its pictures read from the player's
-                    Data\data.ssa - ageofai_config.exe's window and the DLL's dialogs (base/ only)
+                    Data\data.ssa - ageofai_config.exe's window; the DLL takes game_art.c only, its dialogs are
+                    the game's screens now (screens/) (base/ only)
   tool/             ageofai_config.c: ageofai_config.exe, the settings in a window (from base/, ui/, script/ and settings/ only:
                     the DLL's own rows and checks; the shipped ageofai.ini built in as the help)
   check/            ageofai_check.c: ageofai_check.exe, the .eeai files checked without the game (the DLL's code

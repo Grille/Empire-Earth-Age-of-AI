@@ -4,7 +4,8 @@
 // database), pushed on the UI's thread as the game pushes its own (not modal: the game, a lobby go on), made the first
 // time it opens and kept, in the look of the game's own diplomacy screen: a dark see-through backdrop, a thin light
 // frame, white text. Here: the scale, the fonts, a control made, placed, its text set; the columns that scroll, cut at
-// their edges, with the game's scroll bar. The screens: diplomacy.c; options.c - map_options.c, rule_options.c.
+// their edges, with the game's scroll bar. The screens: diplomacy.c; options.c - map_options.c, rule_options.c,
+// terrain_colour.c.
 #define SCR_TEXT 256   // a text's room
 
 // THE SCALE, as the game's own screens have theirs: designed for 1024 x 768 (dbuiforms' size of the diplomacy screen
@@ -21,7 +22,7 @@
 // record - its scale, its ground, its colours, its fonts and how far its rows are apart. The menus': the game's setup screens and dialogs, white on black under the
 // silver frame. The editor's: its parchment with a raised edge, yellow texts on it darkened as its labels' boxes are
 // (56 percent of it), black fields, black buttons with white text as its Create Map (the same colours as the Windows
-// dialogs': ui/theme.c theme_style_editor), one plain Arial (the player 2026-12-19: "still a difreent font than the
+// dialogs' were: ui/theme.c theme_style_editor), one plain Arial (the player 2026-12-19: "still a difreent font than the
 // editors"). A screen takes one before it places its controls - every time it is shown
 // and every frame, another one may have taken its own - and gives its parts their look as it places them (scr_look_...,
 // scr_panel_put): a screen that does has both
@@ -191,12 +192,16 @@ internal void scr_look_bar(ee_ui_control *button, ee_ui_control *label) {
     scr_label_color(label, g_scr_look->text);
 }
 // a box's text is drawn in the colour it has then, set earlier it is white again: the look's, set right before its draw
-// (a box in a column: the column's covered sets its own)
+// (a box in a column: the column's covered sets its own) - or its screen's (g_scr_edit_rgb: a box's own colour, NULL
+// the look's; the terrain colour screen's fields red while their text is no value)
 internal void *g_scr_edit_vt[UI_VT_ROOM];
 internal ui_control_draw_text_fn g_scr_edit_text;
+internal const float *(*g_scr_edit_rgb)(const ee_ui_control *c);
 internal int __thiscall scr_edit_draw_text(ee_ui_control *c) {
     ee_text *t = ui_edit_box_get_text((const ui_edit_box *)c);
+    const float *own = g_scr_edit_rgb ? g_scr_edit_rgb(c) : NULL;
     float rgb[3] = { g_scr_look->text[0], g_scr_look->text[1], g_scr_look->text[2] };
+    if (own) rgb[0] = own[0], rgb[1] = own[1], rgb[2] = own[2];
     if (t) text_set_fg_color(t, rgb);
     return g_scr_edit_text(c);
 }

@@ -12,8 +12,8 @@ internal const char *const k_words[] = {
     "cliff_rock_1", "cliff_rock_2", "cliff_color", "water_color",          // terrain_cliffs.c
     "min_height", "max_height", "min_slope", "max_slope", "water_at",      // terrain_filter.c
     "cliffs", "cliffs_any", "cliffs_none", "cliffs_only",
-    "ok", "cancel", "delete", "colour_new", "colour_edit", "colour_flat",  // terrain_dialog.c
-    "colour_ramp", "colour_each", "blend", "blend_srgb", "blend_linear", "blend_oklab", "slots", "recent",
+    "ok", "cancel", "delete", "colour_new", "colour_edit", "colour_kind", "colour_flat",   // terrain_colour.c
+    "colour_ramp", "colour_each", "colour_blend", "blend_srgb", "blend_linear", "blend_oklab", "colour_slots", "recent",
     "slots_taken", "slots_short", "hint_ramp", "hint_each", "hint_flat",
     "multiplayer_blocked",                                                 // mp_block.c
     "mp_start_refused", "mp_pc", "mp_other_build", "mp_other_personalities", "mp_other_settings", "mp_no_fingerprint", "mp_take_button", "mp_taken",   // mp_settings.c
@@ -47,9 +47,6 @@ internal const char *const k_words[] = {
 };
 #define N_WORDS (int)(sizeof k_words / sizeof *k_words)
 internal char *g_word[N_WORDS];
-#ifdef _WIN32
-internal wchar_t *g_word_w[N_WORDS];   // the Win32 dialogs' texts: Linux/macOS have no such dialogs
-#endif
 
 internal int word_index(const char *key) {
     for (int i = 0; i < N_WORDS; i++) if (!strcmp(k_words[i], key)) return i;
@@ -58,46 +55,20 @@ internal int word_index(const char *key) {
 internal void word_set(int i, const char *text) {
     free(g_word[i]);
     g_word[i] = os_strdup(text);
-#ifdef _WIN32
-    free(g_word_w[i]);
-    g_word_w[i] = NULL;
-#endif
 }
 // a word in the game's language (its key when the file has none - told when it was read)
 internal const char *word(const char *key) {
     int i = word_index(key);
     return i >= 0 && g_word[i] ? g_word[i] : key;
 }
-#ifdef _WIN32
-// the same for a Win32 control's text; made once, kept till the word changes
-internal const wchar_t *word_w(const char *key) {
-    int i = word_index(key);
-    if (i < 0) return L"?";
-    if (!g_word_w[i]) {
-        const char *t = word(key);
-        int n = MultiByteToWideChar(CP_ACP, 0, t, -1, NULL, 0);
-        wchar_t *w = n > 0 ? malloc((size_t)n * sizeof *w) : NULL;
-        if (w) MultiByteToWideChar(CP_ACP, 0, t, -1, w, n);
-        g_word_w[i] = w;
-    }
-    return g_word_w[i] ? g_word_w[i] : L"";
-}
-// ... with a space before it: a label's word off its box's edge (one buffer: the caller copies it before the next)
-internal const wchar_t *word_w_lead(const char *key) {
-    static wchar_t t[120];
-    t[0] = L' ';
-    lstrcpynW(t + 1, word_w(key), 119);
-    return t;
-}
-// out (cap wide characters) = the word with {1} and {2} written as these numbers
-internal void word_fill_w(wchar_t *out, int cap, const char *key, unsigned a, unsigned b) {
+// out (cap bytes) = the word with {1} and {2} written as these numbers
+internal void word_fill(char *out, int cap, const char *key, unsigned a, unsigned b) {
     int o = 0;
-    for (const wchar_t *s = word_w(key); *s && o < cap - 12; s++) {
-        if (s[0] == L'{' && (s[1] == L'1' || s[1] == L'2') && s[2] == L'}') {
-            o += wsprintfW(out + o, L"%u", s[1] == L'1' ? a : b);
+    for (const char *s = word(key); *s && o < cap - 12; s++) {
+        if (s[0] == '{' && (s[1] == '1' || s[1] == '2') && s[2] == '}') {
+            o += snprintf(out + o, (size_t)(cap - o), "%u", s[1] == '1' ? a : b);
             s += 2;
         } else out[o++] = *s;
     }
     out[o] = 0;
 }
-#endif

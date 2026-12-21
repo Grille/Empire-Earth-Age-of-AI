@@ -149,7 +149,7 @@ internal const char *x_code_has(const char *file, const char *sec, const char *k
 }
 // LANGUAGE.EEAI (base/words.c): a record per word, its entries the languages. The game's language's text or, while that
 // isn't there, the English goes to word() and to the system lines' and personalities' names, word.vassal (those take
-// expressions, so "Vassal of {lord}" is filled where such a name is used; {1} {2} are word_fill_w's).
+// expressions, so "Vassal of {lord}" is filled where such a name is used; {1} {2} are word_fill's).
 // A word may be another's instead of a record of its own - map_forest_size = size: that word in every language,
 // translated once where one word serves several places (a plain noun; a value that agrees with its noun - Small,
 // Strong - stays a record per place, its translations differ by the noun's gender). Inside the file the words are its

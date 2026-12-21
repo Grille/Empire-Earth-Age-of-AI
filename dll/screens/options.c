@@ -3,7 +3,8 @@
 // headings that fold, in a column that scrolls, a list over it for a row's values, OK and Cancel. What one screen has of
 // its own (the map's preview and seed, the rules' presets) it adds itself, through its struct opt_def. The screens:
 // map_options.c, rule_options.c. Words (language.eeai): a row's label is its key, a group's <prefix>_group_<name>, a
-// choice's value <prefix>_v_<name>.
+// choice's value <prefix>_v_<name>. A screen's rows may be its own instead, no keys of the file (struct opt_own: the
+// terrain colour screen, terrain_colour.c): a choice each, its values and words the screen's, kept by its answered.
 // OK keeps the choices - g_set, and the file: the player's ageofai.ini, a test's own ini ([autotest] overrides a row by
 // its name; the test's ageofai.ini is the repository's shipped one, never written). Cancel and Escape change nothing:
 // the screen's choices are its own (v) until OK.
@@ -29,10 +30,18 @@ enum { OPT_P_OPTS, OPT_P_LIST, OPT_PANES };
 struct opt_place { float l, r, t, b, o0, o1, ft, fb; };
 // a number's own list of values, where its range is none to go through
 struct opt_values { int row, n, v[12]; };
+// A SCREEN'S OWN ROWS: choices that are no keys of ageofai.ini - no groups, nothing written to the file
+struct opt_own {
+    int rows;
+    const char *const *names;   // a row's name: the log's and the pipe's; its label the word <prefix>_<name>
+    int (*item)(int row, int k, int *v, char *text, int cap);   // its list's line k -> 1, its value and text; 0 past its end
+    void (*init)(int *v);       // the rows' values as the screen opens
+};
 // WHAT A SCREEN IS: its keys and what it does itself; a function it has no use for NULL. Each is called with the screen
 // in g_opt
 struct opt_def {
     int first, last;                      // its keys (SETTING_..)
+    const struct opt_own *own;            // ... or rows of its own
     const char *title, *prefix, *what;    // the title's word, its words' prefix, its name in the log
     const struct opt_values *values;
     int values_n;
@@ -50,6 +59,7 @@ struct opt_def {
     void (*closing)(void);                // answered, before the form goes down
     void (*log)(char *out, int cap);      // what OK's line in the log says after the choices
     void (*answered)(int ok);             // the choices are kept
+    void (*listed)(int on);               // a row's list opened over the screen, closed
 };
 struct opt_screen {
     const struct opt_def *def;
@@ -100,7 +110,7 @@ internal const float *opt_value_color(int row) { return g_opt->row[row].bad ? k_
 // the section a group, its keys its rows (rows.h SETTING_GROUPS) - ageofai_config.exe shows the same ones
 internal void opt_groups_find(void) {
     g_opt->groups = 0;
-    for (int g = 0; g < SETTING_GROUP_N; g++)
+    for (int g = 0; g < SETTING_GROUP_N && !g_opt->def->own; g++)
         if (k_setting_groups[g].first >= g_opt->def->first && k_setting_groups[g].first <= g_opt->def->last) g_opt->group[g_opt->groups++] = g;
 }
 #define OPT_GROUP(k) (&k_setting_groups[g_opt->group[k]])
@@ -114,12 +124,19 @@ internal int opt_group_of(int row) {   // -1: none
 // starting resources' counts; the player 2026-12-05: "a dropbox that also acapts typing in? (and red text if the value
 // cant be parsed)"): a box to type in, its list the row's range or one of its own
 internal const struct setting_row *opt_setting(int row) { return &k_settings[g_opt->def->first + row]; }
-internal int opt_is_flag(int row) { return opt_setting(row)->kind == SETK_FLAG; }
-internal int opt_is_number(int row) { return opt_setting(row)->kind != SETK_CHOICE && !opt_is_flag(row); }
-internal int opt_is_percent(int row) { return opt_setting(row)->kind == SETK_FACTOR || opt_setting(row)->kind == SETK_SHARE; }
+internal int opt_is_flag(int row) { return !g_opt->def->own && opt_setting(row)->kind == SETK_FLAG; }
+internal int opt_is_number(int row) { return !g_opt->def->own && opt_setting(row)->kind != SETK_CHOICE && !opt_is_flag(row); }
+internal int opt_is_percent(int row) { return !g_opt->def->own && (opt_setting(row)->kind == SETK_FACTOR || opt_setting(row)->kind == SETK_SHARE); }
+internal const char *opt_key(int row) { return g_opt->def->own ? g_opt->def->own->names[row] : opt_setting(row)->key; }   // (the pipe's, the rows')
 internal const char *opt_short(int row) {   // a key without its prefix (map_land: land), for the log and the pipe
-    const char *key = opt_setting(row)->key, *cut = strchr(key, '_');
+    const char *key = opt_key(row), *cut = g_opt->def->own ? NULL : strchr(key, '_');
     return cut ? cut + 1 : key;
+}
+internal const char *opt_label(int row) {   // its label's word
+    char key[48];
+    if (!g_opt->def->own) return word(opt_setting(row)->key);
+    snprintf(key, sizeof key, "%s_%s", g_opt->def->prefix, opt_key(row));
+    return word(key);
 }
 internal const char *opt_value_word(const char *name) {
     char key[48];
@@ -144,6 +161,7 @@ internal const struct opt_values *opt_values(int row) {
 internal void opt_number_text(int row, int v, char *t, int cap) { snprintf(t, (size_t)cap, opt_is_percent(row) ? "%d%%" : "%d", v); }
 // the list's line k of a row -> 1, its value and text; 0 past its end
 internal int opt_item(int row, int k, int *v, char *text, int cap) {
+    if (g_opt->def->own) return g_opt->def->own->item(row, k, v, text, cap);
     const struct setting_row *r = opt_setting(row);
     if (opt_is_flag(row)) return 0;   // (no list)
     if (!opt_is_number(row)) {
@@ -174,6 +192,10 @@ internal int opt_item(int row, int k, int *v, char *text, int cap) {
 internal void opt_value_text(int row, int v, char *t, int cap) {   // as its field shows it
     char name[40];
     int named;
+    for (int k = 0, w; g_opt->def->own && k < 1000; k++) {   // (its line in the list)
+        if (!opt_item(row, k, &w, t, cap)) { snprintf(t, (size_t)cap, "%d", v); return; }
+        if (w == v) return;
+    }
     if (opt_is_number(row)) {
         const char *w = opt_named(row, &named);
         if (w && v == named) os_strcpyn(t, w, cap);
@@ -183,8 +205,9 @@ internal void opt_value_text(int row, int v, char *t, int cap) {   // as its fie
     setting_choice_name(opt_setting(row)->choices, v, name, sizeof name);
     os_strcpyn(t, opt_value_word(name), cap);
 }
-internal void opt_value_name(int row, int v, char *name, int cap) {   // as the file has it
-    if (opt_is_percent(row)) opt_number_text(row, v, name, cap);
+internal void opt_value_name(int row, int v, char *name, int cap) {   // as the file has it (its own: the value)
+    if (g_opt->def->own) snprintf(name, (size_t)cap, "%d", v);
+    else if (opt_is_percent(row)) opt_number_text(row, v, name, cap);
     else if (opt_is_number(row) || opt_is_flag(row)) setting_text(opt_setting(row), (const uint8_t *)&v, name, cap);
     else setting_choice_name(opt_setting(row)->choices, v, name, cap);
 }
@@ -259,7 +282,7 @@ internal void opt_rows(void) {
             continue;
         }
         char s[SCR_TEXT];
-        scr_fit(g_opt->measure, s, word(opt_setting(i)->key), fx - x0 - 2 * pad);
+        scr_fit(g_opt->measure, s, opt_label(i), fx - x0 - 2 * pad);
         scr_set(g_opt->row[i].label, g_opt->row[i].label_text, s);
         scr_put(g_opt->row[i].label, x0 + pad, t, fx - pad, t + bh, body);
         scr_label_color(g_opt->row[i].label, idle ? g_scr_look->idle : g_scr_look->text);
@@ -320,6 +343,7 @@ internal void opt_list_show(int on) {
     for (unsigned g = OPT_G_SHADE; g <= OPT_G_LIST; g++) ui_form_group_hide(g_opt->form, g, !on);
     g_opt->pane[OPT_P_LIST].off = !on;
     g_opt->pane[OPT_P_OPTS].off = on;   // (the options don't scroll under it)
+    if (g_opt->def->listed) g_opt->def->listed(on);   // (its own texts under it: the texts are drawn after the backgrounds)
 }
 internal void opt_list_close(void) {
     g_opt->list = -1;
@@ -463,7 +487,7 @@ internal void opt_to_row(int row) {
 }
 // the choices into the file: the player's ageofai.ini (the section), a test's own ini [autotest]
 internal void opt_keep(void) {
-    for (int i = 0; i < g_opt->rows; i++) {
+    for (int i = 0; i < g_opt->rows && !g_opt->def->own; i++) {
         char name[40];
         opt_value_name(i, g_opt->v[i], name, sizeof name);
         os_ini_set(g_autotest ? "autotest" : opt_setting(i)->sec, opt_setting(i)->key, name, g_autotest ? g_ini : g_aimod_ini);
@@ -482,7 +506,7 @@ internal void opt_answer(int ok) {
     if (d->closing) d->closing();
     if (ui_current_form(ui_manager()) == g_opt->form) ui_form_hide_top();
     if (ok) {
-        for (int i = 0; i < g_opt->rows; i++) setting_whole_set(d->first + i, g_opt->v[i]);
+        for (int i = 0; i < g_opt->rows && !d->own; i++) setting_whole_set(d->first + i, g_opt->v[i]);
         opt_keep();
     }
     if (g_log) {
@@ -677,7 +701,7 @@ internal int opt_open(struct opt_screen *o, const struct opt_def *def, const str
         if (g_opt->def->closing) g_opt->def->closing();
     }
     g_opt = o;
-    o->def = def, o->look = look, o->rows = def->last - def->first + 1;
+    o->def = def, o->look = look, o->rows = def->own ? def->own->rows : def->last - def->first + 1;
     if (o->rows > OPT_ROWS) return 0;
     opt_groups_find();
     opt_look();
@@ -686,8 +710,9 @@ internal int opt_open(struct opt_screen *o, const struct opt_def *def, const str
         return 0;
     }
     o->open = 1;
+    if (def->own) def->own->init(o->v);
     for (int i = 0; i < o->rows; i++) {
-        o->v[i] = setting_whole(def->first + i);
+        if (!def->own) o->v[i] = setting_whole(def->first + i);
         o->row[i].bad = 0;
         if (o->row[i].box) opt_box_set(i);
     }
@@ -704,7 +729,7 @@ internal int opt_open(struct opt_screen *o, const struct opt_def *def, const str
 // (a choice's name, 0 or 1) | type KEY TEXT | open KEY | pick N | fold GROUP | scroll N | ok | cancel. 1: one of them
 internal int opt_row_named(const char *key) {
     for (int i = 0; i < g_opt->rows; i++)
-        if (!strcmp(opt_setting(i)->key, key) || !strcmp(opt_short(i), key)) return i;   // (map_land, or land)
+        if (!strcmp(opt_key(i), key) || !strcmp(opt_short(i), key)) return i;   // (map_land, or land)
     return -1;
 }
 internal int opt_cmd(char *out, const char *what, const char *key, const char *val) {
@@ -714,18 +739,18 @@ internal int opt_cmd(char *out, const char *what, const char *key, const char *v
             int k = opt_group_of(i);
             opt_value_name(i, g_opt->v[i], name, sizeof name);
             if (k >= 0 && g_opt->def->first + i == OPT_GROUP(k)->first) REPLY("[%s]%s\n", OPT_GROUP(k)->name, g_opt->fold[k] ? " folded" : "");
-            REPLY("  %-22s %-14s%s%s%s%s%s\n", opt_setting(i)->key, name, opt_is_number(i) ? " box " : "", opt_is_number(i) ? g_opt->row[i].was : "",
+            REPLY("  %-22s %-14s%s%s%s%s%s\n", opt_key(i), name, opt_is_number(i) ? " box " : "", opt_is_number(i) ? g_opt->row[i].was : "",
                   g_opt->row[i].bad ? " BAD" : "", g_opt->row[i].idle ? " grey" : "", g_opt->row[i].y < 0 ? " hidden" : "");
         }
         REPLY("scrolled %.1f of %.1f (%.1f shown)\n", g_opt->pane[0].pos, g_opt->pane[0].total, g_opt->pane[0].shown);
-        if (g_opt->list >= 0) REPLY("list of %s: %d lines, %.0f,%.0f .. %.0f,%.0f\n", opt_setting(g_opt->list)->key, g_opt->list_n, g_opt->rc[0], g_opt->rc[1], g_opt->rc[2], g_opt->rc[3]);
+        if (g_opt->list >= 0) REPLY("list of %s: %d lines, %.0f,%.0f .. %.0f,%.0f\n", opt_key(g_opt->list), g_opt->list_n, g_opt->rc[0], g_opt->rc[1], g_opt->rc[2], g_opt->rc[3]);
         return 1;
     }
     int row = opt_row_named(key);
     if (row >= 0 && opt_is_flag(row) && (!strcmp(what, "open") || !strcmp(what, "set"))) {   // (a click on it, or the value asked for)
         opt_to_row(row);
         if (what[0] == 'o' || (atoi(val) != 0) != (g_opt->v[row] != 0)) opt_on_button(g_opt->row[row].field_click, g_opt->form, 0);
-        REPLY("ok: %s %d\n", opt_setting(row)->key, g_opt->v[row]);
+        REPLY("ok: %s %d\n", opt_key(row), g_opt->v[row]);
         return 1;
     }
     if (!strcmp(what, "open") && row >= 0) { opt_to_row(row); opt_list_open(row); REPLY(g_opt->list == row ? "ok: %d lines\n" : "error: not opened (%d)\n", g_opt->list_n); return 1; }
@@ -738,10 +763,10 @@ internal int opt_cmd(char *out, const char *what, const char *key, const char *v
             if (strcmp(name, val)) continue;
             g_opt->list = row;
             opt_pick(k);
-            REPLY("ok: %s %s\n", opt_setting(row)->key, name);
+            REPLY("ok: %s %s\n", opt_key(row), name);
             return 1;
         }
-        REPLY("error: no \"%s\" in the list of %s\n", val, opt_setting(row)->key);
+        REPLY("error: no \"%s\" in the list of %s\n", val, opt_key(row));
         return 1;
     }
     if (!strcmp(what, "pick")) { opt_pick(atoi(key)); REPLY("ok\n"); return 1; }

@@ -308,7 +308,7 @@ internal int setting_vec2(const char *sec, const char *text, const char *const *
 }
 
 // a colour's text as its value (*out 0xRRGGBB, -1 none), 1 parsed: #RRGGBB (six hex digits of either case, the # may be
-// left out) or none, spaces round it counting for nothing (the colour picker's hex field: the same but none - ui/color_picker.c)
+// left out) or none, spaces round it counting for nothing (the colour pickers' hex fields: the same but none - base/math.c color_number_parse)
 internal int setting_color(const char *t, int *out) {
     while (*t == ' ') t++;
     size_t n = strlen(t);

@@ -54,3 +54,42 @@ internal double det_chance_step(double p, double step, double whole) {
     for (int k = 1; k < 200 && q > 1e-18; k++) { q *= x / k; e += q; }
     return 1 - 1 / e;
 }
+
+// COLOURS BY HUE, SATURATION AND VALUE (the colour pickers: the terrain colour screen, screens/terrain_colour.c, and
+// ageofai_config.exe's, ui/color_picker.c). Hue 0 .. 1 round, saturation and value 0 .. 1
+internal void hsv_to_rgb(float h, float s, float v, uint8_t out[3]) {
+    float f = h * 6.0f;
+    int i = (int)f;
+    f -= (float)i;
+    float p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+    const float c[6][3] = { { v, t, p }, { q, v, p }, { p, v, t }, { p, q, v }, { t, p, v }, { v, p, q } };
+    for (int j = 0; j < 3; j++) out[j] = (uint8_t)(c[i % 6][j] * 255.0f + 0.5f);
+}
+// a colour's place by hue, saturation and value: a grey keeps the hue it had, black its saturation too (a picker's
+// marks stay where they were)
+internal void rgb_to_hsv(const uint8_t c[3], float *hue, float *sat, float *val) {
+    float r = c[0] / 255.0f, g = c[1] / 255.0f, b = c[2] / 255.0f;
+    float top = r > g ? (r > b ? r : b) : (g > b ? g : b), low = r < g ? (r < b ? r : b) : (g < b ? g : b), d = top - low;
+    *val = top;
+    if (top > 0) *sat = d / top;
+    if (d <= 0) return;
+    float h = top == r ? (g - b) / d : top == g ? 2 + (b - r) / d : 4 + (r - g) / d;
+    *hue = (h < 0 ? h + 6 : h) / 6;
+}
+// a colour's number as typed into a picker's field -> 1, *out: 0 .. 255, or (hex) six hex digits of either case after
+// an optional #; spaces round it count for nothing
+internal int color_number_parse(const char *t, int hex, unsigned *out) {
+    while (*t == ' ') t++;
+    if (hex && *t == '#') t++;
+    unsigned v = 0, n = 0;
+    for (; *t && *t != ' '; t++, n++) {
+        unsigned x = *t >= '0' && *t <= '9' ? (unsigned)(*t - '0') : hex && (*t | 32) >= 'a' && (*t | 32) <= 'f' ? (unsigned)((*t | 32) - 'a' + 10) : 16;
+        if (x == 16) return 0;
+        v = v * (hex ? 16 : 10) + x;
+        if (!hex && v > 255) return 0;
+    }
+    while (*t == ' ') t++;
+    if (*t || (hex ? n != 6 : !n)) return 0;
+    *out = v;
+    return 1;
+}

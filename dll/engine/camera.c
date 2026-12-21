@@ -174,8 +174,8 @@ internal void arrow_frame(float ms) {
     if (dx != 0 || dy != 0) input_pan(dx, dy);
 }
 
-// the game's own window in front - not another window of the program (the editor's terrain colour dialog: the player
-// 2026-11-08, "sidescrolling uses the new dialog window" - its edges scrolled the map while the game waited in it)
+// the game's own window in front - not another window of the program (the editor's terrain colour dialog, a Win32 one
+// until 2026-12-21: the player 2026-11-08, "sidescrolling uses the new dialog window" - its edges scrolled the map while the game waited in it)
 #ifdef _WIN32
 internal HWND game_in_front(void) {
     ee_window *gw = game_window();

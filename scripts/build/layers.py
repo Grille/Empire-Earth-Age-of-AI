@@ -21,7 +21,7 @@ DLL = os.path.join(ROOT, 'dll')
 MAY_USE = {
     'base':   [],                                          # the DLL's own helpers: no game, no part
     'settings': ['base'],                                  # ageofai.ini's keys as rows, read into g_set: knows no game
-    'ui':     ['base'],                                    # Win32 controls in the game's look (its own Data art): the config program's, the DLL's dialogs
+    'ui':     ['base'],                                    # Win32 controls in the game's look (its own Data art): the config program's; the art reader the DLL's too
     'game/api': ['base'],                                  # the game's code and objects, one module (api.c)
     'game':   ['base', 'game/api'],                        # what the mod knows of the game beyond its code
     'engine': ['base', 'settings', 'ui', 'game/api', 'game'],          # fixes and features of the game

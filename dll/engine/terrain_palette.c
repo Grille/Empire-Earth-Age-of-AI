@@ -425,9 +425,9 @@ internal void terrain_palette_install(void) {
 // pipe: palette type add|set <i> flat <r g b> | ramp <n> [srgb|linear|oklab] <r g b> <r g b> | each <n> <r g b> x n - a
 // colour type of the map's own made (set: type i changed; a ramp blended in sRGB unless named - tp_ramp), its colours
 // in the reply; palette type delete <i>; palette type select <i> (the editor's colour list's
-// item, as a click on it; i the count of types: the "new" item - the dialog opens, the reply comes when it is closed);
-// palette type edit <i> (the dialog for type i, as a double click on its item opens it)
-internal void td_open(int i, int sel);   // terrain_dialog.c
+// item, as a click on it; i the count of types: the "new" item - the colour screen opens: pipe terraincolour);
+// palette type edit <i> (the screen for type i, as a double click on its item opens it)
+internal int td_open(int i, int sel);   // terrain_dialog.c
 internal void tf_cmd_limits(char *out, const char *args);   // terrain_filter.c
 internal void tp_cmd_type(char *out, const char *args) {
     char op[16] = "", mode[16] = "";
@@ -438,8 +438,7 @@ internal void tp_cmd_type(char *out, const char *args) {
     if (!strcmp(op, "delete")) { REPLY(tp_type_delete((unsigned)i) ? "ok: type %d deleted\n" : "error: no type %d\n", i); return; }
     if (!strcmp(op, "edit")) {
         if (!g_tp_panel || i < 0 || (unsigned)i >= g_tp_types) { REPLY("error: no editor or no type %d\n", i); return; }
-        td_open(i, (int)(g_tp_list_base + (unsigned)i));
-        REPLY("ok: the dialog closed, %u types\n", g_tp_types);
+        REPLY(td_open(i, (int)(g_tp_list_base + (unsigned)i)) ? "ok: the colour screen is open\n" : "error: the colour screen NOT shown\n");
         return;
     }
     if (!strcmp(op, "select")) {

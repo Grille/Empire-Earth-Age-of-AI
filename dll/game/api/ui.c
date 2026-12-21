@@ -541,11 +541,11 @@ internal inline void **edit_box_vtable_copy(void **vt, int room) {
 }
 // the left mouse button's release's slot in such a copy, and the box's whole text selected (what is typed next replaces it)
 internal inline void **edit_box_vtable_mouse_up(void **vt) { return &vt[1 + slot_ui_control_mouse_l_button_up]; }
-// A PICTURE OF THE MOD'S OWN PIXELS on the interface (screens/map_options.c: the map's preview): a texture of side x side
-// made as the engine makes a font's (GEFontBitmap::CreateNewFontTexture: the screen's surface, a texture of it), 32 bits a
-// pixel, with the interface's pictures' settings (UIManager::LoadTexture), and a GEBitmap that draws it - a button's
-// picture. NULL: not made. Filled (n x n pixels, 0x00RRGGBB, the top row first) into its top left corner, then
-// drawn that corner alone, shown pixels wide and high
+// A PICTURE OF THE MOD'S OWN PIXELS on the interface (screens/map_options.c: the map's preview; screens/terrain_colour.c:
+// the colour picker's parts): a texture of side x side made as the engine makes a font's (GEFontBitmap::
+// CreateNewFontTexture: the screen's surface, a texture of it), 32 bits a pixel, with the interface's pictures' settings
+// (UIManager::LoadTexture), and a GEBitmap that draws it - a button's picture. NULL: not made. Filled (w x h pixels,
+// 0x00RRGGBB, the top row first) into its top left corner, then drawn that corner alone, shown_w x shown_h pixels
 internal inline ee_bitmap *ui_picture_new(ee_ui_form *f, uint32_t side, ee_texture **texture) {
     ee_uim *m = ui_form_get_manager(f);
     ee_rasterizer *r = m ? uim_get_rasterizer(m) : NULL;
@@ -566,19 +566,23 @@ internal inline ee_bitmap *ui_picture_new(ee_ui_form *f, uint32_t side, ee_textu
     *texture = t;
     return b;
 }
-internal inline int ui_picture_fill(ee_bitmap *b, ee_texture *t, uint32_t side, const uint32_t *px, uint32_t n, float shown) {
+internal inline int ui_picture_fill_wh(ee_bitmap *b, ee_texture *t, uint32_t side, const uint32_t *px, uint32_t w, uint32_t h, float shown_w, float shown_h) {
     void *at = NULL;
     uint32_t pitch = 0;
-    if (!b || !t || n > side || texture_lock(t, &at, &pitch) || !at) return 0;
-    for (uint32_t y = 0; y < n; y++) {
+    if (!b || !t || w > side || h > side || texture_lock(t, &at, &pitch) || !at) return 0;
+    for (uint32_t y = 0; y < h; y++) {
         uint32_t *o = (uint32_t *)((uint8_t *)at + y * pitch);
-        for (uint32_t x = 0; x < n; x++) o[x] = px[y * n + x] | 0xFF000000u;
+        for (uint32_t x = 0; x < w; x++) o[x] = px[y * w + x] | 0xFF000000u;
     }
     texture_unlock(t);
-    float e = (float)n / (float)side, c[4][2] = { { 0, 0 }, { e, 0 }, { 0, e }, { e, e } };
+    float ex = (float)w / (float)side, ey = (float)h / (float)side, c[4][2] = { { 0, 0 }, { ex, 0 }, { 0, ey }, { ex, ey } };
     bitmap_set_texture_coordinates(b, c[0], c[1], c[2], c[3]);
-    bitmap_set_xy_scale(b, shown / (float)side, shown / (float)side);
+    bitmap_set_xy_scale(b, shown_w / (float)side, shown_h / (float)side);
     return 1;
+}
+// ... a square one, n x n shown shown pixels wide and high
+internal inline int ui_picture_fill(ee_bitmap *b, ee_texture *t, uint32_t side, const uint32_t *px, uint32_t n, float shown) {
+    return ui_picture_fill_wh(b, t, side, px, n, n, shown, shown);
 }
 // A CONTROL'S DRAWING CUT TO A RECTANGLE (the mod's screens: a column scrolled by pixels, its rows cut at its edges):
 // set around a control's draw_polygons and draw_text - left, top, right, bottom in the interface's pixels. The own

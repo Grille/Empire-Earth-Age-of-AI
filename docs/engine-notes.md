@@ -917,7 +917,7 @@ Read 2026-11-24 (spec/game/random_map.cs; the mod's own types: dll/engine/mapgen
   forests and the herd at every level but Nothing. On a 220-tile map of 4 starts (seed 5) the map's gold / iron /
   stone mines 4/5/2, 4/5/2, 6/7/2, 10/11/6, 14/15/10, none short. The dropdowns 140 units wide for the German
   "2 Nahrung, 2 Gold & Eisen, 1 Stein" (the dialog 450, 794 pixels at 9 points): game_dialog_points fits the font
-  to the window's width too now (800 x 600). Since 2026-11-29 six rows of a group "Starting resources" instead (the
+  to the window's width too now (800 x 600; the dialog a game screen since 2026-12-18, game_dialog.c gone 2026-12-21). Since 2026-11-29 six rows of a group "Starting resources" instead (the
   player: "split starting resources into forages, gold, iron and stone rows, herds and starting trees too, it can
   go into its own group"): map_start_forage, _gold, _iron, _stone, _herds, _forests, each none - four (the values'
   words the digits, English for every language), default 2 2 2 1 1 3 - the maps of the default level, pixel for pixel

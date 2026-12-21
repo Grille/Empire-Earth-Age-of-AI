@@ -36,11 +36,7 @@ struct ustring;
 #include "base/vec.h"             // vec2, vec3, ivec2: positions and tiles as one value
 #include "base/list.h"            // list_add: a list that grows, for what is gathered from the map
 #include "base/overlay.c"         // the debug overlay's shapes: the AI's plans on the map (the own renderer draws them)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-function"   // taken whole: the dialogs use part of it, ageofai_config.exe the rest
-#include "ui/theme.c"             // Win32 controls in the game's look: the DLL's dialogs (engine/terrain_dialog.c)
-#include "ui/color_picker.c"      // the colour picker: the terrain colour dialog's, ageofai_config.exe's dialog of its own
-#pragma GCC diagnostic pop
+#include "ui/game_art.c"          // the game's own art, read from the player's Data\data.ssa: the map generator's, the rocks'
 #include "game/api/api.c"         // the game's code and objects: typed functions, data accessors, hooks (game/api/)
 #include "game/players.c"
 #include "game/neutral.c"    // the neutral stance: the game's 0 without an ally's privileges
@@ -756,8 +752,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/game_strings.c"    // the mod's words for numbers of the game's language file
 #include "engine/terrain_cliffs.c"
 #include "engine/terrain_palette.c"
-#include "engine/game_dialog.c"     // a dialog of the mod's over the game, in its look
-#include "engine/terrain_dialog.c"
+#include "engine/terrain_dialog.c"   // the terrain colour screen's type (its screen: screens/terrain_colour.c)
 #include "engine/terrain_filter.c"
 #include "engine/map_file.c"
 #include "engine/setup_rows.c"     // the skirmish setup: 16 players, and the last one's players again
@@ -772,6 +767,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "screens/options.c"     // a screen of options: a section's keys in rows
 #include "screens/map_options.c" // the Age of AI map's options with their preview
 #include "screens/rule_options.c"   // the Age of AI game variant's rules
+#include "screens/terrain_colour.c" // the scenario editor's terrain colours: a type of the map's own
 #include "test/testcmd.c"
 #include "test/testopp.c"
 #include "test/fleetmove.c"
@@ -1200,6 +1196,7 @@ internal void install(HMODULE self) {
         map_options_install();
         rule_options_install();
     }
+    terrain_colour_install();
     if (!g_set.vanilla_compatible) neutral_install(g_log);
     diplomacy_screen_install();
     map_sizes_install();

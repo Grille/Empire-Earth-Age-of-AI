@@ -114,5 +114,5 @@ internal int game_data_dirs(char dir[3][MAX_PATH]) {
 #endif
     os_strcpyn(dir[1], g_aimod_ini, MAX_PATH);
     for (int up = 0; up < 2; up++) if ((s = strrchr(dir[1], OS_SEP_C))) *s = 0;
-    return theme_original_dir(g_aimod_ini, dir[2], MAX_PATH) ? 3 : 2;
+    return art_original_dir(g_aimod_ini, dir[2], MAX_PATH) ? 3 : 2;
 }

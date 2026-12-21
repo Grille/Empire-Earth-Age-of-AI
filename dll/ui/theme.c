@@ -9,11 +9,9 @@
 // game's pictures a check box is drawn classic, the one control whose themed text Windows keeps black. The calls that
 // switch the app's menus and scrollbars to dark (uxtheme's ordinals 133 and 135) have no names: looked up by number,
 // left out where the Windows has none.
-// ageofai_config.exe's window, and the DLL's dialogs (the terrain colour dialog): in the game's process the windows
-// are made in the DLL's activation context (theme_context_enter: common controls 6, which the game's exe doesn't ask
-// for) and only they are dark (theme_app_mode 1).
-// Windows only but for the art reader (game_art.c: the map generator's too) and theme_original_dir: Linux and macOS
-// have no Win32 window or dialog (OpenEE64's window is SDL's).
+// ageofai_config.exe's window (the DLL's dialogs went into the game's screens, the last 2026-12-21: screens/).
+// Windows only: Linux and macOS have no Win32 window (OpenEE64's window is SDL's). The art reader it draws with,
+// game_art.c, is the DLL's too (the map generator's, the rocks').
 #ifdef _WIN32
 #include <commctrl.h>
 #include <uxtheme.h>
@@ -49,51 +47,47 @@ internal struct game_look g_gl;
 
 // the look's style: the picture under the window (data.ssa's <picture>_<row>_<column> tiles, w x h of them shown), a
 // label's ground (the picture darkened to dim percent), the text, the keyboard's focus, a field and a control that is
-// off. The settings screen's for ageofai_config.exe; the scenario editor's pages' for the DLL's editor dialogs (their
-// parchment, Scenfull - in a 1920x1080 editor the parchment (242,218,176), its label boxes (135,121,96): 56 percent
-// of it -, the text (254,247,32)), its fields and scrollbars' track black as the game's menus' (the player
-// 2026-11-29: "text and dropboxes aswell as the scollbar should have a black background", then "labels should stay
-// transparent like before": the labels on the darkened parchment still), a control that is off a dark yellow
-// on its black field - the text's own, dimmed (the player 2026-12-02: "grayed out (dark yellow?)"; a light grey
-// before) -, its label or a check box's text almost black: the label's ground is a middle brown the dark yellow is
-// as bright as (the player 2026-12-02: "the dark yellow is completly unreadable on the labels")
+// off: the settings screen's (ageofai_config.exe). The scenario editor's parchment had one too while the DLL had
+// Windows dialogs (until 2026-12-21): screens/screen.c k_scr_editor has its colours now
 struct theme_style { const char *picture; int rows, cols, w, h, dim; COLORREF text, focus, field, grey, grey_label; };
 internal const struct theme_style *g_style;
 internal const struct theme_style *theme_style_settings(void) {
     static const struct theme_style s = { "gamesettings", 3, 4, 1024, 768, 45, RGB(228, 228, 228), RGB(255, 210, 60), RGB(8, 8, 8), RGB(130, 130, 130), RGB(130, 130, 130) };
     return &s;
 }
-internal const struct theme_style *theme_style_editor(void) {
-    static const struct theme_style s = { "scenfull", 3, 4, 800, 600, 56, RGB(255, 248, 32), RGB(255, 255, 255), RGB(0, 0, 0), RGB(150, 142, 40), RGB(30, 22, 8) };
-    return &s;
+
+// the game's art as GDI bitmaps (game_art.c read it)
+internal HBITMAP art_bitmap(const uint32_t *px, int w, int h) {   // the pixels as a DIB section
+    BITMAPINFO bi = { 0 };
+    bi.bmiHeader.biSize = sizeof bi.bmiHeader;
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    void *bits;
+    HBITMAP bm = CreateDIBSection(NULL, &bi, DIB_RGB_COLORS, &bits, NULL, 0);
+    if (bm) memcpy(bits, px, (size_t)w * h * 4);
+    return bm;
 }
 
-// the original game's folder (the 2017 update's): Art of Conquest's archive holds only the art it adds, the rest it
-// reads from there - found as AoC finds it, HKCU\Software\SSSI\Empire Earth's "Installed From Volume" and "Directory",
-// in the registry or in the settings file the engine reads when the mod is loaded with it (ageofai\eesettings.ini
-// beside the ini: the registry's values quoted, a backslash doubled)
-internal int theme_original_dir(const char *ini_path, char *dir, int cap) {
-    char vol[16] = "", sub[MAX_PATH] = "", file[MAX_PATH], *s;
-    DWORD n = sizeof vol, m = sizeof sub;
-    const char *key = "Software\\SSSI\\Empire Earth";
-    if (RegGetValueA(HKEY_CURRENT_USER, key, "Installed From Volume", RRF_RT_REG_SZ, NULL, vol, &n) != ERROR_SUCCESS ||
-        RegGetValueA(HKEY_CURRENT_USER, key, "Installed From Directory", RRF_RT_REG_SZ, NULL, sub, &m) != ERROR_SUCCESS) {
-        lstrcpynA(file, ini_path, sizeof file);
-        if ((s = strrchr(file, '\\'))) s[1] = 0; else file[0] = 0;
-        char path[MAX_PATH + 16];
-        snprintf(path, sizeof path, "%seesettings.ini", file);
-        GetPrivateProfileStringA("HKCU\\Software\\SSSI\\Empire Earth", "Installed From Volume", "", vol, sizeof vol, path);
-        GetPrivateProfileStringA("HKCU\\Software\\SSSI\\Empire Earth", "Installed From Directory", "", sub, sizeof sub, path);
-        for (char *r = sub, *w = sub; ; ) {
-            if (r[0] == '\\' && r[1] == '\\') r++;
-            if (!(*w++ = *r++)) break;
+// a full-screen picture of rows x cols tiles (gamesettings: 3 x 4) as one bitmap, NULL a tile missing
+internal HBITMAP art_picture(const char *name, int rows, int cols, int *w, int *h) {
+    *w = cols * 256;
+    *h = rows * 256;
+    uint32_t *all = malloc((size_t)*w * *h * 4);
+    for (int r = 0; all && r < rows; r++)
+        for (int c = 0; c < cols; c++) {
+            char tile[64];
+            int tw, th;
+            snprintf(tile, sizeof tile, "%s_%d_%d", name, r + 1, c + 1);
+            uint32_t *t = art_texture(tile, &tw, &th);
+            if (!t || tw != 256 || th != 256) { free(t); free(all); return NULL; }
+            for (int y = 0; y < 256; y++) memcpy(all + (size_t)(r * 256 + y) * *w + c * 256, t + y * 256, 256 * 4);
+            free(t);
         }
-    }
-    if (!vol[0] || !sub[0]) return 0;
-    snprintf(dir, cap, "%s%s", vol, sub);
-    size_t len = strlen(dir);
-    if (len && dir[len - 1] == '\\') dir[len - 1] = 0;
-    return 1;
+    HBITMAP bm = all ? art_bitmap(all, *w, *h) : NULL;
+    free(all);
+    return bm;
 }
 
 internal int theme_game_from(const char *dir) {   // both pictures from <dir>\Data\data.ssa: 1, else none (0)
@@ -121,7 +115,7 @@ internal void theme_game_open(const char *ini_path) {
     if (!theme_game_from(dir)) {
         lstrcpynA(dir, ini_path, sizeof dir);
         for (int up = 0; up < 2; up++) if ((s = strrchr(dir, '\\'))) *s = 0;
-        if (!theme_game_from(dir) && !(theme_original_dir(ini_path, dir, sizeof dir) && theme_game_from(dir))) return;
+        if (!theme_game_from(dir) && !(art_original_dir(ini_path, dir, sizeof dir) && theme_game_from(dir))) return;
     }
     g_gl.ui_dc = CreateCompatibleDC(NULL);
     SelectObject(g_gl.ui_dc, g_gl.ui);
@@ -158,8 +152,7 @@ internal void theme_look(const char *ini_path, const struct theme_style *style) 
     p->b_field = CreateSolidBrush(p->field);
 }
 
-// the program's dark mode (SetPreferredAppMode): 2 always dark (ageofai_config.exe), 1 dark where a window asks for it
-// (theme_allow_dark: in the game's process the DLL's own windows only)
+// the program's dark mode (SetPreferredAppMode): 2 always dark, 1 dark where a window asks for it (theme_allow_dark)
 internal void theme_app_mode(int mode) {
     HMODULE ux = LoadLibraryA("uxtheme.dll");
     typedef int (WINAPI *app_mode_fn)(int);
@@ -171,29 +164,6 @@ internal void theme_init(const char *ini_path) {
     theme_look(ini_path, theme_style_settings());
     theme_app_mode(2);
 }
-
-// THE DLL'S WINDOWS: the game's exe has no manifest asking for common controls 6, so a window made in its process
-// gets Windows' old controls (no themes, no hot state). The DLL's manifest (resource 3, ageofai.rc: the loader binds
-// its imports without it - 2 would bring common controls 6 into every start) made into an activation context, active
-// while a window is made and lives: enter 1 (*cookie for the leave), else 0 and the old controls
-internal int theme_context_enter(ULONG_PTR *cookie) {
-    static HANDLE ctx = INVALID_HANDLE_VALUE;
-    static int made;
-    if (!made) {
-        made = 1;
-        HMODULE m;
-        char path[MAX_PATH];
-        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                               (LPCSTR)(void *)theme_context_enter, &m) && GetModuleFileNameA(m, path, sizeof path)) {
-            ACTCTXA a = { .cbSize = sizeof a, .dwFlags = ACTCTX_FLAG_HMODULE_VALID | ACTCTX_FLAG_RESOURCE_NAME_VALID,
-                          .lpSource = path, .lpResourceName = MAKEINTRESOURCEA(3), .hModule = m };
-            ctx = CreateActCtxA(&a);
-        }
-    }
-    return ctx != INVALID_HANDLE_VALUE && ActivateActCtx(ctx, cookie);
-}
-
-internal void theme_context_leave(ULONG_PTR cookie) { DeactivateActCtx(0, cookie); }
 
 // the window's background at its size (WM_SIZE): the painting over the whole of it, cut to its shape (no stretch
 // out of proportion), and a copy of it darkened to under half, under the labels that lie on it
@@ -267,8 +237,8 @@ internal void theme_shade(HDC dc, const RECT *r, int alpha) {   // black over r,
     AlphaBlend(dc, r->left, r->top, r->right - r->left, r->bottom - r->top, black, 0, 0, 1, 1, bf);
 }
 
-// the DLL's dialogs at the scale of the game's picture (percent, terrain_dialog.c): what is drawn in pixels here grows
-// with their font
+// what is drawn in pixels here at a scale (percent): 100, the program's own - the DLL's dialogs had the game's
+// picture's (until 2026-12-21), what was drawn grew with their font
 internal int g_theme_zoom = 100;
 internal int theme_px(int n) { return MulDiv(n, g_theme_zoom, 100); }
 internal int theme_cell_px(HDC dc) { return MulDiv(GL_CELL, GetDeviceCaps(dc, LOGPIXELSY) * g_theme_zoom, 9600); }
@@ -414,7 +384,7 @@ internal LRESULT theme_state(HWND c, int combo) {
 // game's knot is a square of the whole height, wider at a large font: the field ran over half of it (the player's
 // picture, 2026-12-05). The field fitted to end where the knot begins; a click anywhere on the knot opens the list
 // (left of Windows' own button it hit the dropdown itself, which opens nothing). Up and down too: Windows puts it 3
-// pixels in, the bevel is theme_px(2) - the dialog enlarged with the game's window (game_dialog_points), the field ran
+// pixels in, the bevel is theme_px(2) - the DLL's dialog enlarged with the game's window (until 2026-12-21), the field ran
 // 1 pixel into it above and below (the player 2026-12-07: "the text fields are 2 pixel heigher, cutting into the
 // border 1 pixel at the top and bottom"). Its height the font's, where theme_paint_combo's DT_VCENTER puts a
 // dropdown's text in the same inside, so the two line up
@@ -1046,15 +1016,6 @@ internal LRESULT theme_ctlcolor(UINT msg, WPARAM wp, LPARAM lp) {
         return (LRESULT)g_gl.b_dim;
     }
     return (LRESULT)g_pal.b_back;
-}
-
-#else   // Linux, macOS
-
-// the original game's folder: Linux and macOS have no registry and no Windows install of the game to read it from
-// (engine/mapgen.c then reads the game's folder and the mod's)
-internal int theme_original_dir(const char *ini_path, char *dir, int cap) {
-    (void)ini_path, (void)dir, (void)cap;
-    return 0;
 }
 
 #endif   // _WIN32

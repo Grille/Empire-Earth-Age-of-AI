@@ -1,14 +1,13 @@
 // THE COLOUR PICKER: a square of saturation and value (of the hue chosen), a bar of the hues, the colour over what it was
 // (a click on that half brings it back), the colour as numbers - R, G, B and hex, typed in: what is a value is the colour
 // at once, what is not is shown in red and changes nothing -, the colours used last (kept while the program runs). The
-// controls of the dialog that holds them, on the colour it gives (cpk_begin): the lower half of the scenario editor's
-// terrain colour dialog (engine/terrain_dialog.c: its slots' colours), and a dialog of its own (cpk_dialog:
-// ageofai_config.exe's colour settings). One at a time - a modal dialog's -, its state g_cpk. Its controls' ids
-// CPK_SQUARE .. CPK_HEX_LABEL (the host's own outside them); the host passes its messages on (cpk_draw_item, cpk_click,
-// cpk_mouse, cpk_command, cpk_bad) and is told of a change (g_cpk.changed). Words on it are the host's (the DLL's in the
-// game's language, ageofai_config.exe's English). In the theme's look (ui/theme.c).
-// Windows only: Linux and macOS have no Win32 dialog (OpenEE64's window is SDL's), and the dialog that holds the
-// picker (engine/terrain_dialog.c) leaves its out there.
+// controls of the dialog that holds them, on the colour it gives (cpk_begin): ageofai_config.exe's colour settings'
+// dialog (cpk_dialog). One at a time - a modal dialog's -, its state g_cpk. Its controls' ids CPK_SQUARE ..
+// CPK_HEX_LABEL (the host's own outside them); the host passes its messages on (cpk_draw_item, cpk_click, cpk_mouse,
+// cpk_command, cpk_bad) and is told of a change (g_cpk.changed). Words on it are the host's. In the theme's look
+// (ui/theme.c). The scenario editor's terrain colours have a picker of the game's interface (screens/terrain_colour.c,
+// a Win32 dialog like this until 2026-12-21); the two share the colours' arithmetic (base/math.c hsv_to_rgb ...).
+// Windows only: Linux and macOS have no Win32 dialog.
 #ifdef _WIN32
 #define CPK_SQUARE 112
 #define CPK_HUE 113
@@ -38,26 +37,8 @@ internal struct {
 internal uint8_t g_cpk_recent[CPK_RECENTS][3];   // the colours used last, the newest first
 internal unsigned g_cpk_recents;
 
-// hue 0 .. 1 round, saturation and value 0 .. 1
-internal void cpk_hsv_rgb(float h, float s, float v, uint8_t out[3]) {
-    float f = h * 6.0f;
-    int i = (int)f;
-    f -= (float)i;
-    float p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
-    const float c[6][3] = { { v, t, p }, { q, v, p }, { p, v, t }, { p, q, v }, { t, p, v }, { v, p, q } };
-    for (int j = 0; j < 3; j++) out[j] = (uint8_t)(c[i % 6][j] * 255.0f + 0.5f);
-}
-
-// the picker's place from a colour: a grey keeps the hue it had, black its saturation too (the marks stay where they were)
-internal void cpk_rgb_hsv(const uint8_t c[3]) {
-    float r = c[0] / 255.0f, g = c[1] / 255.0f, b = c[2] / 255.0f;
-    float top = r > g ? (r > b ? r : b) : (g > b ? g : b), low = r < g ? (r < b ? r : b) : (g < b ? g : b), d = top - low;
-    g_cpk.val = top;
-    if (top > 0) g_cpk.sat = d / top;
-    if (d <= 0) return;
-    float h = top == r ? (g - b) / d : top == g ? 2 + (b - r) / d : 4 + (r - g) / d;
-    g_cpk.hue = (h < 0 ? h + 6 : h) / 6;
-}
+// the picker's place from a colour (rgb_to_hsv: a grey keeps the hue it had, black its saturation too)
+internal void cpk_rgb_hsv(const uint8_t c[3]) { rgb_to_hsv(c, &g_cpk.hue, &g_cpk.sat, &g_cpk.val); }
 
 // the colour into the recent colours' front, if it was changed since it was given
 internal void cpk_remember(void) {
@@ -159,8 +140,8 @@ internal void cpk_gradient(const DRAWITEMSTRUCT *di, int bar) {
     uint8_t *o = bits, c[3];
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++, o += 4) {
-            if (bar) cpk_hsv_rgb((float)y / (float)(h - 1), 1, 1, c);
-            else cpk_hsv_rgb(g_cpk.hue, (float)x / (float)(w - 1), 1 - (float)y / (float)(h - 1), c);
+            if (bar) hsv_to_rgb((float)y / (float)(h - 1), 1, 1, c);
+            else hsv_to_rgb(g_cpk.hue, (float)x / (float)(w - 1), 1 - (float)y / (float)(h - 1), c);
             o[0] = c[2], o[1] = c[1], o[2] = c[0];
         }
     GdiFlush();
@@ -231,7 +212,7 @@ internal void cpk_drag(HWND d, POINT p) {
     x = x < 0 ? 0 : x > 1 ? 1 : x, y = y < 0 ? 0 : y > 1 ? 1 : y;
     if (g_cpk.drag == CPK_HUE) g_cpk.hue = y;
     else g_cpk.sat = x, g_cpk.val = 1 - y;
-    cpk_hsv_rgb(g_cpk.hue, g_cpk.sat, g_cpk.val, g_cpk.c);
+    hsv_to_rgb(g_cpk.hue, g_cpk.sat, g_cpk.val, g_cpk.c);
     cpk_changed(d, 0);
 }
 
@@ -264,22 +245,13 @@ internal void cpk_mouse(HWND d, UINT msg, LPARAM l) {
     if (msg == WM_CAPTURECHANGED) g_cpk.drag = 0;
 }
 
-// a field's text as its value, 1 parsed: 0 .. 255, or six hex digits of either case after an optional #; spaces round it
-// count for nothing
+// a field's text as its value, 1 parsed (color_number_parse; a character past ASCII is none of its digits)
 internal int cpk_parse(const wchar_t *t, int hex, unsigned *out) {
-    while (*t == L' ') t++;
-    if (hex && *t == L'#') t++;
-    unsigned v = 0, n = 0;
-    for (; *t && *t != L' '; t++, n++) {
-        unsigned x = *t >= L'0' && *t <= L'9' ? *t - L'0' : hex && (*t | 32) >= L'a' && (*t | 32) <= L'f' ? (*t | 32) - L'a' + 10u : 16;
-        if (x == 16) return 0;
-        v = v * (hex ? 16 : 10) + x;
-        if (!hex && v > 255) return 0;
-    }
-    while (*t == L' ') t++;
-    if (*t || (hex ? n != 6 : !n)) return 0;
-    *out = v;
-    return 1;
+    char a[64];
+    int n = 0;
+    for (; *t && n < (int)sizeof a - 1; t++) a[n++] = *t < 128 ? (char)*t : '?';
+    a[n] = 0;
+    return color_number_parse(a, hex, out);
 }
 
 // a field typed in: anything may be typed; what is a value is the colour at once, what is not is shown in red and

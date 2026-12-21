@@ -328,7 +328,7 @@ cliffs_only = {
     ru = "Только утесы",
 }
 
-// THE SCENARIO EDITOR: the terrain colour dialog
+// THE SCENARIO EDITOR: the terrain colour screen
 ok = {
     en = "OK",
     de = "OK",
@@ -409,15 +409,25 @@ colour_each = {
     pl = "Każde pole własny kolor",
     ru = "Каждой ячейке свой цвет",
 }
-blend = {
-    en = "Blend:",
-    de = "Mischen:",
-    fr = "Mélange :",
-    es = "Mezcla:",
-    it = "Miscela:",
-    pt_br = "Mistura:",
-    pl = "Mieszanie:",
-    ru = "Смешение:",
+colour_kind = {
+    en = "Kind",
+    de = "Art",
+    fr = "Type",
+    es = "Tipo",
+    it = "Tipo",
+    pt_br = "Tipo",
+    pl = "Rodzaj",
+    ru = "Вид",
+}
+colour_blend = {
+    en = "Blend",
+    de = "Mischen",
+    fr = "Mélange",
+    es = "Mezcla",
+    it = "Miscela",
+    pt_br = "Mistura",
+    pl = "Mieszanie",
+    ru = "Смешение",
 }
 blend_srgb = {
     en = "sRGB (the game's)",
@@ -449,15 +459,15 @@ blend_oklab = {
     pl = "OKLab (równomierne)",
     ru = "OKLab (равномерно)",
 }
-slots = {
-    en = "Slots:",
-    de = "Felder:",
-    fr = "Cases :",
-    es = "Casillas:",
-    it = "Caselle:",
-    pt_br = "Casas:",
-    pl = "Pola:",
-    ru = "Ячейки:",
+colour_slots = {
+    en = "Slots",
+    de = "Felder",
+    fr = "Cases",
+    es = "Casillas",
+    it = "Caselle",
+    pt_br = "Casas",
+    pl = "Pola",
+    ru = "Ячейки",
 }
 recent = {
     en = "Recent:",
