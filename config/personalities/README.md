@@ -693,7 +693,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.income_share(B)` | the share of what it gathers that A gives B, by a treaty or as its vassal: 25%, 50%, 75% - 0 without one |
 | `A.gave_in_minutes(B)` | minutes since A last gave in to a threat of B's - nothing when it never did |
 | `A.claim_minutes(B)` | how long AI A has claimed a mine of B's (claim) - nothing without a claim, while a deal for that resource holds it, after A demanded some of it already, and while A has enough of it |
-| `A.attitude(B)` | what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, "war") is attitude.war_&lt;role&gt; of p's role, 0 while p has none - or of a row without roles: me.attitude(p, "bluff") |
+| `A.attitude(B)` | what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, attitude.war) is attitude.war_&lt;role&gt; of p's role, 0 while p has none - or of a row without roles: me.attitude(p, attitude.bluff). The row is written by its name in the record, no text: one the record has not is a mistake when the file is read |
 | `A.betrayals(B)` | how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is war, not betrayal) - (B, minutes): in the last minutes; in they_betray the betrayals before the one it is about |
 | `A.refusals(B)` | how often A refused B's offers of peace or alliance - (B, minutes): in the last minutes |
 | `A.ignored(B)` | B's alliance offers A left unanswered until B withdrew them, in a row - in they_ignore_offer those before this one |

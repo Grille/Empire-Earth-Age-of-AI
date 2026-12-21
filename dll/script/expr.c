@@ -370,7 +370,8 @@ struct xsfile {
     int statics;       // using aoai.situation, aoai.game: X_FROM_SITUATION | X_FROM_GAME (USING A CLASS)
     char cls[64], base[64];   // class cls : base (CLASSES) - "" none; base as written
     struct { char name[40]; char mod, code; } *rec;   // its records at its top: mod 'o' override, 'm' merge; code: one the program reads
-    int nnm, cnm, nfn, cfn, nfld, cfld, nuse, abstract_, nrec, crec;
+    char (*mem)[80];   // its records' members as written, "attitude.war_rival" (x_row_known: a row named in a call)
+    int nnm, cnm, nfn, cfn, nfld, cfld, nuse, abstract_, nrec, crec, nmem, cmem;
 };
 internal struct xsfile *g_xsf;
 internal int g_xsf_n, g_xsf_cap, g_xsf_cur = -1, g_xfn_scanned;
@@ -384,7 +385,7 @@ internal void *x_grow(void *p, int *cap, int need, size_t size) {   // room for 
     return q;
 }
 internal void x_scan_clear(struct xsfile *f) {
-    free(f->nm); free(f->fn); free(f->fld); free(f->rec);
+    free(f->nm); free(f->fn); free(f->fld); free(f->rec); free(f->mem);
     memset(f, 0, sizeof *f);
 }
 internal void x_scan_reset(void) {   // every file forgotten (the host scans them all again)
@@ -449,6 +450,45 @@ internal void x_scan_rec(int fi, const char *b, size_t n, char mod, int code) {
     os_strcpyn(f->rec[f->nrec].name, b, (int)n + 1);
     f->rec[f->nrec].mod = mod;
     f->rec[f->nrec++].code = (char)code;
+}
+internal int x_comment(const char *s);
+internal int x_string_at(const char *s);
+internal int x_string(const char *s, char *out, int cap, const char **end, const char **why);
+// the members of the record name = { ... } (open: its {), as written: a name at an entry's start - after the { or a
+// comma of the record itself, not of a call, a list or a record in it - with = or => after it
+internal void x_scan_members(int fi, const char *b, size_t n, const char *open) {
+    struct xsfile *f = fi >= 0 ? &g_xsf[fi] : NULL;
+    if (!f || !n || n >= 40 || *open != '{') return;
+    int depth = 0, par = 0, start = 0;
+    for (const char *q = open; *q; q++) {
+        if (x_comment(q)) { while (*q && *q != '\n') q++; if (!*q) break; continue; }
+        if (x_string_at(q)) {
+            const char *e, *why;
+            if (x_string(q, NULL, 0, &e, &why) < 0) break;
+            q = e - 1;
+            start = 0;
+        } else if (*q == '{') { start = !depth++; }
+        else if (*q == '}') { if (!--depth) break; start = 0; }
+        else if (*q == '(' || *q == '[') { par++; start = 0; }
+        else if (*q == ')' || *q == ']') { if (par) par--; start = 0; }
+        else if (*q == ',') start = depth == 1 && !par;
+        else if (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n') {}
+        else if (start && (x_isalpha((unsigned char)*q) || *q == '_')) {
+            const char *m = q;
+            while (x_isalnum((unsigned char)*q) || *q == '_') q++;
+            size_t mn = (size_t)(q - m);
+            const char *e = q;
+            while (*e == ' ' || *e == '\t') e++;
+            if (*e == '=' && e[1] != '=' && mn < 39) {
+                void *g = x_grow(f->mem, &f->cmem, f->nmem + 1, sizeof *f->mem);
+                if (!g) return;
+                f->mem = g;
+                snprintf(f->mem[f->nmem++], sizeof *f->mem, "%.*s.%.*s", (int)n, b, (int)mn, m);
+            }
+            q--;
+            start = 0;
+        } else start = 0;
+    }
 }
 internal void x_scan_ensure(void) {   // (a host without files - a dry run: none)
     if (!g_xfn_scanned) { g_xfn_scanned = 1; if (g_x_host.scan_functions) g_x_host.scan_functions(); }
@@ -935,6 +975,7 @@ internal void x_scan_file(const char *id, const char *text) {
                 os_strcpyn(nm, b, (int)(n < 39 ? n : 39) + 1);
                 int rec = e[1] != '>' && e[1 + strspn(e + 1, " \t")] == '{', code = rec && g_x_host.code_record(nm);
                 if (rec) x_scan_rec(fi, b, n, mod, code);   // its records, with override / merge (CLASSES)
+                if (rec) x_scan_members(fi, b, n, e + 1 + strspn(e + 1, " \t"));
                 if (!rec && e[1] != '>' && !konst && g_xsf[fi].cls[0]) x_scan_field(fi, b, n);   // a class's name = value: a field (tl_field)
                 else if (!code) {
                     const char *v = e + 1 + strspn(e + 1, " \t");   // a const's value: its kind as written
@@ -997,6 +1038,21 @@ internal int x_var_kind(const char *name) {
     return 0;
 }
 internal int x_var_known(const char *name) { return x_var_kind(name) > 0; }
+// a row of the files' record rec, as a call names it (host.h named_row: me.attitude(p, attitude.war)): its member of that
+// name, or members of that name and a _ (war_rival ...: a row by role). A view without that record: not known here,
+// 1 (a script that doesn't see the personalities' files - the call tells it when it runs)
+internal int x_row_known(const char *rec, const char *row) {
+    size_t rn = strlen(rec), wn = strlen(row);
+    int has = 0;
+    for (int pos = 0, i; (i = x_view_at(&pos)) >= 0; )
+        for (int k = 0; k < g_xsf[i].nmem; k++) {
+            const char *m = g_xsf[i].mem[k];
+            if (strncmp(m, rec, rn) || m[rn] != '.') continue;
+            has = 1;
+            if (!strncmp(m + rn + 1, row, wn) && (!m[rn + 1 + wn] || m[rn + 1 + wn] == '_')) return 1;
+        }
+    return !has;
+}
 internal int x_var_data(const char *name) { return x_var_kind(name) == 2; }
 // THE NAMES CHECK while a file is read (tfile_parse): a name that is nothing known - no parameter, constant, vars
 // entry of any file, game value or placeholder the code fills for this key - is told with its file and line (strict
@@ -2074,6 +2130,20 @@ internal void xps_primary(struct xps *p, struct xnode **out) {
                     if (xps_op(p, ",")) continue;
                     if (!xps_op(p, ")")) { p->err = 1; free(it); return; }
                     break;
+                }
+                // an argument that names a record's row (host.h named_row): attitude.war there is the row war, not the
+                // value of a name - a text from here on, marked (op 'r': the check holds it against the record)
+                for (int i = 0; i < na; i++) {
+                    const char *mn = strrchr(name, '.'), *rec = g_x_host.named_row(mn ? mn + 1 : name, i);
+                    struct xnode *x = XPTR(p, (struct xnode *)it[i]);
+                    size_t rn = rec ? strlen(rec) : 0;
+                    if (!rec || x->k != XN_NAME || strncmp(x->s, rec, rn) || x->s[rn] != '.' || !x->s[rn + 1]) continue;
+                    char *row = os_strdup(x->s + rn + 1);
+                    if (!row) continue;
+                    free((char *)x->s);
+                    x->s = row;
+                    x->k = XN_STR;
+                    x->op = 'r';
                 }
                 o = xn_new(p, XN_CALL, s - n);
                 if (!o) { free(it); return; }
@@ -5179,6 +5249,17 @@ internal int x_check(struct xcheck *k, const struct xnode *n, struct xscope *sc)
             int ok = x_check(k, n->items[i], sc);
             k->ctx = ctx;
             if (!ok) return 0;
+        }
+        for (int i = 0; i < n->n_items; i++) {   // an argument that names a record's row (host.h named_row): written rec.row, a row it has
+            const char *mn = strrchr(name, '.'), *rec = g_x_host.named_row(mn ? mn + 1 : name, i);
+            const struct xnode *x = n->items[i];
+            if (!rec || (!mn && xsc_find(sc, name, strlen(name), NULL))) continue;   // (a script's own function of that name)
+            if (x->k == XN_STR && x->op == 'r') {
+                if (x_row_known(rec, x->s)) continue;
+                snprintf(k->whybuf, sizeof k->whybuf, "%s.%.40s: the %s record has no row %.40s - no %s.%.40s and no %s.%.40s_...", rec, x->s, rec, x->s, rec, x->s, rec, x->s);
+            } else if (x->k == XN_STR) snprintf(k->whybuf, sizeof k->whybuf, "\"%.40s\" is a text - the row is written %s.%.40s", x->s, rec, x->s);
+            else snprintf(k->whybuf, sizeof k->whybuf, "%s(...): the row is written by its name, %s.<row> - no value worked out", mn ? mn + 1 : name, rec);
+            return xc_fail(k, x, k->whybuf);
         }
         if (k->script && !strchr(name, '.') && xsc_find(sc, name, strlen(name), NULL) == 1) {   // a generic function's call: of its copy (GENERICS)
             const struct xnode *gf = xsc_fn(sc, name, strlen(name));

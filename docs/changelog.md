@@ -638,7 +638,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `me.leave_alliance(p)`. How the shipped ones betray allies, break a peace, leave an alliance and rebel is written that
   way now, in `mod/computer.eeai`, with the same chances a minute as before; it still reads the `attitude` numbers. New
   in conditions: `me.peace_minutes(p)`, `p.same_side(q)`, `p.side_strength(me)`, `me.common_cause(p)`, `me.dislikes(p)`,
-  `p.income_share(me)`, `p.gave_in_minutes(me)`, `me.claim_minutes(p)`, `me.vassal_minutes`, `me.attitude(p, "war")`,
+  `p.income_share(me)`, `p.gave_in_minutes(me)`, `me.claim_minutes(p)`, `me.vassal_minutes`, `me.attitude(p, attitude.war)`,
   and `chance(10%, 1min)`. See "on_second" in the personalities' README.
 - **A vassal's freedom:** `me.demand_freedom(lord)`, with `true` as "or else war"; `attitude` has `freedom` (its chance a
   minute) and `freedom_threat`, `memory` has `freed`. New lines: `ask_freedom`, `demand_freedom`, `they_grant_freedom`,
@@ -649,6 +649,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   conditions `me.fighting(p)`, `me.quiet(p)`, `me.peace_will(p)`, `me.wins_by_wonders(p)`. The `decide` keys `seek_ally`
   and `ally_score` are gone: `seek_ally()` and `ally_score(p)` in `mod/computer.eeai` do their work (to be replaced with
   `override`). Each shipped personality has a few such overrides at the end of its file, to start from.
+- **An attitude's row by its name:** `me.attitude(p, attitude.war)`, no text - `me.attitude(p, "war")` is a mistake
+  now. A row the attitude record has not (`attitude.wra`) is told with file and line when the file is read, by
+  `ageofai_check.exe` too; before, only once that rule ran in a game. Rows of your own (`merge attitude = { raid_ward =
+  10%, ... }`) are named the same way: `attitude.raid`.
 - **Families of personalities.** A personality can be the child of an abstract family that holds the lines, rules and
   fields: `fuchs.eeai` is now the schemers' family and `livia.eeai` Princess Livia (`persona.livia` in scripts;
   `persona.fuchs` is a mistake now), and `eroberer.eeai` the conquerors' family of Khan Temur (`temur.eeai`,

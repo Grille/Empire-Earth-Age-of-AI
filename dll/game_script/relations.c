@@ -405,13 +405,16 @@ internal int x_method(struct xctx *c, const char *name, const struct xval *a, in
     if (m->kind == XM_DEED) { x_deed(c, pa, name, a, na, v); return 1; }
     return x_method_of(c, pa, who, name, m, a, na, v);
 }
-// <AI>.attitude(p, "war"): its personality's attitude.war_<its role for p>, or attitude.war - with p as them
+// <AI>.attitude(p, attitude.war): its personality's attitude.war_<its role for p>, or attitude.war - with p as them.
+// The row is written as the record's member, by name (x_named_row: the language hands it over as the text "war", and
+// its check holds it against the record)
+internal const char *x_named_row(const char *method, int arg) { return arg == 1 && !strcmp(method, "attitude") ? "attitude" : NULL; }
 internal void x_attitude(struct xctx *c, const char *name, void *pa, void *pb, const struct xval *row, struct xval *v) {
     int i = pidx(pa), j = pidx(pb);
     double d = 0;
     char e[64];
     xnothing(v);
-    if (!row->has_s || row->has_n || !*row->s || strlen(row->s) > 30) { x_host_fail(c, "%s(..., %.40s): a row of the attitude record - \"war\"", name, xtext_of(row)); return; }
+    if (!row->has_s || row->has_n || !*row->s || strlen(row->s) > 30) { x_host_fail(c, "%s(..., %.40s): a row of the attitude record - attitude.war", name, xtext_of(row)); return; }
     if (!mod_ai(i)) { x_host_fail(c, "%s(...): player %d has no personality", name, i); return; }
     if (i == j) { x_host_fail(c, "%s(...): of another player", name); return; }
     snprintf(e, sizeof e, "attitude.%s", row->s);
@@ -423,7 +426,7 @@ internal void x_attitude(struct xctx *c, const char *name, void *pa, void *pb, c
     }
     const char *role = regard_role_key(i, j);
     snprintf(e, sizeof e, "attitude.%s_%s", row->s, *role == '-' ? k_rg_key[1] : role);
-    if (xvars_find(&p->vars, e) < 0) { x_host_fail(c, "%s(..., \"%s\"): the attitude record has no %s", name, row->s, e + 9); return; }
+    if (xvars_find(&p->vars, e) < 0) { x_host_fail(c, "%s(..., attitude.%s): the attitude record has no %s", name, row->s, e + 9); return; }
     if (*role != '-' && persona_value(pa, pb, e, &d, NULL, 0) != 1) { x_host_fail(c, "%s is no number", e); return; }
     xnum(v, d);   // (no role yet: 0)
 }

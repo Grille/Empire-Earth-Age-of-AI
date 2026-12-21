@@ -522,7 +522,7 @@ on_betray() {
 
 // WHAT SHE DOES OF HER OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), her books on top
 // whom she asks for an alliance: her darling before anyone, her nemesis never
-override ally_score(p) => (p == darling ? 100% : p == nemesis ? -100% : 0) + me.opinion(p) + me.attitude(p, "ally")
+override ally_score(p) => (p == darling ? 100% : p == nemesis ? -100% : 0) + me.opinion(p) + me.attitude(p, attitude.ally)
 // no peace offered to one who owes her: a page with more slights than favours stays open
 override quiet_peace_score(p) => (slights[p] > favours[p] || (me.quiet(p) ?? 0) <= 0 ? 0 : me.peace_will(p) + (me.quiet(p) ?? 0))
 // the account settled: her nemesis, its page full (page), at peace with her and its side weaker than she is - a veiled

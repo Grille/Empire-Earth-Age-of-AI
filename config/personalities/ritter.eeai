@@ -414,4 +414,4 @@ override quiet_peace_score(p) {
     }
     return 0
 }
-override ally_score(p) => (p.betrayals(me) > 0 ? -100% : me.opinion(p) + me.attitude(p, "ally"))
+override ally_score(p) => (p.betrayals(me) > 0 ? -100% : me.opinion(p) + me.attitude(p, attitude.ally))

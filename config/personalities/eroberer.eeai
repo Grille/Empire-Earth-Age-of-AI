@@ -424,7 +424,7 @@ on_territory_taken() { conquests += 1 }
 // WHAT IT DOES OF ITS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), the conqueror's way
 // help asked only against one twice its strength - and never of a weakling: that is no ally but prey
 override need_ally() => enemy && enemy.strength > 2 * max(1, me.strength)
-override ally_score(p) => (p.strength * 2 < me.strength || blood_feud(p) ? -100% : me.opinion(p) + me.attitude(p, "ally"))
+override ally_score(p) => (p.strength * 2 < me.strength || blood_feud(p) ? -100% : me.opinion(p) + me.attitude(p, attitude.ally))
 // the knee demanded of every weakling at war with it, fought or not: its word is enough
 override may_demand(p) => me.at_war(p) && could_be_my_vassal(p)
 // peace in a quiet war only for the worthy: a weakling gets the demand instead

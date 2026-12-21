@@ -168,8 +168,10 @@ class player
     /// holds it, after A demanded some of it already, and while A has enough of it
     [relation]
     extern int? claim_minutes(player b);
-    /// what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, "war") is
-    /// attitude.war_<role> of p's role, 0 while p has none - or of a row without roles: me.attitude(p, "bluff")
+    /// what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p,
+    /// attitude.war) is attitude.war_<role> of p's role, 0 while p has none - or of a row without roles: me.attitude(p,
+    /// attitude.bluff). The row is written by its name in the record, no text: one the record has not is a mistake
+    /// when the file is read
     [relation]
     extern float attitude(player b, text row);
     /// how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is

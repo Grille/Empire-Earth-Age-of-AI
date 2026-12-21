@@ -96,7 +96,8 @@ regard = {
     weaker_liked = roles.ward, weaker_unknown = roles.nobody, weaker_disliked = roles.prey,
 }
 // WHAT THAT MEANS FOR WHAT I DO: a number per decision and role, <decision>_<role>. A cell may be worked out (=>) as the regard's. A personality
-// changes cells with merge attitude = { betray_ward = 25% }.
+// changes cells with merge attitude = { betray_ward = 25% }. A rule reads the cell for how I see p by the decision's
+// name: me.attitude(p, attitude.betray) - a row without roles (bluff) the same way. A name the record has not is a mistake.
 attitude = {
     // betray: turning on an ally (allied 10 minutes, its side under half my strength) - times my chance a minute,
     // (100% - loyalty) x aggression / 10; 0: never one I see so
@@ -489,8 +490,8 @@ by_attitude() {
     if minutes < 10 { return }
     if lord != null && lord.alive && me.allied(lord) {   // a vassal has no diplomacy of its own - but to get free of it
         if would_ask_freedom(lord) {
-            let threat = me.dislikes(lord) || chance(min(100%, me.attitude(lord, "freedom_threat")))
-            me.demand_freedom(lord, threat, chance(min(100%, me.attitude(lord, "bluff"))))
+            let threat = me.dislikes(lord) || chance(min(100%, me.attitude(lord, attitude.freedom_threat)))
+            me.demand_freedom(lord, threat, chance(min(100%, me.attitude(lord, attitude.bluff))))
         } else if would_rebel(lord) {
             if me.opinion(lord) < -50% || !me.demand_freedom(lord, true) { me.declare_war(lord) }
         }
@@ -528,7 +529,7 @@ fighting_anyone() {
 // attitude.betray: an ally of 10 minutes whose side is under half my strength, and that pays me nothing
 would_betray(p) => ((me.alliance_minutes(p) ?? 0) >= 10 && p.income_share(me) == 0
     && p.side_strength(me) * 2 <= me.strength
-    && within_a_minute(faithless * me.attitude(p, "betray")))
+    && within_a_minute(faithless * me.attitude(p, attitude.betray)))
 
 // attitude.leave: an ally of 10 minutes I dislike, or have no common enemy with any more - unless it is my vassal, pays
 // me, or fights someone beside me who is no weaker than I am
@@ -538,7 +539,7 @@ would_leave(p) {
     for e in players {
         if e != me && e != p && e.alive && me.at_war(e) && p.at_war(e) && e.strength >= max(1, me.strength) { return false }
     }
-    return within_a_minute((100% - loyalty) / 10 * me.attitude(p, "leave"))
+    return within_a_minute((100% - loyalty) / 10 * me.attitude(p, attitude.leave))
 }
 
 // attitude.war, and claim_war for a mine of theirs I have claimed for 10 minutes: a peace ended - announced by a threat
@@ -547,15 +548,15 @@ would_leave(p) {
 end_peace(p) {
     if me.same_side(p) || p.income_share(me) > 0 || (p.gave_in_minutes(me) ?? 10) < 10 { return }
     if p.lord != null && p.lord.alive && p.side_strength(me) > me.strength { return }
-    let for_the_mine = (me.claim_minutes(p) ?? 0) >= 10 ? me.attitude(p, "claim") * me.attitude(p, "claim_war") : 0
-    let often = faithless * (max(0, me.attitude(p, "war")) + for_the_mine)
-    let bluff = max(0, min(100%, me.attitude(p, "bluff")))
+    let for_the_mine = (me.claim_minutes(p) ?? 0) >= 10 ? me.attitude(p, attitude.claim) * me.attitude(p, attitude.claim_war) : 0
+    let often = faithless * (max(0, me.attitude(p, attitude.war)) + for_the_mine)
+    let bluff = max(0, min(100%, me.attitude(p, attitude.bluff)))
     if second_front() {
         if within_a_minute(often * bluff) { me.threaten(p, true) }
         return
     }
     if !within_a_minute(often) { return }
-    if chance(min(100%, me.attitude(p, "threaten"))) && me.threaten(p, chance(bluff)) { return }
+    if chance(min(100%, me.attitude(p, attitude.threaten))) && me.threaten(p, chance(bluff)) { return }
     me.declare_war(p)
 }
 
@@ -578,7 +579,7 @@ seek_ally() {
     }
     return false
 }
-ally_score(p) => me.opinion(p) + me.attitude(p, "ally")
+ally_score(p) => me.opinion(p) + me.attitude(p, attitude.ally)
 // my strongest enemy half again as strong as I am
 need_ally() => enemy && enemy.strength > 1.5 * max(1, me.strength)
 
@@ -634,8 +635,8 @@ protect_weaker() {
 }
 // one I would have as my vassal: I am attitude.demand_vassal times as strong as they are (0: I take none), and it is
 // worth it to me for nothing (attitude.vassal above 0)
-could_be_my_vassal(p) => (me.attitude(p, "demand_vassal") > 0 && me.attitude(p, "vassal") > 0
-    && max(1, me.strength) >= me.attitude(p, "demand_vassal") * max(1, p.strength))
+could_be_my_vassal(p) => (me.attitude(p, attitude.demand_vassal) > 0 && me.attitude(p, attitude.vassal) > 0
+    && max(1, me.strength) >= me.attitude(p, attitude.demand_vassal) * max(1, p.strength))
 // the players ps in the order of their scores, the highest first
 by_score(ps, scores) {
     let left = ps
@@ -663,7 +664,7 @@ by_score(ps, scores) {
 
 // attitude.freedom: my lord of 10 minutes, once I have outgrown its side - sooner the prouder I am
 would_ask_freedom(l) => ((me.vassal_minutes ?? 0) >= 10 && me.strength >= (150% - pride) * l.side_strength(me)
-    && within_a_minute(me.attitude(l, "freedom")))
+    && within_a_minute(me.attitude(l, attitude.freedom)))
 
 // attitude.rebel: my lord of 10 minutes, once I and those at war with it are strong enough together against its side -
 // as strong, and more so the more loyal and the less proud I am
@@ -674,5 +675,5 @@ would_rebel(l) {
         if p != me && p.alive && !p.same_side(l) && p.at_war(l) { against += p.strength }
     }
     if against < (200% + loyalty - pride) * l.side_strength(me) { return false }
-    return within_a_minute((100% - loyalty) * pride / 5 * me.attitude(l, "rebel"))
+    return within_a_minute((100% - loyalty) * pride / 5 * me.attitude(l, attitude.rebel))
 }
