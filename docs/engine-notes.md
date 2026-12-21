@@ -1798,6 +1798,10 @@ sort or units (scenario's / all) differ from those it built for (+0x12C / +0x130
   a colour changed mid-game shows there only for new dots - 0x515404 rebuilds them all (its only caller the
   editor's player dialog, 0x5665A4). 0x4D063F maps an rgb back to an index, 0 (blue) when none matches - only
   0x52E7C8 uses it, refilling the setup slots after a load.
+  Entries 17-31 hold the players' own colours since 2026-12-21 (game/players.c OWN COLOURS): a setup slot's colour
+  may be one of them, the setup screen's square (the row's update, 0x5CC14A: game_color_rgb of the slot's colour)
+  and the game start show it with no other change; the lobby's arrows (EEUIELEInc/DecChangeColor +0xC: the colour
+  stepped from) take any index, the server too - the mod's OK sets one by the Dec event from one past it.
 
 ## Exe builds
 

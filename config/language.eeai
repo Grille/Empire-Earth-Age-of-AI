@@ -530,6 +530,48 @@ hint_flat = {
     ru = "Цвет: выберите ниже.",
 }
 
+// THE GAME SETUP: the player's colour screen (its colour square's left click)
+colour_player = {
+    en = "Your Colour",
+    de = "Deine Farbe",
+    fr = "Votre couleur",
+    es = "Tu color",
+    it = "Il tuo colore",
+    pt_br = "Sua cor",
+    pl = "Twój kolor",
+    ru = "Ваш цвет",
+}
+colour_game = {
+    en = "The game's:",
+    de = "Die des Spiels:",
+    fr = "Celles du jeu :",
+    es = "Los del juego:",
+    it = "Quelli del gioco:",
+    pt_br = "Os do jogo:",
+    pl = "Z gry:",
+    ru = "Из игры:",
+}
+colour_lighter = {
+    en = "Units show it a little lighter.",
+    de = "Einheiten zeigen sie etwas heller.",
+    fr = "Les unités l'affichent un peu plus claire.",
+    es = "Las unidades lo muestran algo más claro.",
+    it = "Le unità lo mostrano un po' più chiaro.",
+    pt_br = "As unidades mostram a cor um pouco mais clara.",
+    pl = "Jednostki pokazują go nieco jaśniej.",
+    ru = "Юниты показывают его чуть светлее.",
+}
+colour_kept = {
+    en = "The computer players take no colour close to yours.",
+    de = "Die Computerspieler nehmen keine Farbe nahe deiner.",
+    fr = "Les joueurs ordinateur ne prennent aucune couleur proche de la vôtre.",
+    es = "Los jugadores de la computadora no toman ningún color parecido al tuyo.",
+    it = "I giocatori del computer non prendono colori vicini al tuo.",
+    pt_br = "Os jogadores do computador não pegam cor parecida com a sua.",
+    pl = "Gracze komputerowi nie biorą koloru podobnego do twojego.",
+    ru = "Компьютерные игроки не берут цвет, близкий к вашему.",
+}
+
 // THE MAIN MENU: the Multiplayer button while [general] multiplayer is off (mp_block.c)
 multiplayer_blocked = {
     en = "Age of AI doesn't support multiplayer yet. To try it anyway, every player needs the same mod version and settings, with multiplayer turned on in ageofai_config.exe - expect problems. Without the mod: turn it off there.",

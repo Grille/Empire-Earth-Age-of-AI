@@ -904,9 +904,17 @@ internal inline uint32_t eeuiele_chat_keyboard_focus_execute(eeuiele_chat_keyboa
 // class EEUIELEDecChangeColor (eeuiele_dec_change_color)
 // made in 0x5CAD73
 // UIEvent's, the base's
+// the colour it steps from (an index of the game's colour table, game.colors_begin): the slot's
+internal inline int eeuiele_dec_change_color_get_color(const eeuiele_dec_change_color *o) { return *(int *)((uint8_t *)o + of_eeuiele_dec_change_color_color); }
+internal inline void eeuiele_dec_change_color_set_color(eeuiele_dec_change_color *o, int v) { *(int *)((uint8_t *)o + of_eeuiele_dec_change_color_color) = v; }
+internal inline int *eeuiele_dec_change_color_color_at(const eeuiele_dec_change_color *o) { return (int *)((uint8_t *)o + of_eeuiele_dec_change_color_color); }
+// the setup screen's colour square, right click (ui.trigger_right_button_up on the row's UIDualButton): the
+// colour one back from color (0 to 15), the server told, the square's colour set; color is the slot's, set by the
+// row's update (0x5CC14A)
 typedef uint32_t (__thiscall *eeuiele_dec_change_color_execute_fn)(eeuiele_dec_change_color *, ee_ui_form *, uint32_t);
 internal eeuiele_dec_change_color_execute_fn fn_eeuiele_dec_change_color_execute;
 internal inline uint32_t eeuiele_dec_change_color_execute(eeuiele_dec_change_color *eeuiele_dec_change_color, ee_ui_form *form, uint32_t arg) { return fn_eeuiele_dec_change_color_execute(eeuiele_dec_change_color, form, arg); }
+internal inline int patch_change_color_dec(eeuiele_dec_change_color_execute_fn h) { return patch_vtable(vt_eeuiele_dec_change_color, (int)slot_ui_event_execute, (uintptr_t)fn_eeuiele_dec_change_color_execute, (void *)h); }
 
 // class EEUIELEEpochEnd (eeuiele_epoch_end)
 // UIEvent's, the base's
@@ -1026,9 +1034,15 @@ internal inline uint32_t eeuiele_game_wonders_for_victory_execute(eeuiele_game_w
 // class EEUIELEIncChangeColor (eeuiele_inc_change_color)
 // made in 0x5CAD73
 // UIEvent's, the base's
+// the colour it steps from (an index of the game's colour table, game.colors_begin): the slot's
+internal inline int eeuiele_inc_change_color_get_color(const eeuiele_inc_change_color *o) { return *(int *)((uint8_t *)o + of_eeuiele_inc_change_color_color); }
+internal inline void eeuiele_inc_change_color_set_color(eeuiele_inc_change_color *o, int v) { *(int *)((uint8_t *)o + of_eeuiele_inc_change_color_color) = v; }
+internal inline int *eeuiele_inc_change_color_color_at(const eeuiele_inc_change_color *o) { return (int *)((uint8_t *)o + of_eeuiele_inc_change_color_color); }
+// ... left click (ui.trigger_button_up): the colour one on (past 15 back to 0)
 typedef uint32_t (__thiscall *eeuiele_inc_change_color_execute_fn)(eeuiele_inc_change_color *, ee_ui_form *, uint32_t);
 internal eeuiele_inc_change_color_execute_fn fn_eeuiele_inc_change_color_execute;
 internal inline uint32_t eeuiele_inc_change_color_execute(eeuiele_inc_change_color *eeuiele_inc_change_color, ee_ui_form *form, uint32_t arg) { return fn_eeuiele_inc_change_color_execute(eeuiele_inc_change_color, form, arg); }
+internal inline int patch_change_color_inc(eeuiele_inc_change_color_execute_fn h) { return patch_vtable(vt_eeuiele_inc_change_color, (int)slot_ui_event_execute, (uintptr_t)fn_eeuiele_inc_change_color_execute, (void *)h); }
 
 // class EEUIELELoadSavedGame (eeuiele_load_saved_game)
 // made in 0x5C9383
@@ -2624,6 +2638,7 @@ internal int spec_ui_events_select(int build) {
         fn_eeuiele_chat_keyboard_focus_execute = (eeuiele_chat_keyboard_focus_execute_fn)0x005CE67F;
         vt_eeuiele_dec_change_color = 0x00830C30;
         size_eeuiele_dec_change_color = 0x10;
+        of_eeuiele_dec_change_color_color = 0xC;
         fn_eeuiele_dec_change_color_execute = (eeuiele_dec_change_color_execute_fn)0x005CA33E;
         vt_eeuiele_epoch_end = 0x00830D70;
         fn_eeuiele_epoch_end_execute = (eeuiele_epoch_end_execute_fn)0x005CF8E8;
@@ -2667,6 +2682,7 @@ internal int spec_ui_events_select(int build) {
         fn_eeuiele_game_wonders_for_victory_execute = (eeuiele_game_wonders_for_victory_execute_fn)0x005CF73F;
         vt_eeuiele_inc_change_color = 0x00830C44;
         size_eeuiele_inc_change_color = 0x10;
+        of_eeuiele_inc_change_color_color = 0xC;
         fn_eeuiele_inc_change_color_execute = (eeuiele_inc_change_color_execute_fn)0x005CA237;
         vt_eeuiele_load_saved_game = 0x00830B98;
         size_eeuiele_load_saved_game = 0xC;
@@ -3542,6 +3558,7 @@ internal int spec_ui_events_select(int build) {
         fn_eeuiele_chat_keyboard_focus_execute = (eeuiele_chat_keyboard_focus_execute_fn)0x005DF38E;
         vt_eeuiele_dec_change_color = 0x0084652C;
         size_eeuiele_dec_change_color = 0x10;
+        of_eeuiele_dec_change_color_color = 0xC;
         fn_eeuiele_dec_change_color_execute = (eeuiele_dec_change_color_execute_fn)0x005DAE32;
         vt_eeuiele_epoch_end = 0x0084666C;
         fn_eeuiele_epoch_end_execute = (eeuiele_epoch_end_execute_fn)0x005E05BE;
@@ -3585,6 +3602,7 @@ internal int spec_ui_events_select(int build) {
         fn_eeuiele_game_wonders_for_victory_execute = (eeuiele_game_wonders_for_victory_execute_fn)0x005E044E;
         vt_eeuiele_inc_change_color = 0x00846540;
         size_eeuiele_inc_change_color = 0x10;
+        of_eeuiele_inc_change_color_color = 0xC;
         fn_eeuiele_inc_change_color_execute = (eeuiele_inc_change_color_execute_fn)0x005DAD59;
         vt_eeuiele_load_saved_game = 0x00846494;
         size_eeuiele_load_saved_game = 0xC;

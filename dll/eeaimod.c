@@ -767,7 +767,9 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "screens/options.c"     // a screen of options: a section's keys in rows
 #include "screens/map_options.c" // the Age of AI map's options with their preview
 #include "screens/rule_options.c"   // the Age of AI game variant's rules
+#include "screens/colour_pick.c"    // the colour screens' picker: square, hues, fields, the colours used last
 #include "screens/terrain_colour.c" // the scenario editor's terrain colours: a type of the map's own
+#include "screens/player_colour.c"  // the setup's colour square: the player's own colour
 #include "test/testcmd.c"
 #include "test/testopp.c"
 #include "test/fleetmove.c"
@@ -1195,6 +1197,8 @@ internal void install(HMODULE self) {
         mapgen_button_install();
         map_options_install();
         rule_options_install();
+        sr_colour_install();
+        player_colour_install();
     }
     terrain_colour_install();
     if (!g_set.vanilla_compatible) neutral_install(g_log);

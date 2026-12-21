@@ -352,11 +352,6 @@ internal char *read_text_acp(const char *path) {
     return a;
 }
 
-internal const float *color_rgb(int c) {
-    uint8_t **e, **b = color_table(&e);
-    return b && c >= 0 && c < e - b && b[c] ? (const float *)(b[c] + 4) : NULL;
-}
-
 // The game's language, for the built-in German system lines (texts.c) and the colours' names: ageofai.ini [general]
 // language (a code such as de, or a name such as german), else from the game's text - the first age's name (string
 // 30145 in Language.dll; its resources are all marked 0x409 whatever the language, so the language id says nothing).
@@ -1141,7 +1136,7 @@ internal int persona_find(const char *file) {   // a personality by its file's n
 internal const char *persona_file_of(const char *file) { int i = persona_find(file); return i < 0 ? NULL : g_personas[i].file; }
 internal int g_plan_persona[PLAYERS_MAX];   // by setup slot, planned at the game start (-1 none)
 internal struct pcolor g_plan_color[PLAYERS_MAX];
-internal int g_color_human[17], g_ai_color_n, g_ai_color_k;   // for hook_player_color
+internal int g_color_human[COLOR_OWN_END], g_ai_color_n, g_ai_color_k;   // for hook_player_color (a human's own colour too)
 internal struct pcolor g_ai_colors[PLAYERS_MAX];
 internal int persona_forced(int player) {
     if (player >= 0 && player < PLAYER_SLOTS && g_setup_persona[player] >= 0) return g_setup_persona[player];   // a script's setup's
@@ -1221,8 +1216,18 @@ internal int persona_colors(struct persona *p, struct pcolor *out, int cap) {
 // slot (+0x24) the personality's favoured colour - the first one no human and no other AI has - otherwise its own
 // colour if still free, otherwise any free one. Slots: 16 x 0x38 bytes, +0 type (1 human, 0 computer, 4 closed).
 // Scenarios and saved games keep their colours (a saved game finds its personalities again by name).
+// the humans' colours (an own one of the setup's too: game/players.c OWN COLOURS) - an AI takes none close to them
+internal uint8_t g_plan_human[PLAYERS_MAX][3];
+internal int g_plan_humans;
+internal int pc_near_human(const float rgb[3]) {
+    uint8_t b[3];
+    for (int k = 0; k < 3; k++) b[k] = (uint8_t)(clamp01(rgb[k]) * 255.0f + 0.5f);
+    for (int h = 0; h < g_plan_humans; h++) if (oklab_distance(b, g_plan_human[h]) < COLOR_CLOSE) return 1;
+    return 0;
+}
 internal int pc_taken(const struct pcolor *c, const int *used) {   // a table colour in used, an own one planned already
     if (c->idx >= 0) return used[c->idx];
+    if (pc_near_human(c->rgb)) return 1;
     for (int s = 0; s < PLAYERS_MAX; s++) {
         const struct pcolor *o = &g_plan_color[s];
         if (o->idx == -1 && o->rgb[0] == c->rgb[0] && o->rgb[1] == c->rgb[1] && o->rgb[2] == c->rgb[2]) return 1;
@@ -1262,18 +1267,27 @@ internal void persona_new_game(ee_setup *setup) {
     // personalities are picked at the AIs' first updates from the game generator, the same on every PC
     if (!g_npersonas || setup_get_mode(setup) != 0 || g_mp || g_set.vanilla_compatible) return;   // (vanilla_compatible: the game's names and colours)
     int used[17] = { 0 }, player = 0, player_of[PLAYERS_MAX] = { 0 };
+    g_plan_humans = 0;
     for (int s = 0; s < PLAYERS_MAX; s++) {
         ee_setup_slot *slot = setup_slot_at(setup, s);
         int type = setup_slot_get_type(slot), c = setup_slot_get_color(slot);
         if (type != 0 && type != 1) continue;
         player_of[s] = ++player;
-        if (type == 1) { if (c >= 0 && c < 17) used[c] = 1; continue; }
+        if (type == 1) {
+            if (c >= 0 && c < 17) used[c] = 1;
+            if (color_rgb(c)) color_bytes(c, g_plan_human[g_plan_humans++]);
+            continue;
+        }
         if (is_vanilla_idx(player)) continue;   // a vanilla player: the game's name and colour
         int pick = persona_forced(player);
         if (pick < 0) pick = persona_random();
         if (pick < 0) continue;
         g_persona_used[pick]++;
         g_plan_persona[s] = pick;
+    }
+    for (int c = 0; c < 17; c++) {   // (a human's own colour: the table's near it too)
+        const float *f = color_rgb(c);
+        if (f && pc_near_human(f)) used[c] = 1;
     }
     static struct pcolor fav[PLAYERS_MAX][17];   // each AI's favoured colours, worked out once (chance() in them: one draw)
     static int nfav[PLAYERS_MAX];
@@ -1299,12 +1313,12 @@ internal void persona_new_game(ee_setup *setup) {
                 fprintf(g_log, "# persona: setup slot %d -> %s, colour rgb(%.0f, %.0f, %.0f) (was %d)\n", s, p->file,
                         c.rgb[0] * 255, c.rgb[1] * 255, c.rgb[2] * 255, own);
         }
-    for (int c = 0; c < 17; c++) g_color_human[c] = 0;
+    for (int c = 0; c < COLOR_OWN_END; c++) g_color_human[c] = 0;
     g_ai_color_n = g_ai_color_k = 0;
     for (int s = 0; s < PLAYERS_MAX; s++) {
         ee_setup_slot *slot = setup_slot_at(setup, s);
         int type = setup_slot_get_type(slot), c = setup_slot_get_color(slot);
-        if (type == 1 && c >= 0 && c < 17) g_color_human[c] = 1;
+        if (type == 1 && c >= 0 && c < COLOR_OWN_END) g_color_human[c] = 1;
         if (type == 0) g_ai_colors[g_ai_color_n++] = g_plan_color[s];
     }
 }
@@ -1312,11 +1326,12 @@ internal void persona_new_game(ee_setup *setup) {
 // The game ignores a computer slot's colour: the game start (0x52599B, random map / test play) gives humans their
 // slot's colour and every other player the next colour not taken by a human, in slot order (0x5262E4: the colour
 // table lookup 0x526B85(index) cdecl -> rgb, then 0x526B3A sets player +0x438). Here an AI's lookup returns its
-// planned colour instead - a personality's own the rgb it holds, which the game copies into the player (0x526B3A). In
+// planned colour instead - a personality's own the rgb it holds, which the game copies into the player (0x526B3A); a
+// human's index may be an own colour's (game/players.c OWN COLOURS), past 16. In
 // the game everything shows the player's rgb (3D view, diplomacy screen, chat, minimap), no index is kept: an rgb of
 // no table entry plays and is saved like any other (checked 2026-10-22).
 internal void *__cdecl hook_player_color(unsigned idx) {
-    if (!(idx < 17 && g_color_human[idx]) && g_ai_color_k < g_ai_color_n) {
+    if (!(idx < COLOR_OWN_END && g_color_human[idx]) && g_ai_color_k < g_ai_color_n) {
         struct pcolor *c = &g_ai_colors[g_ai_color_k++];
         if (c->idx == -1) return c->rgb;
         if (c->idx >= 0) idx = (unsigned)c->idx;

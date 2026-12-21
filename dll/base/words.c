@@ -15,6 +15,7 @@ internal const char *const k_words[] = {
     "ok", "cancel", "delete", "colour_new", "colour_edit", "colour_kind", "colour_flat",   // terrain_colour.c
     "colour_ramp", "colour_each", "colour_blend", "blend_srgb", "blend_linear", "blend_oklab", "colour_slots", "recent",
     "slots_taken", "slots_short", "hint_ramp", "hint_each", "hint_flat",
+    "colour_player", "colour_game", "colour_lighter", "colour_kept",         // player_colour.c
     "multiplayer_blocked",                                                 // mp_block.c
     "mp_start_refused", "mp_pc", "mp_other_build", "mp_other_personalities", "mp_other_settings", "mp_no_fingerprint", "mp_take_button", "mp_taken",   // mp_settings.c
     "map_age_of_ai",                                                       // mapgen.c: the mod's map type in the game's list

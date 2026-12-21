@@ -76,6 +76,36 @@ internal void rgb_to_hsv(const uint8_t c[3], float *hue, float *sat, float *val)
     float h = top == r ? (g - b) / d : top == g ? 2 + (b - r) / d : 4 + (r - g) / d;
     *hue = (h < 0 ? h + 6 : h) / 6;
 }
+// LINEAR LIGHT AND OKLAB (Bjorn Ottosson's, 2020: even steps of lightness; a distance in it is how far apart two colours
+// look) - a ramp's blends (engine/terrain_palette.c), how close two player colours are (game/players.c)
+internal float srgb_to_linear(float c) { c /= 255.0f; return c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f); }
+internal uint8_t linear_to_srgb(float c) {
+    c = c < 0 ? 0 : c > 1 ? 1 : c;
+    return (uint8_t)(255.0f * (c <= 0.0031308f ? c * 12.92f : 1.055f * powf(c, 1 / 2.4f) - 0.055f) + 0.5f);
+}
+internal void oklab_from_rgb(const uint8_t rgb[3], float lab[3]) {
+    float r = srgb_to_linear(rgb[0]), g = srgb_to_linear(rgb[1]), b = srgb_to_linear(rgb[2]);
+    float l = cbrtf(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);
+    float m = cbrtf(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);
+    float s = cbrtf(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);
+    lab[0] = 0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s;
+    lab[1] = 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s;
+    lab[2] = 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s;
+}
+internal void rgb_from_oklab(const float lab[3], uint8_t rgb[3]) {
+    float l = lab[0] + 0.3963377774f * lab[1] + 0.2158037573f * lab[2];
+    float m = lab[0] - 0.1055613458f * lab[1] - 0.0638541728f * lab[2];
+    float s = lab[0] - 0.0894841775f * lab[1] - 1.2914855480f * lab[2];
+    l = l * l * l, m = m * m * m, s = s * s * s;
+    rgb[0] = linear_to_srgb(4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s);
+    rgb[1] = linear_to_srgb(-1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s);
+    rgb[2] = linear_to_srgb(-0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s);
+}
+internal float oklab_distance(const uint8_t a[3], const uint8_t b[3]) {
+    float x[3], y[3];
+    oklab_from_rgb(a, x), oklab_from_rgb(b, y);
+    return sqrtf((x[0] - y[0]) * (x[0] - y[0]) + (x[1] - y[1]) * (x[1] - y[1]) + (x[2] - y[2]) * (x[2] - y[2]));
+}
 // a colour's number as typed into a picker's field -> 1, *out: 0 .. 255, or (hex) six hex digits of either case after
 // an optional #; spaces round it count for nothing
 internal int color_number_parse(const char *t, int hex, unsigned *out) {

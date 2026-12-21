@@ -112,3 +112,74 @@ internal int color_index_exact(const char *s) {   // the same, written as it is 
             if (k_color_names[c][k][0] && !strcmp(s, k_color_names[c][k])) return c;
     return -1;
 }
+// the table's entry c: its rgb (0 .. 1 each), NULL none
+internal const float *color_rgb(int c) {
+    uint8_t **e, **b = color_table(&e);
+    return b && c >= 0 && c < e - b && b[c] ? (const float *)(b[c] + 4) : NULL;
+}
+internal void color_bytes(int c, uint8_t out[3]) {   // ... as 0 .. 255 (black: none)
+    const float *f = color_rgb(c);
+    for (int k = 0; k < 3; k++) out[k] = f ? (uint8_t)(clamp01(f[k]) * 255.0f + 0.5f) : 0;
+}
+
+// OWN COLOURS (the player 2026-12-21: a colour of one's own from the setup's colour square, screens/player_colour.c).
+// The table's player colours are 0 .. 16 - the setup's arrows step through 0 .. 15 -, its 17 .. 31 ("Player 18" ..
+// "Player 32") white and unused. A setup slot's colour is an index of it: the setup screen's square shows its entry,
+// the game start copies its rgb into the player (ui_functions.game_color_rgb, then no index is kept - engine-notes.md
+// "Player colours"). So an own colour is written into an unused entry and the slot given its index: nothing else of
+// the game sees a difference, a save keeps the rgb. Single player only: another PC's table hasn't got it (a lobby
+// keeps the 16). An entry is the mod's only if it was white when first asked (another build's data may use it)
+#define COLOR_STEPS 16       // the colours the setup's arrows step through, 0 .. 15
+#define COLOR_OWN_FIRST 17   // the unused entries, 17 ..
+#define COLOR_OWN_END 32
+#define COLOR_CLOSE 0.08f    // two colours closer in OKLab than this are hard to tell apart on a unit
+internal unsigned g_color_own_ok;   // the unused entries found white (a bit each from COLOR_OWN_FIRST), once
+internal int g_color_own_looked;
+internal int color_is_own(int c) {
+    if (!g_color_own_looked) {
+        g_color_own_looked = 1;
+        for (int i = COLOR_OWN_FIRST; i < COLOR_OWN_END; i++) {
+            const float *f = color_rgb(i);
+            if (f && f[0] == 1 && f[1] == 1 && f[2] == 1) g_color_own_ok |= 1u << (i - COLOR_OWN_FIRST);
+        }
+    }
+    return c >= COLOR_OWN_FIRST && c < COLOR_OWN_END && (g_color_own_ok >> (c - COLOR_OWN_FIRST) & 1);
+}
+// the one of the 16 nearest to rgb (as seen: OKLab)
+internal int color_nearest(const uint8_t rgb[3]) {
+    int best = 0;
+    float d = 1e9f;
+    for (int c = 0; c < COLOR_STEPS; c++) {
+        uint8_t b[3];
+        color_bytes(c, b);
+        float x = oklab_distance(b, rgb);
+        if (x < d) d = x, best = c;
+    }
+    return best;
+}
+// the entry for rgb: one of the 16 if it is one, else an own entry - one a setup slot holds with this rgb already,
+// else one no slot holds, written now; -1: none free
+internal int color_own_index(const uint8_t rgb[3]) {
+    for (int c = 0; c < COLOR_STEPS; c++) {
+        uint8_t b[3];
+        color_bytes(c, b);
+        if (!memcmp(b, rgb, 3)) return c;
+    }
+    ee_setup *s = setup_lobby_at();
+    unsigned held = 0;
+    for (unsigned i = 0; i < setup_slots(); i++) {
+        int c = setup_slot_get_color(setup_slot_at(s, (int)i));
+        if (color_is_own(c)) held |= 1u << (c - COLOR_OWN_FIRST);
+    }
+    int pick = -1;
+    for (int c = COLOR_OWN_FIRST; c < COLOR_OWN_END; c++) {
+        if (!color_is_own(c)) continue;
+        uint8_t b[3];
+        color_bytes(c, b);
+        if (held >> (c - COLOR_OWN_FIRST) & 1) { if (!memcmp(b, rgb, 3)) return c; }
+        else if (pick < 0) pick = c;
+    }
+    float *f = pick >= 0 ? (float *)color_rgb(pick) : NULL;   // (the game's data, writable: its records on the heap)
+    for (int k = 0; f && k < 3; k++) f[k] = (float)rgb[k] / 255.0f;
+    return f ? pick : -1;
+}

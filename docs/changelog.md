@@ -423,6 +423,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   R, G, B and hex fields, the colour before and the last 16 colours picked. Escape and Enter as on the map's options.
   It was the mod's last Windows dialog in the game. (language.eeai: the words `blend` and `slots` are `colour_blend`
   and `colour_slots` now, `colour_kind` is new.)
+- **Your own colour.** In a single-player game setup a click on your colour square opens a colour screen: the game's
+  16 colours beside a colour picker (the one of the editor's terrain colours) - any colour you like, and the next
+  setup has it again. A right click still steps back through the 16 (from your own colour to the nearest of them).
+  The computer players take no colour close to yours. A multiplayer lobby keeps the game's 16.
 - "Play this map" in the Age of AI map's options plays the map of the preview: the continents could lie otherwise in
   the game than in the preview (in multiplayer the host's choice too).
 - A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a

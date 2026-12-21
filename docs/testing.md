@@ -571,6 +571,13 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   only with "Age of AI" chosen), then the rules' screen (screens/rule_options.c): `rows`, `set`, `type`, `open`,
   `pick`, `fold`, `scroll`, `ok`, `cancel` as `mapoptions` has them, `standard` and `tournament` the buttons that set
   every rule. An on/off rule: `set KEY 0` or `1`, `open KEY` a click on it.
+- `playercolour`: the player's colour screen (screens/player_colour.c), opened by a click on the setup's colour square
+  (headless: `vclick 330 90` at 1024x768): `rows` the picker's colour and fields, `game K` the game's colour K (0 ..
+  15), `type r|g|b|hex TEXT`, `square SAT VAL`, `hue H`, `was`, `recent K`, `ok`, `cancel`; `playercolour players`
+  each player's colour in a game and the colour table's own entries (game/players.c OWN COLOURS). Checked
+  (2026-12-21): opened at the first click, a typed #2E8B57 made entry 17 and the square showed it, a right click went
+  to the game's green; #8B4513 kept in skirmish.ini, back at the next setup, P1 played it and Hedda (her own brown
+  close to it) took orange; AoC's hooks 2 of 2.
 - `rules [P [TYPE ...]]`: each game variant's record (spec/game/game.cs EEGameVariant: what it plays with), the running
   game's marked; with a player the next epochs' prices, as the data has them and as P pays them now, and for each type
   its price and hit points for P.

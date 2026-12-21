@@ -245,6 +245,7 @@ internal inline void ui_control_set_trigger_event(ee_ui_control *c, unsigned lon
 // what a list's selection runs, what a button's click runs (NULL none)
 internal inline void *ui_control_select_event(ee_ui_control *c) { return ui_control_trigger_event(c, value_ui_trigger_select); }
 internal inline void *ui_control_click_event(ee_ui_control *c) { return ui_control_trigger_event(c, value_ui_trigger_button_up); }
+internal inline void *ui_control_right_click_event(ee_ui_control *c) { return ui_control_trigger_event(c, value_ui_trigger_right_button_up); }   // (a dual button's)
 // a list's selection or a button's click as the player's (UIControl::FireTriggerEvent: its event queued, the UI runs it)
 internal inline void ui_control_fire(ee_ui_control *c, unsigned long code) {
     ((void (__thiscall *)(ee_ui_control *, unsigned long))*(void **)data_ui_imports_iat_control_fire_trigger_event)(c, code);

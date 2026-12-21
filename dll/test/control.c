@@ -139,6 +139,7 @@ internal void cmd_uifire(char *out, const char *args);     // below
 internal void cmd_mapoptions(char *out, const char *args); // screens/map_options.c
 internal void cmd_ruleoptions(char *out, const char *args);   // screens/rule_options.c
 internal void cmd_terraincolour(char *out, const char *args);   // screens/terrain_colour.c
+internal void cmd_playercolour(char *out, const char *args);    // screens/player_colour.c
 internal void cmd_rules(char *out, const char *args);       // engine/game_rules.c
 internal void cmd_mapkeep(char *out, const char *args);    // engine/mapgen_button.c
 internal void cmd_dscreen(char *out, const char *args);    // screens/diplomacy.c
@@ -646,6 +647,7 @@ internal void execute(const char *cmd, char *out) {
     else if (!strcmp(verb, "mapkeep")) cmd_mapkeep(out, args);
     else if (!strcmp(verb, "ruleoptions")) cmd_ruleoptions(out, args);
     else if (!strcmp(verb, "terraincolour")) cmd_terraincolour(out, args);
+    else if (!strcmp(verb, "playercolour")) cmd_playercolour(out, args);
     else if (!strcmp(verb, "rules")) cmd_rules(out, args);
     else if (!strcmp(verb, "dscreen")) cmd_dscreen(out, args);
     else if (!strcmp(verb, "treaty")) cmd_treaty(out, args);

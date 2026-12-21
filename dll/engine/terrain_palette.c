@@ -322,43 +322,20 @@ internal void tp_release(void *mesh, const uint8_t *slots, unsigned n) {
 // the game's own ramps are, db\dbterraintype.dat's sets in textures\ColorPalette.tga - 21 of its 34 distinct sets fit
 // it best, the clean ones within ~3 of 255, OKLab nearly as close, linear light worst in every one), in linear light
 // (the middle brighter: a dark-to-light ramp's steps crowd at the light end) or in OKLab (Bjorn Ottosson's, 2020: even
-// steps of lightness, a ramp between two hues without sRGB's duller middle)
-internal float tp_to_linear(float c) { c /= 255.0f; return c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f); }
-internal uint8_t tp_to_srgb(float c) {
-    c = c < 0 ? 0 : c > 1 ? 1 : c;
-    return (uint8_t)(255.0f * (c <= 0.0031308f ? c * 12.92f : 1.055f * powf(c, 1 / 2.4f) - 0.055f) + 0.5f);
-}
-internal void tp_oklab(const uint8_t rgb[3], float lab[3]) {
-    float r = tp_to_linear(rgb[0]), g = tp_to_linear(rgb[1]), b = tp_to_linear(rgb[2]);
-    float l = cbrtf(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);
-    float m = cbrtf(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);
-    float s = cbrtf(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);
-    lab[0] = 0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s;
-    lab[1] = 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s;
-    lab[2] = 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s;
-}
-internal void tp_from_oklab(const float lab[3], uint8_t rgb[3]) {
-    float l = lab[0] + 0.3963377774f * lab[1] + 0.2158037573f * lab[2];
-    float m = lab[0] - 0.1055613458f * lab[1] - 0.0638541728f * lab[2];
-    float s = lab[0] - 0.0894841775f * lab[1] - 1.2914855480f * lab[2];
-    l = l * l * l, m = m * m * m, s = s * s * s;
-    rgb[0] = tp_to_srgb(4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s);
-    rgb[1] = tp_to_srgb(-1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s);
-    rgb[2] = tp_to_srgb(-0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s);
-}
+// steps of lightness, a ramp between two hues without sRGB's duller middle) - base/math.c's conversions
 internal void tp_ramp(const uint8_t a[3], const uint8_t b[3], unsigned n, int blend, uint8_t (*out)[3]) {
     uint8_t ea[3], eb[3];   // a copy: out may hold the ends
     memcpy(ea, a, 3), memcpy(eb, b, 3);
     float la[3], lb[3];
-    if (blend == TP_OKLAB) tp_oklab(ea, la), tp_oklab(eb, lb);
+    if (blend == TP_OKLAB) oklab_from_rgb(ea, la), oklab_from_rgb(eb, lb);
     for (unsigned k = 0; k < n; k++) {
         float f = n > 1 ? (float)k / (float)(n - 1) : 0;
         if (k == 0 || k + 1 == n) memcpy(out[k], k ? eb : ea, 3);
         else if (blend == TP_LINEAR)
-            for (int j = 0; j < 3; j++) out[k][j] = tp_to_srgb(tp_to_linear(ea[j]) + (tp_to_linear(eb[j]) - tp_to_linear(ea[j])) * f);
+            for (int j = 0; j < 3; j++) out[k][j] = linear_to_srgb(srgb_to_linear(ea[j]) + (srgb_to_linear(eb[j]) - srgb_to_linear(ea[j])) * f);
         else if (blend == TP_OKLAB) {
             float lab[3] = { la[0] + (lb[0] - la[0]) * f, la[1] + (lb[1] - la[1]) * f, la[2] + (lb[2] - la[2]) * f };
-            tp_from_oklab(lab, out[k]);
+            rgb_from_oklab(lab, out[k]);
         } else
             for (int j = 0; j < 3; j++) out[k][j] = (uint8_t)((ea[j] * (int)(n - 1 - k) + eb[j] * (int)k + (int)(n - 1) / 2) / (int)(n - 1));
     }
