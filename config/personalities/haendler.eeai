@@ -128,6 +128,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My contracts are signed by {enemy} now, {them}. Kindly take it up with them.",
         "Not my department any more, {them}. Talk to {enemy}.",
     ],
+    war_as_vassal => [
+        "Nothing personal, {them}. {enemy} owns the firm now, and you are on their list of enemies.",
+        "My contract with {enemy} has a clause about their wars, {them}. You are in it, I am afraid.",
+    ],
+    war_on_ally_as_vassal => [
+        "I must cancel our partnership, {them}. {enemy} has bought me out, and you are not a partner of theirs.",
+        "You were a good partner, {them}. But {enemy} holds my contract now, and it says war.",
+    ],
+    peace_as_vassal => [
+        "{enemy} has closed the account of our war, {them}. I cannot say I mind: it was costly.",
+        "Orders from {enemy}, {them}: no more war with you. Good for both our books.",
+    ],
     offer_alliance => [
         them.gold > max(1000, me.gold) && chance(50%) ? "{them.gold} gold in your treasury, {them} - my informants are thorough. Invest it with me: against {enemy}, it pays twice.",
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy}'s firm is bigger than both of ours, {them}. A merger is our only chance.",

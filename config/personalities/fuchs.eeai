@@ -178,6 +178,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Oh, I would love to, {them}. But {enemy} holds my leash now.",
         "Ask {enemy}, {them}. I am merely the humble servant.",
     ],
+    war_as_vassal => slights[them] > 0 && chance(60%) ? "{enemy} orders me to war with you, {them}. You cannot imagine how gladly I obey." : [
+        "{cap(dear)} {them}, {enemy} insists that we are enemies now. I do as I am told. Mostly.",
+        "It seems I have inherited {enemy}'s quarrel with you, {them}. How tiresome. Do be careful.",
+    ],
+    war_on_ally_as_vassal => [
+        "{cap(dear)} {them}, we were such good friends. {enemy} has other plans for me. Do not take it personally.",
+        "I would have kept you, {them}. But {enemy} holds my leash now, and it pulls me away from you.",
+    ],
+    peace_as_vassal => slights[them] > 0 && chance(60%) ? "{enemy} says we are at peace, {them}. Your page in my book says otherwise. It can wait." : [
+        "{enemy} wishes us to be friends, {them}. Then let us smile at each other.",
+        "No more war between us, {them} - {enemy} has decided. I am such an obedient servant.",
+    ],
     offer_alliance => [
         darling == them ? "Still you, {them}. You know you are my favourite. Against {enemy}, together?",
         enemy == nemesis && chance(70%) ? "{enemy} has filled more pages of my book than anyone, {them}. Help me close it.",

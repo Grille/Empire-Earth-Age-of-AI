@@ -724,6 +724,10 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   `neutral`; `diplo break 3 6` at peace - P3 at war with P5 too; `neutral 1 4 enemy`, `diplo demand 4 1`, `dscreen select 4`,
   `dscreen tr accept` - P1 has P4's wars and peaces, the system lines vassal_war and vassal_peace, Peace and Alliance grey
   (lord); its own `neutral 1 6 enemy` is undone at once.
+- A vassal's own words: `tests/probes/vassal_lines.eeai` (its header has the ini) - P3 becomes a vassal and says war_as_vassal,
+  war_on_ally_as_vassal or peace_as_vassal to each it is drawn into a war or a peace with. 2026-12-22, seeds 1-6: a line for
+  each of the 38 changes, in 6 personalities; 6 games of `freedom.eeai`: 6 to 10 such changes an hour, a line each. A save
+  from before says mod/computer.eeai's lines (its own personalities have none) until `persona reload`.
 - Vassal: P3 capitulates to P4, P2 declares war on P3 (so on P4), then pays P4 and offers peace: P4 accepts (the vassal has
   no say), P3 makes peace with P2 and says grumble_at_lord. P2 offers the vassal P3 peace itself: refuse_peace_as_vassal ("talk to
   P4"); P4 declares war on P3: no longer a vassal, P3 answers the war.

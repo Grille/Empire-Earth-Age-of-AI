@@ -1,0 +1,25 @@
+// vassal_lines.eeai: what an AI vassal says to those it is forced into a war or a peace with (ai/vassals.c AN AI VASSAL
+// SAYS SO: war_as_vassal, war_on_ally_as_vassal, peace_as_vassal). P3 becomes P2's vassal at 1.5 min: at war with P2's
+// enemies P1, P4 and P5, its own allies P1 and P5 among them; P2's peaces at 2.2 min and its war at 3 min follow. Base ini
+// random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1,block_observer=1,
+// quit_minutes=5 (another seed: other personalities). "# vassals:" and "# talk: P3 ... (war_as_vassal)" in the log.
+using aoai.game
+wait_until(1min)
+cmd("neutral 2 3 neutral")
+cmd("neutral 2 1 enemy")
+cmd("neutral 2 4 enemy")
+cmd("neutral 2 5 enemy")
+cmd("neutral 2 6 neutral")
+cmd("neutral 3 1 allied")
+cmd("neutral 3 4 neutral")
+cmd("neutral 3 5 allied")
+cmd("neutral 3 6 enemy")
+wait_until(1.5min)
+treaty("vassal 3 2 25")
+wait_until(2.2min)
+cmd("neutral 2 1 neutral")
+cmd("neutral 2 5 neutral")
+wait_until(3min)
+cmd("neutral 2 1 enemy")
+wait_until(3.5min)
+cmd("texts line 3 war_as_vassal 1 2")

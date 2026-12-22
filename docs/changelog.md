@@ -290,6 +290,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   lord's wars, also on an ally of yours, and its peaces; a message says with whom. You declare no war and make no
   peace or alliance of your own any more, only war on your lord sets you free. Computer players think twice
   before they break the peace with a vassal whose lord's side is stronger than they are.
+- **Vassals say why they turn on you:** a computer player that became a vassal took over its lord's wars and peaces without a
+  word, which looked like a war of its own. Now it tells you: that it is at war with you because its lord is - in other
+  words if the two of you were allied until then - or that your war is over because its lord wants none. Personalities:
+  the lines `war_as_vassal`, `war_on_ally_as_vassal` and `peace_as_vassal`, `{enemy}` the lord.
 - **Diplomacy screen - an offer's lines are sentences:** a line of your offer reads as a sentence now - "You give
   100 (140) Gold", "Temur declares war on Benedict", "Hedda gives 25% of all income" - in place of a row of buttons.
   The underlined words in colour are the ones to click: who gives or declares it, the resource, the other player,

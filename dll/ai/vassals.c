@@ -20,6 +20,9 @@
 // Between players that have not met nothing is set (contact.c); they follow from their meeting on. Not in scenarios, not
 // with fixed teams, not with ai_diplomacy off - there is no vassal there. A human vassal is told in one line whom it is
 // at war or at peace with now (vassal_war, vassal_peace), a human on the other side of it by the stance's line.
+// AN AI VASSAL SAYS SO to the one it is at war or at peace with now (the player 2026-12-22: "ai players need line for when
+// they are forced to change stance because of becoming a vassal"): war_as_vassal, war_on_ally_as_vassal to one that was
+// its ally until then, peace_as_vassal - {enemy} its lord. Without a word it looked like a war of its own.
 // Tests: "# vassals:" in the log.
 internal struct {
     int seen;   // the last look counts
@@ -37,9 +40,9 @@ internal int vassal_top(int p) {   // the lord of p's side: its lord's lord ... 
 }
 // x and y, one of them a vassal at least, set as their lords are: war or peace
 internal void vassal_set(int x, int y, int war, uint32_t now) {
-    int s[2] = { x, y };
+    int s[2] = { x, y }, ally = allied_with(x, y);
     if (war) {
-        if (allied_with(x, y)) {
+        if (ally) {
             g_justified[x][y] = g_justified[y][x] = 1;   // (REPUTATION: nobody's betrayal)
             g_hist.neutral[x][y] = g_hist.neutral[y][x] = 1;   // (nor the history's: hist_scan)
         }
@@ -55,6 +58,8 @@ internal void vassal_set(int x, int y, int war, uint32_t now) {
         if (g_log) fprintf(g_log, "# vassals: P%d at %.1f min %s P%d, as its lord P%d\n", v, now / 60000.0, war ? "is at war with" : "makes peace with", o,
                            vassal_top(v));
         if (!war && mod_ai(v)) vassal_grumble(v, o, now);
+        if (mod_ai(v) && o != g_lord[v])
+            persona_say(player_at(v), !war ? L_PEACE_AS_VASSAL : ally ? L_WAR_ON_ALLY_AS_VASSAL : L_WAR_AS_VASSAL, player_at(o), player_at(g_lord[v]));
         if (!g_players[o] && !is_vassal(o)) stance_note(v, o, war ? REL_ENEMY : REL_NEUTRAL);
     }
 }

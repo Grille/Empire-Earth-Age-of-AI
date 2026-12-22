@@ -116,6 +116,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I build, {them}. Treaties are made by {enemy} now.",
         "Talk to {enemy}, {them}. I only lay the stones.",
     ],
+    war_as_vassal => [
+        "I would rather build, {them}. But {enemy} is my lord, and an enemy of {enemy} is mine.",
+        "My stones belong to {enemy} now, {them} - and they go into the walls against you.",
+    ],
+    war_on_ally_as_vassal => [
+        "I helped to hold up your walls, {them}. {enemy} tells me to tear them down. I am sorry.",
+        "What we built together, {them}, {enemy} has ended. I serve, and so we are at war.",
+    ],
+    peace_as_vassal => [
+        "{enemy} wants no war with you, {them}, so I put down the rams. There is enough to build.",
+        "Our war is over, {them}: {enemy} has decided it. I go back to my walls. They stay high.",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "You broke faith with me once, {them}. But {enemy} is the greater danger. Shall we try again?",

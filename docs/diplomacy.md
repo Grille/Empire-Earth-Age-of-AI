@@ -56,7 +56,8 @@ peace or alliances. With the mod:
   numbers, for testing.
   A vassal has no diplomacy of its own: no offers, no betrayal, and whoever asks it for peace is sent to its lord.
   Its wars and peaces are its lord's: at war with whoever the lord is at war with, at peace with everyone else, and
-  whoever attacks a vassal is at war with its lord. That holds for you as a vassal too. A vassal that turns on its
+  whoever attacks a vassal is at war with its lord. That holds for you as a vassal too. A computer player's vassal
+  tells whoever it is drawn into a war or a peace with that its lord is the reason. A vassal that turns on its
   lord is free, and so is one its lord attacks.
 - **A vassal's freedom:** a vassal that has grown about as strong as its lord asks to be set free - the two stay allied,
   and the share it paid ends. If it dislikes its lord it threatens war and rebels when refused. You can free a vassal as a

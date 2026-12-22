@@ -77,6 +77,7 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
     { "accept_alliance", 100, 0, A_NAME }, { "refuse_alliance", 100, 60, A_NAME },
     { "ask_freedom", 100, 0, A_NAME }, { "demand_freedom", 100, 0, A_NAME }, { "they_grant_freedom", 100, 0, A_NAME },
     { "they_refuse_freedom", 100, 0, A_NAME }, { "grant_freedom", 100, 0, A_NAME }, { "refuse_freedom", 100, 0, A_NAME },
+    { "war_as_vassal", 100, 0, A_NAME }, { "war_on_ally_as_vassal", 100, 0, A_NAME }, { "peace_as_vassal", 100, 0, A_NAME },
 };
 // THE KEYS' OLD NAMES (until 2026-12-20; the player: "some of the keys are a bit ambiguous, is the ai asking? is it
 // answering?"): a key says what the AI does, one with they_ what the other player did. A file with an old name is told the
@@ -446,7 +447,7 @@ internal const enum line_kind k_must[] = {
     L_THEY_ALLY_WITH_ENEMY, L_WITHDRAW_OFFER, L_OFFER_PEACE, L_OFFER_PROTECTION, L_REFUSE_DEAL_LOW,
     L_REFUSE_DEAL_INSULTED, L_REFUSE_DEAL_TIRED, L_COUNTER_OFFER, L_CLAIM_MINE, L_THREATEN_OVER_MINE, L_ACCEPT_ALLIANCE,
     L_REFUSE_ALLIANCE, L_ASK_FREEDOM, L_DEMAND_FREEDOM, L_THEY_GRANT_FREEDOM, L_THEY_REFUSE_FREEDOM, L_GRANT_FREEDOM,
-    L_REFUSE_FREEDOM,
+    L_REFUSE_FREEDOM, L_WAR_AS_VASSAL, L_WAR_ON_ALLY_AS_VASSAL, L_PEACE_AS_VASSAL,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);
@@ -950,6 +951,7 @@ internal int line_fallback(int k) {
     switch (k) {
     case L_THEY_BETRAY: return L_THEY_DECLARE_WAR;
     case L_REFUSE_PEACE_AS_VASSAL: return L_REFUSE_PEACE;
+    case L_WAR_ON_ALLY_AS_VASSAL: return L_WAR_AS_VASSAL;
     case L_REFUSE_PEACE_MY_ALLY: return L_REFUSE_PEACE_THEIR_ALLY;
     case L_REFUSE_PEACE_THEIR_ALLY: return L_REFUSE_PEACE;
     case L_REFUSE_ALLIANCE: return L_REFUSE_PEACE;

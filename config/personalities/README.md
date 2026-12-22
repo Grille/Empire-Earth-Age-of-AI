@@ -362,6 +362,9 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `they_refuse_freedom` | you asked {them}, your lord, to set you free, and they refuse: you remain their vassal, and you resent it | {them} | always |  |  |
 | `grant_freedom` | {them}, your vassal, wants to be free, and you agree: they serve you no longer, you are still allied, as equals now | {them} | always |  |  |
 | `refuse_freedom` | {them}, your vassal, wants to be free, and you refuse: they remain your vassal | {them} | always |  |  |
+| `war_as_vassal` | you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too, from now on - it was not your choice | {them} | always |  |  |
+| `war_on_ally_as_vassal` | you were allied with {them} until now, but you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too - it was not your choice | {them} | always |  | `war_as_vassal` |
+| `peace_as_vassal` | you are the vassal of {enemy}, who is not at war with {them}, and so your own war with {them} is over - it was not your choice | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions

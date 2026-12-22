@@ -395,6 +395,15 @@ prompt = {
     // in braces: {them} {enemy}
     sit_refuse_peace_as_vassal => ("{them} offers you peace, but you are the vassal of {enemy} and have no diplomacy of your own - "
         "they must talk to {enemy}"),
+    // in braces: {them} {enemy}
+    sit_war_as_vassal => ("you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too, from now "
+        "on - it was not your choice"),
+    // in braces: {them} {enemy}
+    sit_war_on_ally_as_vassal => ("you were allied with {them} until now, but you are the vassal of {enemy}, who is at war with {them}, "
+        "and so you are at war with {them} too - it was not your choice"),
+    // in braces: {them} {enemy}
+    sit_peace_as_vassal => ("you are the vassal of {enemy}, who is not at war with {them}, and so your own war with {them} is over - it "
+        "was not your choice"),
     // in braces: {them}
     sit_territory_taken => "you have taken a territory from {them}: their buildings there are gone, yours hold it now",
     // in braces: {them}
@@ -512,6 +521,12 @@ prompt = {
     pair_grumble_at_lord => "{them}, the lord of {me}, forces {me} to make peace with {enemy}, whom {me} hates",
     // in braces: {them} {me} {enemy}
     pair_refuse_peace_as_vassal => "{them} offers {me} peace, but {me} is the vassal of {enemy} and has no diplomacy of its own",
+    // in braces: {me} {them} {enemy}
+    pair_war_as_vassal => "{me} is the vassal of {enemy} and is at war with {them} from now on because {enemy} is",
+    // in braces: {me} {them} {enemy}
+    pair_war_on_ally_as_vassal => "{me}, the ally of {them} until now, is the vassal of {enemy} and is at war with {them} because {enemy} is",
+    // in braces: {me} {them} {enemy}
+    pair_peace_as_vassal => "{me} is the vassal of {enemy}, who is not at war with {them}: the war between {me} and {them} is over",
     // in braces: {me} {them}
     pair_territory_taken => "{me} has taken a territory from {them}",
     // in braces: {them} {me}

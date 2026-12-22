@@ -159,6 +159,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(khan)} rides for {enemy} now. Speak to them, {them}.",
         "Not my word to give, {them}. Go to {enemy}.",
     ],
+    war_as_vassal => [
+        "{cap(khan)} rides for {enemy} now, {them}, and {enemy}'s road leads over you.",
+        "You are {enemy}'s enemy, {them}. That makes you prey for {khan}'s {riders} too.",
+    ],
+    war_on_ally_as_vassal => [
+        "We rode together, {them}. Now {khan} rides for {enemy} - and you stand in the way.",
+        "{cap(khan)} did not choose this war, {them}. {cap(khan)} will win it all the same.",
+    ],
+    peace_as_vassal => [
+        "{enemy} holds the reins, {them}. {cap(khan)}'s {riders} turn back. For now.",
+        "You have {enemy} to thank, {them}, not {khan}. The {riders} go home.",
+    ],
     offer_alliance => [
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a {horde}.",
     ] ?? [

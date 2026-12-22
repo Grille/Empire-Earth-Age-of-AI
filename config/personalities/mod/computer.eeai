@@ -1,7 +1,8 @@
 // mod/computer.eeai - eeaimod's base for every personality (class fuchs : computer): no personality itself (an
 // abstract class) - and the voice of AIs without any personality.
 // Its lines come after a personality's own: when the personality has no line for a situation (nor for the
-// situation's fallback: they_betray -> they_declare_war, refuse_peace_as_vassal -> refuse_peace, refuse_peace_my_ally ->
+// situation's fallback: they_betray -> they_declare_war, refuse_peace_as_vassal -> refuse_peace, war_on_ally_as_vassal ->
+// war_as_vassal, refuse_peace_my_ally ->
 // refuse_peace_their_ally -> refuse_peace, refuse_alliance -> refuse_peace, surrender -> defeated) that has something to say now, the line comes from here. So it holds what must
 // not go unsaid - war, peace, offers that wait for the player's answer, capitulation, victory - and nothing else (an AI
 // without a line for a mere comment stays silent). Its names and decide keys count where a personality has none of its
@@ -344,6 +345,18 @@ lines = {
     refuse_peace_their_ally => "We refuse, {them}: no peace while {enemy} is your ally.",
     refuse_peace_my_ally => "We refuse, {them}: our ally {enemy} will not make peace with you.",
     refuse_peace_as_vassal => "We are a vassal of {enemy}, {them}. Negotiate with them.",
+    war_as_vassal => [
+        "{enemy} is our lord, {them}. Their wars are ours, and so we are at war with you.",
+        "We serve {enemy} now, {them}, and {enemy} is at war with you. So are we.",
+    ],
+    war_on_ally_as_vassal => [
+        "Our alliance ends here, {them}. {enemy} is our lord now, and their enemies are ours.",
+        "We had no quarrel with you, {them}. But {enemy} commands us, and we are at war.",
+    ],
+    peace_as_vassal => [
+        "Our lord {enemy} wants no war with you, {them}. Our soldiers stand down.",
+        "{enemy} decides over war and peace for us now, {them}. Our war with you is over.",
+    ],
     demand_vassalage => "You cannot win this war, {them}. Become our vassal, and it ends today.",
     accept_vassalage => "We yield, {them}. From now on we serve you.",
     refuse_vassalage => "We kneel to no one, {them}. The war goes on.",

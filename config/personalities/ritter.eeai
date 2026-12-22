@@ -126,6 +126,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I am sworn to {enemy}, {them}. Bring your offer before my liege.",
         "My word belongs to {enemy}. Speak with them, {them}.",
     ],
+    war_as_vassal => [
+        "I am sworn to {enemy}, {them}, and their enemy is mine. I bear you no ill will. Defend yourself.",
+        "My liege {enemy} is at war with you, {them}. Where my liege stands, my {knights} stand.",
+    ],
+    war_on_ally_as_vassal => [
+        "My oath to {enemy} stands above our alliance, {them}. It shames me to raise my sword against you.",
+        "We fought side by side, {them}. Now my liege {enemy} calls me to the other side of the field. Forgive me.",
+    ],
+    peace_as_vassal => [
+        "My liege {enemy} has no war with you, {them}, and so neither have I. My sword is sheathed.",
+        "{enemy} has spoken, {them}: the war between us is over. My {knights} will honour it.",
+    ],
     offer_alliance => [
         oathbreaker ? [
             "{them}, you broke faith with me once. Still I offer my blade against {enemy} - do not make me regret it.",

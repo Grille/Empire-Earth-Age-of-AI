@@ -264,6 +264,12 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     grant_freedom => [],
     // {them}, your vassal, wants to be free, and you refuse: they remain your vassal - heard by {them} only
     refuse_freedom => [],
+    // you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too, from now on - it was not your choice - heard by {them} only
+    war_as_vassal => [],
+    // you were allied with {them} until now, but you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too - it was not your choice - heard by {them} only (without a line: war_as_vassal)
+    war_on_ally_as_vassal => [],
+    // you are the vassal of {enemy}, who is not at war with {them}, and so your own war with {them} is over - it was not your choice - heard by {them} only
+    peace_as_vassal => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

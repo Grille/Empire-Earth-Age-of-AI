@@ -114,6 +114,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Don't ask me, {them}! {enemy} is the boss now!",
         "Ask {enemy}, {them}. I'm not allowed to decide anything any more!",
     ],
+    war_as_vassal => [
+        "{enemy} says I have to thump you, {them}! Fine by me!",
+        "The boss has a fight with you, {them}! So now I've got one too, and I'm bringing my {club}!",
+    ],
+    war_on_ally_as_vassal => [
+        "Sorry, {them}! {enemy} is the boss now and says we're not mates any more! I'll try to hit you softly!",
+        "{them}! {enemy} makes me fight you! ME! Against my own mate! What rubbish!",
+    ],
+    peace_as_vassal => [
+        "{enemy} says I have to stop, {them}! And I was just warming up!",
+        "You're lucky, {them}! The boss says no more thumping you!",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "{them}, you knifed me once - water under the bridge! Let's knife {enemy} instead!",
