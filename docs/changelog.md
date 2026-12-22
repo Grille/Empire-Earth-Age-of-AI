@@ -4,7 +4,20 @@ What changed between releases that a player or a modder notices: new features, c
 settings, fixes of what players ran into, and what an upgrade needs. The topmost section is the release being made;
 each release ships this file as `ageofai\changelog.md`. The day-to-day detail is in the commits.
 
-## 0.3 (unreleased)
+## 0.3 (2026-12-22)
+
+### Upgrading from 0.2
+
+- **Your `ageofai\ageofai.ini` still works:** no setting was renamed or removed, and one your file doesn't name plays at
+  its new default. The new file only lists the new settings too. If you set `fall_back_ratio`, `fall_back_hp` or
+  `fall_back_value` yourself, their defaults have changed (soldiers leave a losing fight sooner).
+- **The personalities have the names of their characters now.** Where you name one (`personality_P2=`, `persona.` in a
+  script): `fuchs` is `livia`, `eroberer` `temur`, `baumeister` `hedda`, `haendler` `benedict`, `hitzkopf` `brann`,
+  `ritter` `gunther`.
+- **Personalities and scripts written for 0.2 need changes** (see "For modders"); the shipped ones are updated, and
+  `ageofai_check.exe` names what to change in your own.
+- **Saved games of 0.2 load** and go on with the new personalities. What computer players thought of each other goes on
+  as one sum, "earlier".
 
 ### The AI
 
@@ -36,7 +49,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   gigantic map, where they had one, and fewer citizens at work for the same or more gold and iron.
 - **Soldiers get out of a losing fight sooner, and nearly all of them heal.** A soldier now breaks off as soon as the
   fight around it tips against its side, not only when the enemy is twice as strong, and walks to a Hospital at 80% of
-  its hit points instead of 60%; cheap soldiers do too, not only those worth 100 resources or more. In long tests
+  its hit points instead of 40%, where half of those sent were hit again on the way and died; cheap soldiers do too,
+  not only those worth 100 resources or more. In long tests
   computer players with this lost a fifth fewer units and won more of their attacks. Expect armies that keep their
   strength. (`fall_back_ratio`, `fall_back_hp`, `fall_back_value` in `ageofai.ini`.)
 - **Anti-air that moves, and no longer stands in blocks.** Computer players put their anti-air guns well apart - one
@@ -185,8 +199,6 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Bombers reckon with the anti-air as it hits:** an AI's bombers count a gun's fire on the bombers in its reach, not
   spread over the whole wing, and they count the anti-air they meet but haven't seen, so they turn home in time.
   They lose about 40% fewer bombers and fly twice as many sorties.
-- **Wounded soldiers go to the Hospital sooner:** at 60% of their hit points instead of 40% (`fall_back_hp`). Half
-  of those sent at 40% were hit again on the way and died; now twice as many come back healed.
 - **Bombers with an escort:** where an AI knows of enemy fighters over its bombers' target, pure fighters fly with
   the wing - as many as those fighters, or none. They come in just behind the first bomber, go at the enemy's
   aircraft near the wing and fly home when the bombers are out. An AI keeps a few more pure fighters for it,
