@@ -16,10 +16,10 @@ internal int ee_constant(const char *name, struct xval *v) {
         xstr(v, f);
         return 1;
     }
-    if (!strncmp(name, "color.", 6)) {   // color.red: a colour's number 1..17, as X.color has it
+    if (!strncmp(name, "color.", 6)) {   // color.red: a colour's number 1..17, as X.color has it, and "red" - in every language the same
         int k = x_isalpha((unsigned char)name[6]) ? color_index_exact(name + 6) : -1;
         if (k < 0) return 0;
-        xnum(v, k + 1);
+        xdual_kept(v, k + 1, k_color_names[k][0]);
         return 2;
     }
     if (!strncmp(name, "gender.", 7)) {   // gender.female: 1 (and "female"), gender.male: 2 - as X.gender has it

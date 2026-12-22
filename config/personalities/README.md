@@ -787,6 +787,7 @@ A player's colour works the same way: `them.color` is its name in a line (in the
 German game) and a number in a comparison. Compare it with `color.blue`, `color.red`, `color.yellow`,
 `color.magenta`, `color.orange`, `color.green`, `color.cyan`, `color.darkred`, `color.darkgrey`, `color.purple`,
 `color.grey`, `color.silver`, `color.lightyellow`, `color.lime`, `color.lightblue`, `color.pink`, `color.darkgrey2`.
+In a line such a constant reads as its name, in every language the English one (`{color.purple}`: "purple").
 `them.civilization` is the name of its civilization as the game shows it - a text only, in the game's language.
 
 ```

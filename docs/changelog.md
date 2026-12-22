@@ -672,7 +672,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   (`"{cap(dear)} {them}, ..."`). An `override const` keeps its base's kind of value (a text for a text).
 - **`color =` takes colours only:** `[rgb(140, 70, 90), color.purple]` - one of the game's by its constant
   (`color.darkred`), or one of its own. A colour's name as a text (`"darkred"`, the German ones too) or a bare number
-  is a mistake now, with the constant to write instead. Fixed for it: a base's lines and `decide` keys
+  is a mistake now, with the constant to write instead. In a line a constant reads as its name
+  (`{color.purple}`: "purple"; it was its number, 10). Fixed for it: a base's lines and `decide` keys
   were worked out with the base's own names, so an `override` of a name they use did not reach them - they see the
   child's now, as the README always said.
 - **The lines' keys say who does what.** A key names what the computer player does (`accept_peace`, `threaten`), and one

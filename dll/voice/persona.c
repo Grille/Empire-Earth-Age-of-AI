@@ -1202,7 +1202,7 @@ internal int persona_colors(struct persona *p, struct pcolor *out, int cap) {
             }
         } else {
             int k = -1;   // color.red: its number 1..17 (a text is none - checked when the file was read, here one of a name's)
-            if (!it->has_s && it->has_n && it->n >= 1 && it->n <= 17 && it->n == (int)it->n) k = (int)it->n - 1;
+            if (it->has_n && it->n >= 1 && it->n <= 17 && it->n == (int)it->n) k = (int)it->n - 1;
             pc.idx = k >= 0 ? k : -2;
         }
         if (pc.idx != -2) out[n++] = pc;
