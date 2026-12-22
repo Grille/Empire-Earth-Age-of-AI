@@ -66,8 +66,9 @@ memory = {
     // each minute I lose units to my enemies and my ally has killed none of them for five such minutes: a point
     idle_ally = { weight => 50% + pride, fade => 20 * (150% - forgiveness), cap = 30 },
     // each minute I serve them as their vassal: a quarter point, and one for every 50% of my income they take
-    // (attitude.rebel, below) - what they do for me (help, tribute) earns it back
-    servitude = { weight => 50% + pride, fade => 30 * (150% - forgiveness), cap = 40 },
+    // (attitude.rebel, below) - what they do for me (help, tribute) earns it back. Half the other weights: at 50% + pride
+    // I disliked every lord before I was strong enough to ask it for my freedom, and never asked politely
+    servitude = { weight => 25% + pride / 2, fade => 30 * (150% - forgiveness), cap = 40 },
     // my lord set me free: 30 points, 15 when I paid for it, 10 when I threatened them for it (attitude.freedom, below)
     freed = { weight => 50% + loyalty, fade => 60 * (50% + loyalty), cap = 50 },
 }

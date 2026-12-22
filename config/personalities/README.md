@@ -1037,7 +1037,7 @@ What a role means for what the AI does is the `attitude` record: a number per de
   war loses its proud vassals first. A lord has its vassal's trust, so it is a protector, a friend or a ward until
   the vassal comes to dislike it: serving costs its opinion a little every minute, and more the larger the share
   of its income the lord takes (`memory.servitude`: 0.25 points a minute and one for every 50% taken, times the
-  weight - eeaimod's `=> 50% + pride`); the lord's help in its wars and its gifts earn it back. A vassal that
+  weight - eeaimod's `=> 25% + pride / 2`); the lord's help in its wars and its gifts earn it back. A vassal that
   dislikes its lord says so (`resent_lord`) before it rebels. eeaimod's: `rebel_danger = 100%`, `rebel_enemy =
   100%`, `rebel_prey = 100%`, `rebel_nobody = 50%`, the others 0.
 - `freedom` and `freedom_threat` (one number each, not by role) - a vassal asking its lord to set it free: the two stay

@@ -302,6 +302,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   rebels when the moment is there: when it and those already at war with its lord are together strong enough
   against the lord's side (1 to 3 times, by its loyalty and pride). As a lord you keep a vassal by taking a
   smaller share, giving, fighting its enemies - or by staying out of wars you cannot win.
+  The burden grows half as fast as it first did: a computer player's vassal had come to dislike its lord before it was
+  strong enough to ask for its freedom, and always asked with "or else war". Now four in ten ask politely first.
 - **Diplomacy - a vassal can be set free, and stay an ally:** until now a vassal could only rebel. A computer player that
   has grown about as strong as its lord now asks to be set free: the two stay allied, as equals, and the share of its
   income it paid ends. One that dislikes its lord - and Khan Temur always - says "or else war" and rebels when refused;
