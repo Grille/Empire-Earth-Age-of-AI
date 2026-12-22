@@ -1310,7 +1310,8 @@ override on_second() {
   offer peace in a war that costs more than it brings (`cost_ratio`); the brawlers (Brann, Sigrun), once nobody has
   fought them for 10 minutes, declare war on the biggest they have been at peace with for `restless` minutes, and offer
   peace after a good brawl; the knights (Gunther, Tomoe) never betray or leave an ally, offer the beaten peace
-  (`mercy`) and an oathbreaker nothing; Livia and Lucius go by their books.
+  (`mercy`) and an oathbreaker nothing; Livia and Lucius go by their books - and where Livia
+  offers the weak her protection, Lucius makes war on them, as Amalia sells hers for a share.
 - What stays the mod's own, once a minute: what an AI says about Wonders, a refused threat carried out, and an ally
   allied with its enemy (the ultimatum).
 

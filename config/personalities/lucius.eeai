@@ -29,3 +29,15 @@ override const dear = "cousin"
 // his account is full at 4 (two wars declared on him) and called in sooner
 override const page = 4
 override const settle = 30%
+
+// with soldiers rather than words: no protection offered - the weak beside him he makes war on, where Livia asks them to
+// kneel -, one threat in four at most before it, and none he doesn't mean
+override protect_weaker() => false
+merge attitude = {
+    war_ward = 400%,
+    war_nobody = 200%,
+    war_prey = 400%,
+    attack_ward = 100%,
+    threaten = 25%,
+    bluff = 0,
+}

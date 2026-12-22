@@ -31,3 +31,16 @@ merge personality = {
 
 // bad business sooner: a war that costs as much as it brings
 override const cost_ratio = 100%
+
+// she lends to kings, and always collects: twice as strong as they are is enough for her to offer her protection for a
+// share of what they gather (protect_weaker; the others wait for three times), to more than her wards, and from one half
+// as strong as she is a threat of hers asks a share too, not a tribute once
+merge attitude = {
+    vassal_ward = 40%,
+    vassal_rival = 20%,
+    vassal_nobody = 20%,
+    vassal_prey = 20%,
+    demand_vassal = 200%,
+    demand_share = 25%,
+    threat_share => me.strength >= 2 * max(1, them.strength) ? 25% : 0,
+}

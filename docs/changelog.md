@@ -328,7 +328,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
     who betrayed him.
 - **New personality - Prince Lucius:** Livia's elder brother keeps the same book of slights and favours, but he is
   colder and prouder, puts his army on land rather than in the air, and calls an account in sooner: two wars declared
-  on him are enough. He calls everyone "cousin".
+  on him are enough. He calls everyone "cousin". Where Livia offers a weaker neighbour her protection, he makes war on
+  it - mostly without a threat first, and never with an empty one.
 - **New personalities - Queen Tomyris and Sultan Arslan:** two conquerors who play as Khan Temur does - the same
   contempt for weaklings, the same demands - each in their own words. Queen Tomyris of the Saka, colder still, never
   makes peace or an alliance with anyone who has killed many of her warriors. Sultan Arslan of the Lion Sultanate
@@ -342,7 +343,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   family does, with a few numbers of its own:
   - Engineer Vauban (a builder like Hedda) trusts his forts: he asks for allies only against an enemy half again his
     strength. King Zheng of Qin (a builder too) walls in an empire and fights two wars at a time, where Hedda fights one.
-  - Banker Amalia (a merchant like Benedict) offers peace as soon as a war costs as much as it brings. Captain Marco
+  - Banker Amalia (a merchant like Benedict) offers peace as soon as a war costs as much as it brings. She lends to
+    kings and collects: once twice as strong as a player she is at peace with she offers her protection for a share
+    of what they gather, and one half as strong as she is she threatens for a share, not a tribute once. Captain Marco
     trades by sea with a big fleet and fights for his routes until a war costs twice what it brings.
   - Sigrun of the Longship Clans (a brawler like Brann) swings an axe, raids by sea and picks a fight after six
     minutes of peace, where Brann waits ten.
