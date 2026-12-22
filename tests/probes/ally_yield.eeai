@@ -1,0 +1,45 @@
+// ally_yield.eeai: an AI doesn't give in to the enemy its allies fight beside it (ai/diplo.c BESIDE ITS ALLIES). P3 and
+// you are at war with P2, whose army grows; what P3 would answer P2's demand to surrender is asked again and again
+// ("... times what it takes", above 1.00 it gives in): alone, beside you as its ally, once P2 is too strong for both, and
+// from 4 min on P2 demands it. Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,
+// first_contact=0,ai_diplomacy=1,block_observer=1,quit_minutes=6 (another seed: other personalities, others' yield).
+using aoai.game
+
+home(p: player) => p.units([unit.b_capitol, unit.b_town_center, unit.b_settlement])[1].pos
+// where p's armies appear: by its town, towards the middle of all of them (a town may lie at the map's edge)
+camp(p: player): vec2 {
+    let mid = vec(0, 0)
+    for q in players { mid = mid + home(q) / len(players) }
+    return home(p) + (mid - home(p)) * 0.4
+}
+
+wait_until(1min)
+cmd("neutral 2 3 enemy")
+cmd("neutral 2 1 enemy")
+for p in [4, 5, 6] {
+    for q in [1, 2, 3] { cmd("neutral {p} {q} neutral") }
+}
+cmd("neutral 3 1 enemy")
+player(1).spawn(unit.inf10_doughboy, camp(player(1)), 12)
+player(3).spawn(unit.inf10_doughboy, camp(player(3)), 12)
+player(2).spawn(unit.inf10_doughboy, camp(player(2)), 100)
+wait(25s)
+ping("alone")
+treaty("surrender 2 3 ask")
+diplo("why 3 2")
+cmd("neutral 3 1 allied")
+wait(12s)
+ping("beside you")
+treaty("surrender 2 3 ask")
+player(2).spawn(unit.inf10_doughboy, camp(player(2)), 100)
+wait(25s)
+ping("too strong for both")
+treaty("surrender 2 3 ask")
+player(1).spawn(unit.inf10_doughboy, camp(player(1)), 100)
+wait(25s)
+ping("your army grown too")
+treaty("surrender 2 3 ask")
+wait_until(4min)
+diplo("demand 2 3")
+wait(5s)
+ping("P2 demanded it: P3 its vassal {player(3).lord == player(2)}")

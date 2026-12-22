@@ -974,7 +974,7 @@ and of its own (`losses`) - and one state: an ally that is allied with a player 
 (`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
 as well (`spoils`), a vassal holds its service against its lord (`servitude`, each minute) - and rises
 in its lord's opinion by it (`service`) -, and an ally that
-has killed none of the AI's enemies for five minutes of the AI's losses costs a point for each such minute more
+has killed none of the AI's enemies for five minutes of the AI's losses (or of an enemy's army in its town) costs a point for each such minute more
 (`idle_ally`; the AI says so as it begins, its line `complain_to_ally`). A personality changes some kinds and keeps the rest:
 
 ```

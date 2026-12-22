@@ -1,0 +1,35 @@
+// ally_idle.eeai: an ally that lets an AI bleed counts no more when the AI weighs giving in (ai/diplo.c BESIDE ITS ALLIES,
+// THE UNEQUAL BURDEN). You are P3's ally against P2 with an army as strong as P2's, and it stays at home (you do nothing);
+// P3 loses six of its soldiers a minute to P2's. Each minute: what P3 would answer P2's demand to surrender ("... times
+// what it takes", above 1.00 it gives in), and the minutes you have let it bleed (diplo burden). Base ini
+// random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1,block_observer=1,
+// quit_minutes=11.
+using aoai.game
+
+home(p: player) => p.units([unit.b_capitol, unit.b_town_center, unit.b_settlement])[1].pos
+// by its town, towards the middle of all of them (a town may lie at the map's edge)
+camp(p: player): vec2 {
+    let mid = vec(0, 0)
+    for q in players { mid = mid + home(q) / len(players) }
+    return home(p) + (mid - home(p)) * 0.3
+}
+
+wait_until(1min)
+for p in [4, 5, 6] {
+    for q in [1, 2, 3] { cmd("neutral {p} {q} neutral") }
+}
+cmd("neutral 2 3 enemy")
+cmd("neutral 2 1 enemy")
+cmd("neutral 3 1 allied")
+player(1).spawn(unit.inf10_doughboy, home(player(1)), 100)
+player(2).spawn(unit.inf10_doughboy, camp(player(2)), 100)
+let at = camp(player(3))
+for m in 1..9 {
+    wait_until(m * 1min + 10s)
+    if !player(3).alive { break }
+    player(2).spawn(unit.inf10_doughboy, at, 10)
+    player(3).spawn(unit.inf10_doughboy, at, 6)
+    wait(45s)
+    treaty("surrender 2 3 ask")
+    diplo("burden 3")
+}

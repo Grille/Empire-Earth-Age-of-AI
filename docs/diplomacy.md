@@ -9,6 +9,10 @@ peace or alliances. With the mod:
 - **Peace and alliances:** an AI judges peace offers by its opinion of you, the strength of both sides, how
   recently you attacked it and its character. Tribute buys goodwill. AIs ally against a much stronger enemy,
   and a disloyal one may betray a weak ally. Nothing changes in scenarios or with locked teams.
+- **Beside its allies:** before an AI gives in to an enemy - to a demand, or of its own accord when it is beaten - it
+  counts the allies that are at war with that enemy too, and the enemy's allies against it. A loyal AI holds out longer
+  beside an ally, up to twice as long. An ally that kills nothing of the enemies' while it loses units, or while an
+  enemy's army is in its town, counts less by the minute, and after 5 such minutes no more. An AI that would give in even with your help doesn't offer you an alliance against that enemy.
 - **A war nobody fights:** everyone begins at war with everyone, so an AI tells a war with fighting from one
   without: units lost between the two in the last 10 minutes, or soldiers at the other's base. It demands
   vassalage only of one it is fighting. In a war that has been quiet for 10 minutes it may offer peace - to those

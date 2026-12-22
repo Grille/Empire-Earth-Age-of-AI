@@ -52,7 +52,8 @@
 // CAPITULATION (with ai_diplomacy, from minute 10, at most every 10 minutes per AI): when the writing is on the wall -
 // the attacker (highest threat) has 5+ soldiers in its base and threat 15+, the AI has lost over 10% of its peak
 // buildings, and the attacker's power is at least 1.5 + pride/20 - caution/50 times its own (Khan 5.0x, a cautious
-// AI 2-3x) - it offers the attacker peace and tribute: 20% + caution/4 % + (100 - greed)/4 % of each resource
+// AI 2-3x; its allies at war with the attacker count with it: BESIDE ITS ALLIES) - it offers the attacker peace and
+// tribute: 20% + caution/4 % + (100 - greed)/4 % of each resource
 // (line capitulate, {tribute} = the total). A human accepts by turning allied: the AI turns allied too, pays (as
 // far as its stock still has it), says they_accept_capitulation and never betrays the player. Until then it fights on -
 // a white flag while the player decided let their army walk in unopposed - and the offer stands as long as the AI
@@ -1389,6 +1390,7 @@ internal void peace_break(ee_player *pl, int ai, int j, uint32_t now, int kept) 
 // demander wanted the vassal for nothing. A human's standing offer carries it (the system line vassal_demand_share,
 // the card's second item; offer_accept sets it). It runs as any share: until a treaty of the two sets another, or a
 // war - the vassal's rebellion.
+internal float odds_counted(int ai, int a, int with);   // below (BESIDE ITS ALLIES)
 #define DEMAND_MS 600000u
 internal void demand_vassalage(int ai, int j, uint32_t now) {
     ee_player *pl = player_at(ai), *pj = player_at(j);
@@ -1413,8 +1415,8 @@ internal void demand_vassalage(int ai, int j, uint32_t now) {
     if (s > 0 && block_veto(j, ai, now, NULL)) s = -1;   // its side and the demander's can't be one block
     if (s <= 0 || with <= 0) share = 0;   // (the vassal alone, when it would be that)
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min demands vassalage of P%d (AI): power %.0f vs %.0f, its %s; P%d answers: "
-                       "score %.0f%s%s, with the share asked %.0f - %d%% of what it gathers (P%d its %s)\n", ai, now / 60000.0, j, power_of(ai),
-                       power_of(j), regard_role_key(ai, j), j, s, hard ? ", " : "", hard ? hard : "", with, share, ai, regard_role_key(j, ai));
+                       "%.1f times as strong counting allies, score %.0f%s%s, with the share asked %.0f - %d%% of what it gathers (P%d its %s)\n", ai,
+                       now / 60000.0, j, power_of(ai), power_of(j), regard_role_key(ai, j), j, odds_counted(j, ai, 0), s, hard ? ", " : "", hard ? hard : "", with, share, ai, regard_role_key(j, ai));
     if (s > 0) {
         make_peace(j, ai, now, REL_ALLIED);
         make_peace(ai, j, now, REL_ALLIED);
@@ -1457,7 +1459,9 @@ internal const char *demand_refused(int ai, int j, uint32_t now) {
 // apart in history, the ally that lets the other do the fighting): an ally's kills of the AI's enemies earn it the
 // AI's opinion (memory.c help) - one that kills none while the AI bleeds earned nothing and lost nothing. Now
 // (the tick's minute) g_ally_idle[ai][j] counts the minutes in which the AI lost BURDEN_BLEED units or more (a
-// building 3) to its enemies and its ally j killed none of them; any kill of j's ends the count. Past
+// building 3) to its enemies and its ally j killed none of them; any kill of j's ends the count. A minute with an
+// enemy's army in its town (being_beaten) counts however little it lost: with next to nothing left it loses next to
+// nothing, and waited for its ally until it was dead (2026-12-23). Past
 // BURDEN_IDLE_MIN each such minute costs j a point of the AI's opinion (memory.c OP_IDLE_ALLY, times the
 // personality's memory.idle_ally.weight, to its cap), and as it begins the AI says so (its line complain_to_ally, {enemy}:
 // to whom it loses the most). Not a lord or vassal (a vassal pays, a lord is served), not a seat outside the
@@ -1466,13 +1470,17 @@ internal const char *demand_refused(int ai, int j, uint32_t now) {
 #define BURDEN_BLEED 2
 #define BURDEN_IDLE_MIN 5
 internal uint8_t g_ally_idle[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: the minutes AI ai has bled with its ally j killing none of its enemies - saved
+internal int being_beaten(int ai, int a);   // below
 internal void burden_minute(ee_player *pl, int ai, int j, int help, int bleed, int foe, uint32_t now) {
     if (!allied_with(ai, j) || !block_member(j) || g_lord[ai] == j || g_lord[j] == ai || power_of(j) * 4 < power_of(ai)) {
         g_ally_idle[ai][j] = 0;
         return;
     }
     if (help) { g_ally_idle[ai][j] = 0; return; }
-    if (bleed < BURDEN_BLEED || !foe) return;
+    int overrun = 0;
+    for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++) if (at_war(ai, k) && being_beaten(ai, k)) overrun = k;
+    if ((bleed < BURDEN_BLEED || !foe) && !overrun) return;
+    if (!foe) foe = overrun;
     if (g_ally_idle[ai][j] < 250) g_ally_idle[ai][j]++;
     if (g_ally_idle[ai][j] <= BURDEN_IDLE_MIN) return;
     int began = g_ally_idle[ai][j] == BURDEN_IDLE_MIN + 1;
@@ -1613,6 +1621,34 @@ internal float capit_need(ee_player *pl, int ai, int a) {
     if (y <= 0) return CAPIT_NEVER;
     need /= (float)y;
     return need < CAPIT_MIN ? CAPIT_MIN : need;
+}
+// BESIDE ITS ALLIES (the player 2026-12-23: "i got in an aliance against another stronger player, took and thei nearly
+// imediatly became the common enemies vassal"). Amalia (12708) and Hedda had offered them an alliance against Temur (54160);
+// 15 s after they took it he demanded that she submit, and she did: a demand and a capitulation weighed the two's own
+// strength alone, an ally that fights the same enemy was nothing in it. Now: how many times as strong a is as AI ai counts
+// itself - its side against a's: with ai all of its side that are at war with a, with a all of its side that are at war
+// with ai. An ally adds more than its strength to one that is loyal: up to twice, by loyalty and by how much of the
+// side the allies are. An ally that lets it bleed alone counts less by the minute, after BURDEN_IDLE_MIN of them no more
+// (THE UNEQUAL BURDEN).
+// Never more than the two alone: allies make nobody give in sooner. with: one more, as if allied already (0: none -
+// deeds.c ally_refused: no alliance offered to one beside whom it would give in all the same).
+internal float odds_counted(int ai, int a, int with) {
+    int blk[PLAYER_SLOTS] = { 0 }, n = nplayers();
+    float own = power_of(ai), mine = 0, theirs = power_of(a), alone = theirs / own;
+    if (blocks_on()) blocks_compute(blk);
+    for (int k = 1; k < n && k < PLAYER_SLOTS; k++) {
+        ee_player *pk = player_at(k);
+        if (k == ai || k == a || !pk || is_out(pk)) continue;
+        int foe = at_war(k, a), enemy = at_war(k, ai);
+        if (k == with ? foe : foe && !enemy && blk[k] && blk[k] == blk[ai]) {
+            int idle = k == with ? 0 : g_ally_idle[ai][k];
+            if (idle < BURDEN_IDLE_MIN) mine += power_of(k) * (float)(BURDEN_IDLE_MIN - idle) / BURDEN_IDLE_MIN;
+        }
+        else if (enemy && !foe && blk[k] && blk[k] == blk[a]) theirs += power_of(k);
+    }
+    if (mine <= 0) return alone;
+    float x = theirs / ((own + mine) * (1 + (float)trait(player_at(ai), T_LOYALTY) / 100.0f * mine / (own + mine)));
+    return x < alone ? x : alone;
 }
 internal int pay_promise(int ai, int j, int *paid) {   // what was offered, as far as the stock still has it
     ee_player *pl = player_at(ai), *pj = player_at(j);
@@ -1786,7 +1822,7 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet, int *lin
         return power_of(ai) < 0.75f * (float)at * power_of(j) ? "no longer far enough ahead" : NULL;
     }
     if (g_offer_kind[ai][j] == 1)   // a capitulation: while it is still losing (3/4 of the ratio that made it give in)
-        return power_of(j) < 0.75f * capit_need(pl, ai, j) * power_of(ai) ? "holds its own again" : NULL;
+        return odds_counted(ai, j, 0) < 0.75f * capit_need(pl, ai, j) ? "holds its own again" : NULL;
     if (!vs) return NULL;   // the model's peace: it stands
     if (is_out(player_at(vs))) { *quiet = 1; return "the common enemy is out"; }
     if (!stance_of(pl, vs)) { *line = L_WITHDRAW_OFFER; return "at peace with the common enemy"; }
@@ -1877,7 +1913,7 @@ internal void check_capitulation(ee_player *pl, int ai, uint32_t now) {
         if (!a || g_pressure[ai][j] > g_pressure[ai][a]) a = j;
     }
     if (!a || !being_beaten(ai, a)) return;
-    if (power_of(a) < capit_need(pl, ai, a) * power_of(ai)) return;
+    if (odds_counted(ai, a, 0) < capit_need(pl, ai, a)) return;   // (BESIDE ITS ALLIES)
     if (g_offer_t[ai][a]) {   // its alliance offer to the player who is beating it now: a capitulation instead
         g_offer_t[ai][a] = 0;
         if (g_log) fprintf(g_log, "# diplomacy: P%d withdraws its alliance offer to P%d to capitulate\n", ai, a);

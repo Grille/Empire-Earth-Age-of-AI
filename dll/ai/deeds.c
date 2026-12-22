@@ -46,6 +46,7 @@ internal const char *ally_refused(int ai, int j, int vs, uint32_t now) {
         snprintf(why, sizeof why, "its last offer to them under %u minutes ago", quiet_gap(ai, j) / 60000u);
         return why;
     }
+    if (surrender_edge(ai, vs, j) > 1) { snprintf(why, sizeof why, "it would give in to P%d beside them too", vs); return why; }
     int veto = block_veto(ai, j, now, NULL);
     if (veto) { snprintf(why, sizeof why, "its ally P%d stands in the way", veto); return why; }
     return NULL;

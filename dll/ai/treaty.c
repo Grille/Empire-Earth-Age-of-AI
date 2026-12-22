@@ -439,25 +439,27 @@ internal const char *treaty_check(const struct treaty *t) {
 //     the stronger he is, by the square as armies fight (surrender_keeps: twice that strength, a quarter of it);
 //   the answer: no price in gold. It says that it would take a smaller share (or none), or that it fights on
 //     (haggle_hint, tr_short_text; the language model is told the same).
+// Since 2026-12-23 the strength is both sides' in this war, not the two's alone (diplo.c BESIDE ITS ALLIES).
 internal int being_beaten(int ai, int a);   // diplo.c
-// how strong player lord is for AI ai's giving in to it: its power against ai's, in times of what it takes; 0: never
-internal float surrender_edge(int ai, int lord) {
+// how strong player lord is for AI ai's giving in to it: its power against ai's - each with its side in their war
+// (diplo.c BESIDE ITS ALLIES; with: as if allied with that one too) -, in times of what it takes; 0: never
+internal float surrender_edge(int ai, int lord, int with) {
     double y = 1;
     if (regard_attitude(player_at(ai), ai, lord, "yield", &y) && y <= 0) return 0;
     if (y <= 0) y = 1;   // (no role for lord yet: the strength alone)
     float need = 4 / (float)y, own = capit_need(player_at(ai), ai, lord);
     if (own < need && being_beaten(ai, lord)) need = own;
-    return (g_ws.power[lord] + 1) / (g_ws.power[ai] + 1) / need;
+    return odds_counted(ai, lord, with) / need;
 }
 internal float surrender_keeps(int ai, int lord) {   // the part of its income ai still hopes to keep from lord, at war with it
-    float x = relation_of(ai, lord) == REL_ENEMY || relation_of(lord, ai) == REL_ENEMY ? surrender_edge(ai, lord) : 1;
+    float x = relation_of(ai, lord) == REL_ENEMY || relation_of(lord, ai) == REL_ENEMY ? surrender_edge(ai, lord, 0) : 1;
     return x > 1 ? 1 / (x * x) : 1;
 }
 // AI ai asked to become lord's vassal - the screen's item, an AI's demand (diplo.c demand_vassalage): the rules'
 // points, above 0 yes - lord's strength against its own, four times: 0; times its yield for the role it sees lord
 // in (diplo.c capit_need alike), 0: *hard a word's key, at no strength
 internal float treaty_vassal_score(int ai, int lord, const char **hard) {
-    float x = surrender_edge(ai, lord);
+    float x = surrender_edge(ai, lord, 0);
     if (x <= 0) { *hard = "ds_tr_r_yield"; return -1000; }
     return 40 * det_log2f(x);
 }
@@ -1535,7 +1537,7 @@ internal void cmd_treaty(char *out, const char *args) {
         t.item[1].kind = pct ? TI_SHARE : TI_NONE, t.item[1].by = pct ? (uint8_t)p : 0, t.item[1].amount = pct;
         const char *hard = NULL, *bad = treaty_check(&t);
         if (bad) { REPLY("not possible: %s\n", bad); return; }
-        float s = treaty_score(&t, p, &hard), edge = surrender_edge(p, h);
+        float s = treaty_score(&t, p, &hard), edge = surrender_edge(p, h, 0);
         char why[300] = "would accept";
         int res, price;
         if (!hard && s <= 0) tr_short_text(&t, s, player_at(h), player_at(p), why, sizeof why, &price, &res);

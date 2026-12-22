@@ -116,8 +116,8 @@ attitude = {
     ally_ward = 10%, ally_nobody = 0, ally_prey = -20%,
     // yield: giving in to them - a capitulation (their army in my base, my buildings falling, their strength 1.5 +
     // pride / 20% - caution / 50% times mine: that superiority divided by this, never under 1.2 times) and a demand
-    // to become their vassal in a treaty (their strength weighed times this). 100%: as my traits say; 0: never to
-    // one I see so
+    // to become their vassal in a treaty (their strength weighed times this). Allies of mine at war with them count
+    // on my side, the more the more loyal I am. 100%: as my traits say; 0: never to one I see so
     yield_protector = 150%, yield_threat = 100%, yield_danger = 100%,
     yield_friend = 100%, yield_rival = 100%, yield_enemy = 100%,
     yield_ward = 0, yield_nobody = 0, yield_prey = 0,

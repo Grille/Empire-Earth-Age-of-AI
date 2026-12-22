@@ -294,6 +294,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   word, which looked like a war of its own. Now it tells you: that it is at war with you because its lord is - in other
   words if the two of you were allied until then - or that your war is over because its lord wants none. Personalities:
   the lines `war_as_vassal`, `war_on_ally_as_vassal` and `peace_as_vassal`, `{enemy}` the lord.
+- **Allies hold out together:** a computer player could ask you for an alliance against a stronger enemy and become that
+  enemy's vassal seconds later, because it compared only its own strength with the enemy's. Now it counts the allies that
+  fight the same enemy, and the enemy's allies against it, before it gives in; a loyal one holds out longer still. An
+  ally that lets it bleed without helping counts less by the minute, after 5 minutes no more, and one that would give in even with your help
+  doesn't offer you the alliance.
 - **Diplomacy screen - an offer's lines are sentences:** a line of your offer reads as a sentence now - "You give
   100 (140) Gold", "Temur declares war on Benedict", "Hedda gives 25% of all income" - in place of a row of buttons.
   The underlined words in colour are the ones to click: who gives or declares it, the resource, the other player,
