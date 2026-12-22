@@ -521,6 +521,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- **Hunters keep hunting.** Your citizens stopped now and then once their animal was dead, and stood beside the meat until
+  you clicked them again. The mod's collision between units kept them away from the meat: citizens already at work
+  there, other animals and hunters still fighting stood in the way, and those behind gave up. Citizens on their way to
+  work or at it now walk through other units, at mines and building sites too. (GitHub issue 13)
 - **Computer players no longer lose count in big games.** Many of their lists stopped at a fixed number: 128 soldiers
   and 256 enemies in the defence of a town, 64 towers, 16 enemy docks, the first 16 Hospitals. Whatever came after
   that was ignored. The lists now grow as needed. With more than 64 Hospitals and Temples the game could even crash.

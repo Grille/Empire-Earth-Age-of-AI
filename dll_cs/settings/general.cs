@@ -233,7 +233,7 @@ class general
         bool ship_collide = true;
         /// Land collision: the same for land units (and hovercraft): circles as big as the game's size for them, pushed
         /// apart gently instead of halved and jumped back, a standing unit of the same player nudged aside; units at work
-        /// (gathering, building) are passed as in the game. 0 = the original
+        /// (gathering, building) walk through others and are walked through. 0 = the original
         [commented("0"), vanilla(false)]
         bool land_collide = true;
         /// Collision slide (with ship collide): a moving ship pressed against another one steers along it instead of into

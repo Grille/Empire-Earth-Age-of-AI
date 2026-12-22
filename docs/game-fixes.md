@@ -285,8 +285,8 @@ changes the simulation: in a lockstep game different values make the PCs' games 
 - `[general] land_collide=1` (default): the same for land units and hovercraft - circles as
   big as the game's size for them (a citizen 0.3 tiles, infantry 0.5, a tank 1), pushed apart gently instead of
   slowed and jumped back, a unit walking into another veers off and slides past, and a standing unit of the same
-  player steps aside. Units at work (gathering, building) are walked through as in the game, so citizens at a mine
-  don't wall it off. Units at rest drift apart too, so a crowd that stopped on one spot (after a melee fight, say)
+  player steps aside. Units at work (gathering, building) walk through others and are walked through, so nobody
+  walls off a mine or a carcass - in the game two at the same work stop each other. Units at rest drift apart too, so a crowd that stopped on one spot (after a melee fight, say)
   doesn't stay one blob. Tanks through a block of standing infantry: about a quarter of the overlap, the deepest 0.79 ->
   0.24 tiles. In multiplayer every PC needs the same setting.
 - `[general] formations=1` (default; 0 the game's grid): a group sent somewhere took up the formation's grid - only 5

@@ -328,7 +328,9 @@ A unit's tile changes through 0x616F9D (thiscall(unit, x, y, link), 10 calls; sp
     in state 15001. Its circle test (vf15) has a damage branch for a big unit running into a small enemy, only
     while [0x918E7C] & 2 - a counter EEMToggleCollisionDetection (0x4BF54B, a debug message) cycles, 0 in play.
     Land sizes (+0x244): citizen 0.3, infantry 0.5, war elephant 0.65, mechs 0.7, tanks 1.0 - a diameter in the
-    circle test. `land_collide`: circles of it, resources left out, units at work passed as the game does.
+    circle test. `land_collide`: circles of it, resources left out, a unit at work (on its way
+    to it too) and everyone else pass each other, also two at the same work (the game's test stops those: hunters at
+    a carcass walled it off).
 - **Circling a waypoint:** the tick steers straight at the front waypoint, with no look further on, and arrival wants
   it within the type's +0x474 on its own tile: a waypoint off to the side within the turning circle (radius v / w)
   can't be hit, the unit overshoots, steers back and circles it. The player's Hammerheads at 5.65 tiles/s (the

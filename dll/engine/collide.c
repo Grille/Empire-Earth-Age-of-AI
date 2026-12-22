@@ -9,8 +9,14 @@
 // the game lets them meet only submarines, so they pass under ships -, land units with hovercraft) whose hull overlaps
 // is pushed off along the line between their nearest points: UC_RELAX of the overlap a step, shared by size when the
 // other moves too (it does its own part in its own step), all of it against one standing - but a standing friendly one
-// (same owner or allied) steps aside by its part; friendly hulls count at friendly_collision of their size. A unit heading into another veers off to the right. As in the game's test a
-// unit at work (gathering, building: UNIT_AT_WORK on a kind 6 or 4 goal) is passed, but by one at the same work. The
+// (same owner or allied) steps aside by its part; friendly hulls count at friendly_collision of their size. A unit heading into another veers off to the right. A
+// unit at work (gathering, building: UNIT_AT_WORK on a kind 6 or 4 goal, on its way to it too) passes everyone and is
+// passed by everyone. The game's test stops two at the same work: here, where every overlap counts, the hunters at a
+// carcass were a wall to those still on their way to it; the ones held up longest found no way round and dropped the
+// whole order, idle beside the meat until clicked again (GitHub issue 13; the player 2026-12-22: "hunters of the human
+// player sometimes just stop and stand around"). 12 citizens hunting 20 minutes: 81 such stops in 6 games, Art of
+// Conquest 51 in 4; with those at work passed 0 and 2 (two more in 2 other games), the last ones held off by an animal
+// of the herd or by hunters still fighting beside the meat; passing both ways none in 12 games. The
 // push goes through the game's own (value_movement_slot_pm_push: terrain and buildings tested, no faster than the top speed); the
 // speed is left alone, so a unit pressing on another slides along it. A unit at rest (not at work) moves its share off
 // other units at rest every UC_REST_EVERY steps - else a crowd that stopped on one spot stays one blob - in movement
@@ -160,16 +166,6 @@ internal int uc_work(ee_unit *u) {
     return k == 6 || k == 4 ? k : 0;
 }
 
-// c at work: u passes it, unless u is at the same work
-internal int uc_passes(ee_unit *u, ee_unit *c) {
-    ee_goal *gc = unit_get_goal_object(c);
-    int k = uc_work(c);
-    if (!k) return 0;
-    ee_goal *gu = unit_get_goal_object(u);
-    if (!gu || !unit_get_at_work(u) || goal_get_state(gu) != k) return 1;
-    return k == 6 ? goal_get_0x38(gu) != goal_get_0x38(gc) : goal_get_0x3c(gu) != goal_get_0x3c(gc);
-}
-
 // a standing unit's push applied in movement mode 0: it moves without the pushed walk (the game's state 13)
 internal void uc_push_quiet(void *model, ee_unit *u) {
     int mode = unit_get_move_mode(u);
@@ -206,7 +202,7 @@ internal float uc_weight_against(int kind, ee_unit *c, float len, vec2 dir) {
 internal int uc_separate(int kind, ee_unit *u, int resting) {
     ee_physics *ph = game_physics();
     float dt = ph ? physics_get_step_s(ph) * (float)phys_substeps() : 0;
-    if (dt <= 0) return 0;
+    if (dt <= 0 || uc_work(u)) return 0;   // one at work, on its way to it too, passes everyone as it is passed
     struct uc_hull h = uc_hull_of(u, kind);
     float mu = h.len * h.len;
     vec2 corr = v2(0, 0), slide = v2(0, 0);
@@ -219,7 +215,7 @@ internal int uc_separate(int kind, ee_unit *u, int resting) {
         vec3 q = unit_get_pos(c);   // the near test first: most units in the box are far, and uc_kind costs
         float cl = unit_get_size(c), lim = (h.len + cl) * 0.5f;
         if (fabsf(q.x - p.x) > lim || fabsf(q.y - p.y) > lim) continue;
-        if (uc_kind(c) != kind || uc_passes(u, c)) continue;
+        if (uc_kind(c) != kind || uc_work(c)) continue;   // one at work is passed
         struct uc_hull o = uc_hull_of(c, kind);
         vec2 n1, n2;
         uc_nearest(h.a, h.b, o.a, o.b, &n1, &n2);
