@@ -29,6 +29,12 @@ system = {
     now_ally => "{me} is now your <allied>ally</allied>.",
     // in braces: {me}
     now_neutral => "{me} is now at <neutral>peace</neutral> with you.",
+    // {me} became your vassal: its capitulation, your demand or a treaty (in place of now_ally)
+    // in braces: {me}
+    now_vassal => "{me} is now your <vassal>vassal</vassal>.",
+    // ... and you {me}'s
+    // in braces: {me}
+    now_lord => "{me} is now your <lord>lord</lord>, you are its <vassal>vassal</vassal>.",
     // FIRST CONTACT: you and {me} have met - a unit or building of the one in the other's sight, a fight, or an ally
     // of yours that knows them (until then there is no diplomacy between you)
     // in braces: {me}

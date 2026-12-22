@@ -705,8 +705,7 @@ internal void treaty_carry_out(const struct treaty *t) {
             for (int q = 0; q < t->n; q++)
                 if (t->item[q].kind == TI_TRIBUTE && t->item[q].by == it->by) paid[t->item[q].res & 7] += t->item[q].amount;
             tr_relation(it->by, other, REL_ALLIED, now);
-            g_lord[it->by] = other;
-            g_lord_since[it->by] = now ? now : 1;
+            vassal_make(it->by, other, now);
             vassal = it->by, lord = other;
             memcpy(vpaid, paid, sizeof vpaid);
             break;
@@ -1513,8 +1512,7 @@ internal void cmd_treaty(char *out, const char *args) {
         }
         uint32_t now = game_time();
         tr_relation(h, p, REL_ALLIED, now);
-        g_lord[h] = p;
-        g_lord_since[h] = now ? now : 1;
+        vassal_make(h, p, now);
         share_set(h, p, pct);
         os_atomic_inc(&g_tr_pend_seq);
         REPLY("P%d is the vassal of P%d and gives it %d%% of what it gathers\n", h, p, pct);

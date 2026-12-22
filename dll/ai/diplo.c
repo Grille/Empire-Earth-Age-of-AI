@@ -627,12 +627,13 @@ internal float peace_score(ee_player *pl, int ai, int j, uint32_t now) {
 // changes towards you, naming the AI (on your PC); 2: the game's line for all, as before; 0: none (the
 // personality lines still speak).
 internal int g_stance_lines = 1;
+internal int g_stance_quiet;   // an alliance that makes a vassal is being set: vassal_make says what it is
 internal void block_line(int to, const char *text);   // below
 internal void stance_note(int ai, int j, int rel) {
     ee_player *pl = player_at(ai), *pj = player_at(j);
     if (!pl || !pj) return;
     if (g_stance_lines >= 2) { chat_stance_line(pl, rel == REL_ENEMY); return; }
-    if (g_stance_lines != 1 || g_players[j]) return;
+    if (g_stance_lines != 1 || g_players[j] || g_stance_quiet) return;
     const char *l = sysf(rel == REL_ENEMY ? "now_enemy" : rel == REL_NEUTRAL ? "now_neutral" : "now_ally", pl, pj, NULL, NULL);
     block_line(j, l);
     if (g_log) fprintf(g_log, "# diplomacy: line for P%d: %s\n", j, l);
@@ -648,6 +649,17 @@ internal void make_peace(int ai, int j, uint32_t now, int rel) {
     g_peace_due[ai][j] = 0;
     g_peace_refused[ai][j] = 0;
     op_event(rel == REL_ALLIED ? OP_ALLIANCE : OP_PEACE, ai, j, 10, 0);
+}
+
+// v is lord's vassal from now on, the two allied (the caller's) - told to the one of them who plays here, in place of
+// "is now your ally" (the player 2026-12-22: a capitulation accepted never said that it made a vassal)
+internal void vassal_make(int v, int lord, uint32_t now) {
+    g_lord[v] = lord;
+    g_lord_since[v] = now ? now : 1;
+    ee_player *pv = player_at(v), *pl = player_at(lord);
+    if (g_stance_lines != 1 || !pv || !pl) return;
+    if (!g_players[lord]) block_line(lord, sysf("now_vassal", pv, pl, NULL, NULL));
+    if (!g_players[v]) block_line(v, sysf("now_lord", pl, pv, NULL, NULL));
 }
 
 internal void declare_war(int ai, int j, uint32_t now) {
@@ -1404,8 +1416,7 @@ internal void demand_vassalage(int ai, int j, uint32_t now) {
         make_peace(j, ai, now, REL_ALLIED);
         make_peace(ai, j, now, REL_ALLIED);
         g_offer_t[ai][j] = g_offer_t[j][ai] = 0;
-        g_lord[j] = ai;
-        g_lord_since[j] = now ? now : 1;
+        vassal_make(j, ai, now);
         if (share) share_set(j, ai, share);
         op_event(OP_SURRENDER, ai, j, 10, 0);
         persona_say(pj, L_ACCEPT_VASSALAGE, pl, NULL);
@@ -1656,8 +1667,7 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
             make_peace(a, ai, now, REL_ALLIED);
             pay_promise(ai, a, paid);
             op_event(OP_SURRENDER, a, ai, gain, 0);
-            g_lord[ai] = a;
-            g_lord_since[ai] = now ? now : 1;
+            vassal_make(ai, a, now);
             persona_say(pa, L_ACCEPT_PEACE, pl, NULL);
             spoils_taken(a, ai, paid, NULL);   // (THE SPOILS: the conqueror's allies that fought it too)
         } else {
@@ -1687,9 +1697,10 @@ internal void offer_accept(int ai, int j, uint32_t now) {
     g_offer_ignored[ai][j] = 0;
     if (demand) {   // j gives in to its demand: allied, j its vassal - with the share of its income the demand asked
         int share = share_ask_of(ai, j);
+        g_stance_quiet = 1;
         make_peace(ai, j, now, REL_ALLIED);
-        g_lord[j] = ai;
-        g_lord_since[j] = now ? now : 1;
+        g_stance_quiet = 0;
+        vassal_make(j, ai, now);
         g_war_since[ai][j] = g_war_since[j][ai] = 0;
         if (share > treaty_share_of(j, ai)) share_set(j, ai, share);
         share_ask(ai, j, 0);
@@ -1699,10 +1710,11 @@ internal void offer_accept(int ai, int j, uint32_t now) {
                            now / 60000.0, j, protect ? "takes its protection" : "gives in to its demand", treaty_share_of(j, ai));
         spoils_taken(ai, j, NULL, NULL);
     } else if (capit) {
+        g_stance_quiet = 1;
         make_peace(ai, j, now, REL_ALLIED);   // it fought on until now
+        g_stance_quiet = 0;
         int paid_total = pay_promise(ai, j, g_say_tribute);
-        g_lord[ai] = j;
-        g_lord_since[ai] = now ? now : 1;
+        vassal_make(ai, j, now);
         g_war_since[ai][j] = g_war_since[j][ai] = 0;
         op_event(OP_SPARED, ai, j, 20, 0);
         persona_say(pl, L_THEY_ACCEPT_CAPITULATION, pj, NULL);

@@ -226,6 +226,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   belongs to whom is seen with a click. The talk on the diplomacy screen has the colours too: who speaks, to whom, and every player named in the
   mod's grey lines. The whole talk is kept, not only the last 64 lines, and saved with the game: after loading,
   what you and the others said is still there (saves made from now on).
+- **A new vassal is announced as one:** when a computer player became your vassal - its capitulation accepted, your demand
+  or a treaty -, the white line said "... is now your ally". It says vassal now, and names your lord when you become one.
 - **Diplomacy - shorter messages:** the white lines about a computer player's offer say what is offered and no
   more ("Master Builder Hedda offers an alliance against Princess Livia.") - how to answer and what it means is
   on the diplomacy screen. With the game's own screen (`diplomacy_screen = 0`) the line still adds "Set ... to
