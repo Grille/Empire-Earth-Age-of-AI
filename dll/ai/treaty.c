@@ -557,6 +557,9 @@ internal int share_ask_of(int ai, int j) {
 // vassal's power over the lord's side's without it: 30 x log2(x), from - 30 to 80 (half as strong as the lord: 0, as strong:
 // 30, twice: 60); above x = 1 the share counts by 1 / x^2 as a surrender's (it would end with a rebellion too); and a
 // quarter of its opinion of the vassal. So a lord its vassal has outgrown lets it go, one far stronger wants a lot for it.
+// ASKED POLITELY by the vassal (no threat in it; the player 2026-12-22, of requests that only worked with one) its
+// personality's attitude.let_go comes on top (mod/computer.eeai: its liking of the vassal and how long it has served,
+// less the greedier it is). Without a threat's dice: a human vassal can't ask until it works.
 // WHEN AN AI ASKS is its personality's (mod/computer.eeai would_ask_freedom: me.demand_freedom, ai/deeds.c): its lord
 // is asked (line ask_freedom), or told to free it or face war (line demand_freedom: a threat as any - A THREAT'S WEIGHT,
 // THREAT_ANSWER_MS for a human; refused, it rebels at its next minute, freedom_due, unless it bluffed). Not again for
@@ -575,7 +578,9 @@ internal float freedom_score(const struct treaty *t, int ai, int v) {
     if (ai == v) return 15 + 0.3f * (float)trait(pl, T_PRIDE) + share;
     float x = 2 * power_of(v) / side_power(l, v), risk = 30 * det_log2f(x);
     risk = risk < -30 ? -30 : risk > 80 ? 80 : risk;
-    return risk - 25 - 0.2f * (float)trait(pl, T_GREED) + share * (x > 1 ? 1 / (x * x) : 1) + g_opinion[ai][v] / 4;
+    double let_go = 0;
+    if (t->from != v || treaty_kind(t) == TK_THREAT || persona_value(pl, player_at(v), "attitude.let_go", &let_go, NULL, 0) != 1) let_go = 0;
+    return risk - 25 - 0.2f * (float)trait(pl, T_GREED) + share * (x > 1 ? 1 / (x * x) : 1) + g_opinion[ai][v] / 4 + 100 * (float)let_go;
 }
 // vassal v's lord l said no to its freedom, or nothing (points: what that costs it)
 internal void freedom_refused(int v, int l, float points) {
@@ -1311,9 +1316,9 @@ internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const cha
     g_tr_free.asked[ai] = now ? now : 1;
     if (threat) g_tr_made.last[ai][l] = now ? now : 1, g_tr_made.bluff[ai][l] = (uint8_t)(bluff != 0);
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min %s its lord P%d (%s) for its freedom%s - its %s, opinion %.0f, power %.0f vs its lord's side %.0f, "
-                       "pays %d%%, refused %d times\n", ai, now / 60000.0, threat ? "threatens" : "asks", l, mod_ai(l) ? "AI" : "human",
+                       "pays %d%%, refused %d times, its lord's opinion of it %.0f\n", ai, now / 60000.0, threat ? "threatens" : "asks", l, mod_ai(l) ? "AI" : "human",
                        !threat ? "" : bluff ? " or else war (a bluff)" : " or else war", regard_role_key(ai, l), g_opinion[ai][l], power_of(ai),
-                       side_power(l, ai), g_tr_share.pct[ai][l], g_tr_free.refused[ai]);
+                       side_power(l, ai), g_tr_share.pct[ai][l], g_tr_free.refused[ai], g_opinion[l][ai]);
     persona_say(player_at(ai), threat ? L_DEMAND_FREEDOM : L_ASK_FREEDOM, player_at(l), NULL);
     treaty_proposed(&t);
     return 1;

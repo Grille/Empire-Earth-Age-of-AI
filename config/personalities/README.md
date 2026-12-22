@@ -1047,9 +1047,12 @@ What a role means for what the AI does is the `attitude` record: a number per de
   "or else war" (`demand_freedom`): refused, it rebels within a minute, unless it bluffed. Before any other rebellion it
   says so first, too, unless it hates its lord (opinion under -50%) or was refused lately. It asks again after 10 minutes,
   20 and 40 after refusals. A lord weighs what it loses (the share above all) against the risk: about as strong as its
-  vassal it refuses a plain request but mostly gives in to a threat, at half the vassal's strength it agrees. Lines:
+  vassal it often gives in to a threat, at half the vassal's strength it agrees to a plain request. Lines:
   `they_grant_freedom`, `they_refuse_freedom`, the lord's `grant_freedom`, `refuse_freedom`. Freed for nothing the vassal
   thinks 30 points more of its former lord (`memory.freed`), bought 15, under a threat 10.
+- `let_go` (one number, them the vassal) - what a vassal's request without a threat adds to its lord's answer, in
+  points: eeaimod's is the lord's liking of it and a point for each minute it has served, 30 at most, both times (150% - greed);
+  0 from a lord that dislikes it.
 - `ally` - peace and alliances: the role's number is added to the AI's `peace_score` (`decide`, above) and its
   `ally_score` (`on_second`, below) for that player - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
   deal. eeaimod's: `ally_protector = 20%`, `ally_friend = 10%`, `ally_ward = 10%`, `ally_enemy = -10%`, `ally_prey =

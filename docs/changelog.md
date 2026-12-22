@@ -311,6 +311,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   card with Accept and Reject; letting it go makes a friend that lasts. On the diplomacy screen the item "Freedom for
   the vassal" stands where "Becomes a vassal" does for others: give a vassal its freedom, sell it, or ask your own lord
   for yours. A computer player lets a strong vassal go rather than risk a rebellion, and wants a lot for a weak one.
+  Asking politely pays: the longer you have served and the better your lord likes you, the sooner it lets you go - a
+  greedy one later than others. A threat earns none of that.
 - **Diplomacy - each personality goes its own way:** until now they differed only by their numbers; now each has a
   few rules of its own.
   - Princess Livia keeps her books: she asks her favourite for an alliance before anyone, never the one who has
@@ -650,7 +652,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `p.income_share(me)`, `p.gave_in_minutes(me)`, `me.claim_minutes(p)`, `me.vassal_minutes`, `me.attitude(p, attitude.war)`,
   and `chance(10%, 1min)`. See "on_second" in the personalities' README.
 - **A vassal's freedom:** `me.demand_freedom(lord)`, with `true` as "or else war"; `attitude` has `freedom` (its chance a
-  minute) and `freedom_threat`, `memory` has `freed`. New lines: `ask_freedom`, `demand_freedom`, `they_grant_freedom`,
+  minute), `freedom_threat` and `let_go` (what a polite request is worth to me as the lord), `memory` has `freed`. New lines: `ask_freedom`, `demand_freedom`, `they_grant_freedom`,
   `they_refuse_freedom` and, as the lord, `grant_freedom`, `refuse_freedom`. A personality without them uses the mod's.
 - **All of an AI's own diplomacy is scripted now.** Alliance offers, demands for vassalage, peace offers in a quiet war,
   protection offers and the war on a player whose Wonders are about to win moved into `on_second()` too: new
