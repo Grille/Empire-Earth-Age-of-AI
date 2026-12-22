@@ -969,7 +969,8 @@ alone, however long it goes on: an hour of help in a war, a huge tribute or many
 cap, so no single kind buries everything else (the pipe's `diplo why A B` marks a kind at its cap). Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
 and of its own (`losses`) - and one state: an ally that is allied with a player the AI is at war with
 (`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
-as well (`spoils`), a vassal holds its service against its lord (`servitude`, each minute), and an ally that
+as well (`spoils`), a vassal holds its service against its lord (`servitude`, each minute) - and rises
+in its lord's opinion by it (`service`) -, and an ally that
 has killed none of the AI's enemies for five minutes of the AI's losses costs a point for each such minute more
 (`idle_ally`; the AI says so as it begins, its line `complain_to_ally`). A personality changes some kinds and keeps the rest:
 
@@ -987,7 +988,8 @@ betrayed someone else), `lord_betrayed` (they turned on their vassal), `left_all
 it), `attacked_ally` (they declared war on its ally), `threatened`, `gave_in` (it gave in to their threat),
 `empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `losses` (what it lost in its
 war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
-the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free).
+the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free),
+`service` (they serve it as its vassal).
 
 ## regard: how the AI sees a player
 
@@ -1051,7 +1053,7 @@ What a role means for what the AI does is the `attitude` record: a number per de
   `they_grant_freedom`, `they_refuse_freedom`, the lord's `grant_freedom`, `refuse_freedom`. Freed for nothing the vassal
   thinks 30 points more of its former lord (`memory.freed`), bought 15, under a threat 10.
 - `let_go` (one number, them the vassal) - what a vassal's request without a threat adds to its lord's answer, in
-  points: eeaimod's is the lord's liking of it and a point for each minute it has served, 30 at most, both times (150% - greed);
+  points: eeaimod's is the lord's liking of it and a point for each minute it has served, 30 at most together, times (150% - greed);
   0 from a lord that dislikes it.
 - `ally` - peace and alliances: the role's number is added to the AI's `peace_score` (`decide`, above) and its
   `ally_score` (`on_second`, below) for that player - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a

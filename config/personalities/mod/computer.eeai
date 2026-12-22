@@ -71,6 +71,8 @@ memory = {
     servitude = { weight => 25% + pride / 2, fade => 30 * (150% - forgiveness), cap = 40 },
     // my lord set me free: 30 points, 15 when I paid for it, 10 when I threatened them for it (attitude.freedom, below)
     freed = { weight => 50% + loyalty, fade => 60 * (50% + loyalty), cap = 50 },
+    // each minute they serve me as my vassal: a quarter point, and one for every 50% of their income I take
+    service = { weight = 100%, fade => 30 * (50% + loyalty), cap = 30 },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
@@ -168,9 +170,9 @@ attitude = {
     freedom = 20%, freedom_threat = 0,
     // let_go: a vassal of mine (them) asks me for its freedom without a threat - added to what its service is worth to me
     // against the risk of holding on (the share it pays, its strength against mine), in points; above 0 in all I grant
-    // it. One I like I would rather have as a friend, and long service earns it (a point a minute, 30 at most) -
+    // it. One I like I would rather have as a friend, and long service earns it (a point a minute; 30 at most together) -
     // both the less the greedier I am; one I dislike earns nothing
-    let_go => me.dislikes(them) ? 0 : (max(0, me.opinion(them)) + min(30%, (them.vassal_minutes ?? 0) * 1%)) * (150% - greed),
+    let_go => me.dislikes(them) ? 0 : min(30%, max(0, me.opinion(them)) + (them.vassal_minutes ?? 0) * 1%) * (150% - greed),
     // leave: ending an alliance without a war - with one I have been allied with for 10 minutes, not my lord or
     // vassal, not one that gives me a share of their income, not while we are both at war with someone no weaker
     // than I am (I need them, whatever I think of them); one I don't dislike only once we have had no common enemy

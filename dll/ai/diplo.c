@@ -1288,6 +1288,9 @@ internal void rebel_now(ee_player *pl, int ai, uint32_t now) {
 // personality's memory.servitude.weight, its pride; to its cap), and what its lord does for it earns it back (its
 // kills of the vassal's enemies: help; its gifts: tribute). One it has come to dislike it tells so once in a while
 // (its line resent_lord) - a lord can lower the share, give, or fight its vassal's wars.
+// LOYAL SERVICE (the player 2026-12-22: a lord's opinion of its vassal was its first impression and no more, however
+// long and well it was paid): each minute a vassal serves, its lord thinks as much better of it (memory.c OP_SERVICE,
+// the same points; memory.service).
 // A VASSAL'S REBELLION: when and by what odds is mod/computer.eeai's would_rebel (ai/deeds.c) - how it sees its lord
 // (attitude.rebel_<role>), and the moment: it and those at war with its lord together against its lord's side. Until
 // 2026-12-15 it had to be that much stronger alone (and twice the margin), loyal under 50 and its lord in a role of the
@@ -2353,6 +2356,10 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                 if (g_lord[ai] == j && is_vassal((int)ai)) {   // A VASSAL'S RESENTMENT: its service, and what it pays
                     int pct = treaty_share_of((int)ai, j), began = g_mem.part[ai][j][OP_SERVITUDE] == 0;
                     op_lasting(OP_SERVITUDE, (int)ai, j, -(0.25f + (float)pct / 50.0f), pct, began);
+                }
+                if (g_lord[j] == (int)ai && is_vassal(j)) {   // LOYAL SERVICE: the same to its lord's opinion of it, the other way
+                    int pct = treaty_share_of(j, (int)ai), began = g_mem.part[ai][j][OP_SERVICE] == 0;
+                    op_lasting(OP_SERVICE, (int)ai, j, 0.25f + (float)pct / 50.0f, pct, began);
                 }
                 burden_minute(pl, (int)ai, j, help, bleed, foe, now);   // THE UNEQUAL BURDEN
             }

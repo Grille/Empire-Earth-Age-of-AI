@@ -313,6 +313,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   for yours. A computer player lets a strong vassal go rather than risk a rebellion, and wants a lot for a weak one.
   Asking politely pays: the longer you have served and the better your lord likes you, the sooner it lets you go - a
   greedy one later than others. A threat earns none of that.
+- **Loyal service counts:** a computer player thought no better of a vassal that had paid it half its income for an
+  hour. Now each minute of service raises its opinion of the vassal, more the larger the share ("Why: loyal service" on
+  the diplomacy screen), up to a limit. Personalities: `memory.service`.
 - **Diplomacy - each personality goes its own way:** until now they differed only by their numbers; now each has a
   few rules of its own.
   - Princess Livia keeps her books: she asks her favourite for an alliance before anyone, never the one who has

@@ -3309,6 +3309,16 @@ mem_servitude = {
     pl = "ciężar wasala",
     ru = "бремя вассала",
 }
+mem_service = {
+    en = "loyal service",
+    de = "treue Dienste",
+    fr = "service loyal",
+    es = "servicio leal",
+    it = "servizio leale",
+    pt_br = "serviço leal",
+    pl = "wierna służba",
+    ru = "верная служба",
+}
 mem_freed = {
     en = "set it free",
     de = "gab ihm die Freiheit",
