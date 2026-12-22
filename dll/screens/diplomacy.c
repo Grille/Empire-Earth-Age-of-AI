@@ -103,7 +103,7 @@ internal struct {
     struct ds_trow { uint8_t kind; int i; const char *text; } chat_row[DS_CHAT];   // ... the row each shows (THE TIMELINE'S ROWS)
     ee_ui_control *bit[DS_BITS];   // the labels of their pieces after the first
     char bit_text[DS_BITS][SCR_TEXT];
-    struct { float t, l, r; } bit_at[DS_BITS];   // as placed (t -1: hidden)
+    struct { float t, l, r; int head; } bit_at[DS_BITS];   // as placed (t -1: hidden), title font
     int bit_n;           // ... in use
     float chat_width;    // the timeline's width its talk was wrapped for
     LONG chat_seq;       // the talk's g_talk_seq as shown
@@ -116,6 +116,7 @@ internal struct {
     int sel;             // the player selected (0: none)
     int sel_placed;      // ... as the rows' frames show it
     int w, h;            // the window's size its controls were placed for
+    ee_ui_control *measure_head;   // ... in the titles' font
     int mid_key;         // the middle column's layout as placed (ds_mid_layout; -1: to be placed)
     unsigned opened;     // times shown
     uint32_t refreshed;  // os_ticks of the last refresh (0: at the next frame)
@@ -425,6 +426,7 @@ internal void ds_place(void) {
         scr_put(g_ds.legend[i], x, t, i >= 3 ? c.l1 : x + (c.l1 - c.l0) / 2, t + lh, scr_small_font());
     }
     if (g_ds.measure) ui_control_change_font(g_ds.measure, scr_body_font());
+    if (g_ds.measure_head) ui_control_change_font(g_ds.measure_head, scr_head_font());
     scr_pics_scale();
     ds_place_rows();
     ds_mid_layout(1);
@@ -549,6 +551,7 @@ internal struct ds_tline *ds_tline_add(const char *text, int sys) {
     g_ds_tl_wrapped++;
     return l;
 }
+internal struct ds_tline g_ds_card[TREATY_ITEMS + 1];   // the card's lines in their colours, after them its title (ds_in_fill)
 internal struct ds_trow g_ds_tl[2 * TREATY_ITEMS + 8];   // the rows under the talk
 internal int g_ds_tl_n, g_ds_tl_under;   // all the rows; those under the talk
 internal struct ds_trow ds_trow_at(int k) {   // row k, bottom up
@@ -582,17 +585,17 @@ internal void ds_tl_cut(struct ds_tline *l, const struct line_col *c, int off) {
     if (k == DS_PIECES) l->piece[k - 1].b = (uint8_t)len;
     l->pieces = (uint8_t)k;
 }
-// its pieces' places, measured when it is first shown
-internal void ds_tl_pieces_place(struct ds_tline *l) {
+// its pieces' places, measured when it is first shown - with label m, in its font
+internal void ds_tl_pieces_place(struct ds_tline *l, ee_ui_control *m) {
     if (l->placed) return;
     l->placed = 1;
-    float all = ds_width(l->text);
+    float all = scr_width(m, l->text);
     for (int i = 0; i < l->pieces; i++) {   // (its place: the whole less what follows from there - the blanks at a text's ends measure nothing)
         struct ds_piece *p = &l->piece[i];
         char piece[SCR_TEXT];
         snprintf(piece, sizeof piece, "%.*s", p->b - p->a, l->text + p->a);
-        p->x = p->a ? all - ds_width(l->text + p->a) : 0;
-        p->w = ds_width(piece);
+        p->x = p->a ? all - scr_width(m, l->text + p->a) : 0;
+        p->w = scr_width(m, piece);
     }
 }
 // you selected: your relations, your lord and vassals - top down
@@ -705,15 +708,17 @@ internal void ds_chat_fill(int j) {
 }
 // a timeline label (i) for a row at top t, rh high: its kind's place - a title's text at the row's foot in the title
 // font, the card's lines indented, the answer too -, its colour (the mod's lines and the answer grey), its text; a line
-// of the talk with colours in its pieces (THE TALK IN COLOURS): the first in this label, the others in the next of
+// of the talk or the card with colours in its pieces (THE TALK IN COLOURS): the first in this label, the others in the next of
 // g_ds.bit (none left: the rest of the line in the last one's)
 internal void ds_tl_label(int i, const struct ds_trow *r, float t, float rh) {
     struct scr_pane *p = &g_ds.pane[DS_P_CHAT];
     int k = r->kind, head = k == DS_T_HEAD || k == DS_T_CARD_HEAD;
     float l = p->x0 + scr_px(k == DS_T_CARD ? 24 : k == DS_T_CARD_HEAD ? 10 : k == DS_T_ANSWER ? 12 : 0), lt = head ? t + rh - scr_px(28) : t;
-    int talk = (k == DS_T_LINE || k == DS_T_GREY) && r->text, n = talk ? ds_tline(r->i)->pieces : 0, pieces = n;
-    const struct ds_piece *pc = n ? ds_tline(r->i)->piece : NULL;
-    if (n) ds_tl_pieces_place(ds_tline(r->i));
+    struct ds_tline *tl = !r->text ? NULL : k == DS_T_LINE || k == DS_T_GREY ? ds_tline(r->i) :
+                          k == DS_T_CARD ? &g_ds_card[r->i] : k == DS_T_CARD_HEAD ? &g_ds_card[TREATY_ITEMS] : NULL;
+    int n = tl ? tl->pieces : 0, pieces = n;
+    const struct ds_piece *pc = n ? tl->piece : NULL;
+    if (n) ds_tl_pieces_place(tl, head ? g_ds.measure_head : g_ds.measure);
     float c = k == DS_T_GREY || k == DS_T_ANSWER ? SCR_GREY : 1, over = scr_px(4);   // (a label's text begins a little inside it)
     if (n > 1 + DS_BITS - g_ds.bit_n) n = 1 + DS_BITS - g_ds.bit_n;
     float right = n > 1 ? l + pc[0].x + pc[0].w + over : p->x1;
@@ -730,9 +735,9 @@ internal void ds_tl_label(int i, const struct ds_trow *r, float t, float rh) {
         if (!q) { scr_set(g_ds.chat[i], g_ds.chat_text[i], s); continue; }
         int b = g_ds.bit_n++;
         float x = l + pc[q].x, x1 = q == n - 1 ? p->x1 : x + pc[q].w + over;
-        if (g_ds.bit_at[b].t != lt || g_ds.bit_at[b].l != x || g_ds.bit_at[b].r != x1) {
-            g_ds.bit_at[b].t = lt, g_ds.bit_at[b].l = x, g_ds.bit_at[b].r = x1;
-            scr_put(g_ds.bit[b], x, lt, x1, lt + scr_px(DS_CHAT_LH), scr_body_font());
+        if (g_ds.bit_at[b].t != lt || g_ds.bit_at[b].l != x || g_ds.bit_at[b].r != x1 || g_ds.bit_at[b].head != head) {
+            g_ds.bit_at[b].t = lt, g_ds.bit_at[b].l = x, g_ds.bit_at[b].r = x1, g_ds.bit_at[b].head = head;
+            scr_put(g_ds.bit[b], x, lt, x1, lt + scr_px(head ? 28 : DS_CHAT_LH), head ? scr_head_font() : scr_body_font());
         }
         if (pc[q].own) scr_label_color(g_ds.bit[b], pc[q].rgb); else scr_label_rgb(g_ds.bit[b], c, c, c);
         scr_set(g_ds.bit[b], g_ds.bit_text[b], s);
@@ -1425,6 +1430,19 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
     }
     return 2;
 }
+// line i of the card (TREATY_ITEMS: its title) with the players' names in their colours, as the talk has them: who
+// gives it (its first `who` characters - "You" too), and any player named in it
+internal void ds_card_colors(int i, const char *text, int by, int who) {
+    static struct line_col c;   // (the UI's thread alone)
+    struct ds_tline *l = &g_ds_card[i];
+    ee_player *pb = by >= 1 && by <= PLAYERS_MAX ? player_at(by) : NULL;
+    c.n = 0;
+    os_strcpyn(l->text, text, SCR_TEXT);
+    l->pieces = l->placed = 0;
+    if (pb && who > 0 && who <= (int)strlen(l->text)) line_span(&c, 0, who, (const float *)player_color_at(pb));
+    line_names(l->text, &c);
+    ds_tl_cut(l, &c, 0);
+}
 // the card for player j: in the timeline while j proposes something to you, its lines
 internal void ds_in_fill(int j) {
     char head[SCR_TEXT], t[SCR_TEXT], what[SCR_TEXT];
@@ -1433,14 +1451,17 @@ internal void ds_in_fill(int j) {
     g_ds.in_shown = k;
     g_ds.in_t = in;
     os_strcpyn(g_ds.in_head_text, head, SCR_TEXT);
+    ds_card_colors(TREATY_ITEMS, head, 0, 0);
     for (int i = 0; i < (k ? in.n : 0); i++) {
         const struct treaty_item *it = &in.item[i];
         treaty_item_text(it, what, sizeof what);
         if (it->kind == TI_TRIBUTE && ds_amt_cost(it->by, it->amount) != it->amount)   // received (paid), as an offer's own lines say it: a trade is judged by both
             snprintf(what, sizeof what, "%d (%d) %s", (int)it->amount, ds_amt_cost(it->by, it->amount), word(k_tr_res[it->res & 7]));
-        if (it->kind == TI_PEACE || it->kind == TI_ALLIANCE) snprintf(t, sizeof t, "%s", what);
-        else snprintf(t, sizeof t, "%s: %s", it->by == me ? word("ds_you") : player_name(player_at(it->by)), what);
+        const char *who = it->kind == TI_PEACE || it->kind == TI_ALLIANCE ? NULL : it->by == me ? word("ds_you") : player_name(player_at(it->by));
+        if (who) snprintf(t, sizeof t, "%s: %s", who, what);
+        else snprintf(t, sizeof t, "%s", what);
         ds_fit(g_ds.in_text[i], t, ds_tl_width() - scr_px(34));
+        ds_card_colors(i, g_ds.in_text[i], it->by, who ? (int)strlen(who) : 0);
     }
     ds_mid_layout(0);   // the card's buttons' group
     ds_tl_rows();
@@ -1849,6 +1870,7 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
         g_ds.bit_at[b].t = -2;
     }
     if (!(g_ds.measure = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
+    if (!(g_ds.measure_head = scr_label(f, index, "", scr_head_font(), DS_G_ALWAYS))) return 0;
     // the line to write in: an edit box of the mod's own kind (its keyboard: Enter sends)
     void **kb = edit_box_vtable_copy(g_ds_edit_vt, (int)(sizeof g_ds_edit_vt / sizeof *g_ds_edit_vt));
     ee_ui_control *box = kb ? scr_edit(f, index, TALK_LEN - 1, DS_G_OTHER) : NULL;
