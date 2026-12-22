@@ -64,6 +64,19 @@ internal void ms_more_room(ee_random_map *rm, int tries) {
     random_map_set_inner_push(rm, ms_scale(random_map_get_inner_push(rm), f));
 }
 
+// ... AND THEIR FOOD (the player 2026-12-22, of games with 13 to 15 AIs in which they had half the citizens of a smaller
+// game's at minute 49: "yes" to mending it first). The scripts have a section for every number of players to 16, but
+// those past 8 were never played: a player gets 2 berry patches in a Prehistoric start and 1 in a later one with 8
+// (Tournament Islands 1), past them 1 on Continental, Mediterranean and (past 10) Highlands, and on the islands none. So
+// each has at least what 8 players are given.
+#define MS_BERRY 3   // of player_resources
+internal void ms_player_food(ee_random_map *rm) {
+    int n = g_mg_game.epoch == 0 ? 2 : 1, had = random_map_get_player_resources(rm, MS_BERRY);
+    if (had < n) random_map_set_player_resources(rm, MS_BERRY, n);
+    if (g_log) log_locked("# map sizes: %d players, the script gives each of them %d berry patches (stone %d, gold %d, iron %d): %d\n", g_mg_game.players, had,
+                          random_map_get_player_resources(rm, 0), random_map_get_player_resources(rm, 1), random_map_get_player_resources(rm, 6), had < n ? n : had);
+}
+
 internal int __thiscall hook_random_map_generate(ee_random_map *rm) {
     int side = random_map_get_side(rm);
     if (side > MS_GIGANTIC) {
@@ -85,7 +98,11 @@ internal int __thiscall hook_random_map_generate(ee_random_map *rm) {
                            op, random_map_get_outer_push(rm), in, on, random_map_get_inner_neutrals(rm), random_map_get_outer_neutrals(rm),
                            gold, random_map_get_neutral_resources(rm, 1), random_map_get_river_width(rm));
     }
-    if (++g_mg_game.tries > 2 && g_mg_game.players > MS_SCRIPT_PLAYERS) ms_more_room(rm, g_mg_game.tries);
+    g_mg_game.tries++;
+    if (g_mg_game.players > MS_SCRIPT_PLAYERS) {
+        ms_player_food(rm);
+        if (g_mg_game.tries > 2) ms_more_room(rm, g_mg_game.tries);
+    }
     int r = random_map_generate(rm);
     g_mg_game.failed = r != 0;
     return r;

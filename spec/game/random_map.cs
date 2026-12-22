@@ -49,6 +49,11 @@ unsafe struct EERandomMap
     [offset((ee)0x31C, (aoc)0x330), found(c)]
     int32 start_to_edge;
 
+    /// ResourcePerPlayer by resource (the order of neutral_resources, which follows it): how many of it each player's
+    /// land gets - Default.dll's defaults clear the two in one loop (0x1000FF4D)
+    [offset((ee)0x33C, (aoc)0x350), found(c)]
+    fixed int32 player_resources[7];
+
     /// ResourcePerNeutralLand by resource (Stone, Gold, Tree, Berry, Animal, Fish, Iron - the script's "Steel" too):
     /// how many of it go onto the neutral lands in all, laid one by one round their places in turn (Default.dll
     /// 0x10015299) - not so many each

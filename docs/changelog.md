@@ -420,7 +420,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   (`[game_rules]`).
 - **Skirmish setup:** up to 16 players instead of 8, and the players of the last skirmish are there again - who plays,
   your colour, the teams, the citizens (kept in `ageofai\skirmish.ini` when a game starts; delete it for the game's
-  own). A multiplayer lobby keeps its 8. With more than 8 on a small island map the islands lie closer together.
+  own). A multiplayer lobby keeps its 8. With more than 8 on a small island map the islands lie closer together,
+  and everybody has as many berries by their town as with 8: the game's map scripts gave players past the eighth half
+  of them, on island maps none.
   `personality_P1` .. `personality_P16` in ageofai.ini (ageofai_config.exe lists all 16). Saves made before load as
   they did: the AIs' memories of them are taken over.
 - **The game setup screen** shows its lists, options and players together a quarter of a second after the click: they

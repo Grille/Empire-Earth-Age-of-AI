@@ -42,6 +42,11 @@ internal inline int *random_map_inner_push_at(const ee_random_map *o) { return (
 internal inline int random_map_get_start_to_edge(const ee_random_map *o) { return *(int *)((uint8_t *)o + of_random_map_start_to_edge); }
 internal inline void random_map_set_start_to_edge(ee_random_map *o, int v) { *(int *)((uint8_t *)o + of_random_map_start_to_edge) = v; }
 internal inline int *random_map_start_to_edge_at(const ee_random_map *o) { return (int *)((uint8_t *)o + of_random_map_start_to_edge); }
+// ResourcePerPlayer by resource (the order of neutral_resources, which follows it): how many of it each player's
+// land gets - Default.dll's defaults clear the two in one loop (0x1000FF4D)
+internal inline int random_map_get_player_resources(const ee_random_map *o, int i) { return ((int *)((uint8_t *)o + of_random_map_player_resources))[i]; }
+internal inline void random_map_set_player_resources(ee_random_map *o, int i, int v) { ((int *)((uint8_t *)o + of_random_map_player_resources))[i] = v; }
+internal inline int *random_map_player_resources_at(const ee_random_map *o) { return (int *)((uint8_t *)o + of_random_map_player_resources); }
 // ResourcePerNeutralLand by resource (Stone, Gold, Tree, Berry, Animal, Fish, Iron - the script's "Steel" too):
 // how many of it go onto the neutral lands in all, laid one by one round their places in turn (Default.dll
 // 0x10015299) - not so many each
@@ -123,6 +128,7 @@ internal int spec_random_map_select(int build) {
         of_random_map_outer_push = 0x314;
         of_random_map_inner_push = 0x318;
         of_random_map_start_to_edge = 0x31C;
+        of_random_map_player_resources = 0x33C;
         of_random_map_neutral_resources = 0x358;
         of_random_map_side = 0x380;
         of_random_map_inner_neutrals = 0x398;
@@ -149,6 +155,7 @@ internal int spec_random_map_select(int build) {
         of_random_map_outer_push = 0x328;
         of_random_map_inner_push = 0x32C;
         of_random_map_start_to_edge = 0x330;
+        of_random_map_player_resources = 0x350;
         of_random_map_neutral_resources = 0x36C;
         of_random_map_side = 0x394;
         of_random_map_inner_neutrals = 0x3AC;

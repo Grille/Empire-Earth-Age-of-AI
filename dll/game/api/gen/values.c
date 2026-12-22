@@ -1954,6 +1954,7 @@ internal uint32_t of_random_map_water_border;
 internal uint32_t of_random_map_outer_push;
 internal uint32_t of_random_map_inner_push;
 internal uint32_t of_random_map_start_to_edge;
+internal uint32_t of_random_map_player_resources;
 internal uint32_t of_random_map_neutral_resources;
 internal uint32_t of_random_map_side;
 internal uint32_t of_random_map_inner_neutrals;
