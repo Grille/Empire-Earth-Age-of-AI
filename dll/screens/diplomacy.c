@@ -1301,14 +1301,69 @@ internal void ds_tr_send(int op) {
     ds_send_fill(j);
     ds_tr_fill(j);
 }
+// THE OFFERS WRITTEN, IN THE SAVES (persist.c's block "drafts"): what you had put together and not yet sent - format,
+// whose, then for each player with one: the player, its items' number, the items (kind, by, res, third, the amount in
+// four bytes). A load leaves them in g_ds_saved until the screen first looks at that game (ds_tr_answers) - a save made
+// before that writes them again; another player's (the game loaded at another seat) are not taken over
+#define DRAFT_FORMAT 1
+internal struct { LONG game; int whose; struct treaty t[PLAYER_SLOTS]; } g_ds_saved;   // game: g_tr_game's they are of
+internal uint8_t *ds_drafts_save(uint32_t *size) {
+    const struct treaty *from = g_ds.game == g_tr_game ? g_ds_draft : g_ds_saved.game == g_tr_game ? g_ds_saved.t : NULL;
+    int me = g_ds.game == g_tr_game || !from ? own_player() : g_ds_saved.whose;
+    *size = 0;
+    if (!from || me < 1 || me > PLAYERS_MAX) return NULL;
+    uint8_t *p = malloc(2 + PLAYER_SLOTS * (2 + 8 * TREATY_ITEMS));
+    if (!p) return NULL;
+    uint32_t o = 0;
+    p[o++] = DRAFT_FORMAT, p[o++] = (uint8_t)me;
+    for (int j = 1; j <= PLAYERS_MAX; j++) {
+        struct treaty t = from[j];   // (the UI's thread may be at it)
+        if (!t.n || t.n > TREATY_ITEMS) continue;
+        p[o++] = (uint8_t)j, p[o++] = t.n;
+        for (int i = 0; i < t.n; i++) {
+            const struct treaty_item *it = &t.item[i];
+            uint32_t a = (uint32_t)it->amount;
+            p[o++] = it->kind, p[o++] = it->by, p[o++] = it->res, p[o++] = it->third;
+            for (int k = 0; k < 4; k++) p[o++] = (uint8_t)(a >> 8 * k);
+        }
+    }
+    if (o == 2) { free(p); return NULL; }
+    *size = o;
+    return p;
+}
+internal void ds_drafts_load(const uint8_t *p, uint32_t size) {   // (after the new game's reset)
+    memset(&g_ds_saved, 0, sizeof g_ds_saved);
+    if (size < 2 || p[0] != DRAFT_FORMAT || p[1] < 1 || p[1] > PLAYERS_MAX) { if (g_log) fprintf(g_log, "# drafts: the save's are of another format - none restored\n"); return; }
+    int items = 0, me = p[1];
+    for (uint32_t o = 2; o + 2 <= size;) {
+        int j = p[o], n = p[o + 1];
+        o += 2;
+        if (j < 1 || j > PLAYERS_MAX || n > TREATY_ITEMS || o + 8u * (uint32_t)n > size) break;
+        struct treaty *t = &g_ds_saved.t[j];
+        t->from = (uint8_t)me, t->to = (uint8_t)j;
+        for (int i = 0; i < n; i++, o += 8) {
+            struct treaty_item it = { p[o], p[o + 1], p[o + 2], p[o + 3], 0 };
+            uint32_t a = 0;
+            for (int k = 0; k < 4; k++) a |= (uint32_t)p[o + 4 + (uint32_t)k] << 8 * k;
+            it.amount = (int32_t)a;
+            if (it.kind == TI_NONE || it.kind >= TI_KINDS || (it.by != me && it.by != j) || it.res > 6 || it.third > PLAYERS_MAX || it.amount < 0) continue;
+            t->item[t->n++] = it;
+            items++;
+        }
+    }
+    g_ds_saved.whose = me;
+    g_ds_saved.game = g_tr_game;
+    if (g_log) fprintf(g_log, "# drafts: %d items of P%d's unsent offers restored\n", items, me);
+}
 // the answers arrived (to this PC's player): a proposal's into the offer's title, an accepted treaty (a gift, a
 // declaration too) emptied, a refused threat's war left alone in it - to declare it (ai/treaty.c g_tr_threat); an ask's
 // price added to the treaty as your tribute
 internal void ds_tr_answers(void) {
     int me = own_player();
-    if (g_ds.game != g_tr_game) {   // a new game: the treaties written are gone
+    if (g_ds.game != g_tr_game) {   // a new game: the treaties written before are gone
         g_ds.game = g_tr_game;
-        memset(g_ds_draft, 0, sizeof g_ds_draft);
+        if (g_ds_saved.game == g_tr_game && g_ds_saved.whose == me) memcpy(g_ds_draft, g_ds_saved.t, sizeof g_ds_draft);   // (a load's: as you left them)
+        else memset(g_ds_draft, 0, sizeof g_ds_draft);
         ds_tr_unbind();
         memset(g_ds.status_now, 0, sizeof g_ds.status_now);
         memset(g_ds.ans_seen, 0, sizeof g_ds.ans_seen);

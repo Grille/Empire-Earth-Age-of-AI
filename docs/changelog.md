@@ -485,6 +485,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   advice; asked in the chat it may propose a treaty of its own - tributes both ways, peace, an alliance - which waits
   as such a card. No answer from the model: the rules decide as before.
   The players named on a card are in their colours, as in the talk.
+  An offer you have put together and not sent yet is saved with the game, and there again after loading.
 - **Relations go both ways** (not in scenarios): two players are at war, at peace (neutral) or allied, the same for
   both - no more allied on one side and at war on the other. A declaration of war is the war of both at once (the AI
   still answers it with its line and a revenge attack); peace and an alliance take both sides: setting a player

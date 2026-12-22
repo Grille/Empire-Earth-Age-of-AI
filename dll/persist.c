@@ -4,7 +4,7 @@
 // colours; what the mod rebuilds by itself (income rates, defence layout, siege, threat) needs nothing. Lost without
 // this file: opinions and grudges, alliance times, who capitulated to whom, pending offers and promised tribute, the
 // "already said" flags of the situations, the army accounts of the budget, the language model's memories (what it
-// and you, and the AIs among themselves, said - block llm_memory), the diplomacy screen's talk (block talk), who killed which types of whose and when (kill_log),
+// and you, and the AIs among themselves, said - block llm_memory), the diplomacy screen's talk (block talk) and the offers written on it (drafts), who killed which types of whose and when (kill_log),
 // what each AI's personality remembers (its fields, let at a file's top - persona_state, matched by name on load), the
 // mod's armies (who is in the force, whether it is out - the game saves only the members' ai_held), the scripts
 // (setup.eeai, a test's: their sources, variables, triggers and timers - block scripts, test/scripts.c).
@@ -53,6 +53,8 @@ internal uint8_t *llm_mem_save(uint32_t *size);              // llm.c: the langu
 internal void llm_mem_load(const uint8_t *p, uint32_t size);
 internal uint8_t *talk_save(uint32_t *size);                 // chat.c: the talk with each player (the diplomacy screen's)
 internal void talk_load(const uint8_t *p, uint32_t size);
+internal uint8_t *ds_drafts_save(uint32_t *size);            // screens/diplomacy.c: the offers you wrote and haven't sent
+internal void ds_drafts_load(const uint8_t *p, uint32_t size);
 internal uint8_t *persona_set_save(uint32_t *size);          // persona_set.c: the personalities themselves
 internal void persona_set_load(const uint8_t *p, uint32_t size);
 internal uint8_t *persona_state_save(uint32_t *size);        // persona.c: the personalities' fields (let), per AI
@@ -65,6 +67,7 @@ internal void game_rules_load(const uint8_t *p, uint32_t size);
 internal const struct { const char *tag; uint8_t *(*save)(uint32_t *size); void (*load)(const uint8_t *p, uint32_t size); } k_var_blocks[] = {
     { "llm_memory", llm_mem_save, llm_mem_load },
     { "talk", talk_save, talk_load },   // chat.c
+    { "drafts", ds_drafts_save, ds_drafts_load },   // screens/diplomacy.c
     { "kill_log", kill_log_save, kill_log_load },   // diplo.c
     { "g_intel", intel_save, intel_load },   // intel.c: what each AI remembers (honest_vision) - buildings matched to their units again
 #ifndef EE_MOD_NATIVE   // (OpenEE64: a game plays its synced files, the host's - eeaimod.c game_synced_personalities)
