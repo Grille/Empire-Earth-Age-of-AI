@@ -458,7 +458,13 @@ internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xv
         if (!pv) { x_host_fail(c, "offer_alliance(%.40s, ...): against whom - a player", xtext_of(&a[0])); return; }
         vs = pidx(pv);
     }
-    int what = !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE
+    int ask = !strcmp(name, "settle_war");
+    if (ask) {   // with whom
+        void *pv = na > 1 ? x_player_of(&a[1]) : NULL;
+        if (!pv) { x_host_fail(c, "settle_war(%.40s, ...): whose war with them - a player", xtext_of(&a[0])); return; }
+        vs = pidx(pv), more = na > 2 && a[2].n != 0;   // (paid)
+    }
+    int what = ask ? (more ? DEED_SELL_PEACE : DEED_ASK_PEACE) : !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE
              : !strcmp(name, "offer_alliance") ? DEED_ALLY : !strcmp(name, "demand_vassalage") ? DEED_DEMAND
              : !strcmp(name, "offer_peace") ? DEED_PEACE : !strcmp(name, "offer_protection") ? DEED_PROTECT
              : strcmp(name, "demand_freedom") ? (more ? DEED_BLUFF : DEED_THREAT)

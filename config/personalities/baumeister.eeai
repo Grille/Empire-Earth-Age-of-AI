@@ -148,6 +148,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Peace with {enemy}, {them}? You cannot patch that crack with words.",
         "No, {them}. What {enemy} knocked down is not standing again yet.",
     ],
+    ask_peace_for_friend => [
+        "What {enemy} built took years, {them}, and you tear it down in days. Leave it standing - make peace.",
+        "{enemy} is a good neighbour of mine, {them}. Put the ram away, and let them mend their walls.",
+    ],
+    sell_peace => [
+        "Your walls won't hold {enemy} much longer, {them}. I can talk to them - if you pay for the mortar.",
+        "I know {enemy}, {them}, and I can build you a bridge to them. Building costs something.",
+    ],
+    arrange_peace => [
+        "{them}, I have drawn up a peace between you and {enemy}. Two signatures, and we can all build again.",
+        "I have laid the foundation for peace with {enemy}, {them}. You only need to set your stone.",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "You broke faith with me once, {them}. But {enemy} is the greater danger. Shall we try again?",

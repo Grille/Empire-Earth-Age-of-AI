@@ -27,6 +27,10 @@ personality = {
     defences = 70%,
     spread = 50%,
 }
+// peace is nothing he takes money for: he asks for it, or lets it be
+merge attitude = {
+    sell_peace = 0,
+}
 
 // the knight weighs a foe by his strength - and spares the one who cannot stand
 // THE FAMILY'S WORDS: a child gives its own (override const knights = "samurai") - the lines read them
@@ -157,6 +161,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     refuse_mediation => [
         "You mean well, {them}. But my quarrel with {enemy} is not settled by another's words.",
         "I honour your request, {them}, and I must refuse it. {enemy} has yet to answer to me.",
+    ],
+    ask_peace_for_friend => [
+        "You have won this field with honour, {them}. There is more honour yet in sparing {enemy}. I ask you for peace.",
+        "{enemy} is dear to me, {them}. Sheathe your sword, and I will not forget it.",
+    ],
+    arrange_peace => [
+        "{them}, I have carried word between you and {enemy}. An honourable peace lies before you.",
+        "Lay down your arms, {them}, as {enemy} will. I stand surety for this peace.",
     ],
     offer_alliance => [
         oathbreaker ? [

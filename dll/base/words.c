@@ -35,7 +35,7 @@ internal const char *const k_words[] = {
     "ds_you", "ds_propose", "ds_ask", "ds_clear",
     "ds_tr_hint", "ds_tr_full", "ds_tr_proposed", "ds_tr_asked", "ds_tr_added", "ds_tr_not_sent", "res_food", "res_wood",
     "res_stone", "res_gold", "res_iron", "ds_ti_peace", "ds_ti_alliance", "ds_ti_war_on", "ds_ti_leave_with", "ds_ti_vassal", "ds_ti_free", "ds_tr_r_free", "ds_free_unanswered",
-    "ds_ti_peace_with", "ds_line_peace_you", "ds_line_peace", "ds_tr_r_no_war", "ds_tr_r_one_peace", "ds_tr_agrees_if", "ds_tr_word_off", "mem_mediated", "mem_broke_mediated",   // ai/mediate.c
+    "ds_ti_peace_with", "ds_line_peace_you", "ds_line_peace", "ds_tr_r_no_war", "ds_tr_r_one_peace", "ds_tr_agrees_if", "ds_tr_word_off", "ds_offer_expired", "mem_mediated", "mem_broke_mediated",   // ai/mediate.c
     "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_yields_at", "ds_tr_fights_on", "ds_h_almost", "ds_h_more", "ds_h_far", "ds_h_never", "ds_h_insult", "ds_h_short", "ds_h_tired",
     "ds_h_less", "ds_h_wavers", "ds_h_unmoved", "ds_h_annoyed", "ds_tr_r_player", "ds_tr_r_empty",
     "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_not_allied", "ds_tr_r_vassal", "ds_tr_r_leave_vassal", "ds_tr_r_human",

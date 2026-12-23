@@ -83,6 +83,16 @@ peace or alliances. With the mod:
   leaves it to its lord, and an ally with a grudge can stand in the way, as with any peace. Of whoever made the peace an AI
   thinks better, the more the stronger its enemy's side was (not if it was threatened into it); whoever breaks one an AI
   made within 30 minutes loses that AI's goodwill too, and a human who made it is told.
+- **An AI in the middle:** at war with neither of two others who fight, an AI brings about peace when the one losing is its
+  protector, friend or ward (`attitude.peacemaker`); one it doesn't care for, and doesn't dislike, may buy it
+  (`sell_peace`, `peace_fee`). In a fought war one side wants the peace and the other rarely does, so the one that wants it
+  pays the other's price, of all its resources and as far as the peace is worth that to it; the payment goes straight
+  across as the peace is made (in the proposal: "900 Food - Engineer Vauban"). The fee comes on top. For a friend there is no fee, and the AI in the middle adds what is
+  missing, as far as the peace is worth that to it. Whoever paid thanks it half as much. It speaks up only where it
+  expects a yes from the computer players among the two, so what reaches you is a real offer - with half of what the peace is
+  worth to the other side, when that side wants it. You are asked first, the other side after your yes. The same two are asked
+  again after 10 minutes, 20 and 40 after failures; you by any AI no sooner than after 5. You have 3 minutes to answer;
+  only refusing a plea for a friend costs a little goodwill.
 - **Reputation:** breaking an alliance is seen by every AI - each thinks worse of the traitor, the more loyal it
   is (twice as much if the victim is its own ally). Attacking your own vassal is three times as bad, and right after
   accepting its capitulation (taking the tribute, then attacking) five times.

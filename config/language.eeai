@@ -2722,6 +2722,16 @@ ds_trade_expired = {
     pl = "Oferta handlu pozostała bez odpowiedzi: wycofana.",
     ru = "Торговое предложение осталось без ответа: отозвано.",
 }
+ds_offer_expired = {
+    en = "The offer went unanswered: withdrawn.",
+    de = "Das Angebot blieb unbeantwortet: zurückgezogen.",
+    fr = "L'offre est restée sans réponse : retirée.",
+    es = "La oferta quedó sin respuesta: retirada.",
+    it = "L'offerta è rimasta senza risposta: ritirata.",
+    pt_br = "A oferta ficou sem resposta: retirada.",
+    pl = "Oferta pozostała bez odpowiedzi: wycofana.",
+    ru = "Предложение осталось без ответа: отозвано.",
+}
 ds_tr_r_unmet = {
     en = "the two have not met yet",
     de = "die beiden sind sich noch nicht begegnet",

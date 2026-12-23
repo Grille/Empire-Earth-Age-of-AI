@@ -191,6 +191,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You ask {khan} to let {enemy} go, {them}? No one calls the wolf off the herd.",
         "{enemy} still stands, {them}. {cap(khan)} does not stop halfway.",
     ],
+    ask_peace_for_friend => [
+        "{enemy} rides under {khan}'s eye, {them}. You have had your hunt. Now let them go.",
+        "{cap(khan)} seldom asks, {them}. Turn your horses away from {enemy}.",
+    ],
+    sell_peace => [
+        "{enemy} tramples your fields, {them}. One word from {khan} stops the horses. The word has its price.",
+        "You are losing, {them}. Send {khan} tribute, and {enemy} will ride home.",
+    ],
+    arrange_peace => [
+        "{khan} has spoken between you and {enemy}, {them}. The war can end tonight. Hear the terms.",
+        "You and {enemy} have bled enough, {them}. {cap(khan)} brings you a peace.",
+    ],
     offer_alliance => [
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a {horde}.",
     ] ?? [

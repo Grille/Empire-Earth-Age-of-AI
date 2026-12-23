@@ -583,7 +583,7 @@ internal int lc_res(int ai, int j);                              // ... the reso
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
 enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF,   // ... its deeds (saved: new ones at the end)
-       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT };
+       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE };
 internal int deed_ask(int ai, int what, int j, int vs);
 internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
 internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);
@@ -602,6 +602,9 @@ internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c 
 internal int war_fought(int a, int b);   // ... the two fight: units lost between them lately, soldiers at the other's base
 internal float peace_quiet(ee_player *pl, int ai, int j, uint32_t now);   // ... what a quiet war adds to its will for peace
 internal int quiet_cmd(char *out, const char *args);
+internal const char *mediate_refused(int m, int a, int b, int paid, uint32_t now);   // ai/mediate.c AN AI IN THE MIDDLE: why not (NULL: it can)
+internal void mediate_make(ee_player *pl, int m, int a, int b, int paid, uint32_t now);
+internal int mediate_cmd(char *out, const char *args);
 internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why);   // ai/treaty.c THE ULTIMATUM
 internal int leave_due(int ai);
 internal void threat_drop(int ai, int j);
@@ -2803,6 +2806,7 @@ internal void cmd_diplo(char *out, const char *args) {
     }
     if (lc_cmd(out, args)) return;      // diplo claim A [B RES] (ai/landclaim.c)
     if (quiet_cmd(out, args)) return;   // diplo quiet A [B], diplo protect A B (ai/quiet.c A QUIET WAR)
+    if (mediate_cmd(out, args)) return;   // diplo mediate M A B [paid] (ai/mediate.c AN AI IN THE MIDDLE)
     if (!strncmp(args, "trade ", 6)) {   // diplo trade A [B]: AI A's view of its resources, the trade it would offer (ai/trade.c TRADE)
         a = b = 0;
         sscanf(args + 6, "%d %d", &a, &b);

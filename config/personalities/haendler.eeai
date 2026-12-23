@@ -28,6 +28,10 @@ personality = {
     defences = 45%,
     spread = 75%,
 }
+// a broker by trade: whoever loses a war is a customer
+merge attitude = {
+    sell_peace = 25%,
+}
 
 style = {
     // EXPERIMENTAL - only with ai_style=1 in ageofai.ini (default off: every AI plays the same, tested way).
@@ -159,6 +163,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     refuse_mediation => [
         "Peace with {enemy} is not worth that to me, {them}. Make me a better offer.",
         "I have looked at the figures, {them}. This war with {enemy} stays open.",
+    ],
+    ask_peace_for_friend => [
+        "{enemy} is a partner of mine, {them}, and your war ruins my business. Close it, please.",
+        "You have earned enough on this war, {them}. Let {enemy} off the hook, as a favour to a good customer.",
+    ],
+    sell_peace => [
+        "A war you are losing is the dearest thing there is, {them}. I broker you peace with {enemy} - for a fee.",
+        "Peace with {enemy}, {them}, delivered to your door. You pay only if they sign too.",
+    ],
+    arrange_peace => [
+        "{them}, I have a contract on my table: peace between you and {enemy}. Read the terms, they are fair.",
+        "I have brokered peace with {enemy} for you, {them}. All it needs is your seal.",
     ],
     offer_alliance => [
         them.gold > max(1000, me.gold) && chance(50%) ? "{them.gold} gold in your treasury, {them} - my informants are thorough. Invest it with me: against {enemy}, it pays twice.",

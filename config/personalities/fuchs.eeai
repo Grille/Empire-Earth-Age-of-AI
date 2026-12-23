@@ -210,6 +210,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Peace with {enemy}, {dear} {them}? And what would I tell my book?",
         "You are sweet to ask, {them}. But {enemy} and I are not finished.",
     ],
+    ask_peace_for_friend => [
+        "{cap(dear)} {them}, must you be so hard on {enemy}? For me - put the knives away.",
+        "I am rather fond of {enemy}, {them}. Be a dear and make peace, before I have to be cross.",
+    ],
+    sell_peace => [
+        "Poor {them}, {enemy} is eating you alive. A whisper from me would stop it. My whispers are not free.",
+        "I have {enemy}'s ear, {dear} {them}. A small present for me, and your war is over.",
+    ],
+    arrange_peace => [
+        "{cap(dear)} {them}, I have been whispering with {enemy}. You can have peace - do look at the terms.",
+        "Such an ugly war, {them}, yours and {enemy}'s. I have arranged something prettier.",
+    ],
     offer_alliance => [
         darling == them ? "Still you, {them}. You know you are my favourite. Against {enemy}, together?",
         enemy == nemesis && chance(70%) ? "{enemy} has filled more pages of my book than anyone, {them}. Help me close it.",

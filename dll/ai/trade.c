@@ -147,6 +147,7 @@ internal float trade_margin(ee_player *pl, ee_player *them) {
 }
 // the tributes of treaty t in AI ai's score of it, in the opinion's points (0: none in it); *hard: a word's key when
 // nothing would do
+internal const struct treaty_item *mediated(const struct treaty *t);
 internal float trade_points(const struct treaty *t, int ai, const char **hard) {
     ee_player *pl = player_at(ai);
     int h = ai == t->from ? t->to : t->from, delta[7] = { 0 }, gives = 0, any = 0, calm = 0;
@@ -154,6 +155,7 @@ internal float trade_points(const struct treaty *t, int ai, const char **hard) {
         const struct treaty_item *it = &t->item[i];
         calm |= it->kind == TI_PEACE || it->kind == TI_ALLIANCE;
         if (it->kind != TI_TRIBUTE || it->res < 2 || it->res > 6 || it->amount <= 0) continue;
+        if (it->third && mediated(t) && mediated(t)->by != ai) continue;   // (passed between two others: ai/mediate.c)
         any = 1;
         if (it->by == ai) delta[it->res] -= tr_cost(pl, it->amount), gives = 1;
         else delta[it->res] += it->amount;

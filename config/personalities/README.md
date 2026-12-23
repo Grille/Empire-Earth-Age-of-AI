@@ -370,6 +370,9 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `give_up_vassal` | you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make peace, for {them} is too strong for you, but you resent that they took what you fought for | {them} | always |  |  |
 | `accept_mediation` | {them} asks you to make peace with {enemy}, with whom you are at war: you agree, if {enemy} agrees too | {them} | always |  |  |
 | `refuse_mediation` | {them} asks you to make peace with {enemy}, with whom you are at war: you refuse | {them} | always | 15 s |  |
+| `ask_peace_for_friend` | {them} is at war with {enemy}, whom you care for and who is losing: you, at war with neither, ask {them} to make peace with {enemy} | {them} | always |  |  |
+| `sell_peace` | {them} is losing a war against {enemy}: you, at war with neither, offer {them} to bring about peace with {enemy} for a fee, paid only once the peace is made | {them} | always |  |  |
+| `arrange_peace` | {them} and {enemy} are at war: you, at war with neither, bring {them} terms on which {enemy} would make peace | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -730,6 +733,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `me.demand_vassalage(B)` | I demand that B, at war with me, become my vassal - with attitude.demand_share of what they gather (my line demand_vassalage): a computer player answers at once, by its strength against mine and how it sees me; you get the demand on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer stands between us, my last demand of B under 10 minutes ago, one of my side's allies can't stand B |
 | `me.offer_peace(B)` | I offer B, at war with me, peace (my line offer_peace): a computer player answers as to a treaty's peace, its quiet war counted; you get the offer on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer or a proposal stands between us, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
 | `me.offer_protection(B)` | I offer B, at peace with me, my protection: B my vassal, allied with me, paying attitude.demand_share of what they gather (my line offer_protection) - a computer player answers as to a treaty's "becomes vassal", and counts its need of protection; you get the offer on the diplomacy screen. false: not at peace both ways, one of us a vassal, B the game's own computer player, an offer, a proposal or a threat between us stands, my last offer or demand to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
+| `me.settle_war(B)` | I bring about peace between B and `with`, a war of two others: for B's sake (my lines ask_peace_for_friend to `with`, arrange_peace to a human) - or, with paid true, for attitude.peace_fee of B's (my line sell_peace, arrange_peace when B is winning). Whoever of the two doesn't want the peace gets something for it from the other, as far as the peace is worth that to them; for B's sake I add what is missing, as far as it is worth that to me. You are asked first when you are one of the two (on the diplomacy screen), and it holds once both have agreed. false: the two not at war both ways, one a vassal or the game's own computer player, I am at war with either or haven't met both, a computer player of the two would refuse at any such price, something stands between one of them and me, the two were asked by anyone under 10 minutes ago (20 and 40 after failures), you by any computer player under 5 |
 
 **The situation** (`using aoai.situation`):
 
@@ -1068,6 +1072,15 @@ What a role means for what the AI does is the `attitude` record: a number per de
   diplomacy screen's "Peace with"): added to its `peace_score` for that enemy, in points. eeaimod's is a quarter of its
   opinion of them. A tribute or a threat in the same offer comes on top. Only when the enemy agrees as well is there
   peace; lines `accept_mediation` and `refuse_mediation`, `{enemy}` the enemy.
+- `peacemaker` (by role) - two others fight, the AI is at war with neither, and the one losing is one it sees so: its chance a minute to
+  bring about peace for their sake (`me.settle_war(p, q)`, p the one losing). The stronger side is asked with the line
+  `ask_peace_for_friend` (`{them}` the one asked, `{enemy}` the friend), a human who is losing with `arrange_peace`. Whoever of the
+  two doesn't want the peace gets something for it from the other, and the AI adds what is missing as long as the peace is worth it
+  to it. eeaimod's: 20% times (150% - aggression) for a protector, a friend or a ward, 0 for the others.
+- `sell_peace`, `peace_fee` (one number each, them one of two others who fight) - they are nobody it would speak up for, nor one it dislikes:
+  its chance a minute to offer them the peace for a fee (`me.settle_war(p, q, true)`, line `sell_peace` to one who is
+  losing, else `arrange_peace`), and how much the AI asks for itself, on top of what the other side wants. eeaimod's: 10% times
+  greed, 300 + 5% of their stock; the merchants sell at 25%, the knights never.
 - `ally` - peace and alliances: the role's number is added to the AI's `peace_score` (`decide`, above) and its
   `ally_score` (`on_second`, below) for that player - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
   deal. eeaimod's: `ally_protector = 20%`, `ally_friend = 10%`, `ally_ward = 10%`, `ally_enemy = -10%`, `ally_prey =
@@ -1301,7 +1314,8 @@ override on_second() {
 ```
 
 - **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)`, `me.demand_freedom(lord)`,
-  `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)` (the
+  `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)`,
+  `me.settle_war(p, q)` (the
   table "Deeds" above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
   betrayal, on my lord the rebellion - with the line (`break_peace`, `betray`), the war on those on their side and the
   memory of it that go with each. They work in every handler (`on_refuse_peace() { me.threaten(them) }`) and in the
@@ -1317,6 +1331,7 @@ override on_second() {
   `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()`, `seek_ally()` with `need_ally()` and
   `ally_score(p)`, `demand_submission()` with `may_demand(p)`, `offer_quiet_peace()` with `quiet_peace_score(p)` (above 0:
   peace offered - by its name in a quiet war, but an override may offer it in any war), `protect_weaker()`,
+  `make_peace_between()`,
   `could_be_my_vassal(p)`, `fighting_anyone()` -, each to be replaced with `override`. The offers and demands are one a minute (the field `last_offer`), in that order: each asks its candidates the best first
   (`by_score(players, scores)`), and one the mod refuses (asked lately, an ally of its can't stand them) passes the
   question to the next.

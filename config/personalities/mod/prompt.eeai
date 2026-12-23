@@ -418,6 +418,14 @@ prompt = {
         "agrees too"),
     // in braces: {them} {enemy}
     sit_refuse_mediation => "{them} asks you to make peace with {enemy}, with whom you are at war: you refuse",
+    // in braces: {them} {enemy}
+    sit_ask_peace_for_friend => ("{them} is at war with {enemy}, whom you care for and who is losing: you, at war with neither, ask "
+        "{them} to make peace with {enemy}"),
+    // in braces: {them} {enemy}
+    sit_sell_peace => ("{them} is losing a war against {enemy}: you, at war with neither, offer {them} to bring about peace with "
+        "{enemy} for a fee, paid only once the peace is made"),
+    // in braces: {them} {enemy}
+    sit_arrange_peace => "{them} and {enemy} are at war: you, at war with neither, bring {them} terms on which {enemy} would make peace",
     // in braces: {them}
     sit_territory_taken => "you have taken a territory from {them}: their buildings there are gone, yours hold it now",
     // in braces: {them}
@@ -551,6 +559,12 @@ prompt = {
     pair_accept_mediation => "{me} agrees to make peace with {enemy}, as {them} asks, if {enemy} agrees too",
     // in braces: {me} {them} {enemy}
     pair_refuse_mediation => "{me} refuses to make peace with {enemy}, as {them} asks",
+    // in braces: {me} {them} {enemy}
+    pair_ask_peace_for_friend => "{me} asks {them} to make peace with {enemy}, who is losing that war and whom {me} cares for",
+    // in braces: {me} {them} {enemy}
+    pair_sell_peace => "{me} offers {them}, who is losing a war against {enemy}, to bring about peace with {enemy} for a fee",
+    // in braces: {me} {them} {enemy}
+    pair_arrange_peace => "{me} brings {them} terms on which {enemy} would make peace",
     // in braces: {me} {them}
     pair_territory_taken => "{me} has taken a territory from {them}",
     // in braces: {them} {me}

@@ -183,6 +183,18 @@ attitude = {
     // points: a quarter of what I think of them. What they pay or threaten with it comes on top, and it is peace only
     // when that enemy agrees too
     mediate => me.opinion(them) / 4,
+    // peacemaker: two others fight, I am at war with neither, and the one losing (them) is one I see so - my chance a
+    // minute to bring about peace for their sake (my line ask_peace_for_friend to the stronger side, arrange_peace to a
+    // human). Whoever of the two doesn't want the peace gets something for it: the other pays that, as far as the peace
+    // is worth it to them, and I add what is missing as far as it is worth it to me. I speak up only where I expect a yes, and the two are
+    // asked once in 10 minutes, 20 and 40 after attempts that failed. The more warlike I am, the less a war bothers me
+    peacemaker_protector => 20% * (150% - aggression), peacemaker_threat = 0, peacemaker_danger = 0,
+    peacemaker_friend => 20% * (150% - aggression), peacemaker_rival = 0, peacemaker_enemy = 0,
+    peacemaker_ward => 20% * (150% - aggression), peacemaker_nobody = 0, peacemaker_prey = 0,
+    // sell_peace: two others fight, and one (them) is nobody I would speak up for, nor one I dislike - my chance a minute to
+    // offer them the peace for a fee (my line sell_peace, arrange_peace when they are winning); 0: I sell none. peace_fee: how
+    // much I ask, on top of what the other side wants - less where a computer player wouldn't bear it. They pay only once the peace is made
+    sell_peace => 10% * greed, peace_fee => 300 + them.stock / 20,
     // leave: ending an alliance without a war - with one I have been allied with for 10 minutes, not my lord or
     // vassal, not one that gives me a share of their income, not while we are both at war with someone no weaker
     // than I am (I need them, whatever I think of them); one I don't dislike only once we have had no common enemy
@@ -386,6 +398,22 @@ lines = {
         "No, {them}. Our war with {enemy} goes on.",
         "You ask too much, {them}. There will be no peace with {enemy} now.",
     ],
+    // two others are at war, and I step between them: {them} is the stronger side, {enemy} my friend
+    ask_peace_for_friend => [
+        "Let {enemy} be, {them}. They mean something to us, and you have won enough. Make peace.",
+        "{them}, we ask you for peace with {enemy}. You have shown your strength.",
+    ],
+    // ... {them} is losing to {enemy}, and I offer to end that war for a fee
+    sell_peace => [
+        "This war with {enemy} goes badly for you, {them}. We can end it - for a price.",
+        "{enemy} listens to us, {them}. Pay us for the trouble, and you have your peace.",
+    ],
+    // ... {them}, a human, could have peace with {enemy} through me: they are losing and a friend of mine, or they are
+    // winning and {enemy} pays for it
+    arrange_peace => [
+        "{them}, we have spoken for peace between you and {enemy}. These are the terms.",
+        "Your war with {enemy} can end today, {them}. We have terms for you.",
+    ],
     demand_vassalage => "You cannot win this war, {them}. Become our vassal, and it ends today.",
     accept_vassalage => "We yield, {them}. From now on we serve you.",
     refuse_vassalage => "We kneel to no one, {them}. The war goes on.",
@@ -562,9 +590,9 @@ by_attitude() {
         }
     }
     // one offer or demand a minute: an alliance against my strongest enemy, else vassalage of the beaten, else peace
-    // where nobody fights, else my protection
+    // where nobody fights, else my protection, else peace between two others
     if minutes == last_offer { return }
-    if seek_ally() || demand_submission() || offer_quiet_peace() || protect_weaker() { last_offer = minutes }
+    if seek_ally() || demand_submission() || offer_quiet_peace() || protect_weaker() || make_peace_between() { last_offer = minutes }
 }
 // true about as often within a minute as x says, whenever it is asked each second
 within_a_minute(x) => x > 0 && chance(min(100%, x), 1min)
@@ -684,6 +712,22 @@ protect_weaker() {
     }
     for p in by_score(ps, ss) {
         if me.offer_protection(p) { return true }
+    }
+    return false
+}
+// attitude.peacemaker and sell_peace: a war of two others that is fought. For a friend (p) who is losing it I speak up
+// for peace; one I don't care for may buy the peace of me, losing or not
+make_peace_between() {
+    for p in players {
+        if p == me || !p.alive || me.at_war(p) { continue }
+        let care = me.attitude(p, attitude.peacemaker)
+        let sale = care > 0 || me.dislikes(p) ? 0 : me.attitude(p, attitude.sell_peace)
+        if care <= 0 && sale <= 0 { continue }
+        for q in players {
+            if q == me || q == p || !q.alive || me.at_war(q) || !p.at_war(q) || !p.fighting(q) { continue }
+            if p.side_strength(q) < q.side_strength(p) && within_a_minute(care) && me.settle_war(p, q) { return true }
+            if within_a_minute(sale) && me.settle_war(p, q, true) { return true }
+        }
     }
     return false
 }

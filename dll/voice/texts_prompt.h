@@ -44,7 +44,7 @@ internal const struct text_key k_tpl[] = {
     { "sit_ask_freedom", "" }, { "sit_demand_freedom", "" }, { "sit_they_grant_freedom", "" }, { "sit_they_refuse_freedom", "" }, { "sit_grant_freedom", "" }, { "sit_refuse_freedom", "" },
     { "sit_war_as_vassal", "" }, { "sit_war_on_ally_as_vassal", "" }, { "sit_peace_as_vassal", "" },
     { "sit_warn_off_vassal", "" }, { "sit_fight_over_vassal", "" }, { "sit_give_up_vassal", "" },
-    { "sit_accept_mediation", "" }, { "sit_refuse_mediation", "" },
+    { "sit_accept_mediation", "" }, { "sit_refuse_mediation", "" }, { "sit_ask_peace_for_friend", "" }, { "sit_sell_peace", "" }, { "sit_arrange_peace", "" },
     { "pair_they_declare_war", "" },
     { "pair_they_betray", "" }, { "pair_accept_peace", "" }, { "pair_refuse_peace", "" }, { "pair_offer_alliance", "" },
     { "pair_they_accept_alliance", "" }, { "pair_they_ignore_offer", "" }, { "pair_betray", "" },
@@ -60,5 +60,5 @@ internal const struct text_key k_tpl[] = {
     { "pair_ask_freedom", "" }, { "pair_demand_freedom", "" }, { "pair_they_grant_freedom", "" }, { "pair_they_refuse_freedom", "" }, { "pair_grant_freedom", "" }, { "pair_refuse_freedom", "" },
     { "pair_war_as_vassal", "" }, { "pair_war_on_ally_as_vassal", "" }, { "pair_peace_as_vassal", "" },
     { "pair_warn_off_vassal", "" }, { "pair_fight_over_vassal", "" }, { "pair_give_up_vassal", "" },
-    { "pair_accept_mediation", "" }, { "pair_refuse_mediation", "" },
+    { "pair_accept_mediation", "" }, { "pair_refuse_mediation", "" }, { "pair_ask_peace_for_friend", "" }, { "pair_sell_peace", "" }, { "pair_arrange_peace", "" },
 };

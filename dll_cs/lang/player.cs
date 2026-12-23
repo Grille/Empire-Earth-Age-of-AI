@@ -269,6 +269,16 @@ class player
     /// 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B
     [deed]
     extern bool offer_protection(player b);
+    /// I bring about peace between B and `with`, a war of two others: for B's sake (my lines ask_peace_for_friend to `with`,
+    /// arrange_peace to a human) - or, with paid true, for attitude.peace_fee of B's (my line sell_peace, arrange_peace when B is
+    /// winning). Whoever of the two doesn't want the peace gets something for it from the other, as far as the peace is worth
+    /// that to them; for B's sake I add what is missing, as far as it is worth that to me. You are asked first when you are
+    /// one of the two (on the diplomacy screen), and it holds once both have agreed. false: the two not at war both ways, one a
+    /// vassal or the game's own computer player, I am at war with either or haven't met both, a computer player of the two would
+    /// refuse at any such price, something stands between one of them and me, the two were asked by anyone under 10
+    /// minutes ago (20 and 40 after failures), you by any computer player under 5
+    [deed]
+    extern bool settle_war(player b, player with, bool paid = false);
     /// a script's: p.win() - the player is victorious, as a scenario's Victory: the game is over, the others lose
     [effect]
     extern void win();

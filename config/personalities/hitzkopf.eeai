@@ -146,6 +146,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Stop thumping {enemy}? But {them}! It's just getting good!",
         "NO, {them}! {enemy} started it! ... I think! NO!",
     ],
+    ask_peace_for_friend => [
+        "HEY, {them}! {enemy} is MY friend! Stop thumping them!",
+        "Enough now, {them}! You won, all right? Leave {enemy} alone!",
+    ],
+    sell_peace => [
+        "{enemy} is flattening you, {them}! Want me to shout at them? Costs you something, though!",
+        "I can make {enemy} stop, {them}! They listen when I'm LOUD! But not for free!",
+    ],
+    arrange_peace => [
+        "{them}! {enemy}! STOP IT, both of you! I've got a peace here, take it!",
+        "I shouted at everyone until there was a peace with {enemy}, {them}! Say yes!",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "{them}, you knifed me once - water under the bridge! Let's knife {enemy} instead!",

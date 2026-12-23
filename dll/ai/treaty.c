@@ -85,7 +85,7 @@
 enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_FREE, TI_PEACE_WITH, TI_KINDS };
 enum { TK_PROPOSAL, TK_GIFT, TK_DECLARATION, TK_THREAT };   // what an offer is (treaty_kind)
 enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT };
-struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; res 2..6 (food..iron)
+struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; third: whom it is about (a tribute's: ai/mediate.c WHO PAYS); res 2..6 (food..iron)
 struct treaty { uint8_t from, to, n, op; struct treaty_item item[TREATY_ITEMS]; };
 _Static_assert(sizeof(struct treaty) <= MOD_MSG_MAX, "a treaty goes out as one mod message");
 // [to][from]: from's proposal waiting for human to's answer since at (0: none; saved with the game)
@@ -275,7 +275,9 @@ internal int g_tr_counter;   // treaty_proposed for an AI's counter-offer: no li
 internal void trade_answered(int ai, int h, int yes);
 internal float protect_need(int ai, int lord);   // ai/quiet.c: what protection is worth to one asked to be a vassal in peace
 internal const struct treaty_item *mediated(const struct treaty *t);   // ai/mediate.c PEACE BETWEEN OTHERS: t's peace with one not in it
+internal int mediate_from(const struct treaty *t, const struct treaty_item *it);   // ... its tribute that comes from the other of the two
 internal void mediate_agreed(const struct treaty *t, int words);
+internal int mediate_sold(const struct treaty *t, int h);   // ... a peace an AI sells human h
 internal void mediate_new_game(void);
 internal void mediate_dump(char *out);
 internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_stone", "res_gold", "res_iron" };
@@ -283,7 +285,9 @@ internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_
 internal void treaty_item_text(const struct treaty_item *it, char *out, int cap) {
     ee_player *px = it->third ? player_at(it->third) : NULL;
     switch (it->kind) {
-    case TI_TRIBUTE: snprintf(out, (size_t)cap, "%d %s", it->amount, word(k_tr_res[it->res & 7])); break;
+    case TI_TRIBUTE:   // (for or from a third: "500 Gold - Khan Temur", ai/mediate.c WHO PAYS)
+        snprintf(out, (size_t)cap, "%d %s%s%s", it->amount, word(k_tr_res[it->res & 7]), px ? " - " : "", px ? player_name(px) : "");
+        break;
     case TI_PEACE: snprintf(out, (size_t)cap, "%s", word("ds_ti_peace")); break;
     case TI_ALLIANCE: snprintf(out, (size_t)cap, "%s", word("ds_ti_alliance")); break;
     case TI_WAR: snprintf(out, (size_t)cap, "%s %s", word("ds_ti_war_on"), px ? player_name(px) : "?"); break;
@@ -369,6 +373,8 @@ internal const char *treaty_check(const struct treaty *t) {
         switch (it->kind) {
         case TI_TRIBUTE:
             if (it->res < 2 || it->res > 6 || it->amount <= 0 || it->amount > 1000000) return "ds_tr_r_amount";
+            if (it->third && !mediated(t)) return "ds_tr_r_player";
+            if (mediate_from(t, it)) break;   // (the other of the two pays it: ai/mediate.c)
             cost[by][it->res] += tr_cost(player_at(by), it->amount);
             gift |= by == t->from;
             if (player_get_stock(player_at(by), it->res) < cost[by][it->res]) return "ds_tr_r_pay";
@@ -752,6 +758,8 @@ internal void treaty_carry_out(const struct treaty *t) {
             break;
         }
         case TI_TRIBUTE:
+            if (mediate_from(t, it)) break;   // (its giver's treaty pays it: ai/mediate.c WHO PAYS)
+            if (it->third) other = it->third;
             tr_pay(it->by, other, it->res, it->amount);
             if (mod_ai(other)) lc_deal(other, it->by, it->res);   // (a claim on a mine of theirs rests: ai/landclaim.c)
             break;
@@ -1018,7 +1026,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
             int threat = treaty_kind(&pend) == TK_THREAT;
             freedom_refused(p, h, threat ? -3 : -8);
             if (!threat) persona_say(pp, L_THEY_REFUSE_FREEDOM, ph, NULL);
-        } else if (mod_ai(p) && !counter && !tr_only_tributes(&pend)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
+        } else if (mod_ai(p) && !counter && !tr_only_tributes(&pend) && !mediate_sold(&pend, h)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
         if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
         return;
     }
@@ -1490,6 +1498,8 @@ internal void treaty_msg_seen(int from_slot, const uint8_t *data, int n) {
     memcpy(&t, data, sizeof t);
     ee_player *pf = player_at(t.from), *pt = player_at(t.to);
     if (!pf || !pt || t.from > PLAYERS_MAX || t.to > PLAYERS_MAX || t.n > TREATY_ITEMS) return;
+    if (t.op == TR_PROPOSE || t.op == TR_ASK)   // (a mediator's terms sent back changed: what was for the other of the two is offered to it)
+        for (int i = 0; i < t.n; i++) if (t.item[i].kind == TI_TRIBUTE) t.item[i].third = 0;
     if (g_mp && player_get_msg_id(pf) != from_slot) {   // a PC speaks for its own player only
         if (g_log) fprintf(g_log, "# treaty: from slot %d for P%d - not its player, dropped\n", from_slot, t.from);
         return;

@@ -635,8 +635,8 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/trade.c"
 #include "ai/vassals.c"   // VASSALS FOLLOW THEIR LORD: its wars and peaces are theirs
 #include "ai/haggle.c"   // HAGGLING: hints instead of prices, annoyance by bad offers, the AI's counter-offers
-#include "ai/mediate.c"  // PEACE BETWEEN OTHERS: a player's peace with one who is not in the treaty, both asked
 #include "ai/quiet.c"    // A QUIET WAR: no demands where nobody fights - peace offered there, protection at peace
+#include "ai/mediate.c"  // PEACE BETWEEN OTHERS: a player's peace with one who is not in the treaty, both asked
 #include "game_script/relations.c"
 #include "game_script/units.c"
 #include "game_script/texfix.c"   // texfix.eeai

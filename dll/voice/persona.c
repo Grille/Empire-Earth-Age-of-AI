@@ -80,6 +80,7 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
     { "war_as_vassal", 100, 0, A_NAME }, { "war_on_ally_as_vassal", 100, 0, A_NAME }, { "peace_as_vassal", 100, 0, A_NAME },
     { "warn_off_vassal", 100, 0, A_NAME }, { "fight_over_vassal", 100, 0, A_NAME }, { "give_up_vassal", 100, 0, A_NAME },
     { "accept_mediation", 100, 0, A_NAME }, { "refuse_mediation", 100, 15, A_NAME },
+    { "ask_peace_for_friend", 100, 0, A_NAME }, { "sell_peace", 100, 0, A_NAME }, { "arrange_peace", 100, 0, A_NAME },
 };
 // THE KEYS' OLD NAMES (until 2026-12-20; the player: "some of the keys are a bit ambiguous, is the ai asking? is it
 // answering?"): a key says what the AI does, one with they_ what the other player did. A file with an old name is told the
@@ -450,7 +451,8 @@ internal const enum line_kind k_must[] = {
     L_REFUSE_DEAL_INSULTED, L_REFUSE_DEAL_TIRED, L_COUNTER_OFFER, L_CLAIM_MINE, L_THREATEN_OVER_MINE, L_ACCEPT_ALLIANCE,
     L_REFUSE_ALLIANCE, L_ASK_FREEDOM, L_DEMAND_FREEDOM, L_THEY_GRANT_FREEDOM, L_THEY_REFUSE_FREEDOM, L_GRANT_FREEDOM,
     L_REFUSE_FREEDOM, L_WAR_AS_VASSAL, L_WAR_ON_ALLY_AS_VASSAL, L_PEACE_AS_VASSAL,
-    L_WARN_OFF_VASSAL, L_FIGHT_OVER_VASSAL, L_GIVE_UP_VASSAL, L_ACCEPT_MEDIATION, L_REFUSE_MEDIATION,
+    L_WARN_OFF_VASSAL, L_FIGHT_OVER_VASSAL, L_GIVE_UP_VASSAL, L_ACCEPT_MEDIATION, L_REFUSE_MEDIATION, L_ASK_PEACE_FOR_FRIEND, L_SELL_PEACE,
+    L_ARRANGE_PEACE,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);

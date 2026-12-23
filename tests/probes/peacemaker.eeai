@@ -1,0 +1,87 @@
+// peacemaker.eeai: an AI makes peace between two others (ai/mediate.c AN AI IN THE MIDDLE). P4 is the one in the middle, at
+// peace with everybody; everybody is at peace but P2 and P3, P2 and P6, you and P5. Its own rules act from minute 10 on:
+// until then "diplo mediate" has it ask (no clocks), each time with what its deed would say.
+//  - 5 min: between P3 and P2, for P3's sake; P2 and P3 like P4 and each other: peace at once;
+//  - 6 min: between P6 and P2, for P6's sake - P2's price from P6, or why not; then for a fee of P6's;
+//  - 7 min: between P5 and you, for P5's sake: you are asked first, with a gift; you accept - peace, and the gift;
+//  - 8 min: at war with P5 again: P4 sells you the peace, you refuse - P4's opinion of you stays as it was;
+//  - 8.5 min: P4 brings you peace for your sake, you don't answer - gone after 3 minutes;
+//  - 12 min: P4 sells you the peace, you accept: the fee is gone once P5 has agreed;
+//  - 18.5 min: at war with P5 for 6 minutes again, but with an army of 600: for P5's sake you are asked, with a gift of P5's
+//    - you accept: it comes straight from P5.
+// Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1,block_observer=1,
+// quit_minutes=20 (another seed: other personalities). "# mediate:" and "# treaty:" in the log.
+using aoai.game
+
+between(a: int, b: int) => player(a).at_war(player(b)) ? "war" : "peace"
+
+wait_until(1min)
+for p in [1, 2, 3, 4, 5, 6] {
+    give(p, 5000, resource.all)
+    for q in [1, 2, 3, 4, 5, 6] {
+        if p < q { cmd("neutral {p} {q} neutral") }
+    }
+}
+wait(20s)   // (a war begun as an alliance ends draws in all who were in it)
+cmd("neutral 2 3 enemy")
+cmd("neutral 2 6 enemy")
+cmd("neutral 1 5 enemy")
+wait_until(5min)
+for p in [2, 3, 5, 6] { diplo("tribute 4 {p} 9000") }
+for p in [3, 5, 6] { diplo("tribute {p} 4 9000") }
+diplo("tribute 2 3 9000")
+diplo("tribute 3 2 9000")
+diplo("tribute 1 5 9000")
+diplo("tribute 2 6 9000")
+diplo("mediate 4 3 2")
+wait(3s)
+ping("P2 and P3: {between(2, 3)}")
+wait_until(6min)
+diplo("mediate 4 6 2")
+wait(3s)
+ping("P2 and P6: {between(2, 6)}")
+diplo("mediate 4 6 2 paid")
+wait(3s)
+ping("P2 and P6: {between(2, 6)}")
+wait_until(7min)
+ping("you: food {player(1).food} wood {player(1).wood} stone {player(1).stone} gold {player(1).gold} iron {player(1).iron}")
+diplo("mediate 4 5 1")
+treaty("")
+wait(3s)
+treaty("accept 1 4")
+wait(3s)
+ping("you and P5: {between(1, 5)}")
+ping("you: food {player(1).food} wood {player(1).wood} stone {player(1).stone} gold {player(1).gold} iron {player(1).iron}")
+wait_until(8min)
+cmd("neutral 1 5 enemy")
+wait(3s)
+diplo("why 4 1")
+diplo("mediate 4 1 5 paid")
+treaty("")
+treaty("reject 1 4")
+diplo("why 4 1")
+wait_until(8.5min)
+diplo("mediate 4 1 5")
+wait_until(12min)
+treaty("")
+diplo("why 4 1")
+ping("you: food {player(1).food} wood {player(1).wood} stone {player(1).stone} gold {player(1).gold} iron {player(1).iron}")
+diplo("mediate 4 1 5 paid")
+wait(3s)
+treaty("accept 1 4")
+wait(3s)
+ping("you and P5: {between(1, 5)}")
+ping("you: food {player(1).food} wood {player(1).wood} stone {player(1).stone} gold {player(1).gold} iron {player(1).iron}")
+diplo("mediate 4 1 5")
+wait_until(12.5min)
+cmd("neutral 1 5 enemy")
+for n in 1..24 { player(1).spawn(unit.inf10_doughboy, player(1).units([unit.b_capitol, unit.b_town_center, unit.b_settlement])[1].pos, 25) }
+wait_until(18.5min)
+diplo("tribute 1 5 5000")
+ping("you: food {player(1).food} wood {player(1).wood} stone {player(1).stone} gold {player(1).gold} iron {player(1).iron}")
+diplo("mediate 4 5 1")
+wait(3s)
+treaty("accept 1 4")
+wait(3s)
+ping("you and P5: {between(1, 5)}")
+ping("you: food {player(1).food} wood {player(1).wood} stone {player(1).stone} gold {player(1).gold} iron {player(1).iron}")

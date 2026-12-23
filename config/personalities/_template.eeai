@@ -280,6 +280,12 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     accept_mediation => [],
     // {them} asks you to make peace with {enemy}, with whom you are at war: you refuse - heard by {them} only (at most every 15 s)
     refuse_mediation => [],
+    // {them} is at war with {enemy}, whom you care for and who is losing: you, at war with neither, ask {them} to make peace with {enemy} - heard by {them} only
+    ask_peace_for_friend => [],
+    // {them} is losing a war against {enemy}: you, at war with neither, offer {them} to bring about peace with {enemy} for a fee, paid only once the peace is made - heard by {them} only
+    sell_peace => [],
+    // {them} and {enemy} are at war: you, at war with neither, bring {them} terms on which {enemy} would make peace - heard by {them} only
+    arrange_peace => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

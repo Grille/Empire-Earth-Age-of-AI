@@ -15,9 +15,17 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   first one's word stands for 5 minutes in which you can come to terms with it. Nothing is paid before both agree. The peace is between
   those two alone; a vassal leaves it to its lord. A computer player thinks better of whoever ended a war it was losing,
   and worse of whoever breaks a peace it made; if someone breaks one you made within 30 minutes, you are told.
+- **Computer players make peace between others:** one that is at war with neither can end a war for a friend who is losing it,
+  or offer one of the two peace for a fee. Whoever doesn't want the peace gets something for it from the other side, and
+  for a friend the one in the middle may add to it. You get such proposals too, on the diplomacy screen, and only when
+  the other side would agree; nothing is paid before the peace is made. No answer within 3 minutes, or refusing to buy,
+  costs you nothing; turning down a plea for a friend costs a little goodwill.
 - **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
 - **For personalities:** the value `attitude.mediate` (what a request from them adds to the will for peace), the `memory`
   kinds `mediated` and `broke_mediated`, the lines `accept_mediation` and `refuse_mediation` (`{enemy}` the other side).
+  For making peace between others: the deed `me.settle_war(p, q)` (`me.settle_war(p, q, true)` for a fee), the values
+  `attitude.peacemaker_<role>`, `sell_peace` and `peace_fee`, the rule `make_peace_between()`, the lines
+  `ask_peace_for_friend`, `sell_peace` and `arrange_peace`.
 
 ## 0.3 (2026-12-22)
 

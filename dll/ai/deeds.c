@@ -14,9 +14,11 @@
 //   me.demand_vassalage(p)  of an enemy (diplo.c AN AI DEMANDS VASSALAGE)
 //   me.offer_peace(p)      to an enemy (ai/quiet.c AN AI OFFERS PEACE)
 //   me.offer_protection(p)   to one at peace with it: p its vassal (ai/quiet.c PROTECTION OFFERED AT PEACE)
+//   me.settle_war(p, q [, paid])   peace between p, who is losing, and q: for p's sake, or for a fee of p's (ai/mediate.c
+//                          AN AI IN THE MIDDLE)
 // WHETHER to is the personality's alone: the shipped rules (a weak ally betrayed, a peace broken, a pointless alliance
 // left, a vassal's rebellion or freedom, an alliance against the strongest enemy, vassalage demanded of the beaten,
-// peace where nobody fights, protection for a weaker friend, war on the holder of Wonders about to win) are
+// peace where nobody fights, protection for a weaker friend, a peace between two others, war on the holder of Wonders about to win) are
 // config/personalities/mod/computer.eeai's on_second, not C any more (until 2026-12-20 the last four were the minute's
 // in diplo.c diplo_initiative: one of them a minute, in that order). What the mod keeps is what can't be done at all
 // (deed_refused: teams locked, a scenario, a player not met, an offer between the two, the offers' clocks, an ally that
@@ -27,7 +29,7 @@
 // rebellion are put to the model as before (llm_propose).
 internal struct {   // [ai]: on_second last run; [ai][j]: the deed asked for, against whom (an alliance's) - saved
     uint32_t at[PLAYER_SLOTS];
-    uint8_t what[PLAYER_SLOTS][PLAYER_SLOTS], vs[PLAYER_SLOTS][PLAYER_SLOTS];
+    uint8_t what[PLAYER_SLOTS][PLAYER_SLOTS], vs[PLAYER_SLOTS][PLAYER_SLOTS];   // (vs: a peace's other side too)
 } g_deeds;
 
 // why AI ai can't offer j an alliance against vs now (NULL: it can)
@@ -70,6 +72,7 @@ internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now)
     if (what == DEED_DEMAND) return demand_refused(ai, j, now);
     if (what == DEED_PEACE) return peace_offer_refused(ai, j, now);
     if (what == DEED_PROTECT) return protect_refused(ai, j, now);
+    if (what == DEED_ASK_PEACE || what == DEED_SELL_PEACE) return mediate_refused(ai, j, vs, what == DEED_SELL_PEACE, now);
     if (what == DEED_LEAVE) {
         if (!allied_with(ai, j)) return "not allied with it";
         return own_lord || g_lord[j] == ai ? "lord and vassal" : NULL;
@@ -111,6 +114,7 @@ internal void deeds_do(ee_player *pl, int ai, uint32_t now) {
         else if (what == DEED_DEMAND) demand_vassalage(ai, j, now);
         else if (what == DEED_PEACE) peace_propose(pl, ai, j, now);
         else if (what == DEED_PROTECT) protect_offer(pl, ai, j, now);
+        else if (what == DEED_ASK_PEACE || what == DEED_SELL_PEACE) mediate_make(pl, ai, j, vs, what == DEED_SELL_PEACE, now);
         else if (what >= DEED_FREE) freedom_make(ai, now, what != DEED_FREE, what == DEED_FREE_BLUFF, NULL);
         else threat_make(ai, j, now, what == DEED_BLUFF, NULL);
     }
