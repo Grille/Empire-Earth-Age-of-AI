@@ -2807,6 +2807,11 @@ internal void cmd_diplo(char *out, const char *args) {
               g_no_citizens_since[a] / 60000.0);
         return;
     }
+    if (sscanf(args, "may_ally %d %d %d", &a, &b, &s) == 3) {   // diplo may_ally A B C: whether AI A's rules may offer B an alliance against C now, or why not - nothing done
+        const char *why = !player_at(a) || !mod_ai(a) ? "no AI of the mod's" : deed_refused(a, DEED_ALLY, b, s, game_time());
+        REPLY("P%d %s%s\n", a, why ? "may not: " : "may", why ? why : "");
+        return;
+    }
     if (sscanf(args, "offer %d %d %d", &a, &b, &s) == 3) {   // diplo offer A B C: AI A offers B an alliance against C (tests)
         if (!g_players[pslot(a)] || !player_at(b) || !player_at(s)) { REPLY("error: P%d is no AI or no P%d / P%d\n", a, b, s); return; }
         offer_alliance(a, b, s, game_time());

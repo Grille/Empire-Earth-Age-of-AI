@@ -40,6 +40,7 @@ The `[autotest]` keys:
 | `texts bench N P Q <expression>` (pipe/setup) | the expression worked out N times as `texts eval` does (P speaking to Q): microseconds and random draws each, and its value - for what AI code is to evaluate often. 2026-10-21 (Continental, 3 min): `opinion` 4-5 us; `me.count(kind.towers)` 2, `me.kills(them, army)` 6.5 (1 draw), `me.kills(them, 10, units)` 18 (6), `me.count(military)` 11-13 (4) - before the constants were kept in the tree and a list drew once instead of once an item: 184 / 321 / 287 us, 33 / 77 / 69 draws |
 | `modmsg [bytes]` (pipe/setup) | a message of the mod's own (dll/game/api/messages.c) sent to every PC, 8 to 480 bytes (default 16): each PC logs it when it is carried out (`# modmsg: #N from slot S, n bytes whole, sent at .. ms, carried out at .. ms`). tests/probes/modmsg.eeai; docs/engine-notes.md "Network messages" |
 | `diplo offer A B C`, `diplo capit A B` (pipe/setup) | AI A offers B an alliance against C / capitulates to B, as its initiative would (with `llm_ai_decide`: B's model answers) |
+| `diplo may_ally A B C` (pipe/setup) | whether AI A's rules may offer B an alliance against C now (ai/deeds.c ally_refused), or why not - nothing done |
 | `diplo propose A alliance\|betray\|capitulate\|rebel [C]` (pipe/setup) | put a move of the rules towards the local player to AI A's model, as the rules do (`llm_decide=1`; C: the third player of an alliance). An empty answer that ended by itself is its no (the proposal says "write nothing"); only one cut off (max_tokens) or an error lets the rules go ahead |
 | `diplo rebel A` (pipe/setup) | AI A's rebellion against its lord now, whatever its own rules say (mod/computer.eeai would_rebel): it rebels, or why not (no vassal, ai/deeds.c deed_refused). `diplo why A <lord>` shows its service's part ("servitude") |
 | `diplo targets A` (pipe/setup) | whose land AI A's soldiers go at (ai/territories.c THE TARGETS BY ROLE): each enemy with A's role for it and what a building of its counts (attitude.attack_<role>), then every territory A knows such buildings in - the enemies' (how many, and what they count as targets on average: the shares' weight; a push goes into the neighbour with the highest sum, none with 0) and those of players it is at peace or allied with and doesn't trust yet (no targets: THE TARGETS) |
@@ -747,6 +748,12 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   (its header has the ini). Seed 1, before: "no trade with an enemy" without peace (also asked for real at 9.5 min), peace or an
   alliance beside it worth 46 and 32 points more; after: the same score with and without them (74.7 with the trade, 76.2 without),
   accepted at 9.5 min, P3 your vassal, the war over.
+- A vassal's rebellion and its backing (mod/computer.eeai would_rebel, ai/deeds.c ally_refused; the player 2026-12-23: Sigrun,
+  his vassal, counted Lucius - at war with both, -44 in its eyes - as help, rebelled, offered him an alliance in the same second and
+  capitulated a minute later): `tests/probes/vassal_rebel.eeai` (its header has the ini). Seeds 1-6 (4 and 5 don't count: P6 killed
+  your 10 soldiers, P3 outgrew you), before and after: rebelled in 2, 3, 6 and in 2, 6 - there its opinion of P6 was -13 and -10
+  (-6), one it could ally with; in 6 it made peace with P6. In 3 (-18, P6 its enemy: -10 more) it stays your vassal. After the
+  ordered rebellion at 30 min `diplo may_ally 3 1 6`: "it declared war on them lately" until pride x 3 s (seed 3, pride 75: 34 min).
 - A lord's help (ai/stations.c A VASSAL'S AID): `tests/probes/vassal_aid.eeai` (its header has the ini) - P3, P2's vassal, is attacked
   by 30 of P4's soldiers. 2026-12-23, seeds 1-6: P2's soldiers go there within 0.1 to 1.5 minutes and P3's land is clear 1 to 3 minutes
   later, in all; before, nobody came.

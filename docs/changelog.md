@@ -24,6 +24,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   resources either way ("no trade with an enemy") unless you added peace. A vassalage ends the war by itself, so it now
   counts as peace there; and peace or an alliance added beside it no longer changes the answer (they used to make it
   more willing).
+- **A vassal rebels only with real backing:** a vassal counted everyone at war with its lord as help for a rebellion -
+  even an enemy it hated, against whom it was fighting too, being its lord's vassal. It would rebel, find itself at war
+  with both and capitulate a minute later. Now only those it could ally with count. And a computer player no longer
+  offers an alliance to someone it has just declared war on: it waits as long as its pride makes it wait for peace after
+  a declaration against itself.
 - **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
 - **Words and deeds together:** with a language model on, a computer player's offer, threat or declaration of war used to
   reach you seconds before its own words for it. Now it writes the words first and acts as they appear, if it still can;

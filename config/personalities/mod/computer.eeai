@@ -765,12 +765,14 @@ would_ask_freedom(l) => ((me.vassal_minutes ?? 0) >= 10 && me.strength >= (150% 
     && within_a_minute(me.attitude(l, attitude.freedom)))
 
 // attitude.rebel: my lord of 10 minutes, once I and those at war with it are strong enough together against its side -
-// as strong, and more so the more loyal and the less proud I am
+// as strong, and more so the more loyal and the less proud I am. Only those I could ally with count (ally_score as
+// seek_ally's): a vassal is at war with its lord's enemies too, and one it hates stays its enemy after (the player
+// 2026-12-23: Sigrun counted Lucius, -44 in its eyes, rebelled, was at war with both and capitulated a minute later)
 would_rebel(l) {
     if (me.vassal_minutes ?? 0) < 10 { return false }
     let against = me.strength
     for p in players {
-        if p != me && p.alive && !p.same_side(l) && p.at_war(l) { against += p.strength }
+        if p != me && p.alive && !p.same_side(l) && p.at_war(l) && ally_score(p) > -20% { against += p.strength }
     }
     if against < (200% + loyalty - pride) * l.side_strength(me) { return false }
     return within_a_minute((100% - loyalty) * pride / 5 * me.attitude(l, attitude.rebel))

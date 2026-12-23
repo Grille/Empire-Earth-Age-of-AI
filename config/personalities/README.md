@@ -1048,7 +1048,8 @@ What a role means for what the AI does is the `attitude` record: a number per de
   `betray_nobody = 50%`, `betray_enemy = 50%`, the others 0 - a ward, a friend, a protector are safe.
 - `rebel` - a vassal turning on its lord: the role's number times its chance a minute ((100% - loyalty) x pride /
   5), 0 never. It must have served 10 minutes, and the moment must be there: the vassal and those already at war
-  with its lord are together 1 + (loyalty + 100% - pride) times as strong as its lord's side - a lord in a hard
+  with its lord that it could ally with (`ally_score` above -20%, as for an alliance - not an enemy of its own it
+  hates) are together 1 + (loyalty + 100% - pride) times as strong as its lord's side - a lord in a hard
   war loses its proud vassals first. A lord has its vassal's trust, so it is a protector, a friend or a ward until
   the vassal comes to dislike it: serving costs its opinion a little every minute, and more the larger the share
   of its income the lord takes (`memory.servitude`: 0.25 points a minute and one for every 50% taken, times the

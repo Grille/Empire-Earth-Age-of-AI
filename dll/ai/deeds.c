@@ -39,6 +39,9 @@ internal const char *ally_refused(int ai, int j, int vs, uint32_t now) {
     if (!pv || vs == ai || vs == j || is_out(pv)) return "against no other player in the game";
     if (!stance_of(pl, vs)) { snprintf(why, sizeof why, "not at war with P%d", vs); return why; }
     if (allied_with(ai, j)) return "allied with it already";
+    // not to one it declared war on lately: as long as its pride holds it from peace after another's declaration
+    // (diplo.c peace_score; the player 2026-12-23: a rebel offered its lord an alliance in the second of its war)
+    if (g_war_since[j][ai] && now - g_war_since[j][ai] < (uint32_t)trait(pl, T_PRIDE) * 3000u) return "it declared war on them lately";
     if (is_vanilla_idx(j)) return "the game's own computer player";
     if (is_vassal(j)) return "another's vassal";
     if (allied_with(j, vs)) { snprintf(why, sizeof why, "allied with P%d", vs); return why; }
