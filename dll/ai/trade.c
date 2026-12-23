@@ -326,6 +326,34 @@ internal const char *trade_epoch(ee_player *pl, int ai, const struct trade_view 
     }
     return why;
 }
+// AI ai's offer *t to j goes out (ep: for the last of its epoch's price; open: it names the mine it claims of them, ai/landclaim.c)
+internal struct treaty g_trade_words[PLAYER_SLOTS];   // [ai]: the offer whose words are being written (voice/say.h A DEED WAITS FOR ITS WORDS)
+internal const char *quiet_between(int ai, int j);   // ai/quiet.c
+internal void trade_send(ee_player *pl, int ai, int j, const struct treaty *t, int ep, int open, uint32_t now);
+internal void trade_again(ee_player *pl, const int *arg, uint32_t now) {   // arg: whom, ep, open
+    int ai = pslot(player_get_index(pl));
+    struct treaty t = g_trade_words[ai];
+    if (treaty_check(&t) || quiet_between(ai, arg[0])) return;
+    trade_send(pl, ai, arg[0], &t, arg[1], arg[2], now);
+}
+internal void trade_send(ee_player *pl, int ai, int j, const struct treaty *t, int ep, int open, uint32_t now) {
+    if (say_waits(ai, j)) return;
+    g_trade_words[ai] = *t;
+    if (say_first(pl, open ? L_CLAIM_MINE : L_OFFER_TRADE, player_at(j), NULL, trade_again, j, ep, open)) return;
+    struct trade_view v;
+    trade_view_of(pl, ai, &v);
+    g_trade.asked[ai][j] = now ? now : 1;
+    if (g_trade.offered[ai] < 60000) g_trade.offered[ai]++;
+    if (mod_ai(j) && g_trade.agreed[ai] < 60000) g_trade.agreed[ai]++;
+    if (!mod_ai(j)) g_trade.human_at[j] = now ? now : 1;
+    if (g_log) fprintf(g_log, "# trade: P%d at %.1f min offers P%d (%s, opinion %.0f) %d %s for %d %s - it has %d %s, its plans hold %d; %d %s, holding %d (short for %d min); they have %d %s, %d %s%s\n",
+                       ai, now / 60000.0, j, mod_ai(j) ? "AI" : "human", g_opinion[ai][j], (int)t->item[0].amount, k_trade_res[t->item[0].res], (int)t->item[1].amount,
+                       k_trade_res[t->item[1].res], v.stock[t->item[0].res], k_trade_res[t->item[0].res], v.need[t->item[0].res], v.stock[t->item[1].res],
+                       k_trade_res[t->item[1].res], v.need[t->item[1].res], g_trade.short_min[ai][t->item[1].res], player_get_stock(player_at(j), t->item[0].res),
+                       k_trade_res[t->item[0].res], player_get_stock(player_at(j), t->item[1].res), k_trade_res[t->item[1].res], ep ? " - the last of its epoch's price" : "");
+    if (open) lc_offered(ai, now);
+    treaty_proposed(t);
+}
 // each AI's minute: the minutes it has been short of each resource; its offer of the minute
 internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
     if (!pl || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game()) return;
@@ -357,18 +385,7 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
         if (named && !open && !mod_ai(j)) continue;
         if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(pl, ai, &v, j, q < 3 * n ? &ct : &t, now)) continue;
         if (ep) t = e; else if (q < 3 * n) t = ct;
-        g_trade.asked[ai][j] = now ? now : 1;
-        if (g_trade.offered[ai] < 60000) g_trade.offered[ai]++;
-        if (mod_ai(j) && g_trade.agreed[ai] < 60000) g_trade.agreed[ai]++;
-        if (!mod_ai(j)) g_trade.human_at[j] = now ? now : 1;
-        if (g_log) fprintf(g_log, "# trade: P%d at %.1f min offers P%d (%s, opinion %.0f) %d %s for %d %s - it has %d %s, its plans hold %d; %d %s, holding %d (short for %d min); they have %d %s, %d %s%s\n",
-                           ai, now / 60000.0, j, mod_ai(j) ? "AI" : "human", g_opinion[ai][j], (int)t.item[0].amount, k_trade_res[t.item[0].res], (int)t.item[1].amount,
-                           k_trade_res[t.item[1].res], v.stock[t.item[0].res], k_trade_res[t.item[0].res], v.need[t.item[0].res], v.stock[t.item[1].res],
-                           k_trade_res[t.item[1].res], v.need[t.item[1].res], g_trade.short_min[ai][t.item[1].res], player_get_stock(player_at(j), t.item[0].res),
-                           k_trade_res[t.item[0].res], player_get_stock(player_at(j), t.item[1].res), k_trade_res[t.item[1].res], ep ? " - the last of its epoch's price" : "");
-        persona_say(pl, open ? L_CLAIM_MINE : L_OFFER_TRADE, player_at(j), NULL);
-        if (open) lc_offered(ai, now);
-        treaty_proposed(&t);
+        trade_send(pl, ai, j, &t, ep, open, now);
         return;
     }
 }

@@ -1,0 +1,41 @@
+// words_first.eeai: what an AI does towards you waits for its words (voice/say.h A DEED WAITS FOR ITS WORDS). Everyone is at peace,
+// P5 at war with you; each deed is asked for by its test command. A model must answer: scripts/test/mockllm.py PORT LOG 0.3,
+// and in the ini llm_enabled=1,llm_url=http://127.0.0.1:PORT/v1/chat/completions,llm_decide=0 (with 1 the model decides some of them
+// itself). In the log each deed's line comes twice: as it is asked for ("# talk: P2 ... (threaten)") and "its words written",
+// there followed at once by the deed ("# diplomacy: P2 ... threatens") and the system line. Without a model (no server,
+// HTTP 400) the same with the fixed line; with llm_enabled=0 once, at once. Base ini random_map=Plains,map_scale=medium,
+// ai_count=5,seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1,block_observer=1,turbo=1,quit_minutes=12
+using aoai.game
+
+wait_until(30s)
+for p in [1, 2, 3, 4, 5, 6] {
+    give(p, 5000, resource.all)
+    for q in [1, 2, 3, 4, 5, 6] {
+        if p < q { cmd("neutral {p} {q} neutral") }
+    }
+}
+cmd("neutral 1 5 enemy")
+wait_until(2min)
+diplo("threaten 2 1")                 // a threat: the tribute or war
+diplo("protect 3 1")                  // its protection
+wait_until(3min)
+diplo("break 4 1")                    // war
+wait_until(4min)
+cmd("neutral 1 6 allied")
+diplo("exit 6 1")                     // an alliance left
+wait_until(5min)
+treaty("offer 1 3 +gold:500 -wood:100")   // yours, answered by the rules: yes (a trade agreed has no line: at once)
+treaty("offer 1 6 +gold:3000 alliance")   // ... an alliance
+wait_until(6min)
+treaty("offer 1 3 -gold:300")         // ... no
+wait_until(7min)
+diplo("capitulate 4 1")               // gives in: what it says it gives is what the offer holds
+wait_until(8min)
+diplo("demand 5 1")                   // vassalage - and the war over before its words are there: nothing said and done
+cmd("neutral 1 5 neutral")
+wait_until(8.5min)
+cmd("neutral 1 5 enemy")
+diplo("demand 5 1")                   // ... and still at war
+wait_until(11min)
+cmd("neutral 1 6 neutral")
+diplo("offer 4 1 5")                  // an alliance against P5

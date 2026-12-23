@@ -1049,14 +1049,45 @@ internal void treaty_answer_seen(const struct treaty *t) {
     if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
 }
 
+// an AI's line to its answer (tr_decided's cases): 0 none; *third: the other side of a peace between others
+internal int tr_line(const struct treaty *t, int yes, int step, const struct treaty *counter, enum line_kind *k, ee_player **third) {
+    int ally = 0, peace = 0, vassal = 0, freed = tr_frees(t), threat = treaty_kind(t) == TK_THREAT;   // vassal: the asked AI becomes the proposer's; freed: the vassal set free in it
+    const struct treaty_item *with = mediated(t);
+    for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
+    for (int i = 0; i < t->n; i++) vassal |= t->item[i].kind == TI_VASSAL && t->item[i].by == t->to;
+    *third = NULL;
+    if (yes) {
+        if (with) {   // (mediate_agreed says it)
+            if (threat) *k = L_GIVE_IN_TO_THREAT;
+            else if (with->by == t->to) *k = L_ACCEPT_MEDIATION, *third = player_at(with->third);
+            else return 0;
+        } else if (ally) *k = L_ACCEPT_ALLIANCE;
+        else if (peace) *k = L_ACCEPT_PEACE;
+        else if (vassal) *k = L_ACCEPT_VASSALAGE;
+        else if (freed) *k = freed == t->to ? L_THEY_GRANT_FREEDOM : L_GRANT_FREEDOM;
+        else if (threat) *k = L_GIVE_IN_TO_THREAT;
+        else return 0;
+        return 1;
+    }
+    int human = !mod_ai(t->from) && step && !threat;
+    if (human && counter && counter->n) *k = L_COUNTER_OFFER;
+    else if (human && haggle_tired(t->to, t->from)) *k = L_REFUSE_DEAL_TIRED;
+    else if (with && with->by == t->to && !threat) *k = L_REFUSE_MEDIATION, *third = player_at(with->third);
+    else if (ally || peace) *k = ally ? L_REFUSE_ALLIANCE : L_REFUSE_PEACE;
+    else if (freed == t->from) *k = L_REFUSE_FREEDOM;
+    else if (threat) *k = L_DEFY_THREAT;
+    else if (human && vassal) *k = L_REFUSE_VASSALAGE;
+    else if (human) *k = step >= 4 ? L_REFUSE_DEAL_INSULTED : L_REFUSE_DEAL_LOW;
+    else return 0;
+    return 1;
+}
 // an AI's answer carried out (yes: accepted; words: the language model's are its answer, else its personality's line);
 // refused: step how far off it was (ai/haggle.c HG_*, 0: not for its worth), counter its own offer (NULL, n 0: none)
 internal void tr_decided(const struct treaty *t, int yes, int words, const char *refusal, const char *what, int step, const struct treaty *counter) {
     ee_player *pf = player_at(t->from), *pt = player_at(t->to);
     char line[800];
-    int ally = 0, peace = 0, vassal = 0, freed = tr_frees(t);   // vassal: the asked AI becomes the proposer's; freed: the vassal set free in it
-    for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
-    for (int i = 0; i < t->n; i++) vassal |= t->item[i].kind == TI_VASSAL && t->item[i].by == t->to;
+    ee_player *third;
+    enum line_kind k;
     if (yes) {
         g_tr_n[1]++;
         if (mediated(t)) { mediate_agreed(t, words); return; }   // (held for the third's answer)
@@ -1065,30 +1096,36 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
         if (treaty_kind(t) == TK_THREAT && mod_ai(t->to)) op_event(OP_GAVE_IN, t->to, t->from, -10, 0);   // (memory.c)
         snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
         tr_answer(t->from, t->to, line, 1, 0);
-        if (ally && !words) persona_say(pt, L_ACCEPT_ALLIANCE, pf, NULL);
-        else if (peace && !words) persona_say(pt, L_ACCEPT_PEACE, pf, NULL);
-        else if (vassal && !words) persona_say(pt, L_ACCEPT_VASSALAGE, pf, NULL);
-        else if (freed && !words) persona_say(pt, freed == t->to ? L_THEY_GRANT_FREEDOM : L_GRANT_FREEDOM, pf, NULL);
-        else if (treaty_kind(t) == TK_THREAT && !words) persona_say(pt, L_GIVE_IN_TO_THREAT, pf, NULL);
+        if (!words && tr_line(t, 1, step, counter, &k, &third)) persona_say(pt, k, pf, third);
         return;
     }
     g_tr_n[2]++;
     threat_refused(t);
     tr_answer(t->from, t->to, refusal, 0, 0);
-    int threat = treaty_kind(t) == TK_THREAT, human = !mod_ai(t->from) && step && !threat, own = human && counter && counter->n;
-    const struct treaty_item *with = mediated(t);
-    if (freed == t->from) freedom_refused(freed, t->to, threat ? -3 : -8);
-    if (words) ;
-    else if (own) persona_say(pt, L_COUNTER_OFFER, pf, NULL);
-    else if (human && haggle_tired(t->to, t->from)) persona_say(pt, L_REFUSE_DEAL_TIRED, pf, NULL);
-    else if (with && with->by == t->to && !threat) persona_say(pt, L_REFUSE_MEDIATION, pf, player_at(with->third));
-    else if (ally || peace) persona_say(pt, ally ? L_REFUSE_ALLIANCE : L_REFUSE_PEACE, pf, NULL);
-    else if (freed == t->from) persona_say(pt, L_REFUSE_FREEDOM, pf, NULL);
-    else if (threat) persona_say(pt, L_DEFY_THREAT, pf, NULL);
-    else if (human && vassal) persona_say(pt, L_REFUSE_VASSALAGE, pf, NULL);
-    else if (human) persona_say(pt, step >= 4 ? L_REFUSE_DEAL_INSULTED : L_REFUSE_DEAL_LOW, pf, NULL);
-    if (ally || peace) hist_refused(t->to, t->from);
+    int threat = treaty_kind(t) == TK_THREAT, asked = 0, own = !mod_ai(t->from) && step && !threat && counter && counter->n;
+    if (tr_frees(t) == t->from) freedom_refused(t->from, t->to, threat ? -3 : -8);
+    if (!words && tr_line(t, 0, step, counter, &k, &third)) persona_say(pt, k, pf, third);
+    for (int i = 0; i < t->n; i++) asked |= t->item[i].kind == TI_ALLIANCE || t->item[i].kind == TI_PEACE;
+    if (asked) hist_refused(t->to, t->from);
     if (own) haggle_send(counter);
+}
+// a proposal of the local player's an AI's rules have decided, its words being written (voice/say.h A DEED WAITS FOR ITS
+// WORDS): the answer goes out with them - the screen says "considers it" until then, as while a model decides
+internal struct tr_said { struct treaty t, counter; int on, yes, step; char line[800], what[600]; } g_tr_said[PLAYER_SLOTS];
+internal void tr_answer_again(ee_player *pl, const int *arg, uint32_t now) {
+    struct tr_said *s = &g_tr_said[pslot(player_get_index(pl))];
+    (void)arg;
+    if (!s->on) return;
+    s->on = 0;
+    const char *bad = s->yes ? treaty_check(&s->t) : NULL;
+    if (bad) {   // (things change in seconds)
+        char line[800];
+        g_tr_n[3]++;
+        snprintf(line, sizeof line, "%s: %s", word("ds_tr_impossible"), word(bad));
+        tr_answer(s->t.from, s->t.to, line, 0, 0);
+    } else tr_decided(&s->t, s->yes, 0, s->line, s->what, s->step, &s->counter);
+    if (g_log) fprintf(g_log, "# treaty: P%d's answer to P%d goes out at %.1f min, its words written: %s - %s\n", s->t.to, s->t.from, now / 60000.0, s->what,
+                       bad ? bad : s->yes ? "accepted" : "refused");
 }
 // the rules' answer to a proposal to an AI (every PC alike)
 internal void treaty_rules_answer(const struct treaty *t, const char *what) {
@@ -1115,9 +1152,21 @@ internal void treaty_rules_answer(const struct treaty *t, const char *what) {
         snprintf(thr, sizeof thr, " (the threat in it %.1f: believed %.0f%%, its cost %.0f, yield %.0f%%%s)", w, part[0] * 100, part[1],
                  part[2] * 100, part[3] != 0 ? " - it has paid lately: nothing" : "");
     }
-    tr_decided(t, s > 0, 0, line, what, step, &counter);
-    if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - score %.1f%s%s%s: %s\n", t->from, t->to, game_time() / 60000.0, what, s,
-                       thr, hard ? ", " : "", hard ? hard : "", s > 0 ? "accepted" : "refused");
+    int words = 0, waits = 0;
+    enum line_kind k;
+    ee_player *third;
+    if (say_may_wait(t->to, t->from) && tr_line(t, s > 0, step, &counter, &k, &third)) {
+        struct tr_said *w = &g_tr_said[t->to];
+        w->t = *t, w->counter = counter, w->on = 1, w->yes = s > 0, w->step = step;
+        os_strcpyn(w->line, line, sizeof w->line);
+        os_strcpyn(w->what, what, sizeof w->what);
+        waits = say_first(player_at(t->to), k, player_at(t->from), third, tr_answer_again, 0, 0, 0);
+        if (waits) tr_status(t->from, t->to, word("ds_tr_thinking"));
+        else w->on = 0, words = 1;   // (said, or its chance says nothing)
+    }
+    if (!waits) tr_decided(t, s > 0, words, line, what, step, &counter);
+    if (g_log) fprintf(g_log, "# treaty: P%d to P%d at %.1f min: %s - score %.1f%s%s%s: %s%s\n", t->from, t->to, game_time() / 60000.0, what, s,
+                       thr, hard ? ", " : "", hard ? hard : "", s > 0 ? "accepted" : "refused", waits ? " - as its words are written" : "");
 }
 // the local player's proposal to AI t->to put to its language model (llm_treaty), the rules' verdict as advice: 1 it
 // decides (g_tr_llm[t->to] waits for its answer), 0 the rules decide - no model deciding, or a refusal the rules call
@@ -1317,7 +1366,16 @@ internal const char *threat_wont(int ai, int j) {   // why AI ai can't threaten 
     char ask[64];
     return threat_treaty(ai, j, &t, &res, &share, ask);
 }
-// AI ai threatens j now: 1 made (answered at once by an AI, waiting for a human), 0 not - *why (may be NULL)
+// AI ai threatens j now: 1 made (answered at once by an AI, waiting for a human), 2 its words are being written (voice/say.h
+// A DEED WAITS FOR ITS WORDS), 0 not - *why (may be NULL)
+internal uint8_t g_threat_claims[PLAYER_SLOTS];   // [ai]: the threat whose words are being written is its claim's demand (ai/landclaim.c)
+internal void lc_demanded(int ai, int j, uint32_t now);
+internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **why);
+internal void threat_again(ee_player *pl, const int *arg, uint32_t now) {   // arg: whom, a bluff
+    int ai = pslot(player_get_index(pl)), j = arg[0], claims = g_threat_claims[ai];
+    g_threat_claims[ai] = 0;
+    if (!deed_refused(ai, arg[1] ? DEED_BLUFF : DEED_THREAT, j, 0, now) && threat_make(ai, j, now, arg[1], NULL) == 1 && claims) lc_demanded(ai, j, now);
+}
 internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **why) {
     struct treaty t;
     int res, share;
@@ -1326,13 +1384,13 @@ internal int threat_make(int ai, int j, uint32_t now, int bluff, const char **wh
     ee_player *pl = player_at(ai), *pj = no ? NULL : player_at(j);
     if (why) *why = no;
     if (no) return 0;
+    int claim = lc_ask(ai, j);   // (for the mine it claims of them: ai/landclaim.c)
+    claim = claim && (share || res == claim);
+    if (say_first(pl, claim ? L_THREATEN_OVER_MINE : L_THREATEN, pj, NULL, threat_again, j, bluff, 0)) return 2;
     g_tr_made.last[ai][j] = now ? now : 1;
     g_tr_made.bluff[ai][j] = (uint8_t)(bluff != 0);
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min threatens P%d (%s): %s or else war%s - its %s, power %.0f vs %.0f\n", ai,
                        now / 60000.0, j, mod_ai(j) ? "AI" : "human", ask, bluff ? " (a bluff)" : "", regard_role_key(ai, j), power_of(ai), power_of(j));
-    int claim = lc_ask(ai, j);   // (for the mine it claims of them: ai/landclaim.c)
-    claim = claim && (share || res == claim);
-    persona_say(pl, claim ? L_THREATEN_OVER_MINE : L_THREATEN, pj, NULL);
     if (claim) lc_asked(ai, now);
     treaty_proposed(&t);
     return 1;
@@ -1367,6 +1425,7 @@ internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const cha
     if (why) *why = no;
     if (no) return 0;
     int l = t.to;
+    if (say_first(player_at(ai), threat ? L_DEMAND_FREEDOM : L_ASK_FREEDOM, player_at(l), NULL, deed_again, !threat ? DEED_FREE : bluff ? DEED_FREE_BLUFF : DEED_FREE_THREAT, l, 0)) return 1;
     if (g_tr_free.asked[ai] < g_lord_since[ai]) g_tr_free.refused[ai] = 0;   // (another lord's)
     g_tr_free.asked[ai] = now ? now : 1;
     if (threat) g_tr_made.last[ai][l] = now ? now : 1, g_tr_made.bluff[ai][l] = (uint8_t)(bluff != 0);
@@ -1374,7 +1433,6 @@ internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const cha
                        "pays %d%%, refused %d times, its lord's opinion of it %.0f\n", ai, now / 60000.0, threat ? "threatens" : "asks", l, mod_ai(l) ? "AI" : "human",
                        !threat ? "" : bluff ? " or else war (a bluff)" : " or else war", regard_role_key(ai, l), g_opinion[ai][l], power_of(ai),
                        side_power(l, ai), g_tr_share.pct[ai][l], g_tr_free.refused[ai], g_opinion[l][ai]);
-    persona_say(player_at(ai), threat ? L_DEMAND_FREEDOM : L_ASK_FREEDOM, player_at(l), NULL);
     treaty_proposed(&t);
     return 1;
 }
@@ -1390,6 +1448,12 @@ internal int freedom_due(int ai) {
 // THREAT_ANSWER_MS); refused, the AI leaves at its next minute (leave_due) unless it bluffed. Nothing a could leave:
 // the same treaty is the alliance left at once (a declaration). Lines give_ultimatum, leave_ally_over_enemy ({enemy}: the first
 // of them). 1 made, 0 not - *why (may be NULL)
+internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why);
+internal void ultimatum_again(ee_player *pl, const int *arg, uint32_t now) {   // arg: the ally, the enemies (a bit each), a bluff
+    int ai = pslot(player_get_index(pl)), a = arg[0], who[PLAYER_SLOTS], n = 0;
+    for (int e = 1; e < PLAYER_SLOTS; e++) if (arg[1] >> e & 1 && player_at(e) && !is_out(player_at(e)) && at_war(ai, e) && allied_with(a, e)) who[n++] = e;
+    if (n && !is_vassal(ai) && allied_with(ai, a)) ultimatum_make(ai, a, who, n, now, arg[2], NULL);
+}
 internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, int bluff, const char **why) {
     ee_player *pl = player_at(ai), *pa = a > 0 && a < PLAYER_SLOTS ? player_at(a) : NULL;
     const char *no = NULL, *bad;
@@ -1412,6 +1476,9 @@ internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, 
     else if ((bad = treaty_check(&t)) != NULL) no = word(bad);
     if (why) *why = no;
     if (no) return 0;
+    int all = 0;
+    for (int i = 0; i < n; i++) all |= 1 << who[i];
+    if (say_first(pl, asks ? L_GIVE_ULTIMATUM : L_LEAVE_ALLY_OVER_ENEMY, pa, player_at(asks ? t.item[0].third : who[0]), ultimatum_again, a, all, bluff)) return 1;
     g_tr_made.last[ai][a] = now ? now : 1;
     g_tr_made.bluff[ai][a] = (uint8_t)(asks && bluff);
     if (g_log && asks)
@@ -1421,7 +1488,6 @@ internal int ultimatum_make(int ai, int a, const int *who, int n, uint32_t now, 
     else if (g_log)
         fprintf(g_log, "# diplomacy: allies: P%d at %.1f min leaves its alliance with P%d, allied with its enemy P%d (not P%d's to leave; "
                 "opinion %.0f, its %s)\n", ai, now / 60000.0, a, who[0], a, g_opinion[ai][a], regard_role_key(ai, a));
-    persona_say(pl, asks ? L_GIVE_ULTIMATUM : L_LEAVE_ALLY_OVER_ENEMY, pa, player_at(asks ? t.item[0].third : who[0]));
     treaty_proposed(&t);
     return 1;
 }
@@ -1534,6 +1600,8 @@ internal void treaty_new_game(void) {
     memset(g_tr_n, 0, sizeof g_tr_n);
     memset(g_tr_pend, 0, sizeof g_tr_pend);
     memset(g_tr_llm, 0, sizeof g_tr_llm);
+    memset(g_tr_said, 0, sizeof g_tr_said);
+    memset(g_threat_claims, 0, sizeof g_threat_claims);
     memset(&g_tr_threat, 0, sizeof g_tr_threat);
     memset(&g_tr_made, 0, sizeof g_tr_made);
     memset(&g_tr_free, 0, sizeof g_tr_free);

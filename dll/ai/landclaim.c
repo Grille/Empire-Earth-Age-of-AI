@@ -293,6 +293,12 @@ internal int lc_target(int ai) {
     unsigned t = ter_near(c->x, c->y);
     return t < (unsigned)g_ter.n ? (int)t : -1;
 }
+// its claim on j has become a demand (ai/treaty.c threat_make)
+internal void lc_demanded(int ai, int j, uint32_t now) {
+    if (g_lc[ai].demands < 60000) g_lc[ai].demands++;
+    if (g_lc[ai].eased != (now ? now : 1)) g_lc[ai].told |= LC_DEMANDED;   // (also one for another resource: they had none of it)
+    if (g_log) fprintf(g_log, "# claim: P%d at %.1f min: its claim on P%d's %s mine becomes a demand (%d)\n", ai, now / 60000.0, j, k_trade_res[g_lc[ai].res], g_lc[ai].demands);
+}
 // its move of the minute (1: a demand made) - what it owes by a threat refused goes first
 internal int lc_demand(ee_player *pl, int ai, uint32_t now) {
     double chance, bl = 0;
@@ -302,10 +308,10 @@ internal int lc_demand(ee_player *pl, int ai, uint32_t now) {
     if (g_lc[ai].ripe < 60000) g_lc[ai].ripe++;
     if ((double)(rnd_game32() % 100000u) >= chance) return 0;
     if (persona_value(pl, player_at(j), "attitude.bluff", &bl, NULL, 0) != 1) bl = 0;
-    if (!threat_make(ai, j, now, (double)(rnd_game32() % 1000u) < bl * 1000, NULL)) return 0;
-    if (g_lc[ai].demands < 60000) g_lc[ai].demands++;
-    if (g_lc[ai].eased != (now ? now : 1)) g_lc[ai].told |= LC_DEMANDED;   // (also one for another resource: they had none of it)
-    if (g_log) fprintf(g_log, "# claim: P%d at %.1f min: its claim on P%d's %s mine becomes a demand (%d)\n", ai, now / 60000.0, j, k_trade_res[g_lc[ai].res], g_lc[ai].demands);
+    int made = threat_make(ai, j, now, (double)(rnd_game32() % 1000u) < bl * 1000, NULL);
+    if (!made) return 0;
+    if (made == 2) g_threat_claims[ai] = 1;   // (as its words are written)
+    else lc_demanded(ai, j, now);
     return 1;
 }
 internal void lc_new_game(void) { memset(g_lc, 0, sizeof g_lc); }

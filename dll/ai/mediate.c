@@ -374,6 +374,9 @@ internal void mediate_make(ee_player *pl, int m, int p, int q, int paid, uint32_
     g_veto_quiet = 0;
     if (why) return;
     const struct treaty *t = first == p ? &tp : &tq, *u = first == p ? &tq : &tp;
+    int losing = side_power(p, q) < side_power(q, p), what_deed = paid ? DEED_SELL_PEACE : DEED_ASK_PEACE;
+    if (say_first(pl, paid && first == p && losing ? L_SELL_PEACE : !paid && first == q && losing ? L_ASK_PEACE_FOR_FRIEND : L_ARRANGE_PEACE,
+                  player_at(first), player_at(u->to), deed_again, what_deed, p, q)) return;
     int lo = p < q ? p : q, hi = p < q ? q : p, a = first, b = u->to;
     g_mediate.tried[lo][hi] = now ? now : 1;
     if (g_mediate.failed[lo][hi] < 250) g_mediate.failed[lo][hi]++;   // (until the peace is made: mediate_done)
@@ -382,12 +385,10 @@ internal void mediate_make(ee_player *pl, int m, int p, int q, int paid, uint32_
     g_mediate.sale[m][a] = (uint8_t)paid;
     treaty_text(t, what, sizeof what);
     treaty_text(u, then, sizeof then);
-    int losing = side_power(p, q) < side_power(q, p);
     if (g_log) fprintf(g_log, "# mediate: P%d at %.1f min asks P%d (%s) for peace with P%d%s: %s; then P%d (%s): %s - P%d (%s) its %s, P%d its %s; "
                        "power %.0f and %.0f, %u units lost between the two in %d minutes\n", m, now / 60000.0, a, mod_ai(a) ? "AI" : "human", b,
                        paid ? ", for a fee" : "", what, b, mod_ai(b) ? "AI" : "human", then, p, losing ? "losing" : "winning", regard_role_key(m, p), q,
                        regard_role_key(m, q), side_power(p, q), side_power(q, p), fought_within(p, q, QUIET_MIN), QUIET_MIN);
-    persona_say(pl, paid && a == p && losing ? L_SELL_PEACE : !paid && a == q && losing ? L_ASK_PEACE_FOR_FRIEND : L_ARRANGE_PEACE, player_at(a), player_at(b));
     treaty_proposed(t);
 }
 // diplo mediate M P Q [paid]: AI M ends the war of P and Q now, for P's sake or for a fee of P's; the clocks are not asked. 1: args were this

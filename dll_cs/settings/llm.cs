@@ -73,7 +73,8 @@ class llm
     /// the model isn't told who is human: you are "another leader in this game" like every AI (1), or the human player (0)
     [advanced]
     bool llm_equal = false;
-    /// seconds a line may wait for the model (2..120), else the fixed line
+    /// seconds a line may wait for the model (2..120), else the fixed line - an offer, threat or declaration of war to
+    /// you waits with it (single player)
     [advanced, range(0, 1000000)]
     int llm_timeout = 20;
     enum fallback_choice

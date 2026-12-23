@@ -21,6 +21,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   the other side would agree; nothing is paid before the peace is made. No answer within 3 minutes, or refusing to buy,
   costs you nothing; turning down a plea for a friend costs a little goodwill.
 - **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
+- **Words and deeds together:** with a language model on, a computer player's offer, threat or declaration of war used to
+  reach you seconds before its own words for it. Now it writes the words first and acts as they appear, if it still can;
+  the same goes for the answers it gives by its rules. If the model fails or takes too long, the ready-made line comes with the
+  deed. In multiplayer nothing waits.
 - **For personalities:** the value `attitude.mediate` (what a request from them adds to the will for peace), the `memory`
   kinds `mediated` and `broke_mediated`, the lines `accept_mediation` and `refuse_mediation` (`{enemy}` the other side).
   For making peace between others: the deed `me.settle_war(p, q)` (`me.settle_war(p, q, true)` for a fee), the values

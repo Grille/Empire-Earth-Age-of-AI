@@ -136,8 +136,8 @@ internal void peace_propose(ee_player *pl, int ai, int j, uint32_t now) {
     ee_player *pj = player_at(j);
     float score = peace_score(pl, ai, j, now) + peace_quiet(pl, ai, j, now);   // (the log's)
     const char *war = war_quiet_why(ai, j, now) ? "a war still fought" : "a quiet war";   // (a personality's rules may offer peace in either)
+    if (say_first(pl, L_OFFER_PEACE, pj, NULL, deed_again, DEED_PEACE, j, 0)) return;
     g_offer_last[ai][j] = now ? now : 1;
-    persona_say(pl, L_OFFER_PEACE, pj, NULL);
     if (!mod_ai(j)) {   // a human: it stands (diplo.c STANDING OFFERS)
         g_offer_t[ai][j] = now ? now : 1;
         g_offer_kind[ai][j] = 4;
@@ -202,8 +202,8 @@ internal const char *protect_refused(int ai, int j, uint32_t now) {
 internal void protect_offer(ee_player *pl, int ai, int j, uint32_t now) {
     ee_player *pj = player_at(j);
     int share = share_asked(ai, j, "attitude.demand_share");
+    if (say_first(pl, L_OFFER_PROTECTION, pj, NULL, deed_again, DEED_PROTECT, j, 0)) return;
     g_demand_last[ai][j] = now ? now : 1;
-    persona_say(pl, L_OFFER_PROTECTION, pj, NULL);
     if (!mod_ai(j)) {   // a human: it stands (diplo.c STANDING OFFERS)
         char pct[8];
         snprintf(pct, sizeof pct, "%d%%", share);

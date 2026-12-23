@@ -84,7 +84,7 @@ internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now)
 }
 // asked for by its personality (game_script/relations.c): 1 it will be done, 0 it can't be
 internal int deed_ask(int ai, int what, int j, int vs) {
-    if (deed_refused(ai, what, j, vs, game_time()) || g_deeds.what[ai][j]) return 0;
+    if (deed_refused(ai, what, j, vs, game_time()) || g_deeds.what[ai][j] || say_waits(ai, j)) return 0;   // (the last one's words are being written)
     g_deeds.what[ai][j] = (uint8_t)what;
     g_deeds.vs[ai][j] = (uint8_t)vs;
     return 1;
@@ -103,20 +103,29 @@ internal void deed_war(ee_player *pl, int ai, int j, uint32_t now) {
         betray_now(pl, ai, j, now);
     } else peace_break(pl, ai, j, now, 0);
 }
+internal void deed_do(ee_player *pl, int ai, int what, int j, int vs, uint32_t now) {
+    if (what == DEED_WAR) deed_war(pl, ai, j, now);
+    else if (what == DEED_LEAVE) exit_now(pl, ai, j, now);
+    else if (what == DEED_ALLY) { if (!llm_propose(ai, j, P_ALLY, vs, now)) offer_alliance(ai, j, vs, now); }   // (the model decides: towards the local player)
+    else if (what == DEED_DEMAND) demand_vassalage(ai, j, now);
+    else if (what == DEED_PEACE) peace_propose(pl, ai, j, now);
+    else if (what == DEED_PROTECT) protect_offer(pl, ai, j, now);
+    else if (what == DEED_ASK_PEACE || what == DEED_SELL_PEACE) mediate_make(pl, ai, j, vs, what == DEED_SELL_PEACE, now);
+    else if (what >= DEED_FREE) freedom_make(ai, now, what != DEED_FREE, what == DEED_FREE_BLUFF, NULL);
+    else threat_make(ai, j, now, what == DEED_BLUFF, NULL);
+}
+internal void deed_again(ee_player *pl, const int *arg, uint32_t now) {   // its words are here: does it still stand?
+    int ai = pslot(player_get_index(pl));
+    const char *no = deed_refused(ai, arg[0], arg[1], arg[2], now);
+    if (!no) deed_do(pl, ai, arg[0], arg[1], arg[2], now);
+    else if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min leaves a deed towards P%d undone, its words written: %s\n", ai, now / 60000.0, arg[1], no);
+}
 internal void deeds_do(ee_player *pl, int ai, uint32_t now) {
     for (int j = 1; j < PLAYER_SLOTS; j++) {
         int what = g_deeds.what[ai][j], vs = g_deeds.vs[ai][j];
         g_deeds.what[ai][j] = g_deeds.vs[ai][j] = 0;
         if (!what || deed_refused(ai, what, j, vs, now)) continue;   // (another deed of this second changed it)
-        if (what == DEED_WAR) deed_war(pl, ai, j, now);
-        else if (what == DEED_LEAVE) exit_now(pl, ai, j, now);
-        else if (what == DEED_ALLY) { if (!llm_propose(ai, j, P_ALLY, vs, now)) offer_alliance(ai, j, vs, now); }   // (the model decides: towards the local player)
-        else if (what == DEED_DEMAND) demand_vassalage(ai, j, now);
-        else if (what == DEED_PEACE) peace_propose(pl, ai, j, now);
-        else if (what == DEED_PROTECT) protect_offer(pl, ai, j, now);
-        else if (what == DEED_ASK_PEACE || what == DEED_SELL_PEACE) mediate_make(pl, ai, j, vs, what == DEED_SELL_PEACE, now);
-        else if (what >= DEED_FREE) freedom_make(ai, now, what != DEED_FREE, what == DEED_FREE_BLUFF, NULL);
-        else threat_make(ai, j, now, what == DEED_BLUFF, NULL);
+        deed_do(pl, ai, what, j, vs, now);
     }
 }
 // AI ai's update (diplo_tick): what its handlers asked for since the last, then its second

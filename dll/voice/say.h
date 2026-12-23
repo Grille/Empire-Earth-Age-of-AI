@@ -43,6 +43,18 @@ internal void chat_stance_line(ee_player *pl, int stance);   // the game's own l
 internal void system_line(const char *text, int ms);
 internal void line_plain(char *out, size_t cap, const char *text);   // a system line's text without its colour marks (chat.c)
 internal int persona_say(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third);   // a situation's line
+// A DEED WAITS FOR ITS WORDS (the player 2026-12-23: "maybe watever action or offer the ai want to do only activates once
+// the text is written? (or it failed and the fixed line is used)" - with a language model the system message of an offer
+// or a declaration came seconds before the AI's own words for it). What an AI does towards the player at this PC says its line by
+// say_first, before anything of it is done: 1 - its words are being written, the caller leaves without a trace; as
+// they come, or fail to (the fixed line then), again(pl, arg, now) looks whether the deed still stands and does it
+// anew, and say_first says them there. 0 - said (or the line's own chance says nothing), go on: no model, another player's ear,
+// multiplayer (each PC has words of its own: a deed can't wait for them).
+typedef void (*say_again_fn)(ee_player *pl, const int *arg, uint32_t now);
+internal int say_first(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third, say_again_fn again, int a, int b, int c);
+internal int say_waits(int ai, int to);   // a deed of ai's towards player to waits for its words (voice/llm.c)
+internal int say_may_wait(int ai, int to);   // ... would, asked now
+internal int say_written(enum line_kind k);   // in say_first's `again`: the words written for situation k are to be said now
 internal void persona_second(ee_player *pl, ee_player *enemy, double seconds);   // its on_second(): what it does of its own accord (ai/deeds.c)
 internal void persona_attack(ee_player *pl, ee_player *target);   // the game's attack wave sets out (attack.c's route hook)
 internal void persona_attack_launched(unsigned ai);

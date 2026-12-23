@@ -1655,6 +1655,8 @@ internal void line_show(ee_player *pl, enum line_kind k, ee_player *other, const
 // the language model's words for the next line, instead of one of the personality's (a move it decided, llm.c
 // llm_apply - its line is already written): said as it is, whatever the line's chance or cooldown
 internal const char *g_say_instead;
+internal int g_say_kind = -1;   // the situation g_say_instead was written for (-1: whichever comes)
+internal struct say_deed { say_again_fn again; int arg[3]; } g_say_deed;   // say_first's, for the request llm_line makes (it takes it)
 
 // PERSONALITY STATE: a personality is a class, each AI that plays it an instance - its fields (name: type at the
 // top of its file and of its layers', its own first) made at the AI's first step in a game (persona_tick), from the
@@ -2036,13 +2038,14 @@ internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other,
     if (!pl || !g_ai_talk || (player_get_out(pl) && k != L_DEFEATED && k != L_SURRENDER)) return 0;
     unsigned idx = pslot(player_get_index(pl));
     uint32_t now = game_time();
-    if (g_say_instead) {
+    if (g_say_instead && (g_say_kind < 0 || g_say_kind == (int)k)) {
         const char *t = g_say_instead;
         g_say_instead = NULL;
         line_show(pl, k, other, t);
         llm_heard(pl, other, t);
         g_talk_last[idx][k] = g_talk_any[idx] = now ? now : 1;
-        if (g_log) fprintf(g_log, "# talk: P%u at %.1f min (%s, the model's words): %s\n", idx, now / 60000.0, k_lines[k].key, t);
+        if (g_log) fprintf(g_log, "# talk: P%u at %.1f min (%s, %s): %s\n", idx, now / 60000.0, k_lines[k].key,
+                           g_say_kind < 0 ? "the model's words" : "its words written", t);
         return 1;
     }
     if (g_talk_any[idx] && now - g_talk_any[idx] < 3000 && k_lines[k].chance < 100) return 0;
@@ -2080,6 +2083,23 @@ internal int persona_say_line(ee_player *pl, enum line_kind k, ee_player *other,
                        kk != (int)k ? " as " : "", kk != (int)k ? k_lines[kk].key : "", p == &g_computer ? ", mod/computer.eeai" : "",
                        heard ? "" : along ? ", read along" : ", not for the player", buf);
     return 1;
+}
+
+// say.h A DEED WAITS FOR ITS WORDS
+internal int say_written(enum line_kind k) { return g_say_instead && g_say_kind == (int)k; }
+internal int say_first(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third, say_again_fn again, int a, int b, int c) {
+    int ai = pslot(player_get_index(pl)), to = other ? pslot(player_get_index(other)) : -1;
+    if (g_say_instead || to < 0 || !say_may_wait(ai, to)) {
+        if (!g_say_instead && to >= 0 && say_waits(ai, to)) return 1;   // (one at a time; its rules ask again)
+        persona_say(pl, k, other, third);
+        return 0;
+    }
+    g_say_deed = (struct say_deed){ again, { a, b, c } };
+    persona_say_line(pl, k, other, third);
+    int waits = !g_say_deed.again;
+    g_say_deed.again = NULL;
+    if (!waits) persona_on(pl, k, other, third);   // (its handler: with the deed)
+    return waits;
 }
 
 // an attack sets out against target: the threat to them (announce_attack, heard by them only) and the news for the AI's

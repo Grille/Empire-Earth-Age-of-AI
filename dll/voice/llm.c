@@ -12,7 +12,8 @@
 //    match the rules.
 // A worker thread posts the requests (WinHTTP), one at a time; answers are shown at the next simulation step
 // (llm_tick, control.c), each AI's in the order it said them (at most 3 waiting per AI, else the fixed line). A line waits at most [llm] llm_timeout seconds (queue + answer), else the fixed line shows;
-// while the server can't be reached (for 60 s after a failed connection) fixed lines show at once and the chat gets
+// What an AI does towards the local player waits for its line (say.h A DEED WAITS FOR ITS WORDS): the two come together.
+// While the server can't be reached (for 60 s after a failed connection) fixed lines show at once and the chat gets
 // no answer - a system line says so once per game. Only on the local PC: in multiplayer each PC asks its own model
 // (or none). personality character= in a personality file: a few words about it for the model.
 // DECIDE ([llm] llm_decide=1, default 0; single player, not in scenarios, not with fixed teams): the model makes the AI's
@@ -121,6 +122,8 @@ struct llm_job {
     char *body;          // the request (JSON, malloc'd)
     char fixed[256];     // the fixed line (lines)
     int to_name;         // a line to the player j->to alone (lines)
+    int kind;            // its situation (lines)
+    struct say_deed deed;   // what waits for it (say.h A DEED WAITS FOR ITS WORDS; again NULL: nothing)
     char must[6][48];    // what the answer must contain (lines)
     int nmust;
     char speaker[48];    // its name (the worker reads no game state)
@@ -908,16 +911,19 @@ done:
     }
 }
 #endif
+// which goes first: what the game waits for - an answer to the local player, a decision, a deed (say.h A DEED WAITS FOR ITS
+// WORDS) -, then the other lines he hears, then the talks between AIs
+internal int llm_rank(const struct llm_job *j) { return j->talk ? 0 : j->chat || j->decide || j->deed.again ? 2 : 1; }
 internal OS_THREAD(llm_worker, arg) {
     (void)arg;
     for (;;) {
         os_event_wait(g_llm_event, 1000);
         for (;;) {
             struct llm_job *j = NULL;
-            for (int i = 0; i < LLM_JOBS; i++) {   // the oldest queued one - the local player's before talks between AIs
+            for (int i = 0; i < LLM_JOBS; i++) {   // the oldest queued one of the highest rank
                 struct llm_job *c = &g_llm_jobs[i];
                 if (c->state != J_QUEUED) continue;
-                if (!j || (!c->talk && j->talk) || (!c->talk == !j->talk && (int)(c->seq - j->seq) < 0)) j = c;
+                if (!j || llm_rank(c) > llm_rank(j) || (llm_rank(c) == llm_rank(j) && (int)(c->seq - j->seq) < 0)) j = c;
             }
             if (!j) break;
             SET_STATE(j, J_RUNNING);
@@ -1175,9 +1181,30 @@ internal void llm_subst(char *out, int cap, const char *s, const struct xvars *v
     x_fill(out, cap, s, &c);
 }
 
+// say.h A DEED WAITS FOR ITS WORDS
+internal int say_waits(int ai, int to) {
+    for (int i = 0; i < LLM_JOBS; i++)
+        if (g_llm_jobs[i].state != J_FREE && g_llm_jobs[i].deed.again && g_llm_jobs[i].gen == g_llm_gen && g_llm_jobs[i].ai == ai && g_llm_jobs[i].to == to) return 1;
+    return 0;
+}
+internal int say_may_wait(int ai, int to) {
+    return !g_mp && to == own_player() && llm_ready() && g_llm_lines && !g_llm_bypass && !g_llm_rules && !spectating() && !say_waits(ai, to);
+}
+// the words of j's deed are here (say; its fixed line when the model failed): the deed, if it still stands
+internal void llm_deed(struct llm_job *j, ee_player *pl, const char *say) {
+    struct say_deed d = j->deed;
+    j->deed.again = NULL;   // (say_waits: no more)
+    g_say_instead = say;
+    g_say_kind = j->kind;
+    d.again(pl, d.arg, game_time());
+    if (g_say_instead && g_log) fprintf(g_log, "# llm: P%d's %s: not any more, nothing said and done\n", j->ai, k_lines[j->kind].key);
+    g_say_instead = NULL;
+    g_say_kind = -1;
+}
+
 // persona_say: a line the local player hears - 1 if the model says it (later), 0: show the fixed line now
 internal int llm_line(ee_player *pl, enum line_kind k, ee_player *other, ee_player *third, const char *fixed) {
-    if (g_llm_bypass || !llm_ready() || !g_llm_lines || !pl || spectating()) return 0;   // (no player to tell its words to)
+    if (g_llm_bypass || g_llm_rules || !llm_ready() || !g_llm_lines || !pl || spectating()) return 0;   // (no player to tell its words to)
     int ai = pidx(pl), h = own_player();
     int pending = 0;
     for (int i = 0; i < LLM_JOBS; i++) pending += g_llm_jobs[i].state != J_FREE && g_llm_jobs[i].ai == ai;
@@ -1188,6 +1215,7 @@ internal int llm_line(ee_player *pl, enum line_kind k, ee_player *other, ee_play
     j->ai = ai;
     j->to = other ? pidx(other) : -1;
     j->to_name = other && k_lines[k].aud == A_NAME;
+    j->kind = k;
     os_strcpyn(j->fixed, fixed, sizeof j->fixed);
     for (const char *s = fixed; *s && j->nmust < 5;) {   // every number of the fixed line
         if (*s >= '0' && *s <= '9') {
@@ -1213,6 +1241,8 @@ internal int llm_line(ee_player *pl, enum line_kind k, ee_player *other, ee_play
          keep, NULL);
     sb_msg(&b, "user", u);
     if (!b.p) return 0;
+    j->deed = g_say_deed;
+    g_say_deed.again = NULL;
     llm_queue(j, llm_finish(&b, 0, ai, h));
     return 1;
 }
@@ -1336,7 +1366,7 @@ internal int llm_propose_treaty(const struct llm_job *j, int ai, int h, char *wh
 internal uint32_t g_prop_no[PLAYER_SLOTS][P_N];   // [ai][move]: when the model last declined it
 internal int llm_propose(int ai, int h, int kind, int third, uint32_t now) {
     ee_player *pl = player_at(ai), *ph = player_at(h);
-    if (g_llm_rules || !pl || !ph || h != own_player() || !llm_deciding() || kind < 0 || kind >= P_N) return 0;
+    if (g_llm_rules || g_say_instead || !pl || !ph || h != own_player() || !llm_deciding() || kind < 0 || kind >= P_N) return 0;
     if (g_prop_no[ai][kind] && now - g_prop_no[ai][kind] < 600000) return 1;
     for (int i = 0; i < LLM_JOBS; i++)
         if (g_llm_jobs[i].state != J_FREE && g_llm_jobs[i].ai == ai && g_llm_jobs[i].decide == 3) return 1;
@@ -1410,7 +1440,9 @@ internal void llm_apply(struct llm_job *j, int ok) {
     if (j->decide == 4) {   // his treaty: accepted (accept_treaty) or refused, its words its answer; no answer: the rules
         char tw[600], e[900];
         int yes = ok && (j->act & TOOL_ACCEPT_TREATY);
+        g_llm_rules = !ok;   // (the rules' answer in its fixed line: the model has just failed)
         int r = treaty_llm_done(ai, ok ? yes : -1, ok && j->reply[0], tw, sizeof tw);
+        g_llm_rules = 0;
         if (g_llm_log && g_log) fprintf(g_log, "# llm: P%d decides on the treaty of P%d (%.1f s): %s - %s\n", ai, h, j->ms / 1000.0,
                                         r < 0 ? "none waits" : r == 3 ? "no answer, the rules decide" : r == 2 ? "not possible any more" :
                                         r ? "accepts" : "refuses", ok && j->reply[0] ? j->reply : "(no words)");
@@ -1983,7 +2015,8 @@ internal void llm_tick(void) {
             const char *say = ok ? j->reply : j->chat ? NULL : j->fixed;
             if (ok) g_llm_n_ok++; else if (j->state == J_FAILED) g_llm_n_fail++;
             if (!ok && !j->chat) g_llm_n_fixed++;
-            if (say) {   // every line shown here is one the local player hears
+            if (j->deed.again) llm_deed(j, pl, say);
+            else if (say) {   // every line shown here is one the local player hears
                 ee_player *to = j->to_name ? player_at(j->to) : NULL;
                 if (to && reads_along()) chat_line_to(pl, to, say, g_chat_ms);
                 else chat_line(pl, say, g_chat_ms);

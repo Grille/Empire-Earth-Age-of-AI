@@ -756,6 +756,11 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   peace in all 8; P4 gave in to the threat in 7 (no thanks for that), the peace with P6 came about in 6 (an alliance in the
   way, a war just declared); all 6 broken peaces were announced. An AI's view of who is strong changes only after
   REGARD_HOLD minutes: a threat a minute after the soldiers came weighed nothing.
+- What an AI does towards you waits for its words (voice/say.h A DEED WAITS FOR ITS WORDS): `tests/probes/words_first.eeai` (its
+  header has the ini and the stand-in for a model) - threat, protection, peace, war, an alliance left, a capitulation, a
+  demand and answers to your proposals, each in the log right after its line "its words written"; one demand is made pointless while
+  its words are written: "leaves a deed ... undone". 2026-12-23: 60 min of Plains with 5 AIs, seeds 1 and 2, no model: the
+  diplomacy's log lines the same as before; with the mock, seeds 1-3: 35 deeds came with their words.
 - An AI makes peace between two others (ai/mediate.c AN AI IN THE MIDDLE): `tests/probes/peacemaker.eeai` (its header has the
   ini). 2026-12-23, 6 EE and 2 AoC games: every deal's payments came out as proposed, straight from
   the one to the other, the fee to P4; P5, losing to your army, gave 1000 to 1900 for the peace in the 3 games that got that far; your refusal of a sale changed no opinion, an unanswered proposal was gone after 3

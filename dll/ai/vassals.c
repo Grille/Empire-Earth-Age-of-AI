@@ -101,6 +101,20 @@ internal const char *taking_refused(int lord, int v) {
     snprintf(why, sizeof why, "it would have to defend them against P%d, too strong for it", worst);
     return why;
 }
+// AI lord's offer to human o, at war with v, its vassal now: peace with v, or war with both (STANDING OFFERS)
+internal int truce_open(int x, int y, uint32_t now);   // below
+internal void truce_offer(ee_player *pl, int lord, int o, int v, uint32_t now);
+internal void truce_again(ee_player *pl, const int *arg, uint32_t now) {   // arg: o, v
+    int lord = pslot(player_get_index(pl));
+    if (g_lord[arg[1]] == lord && truce_open(arg[0], arg[1], now)) truce_offer(pl, lord, arg[0], arg[1], now);
+}
+internal void truce_offer(ee_player *pl, int lord, int o, int v, uint32_t now) {
+    if (say_first(pl, L_WARN_OFF_VASSAL, player_at(o), player_at(v), truce_again, o, v, 0)) return;
+    g_offer_t[lord][o] = now ? now : 1;   // (in place of any other of its)
+    g_offer_kind[lord][o] = 6;
+    g_offer_vs[lord][o] = (uint8_t)v;
+    block_line(o, sysf("vassal_truce", pl, player_at(o), player_at(v), NULL));
+}
 // v is lord's vassal since now: its contenders choose
 internal void vassal_contested(int v, int lord, uint32_t now) {
     ee_player *pl = player_at(lord), *pv = player_at(v);
@@ -110,7 +124,7 @@ internal void vassal_contested(int v, int lord, uint32_t now) {
         float odds, need;
         if (!contends(o, lord, v)) continue;
         int fights = contest_fights(o, lord, v, &odds, &need);
-        if (mod_ai(lord)) persona_say(pl, L_WARN_OFF_VASSAL, po, pv);
+        if (mod_ai(lord) && mod_ai(o)) persona_say(pl, L_WARN_OFF_VASSAL, po, pv);
         if (g_log) fprintf(g_log, "# vassals: P%d at %.1f min fights P%d, P%d's vassal now: %.2f times as strong as both, war from %.2f - %s\n", o,
                            now / 60000.0, v, lord, odds, need, !mod_ai(o) ? "asked" : fights ? "war with both" : "gives way");
         if (mod_ai(o)) {
@@ -119,12 +133,8 @@ internal void vassal_contested(int v, int lord, uint32_t now) {
             continue;   // (the peace: vassals_pass)
         }
         g_truce[o][v] = now ? now : 1;
-        if (mod_ai(lord)) {   // (STANDING OFFERS: in place of any other of its)
-            g_offer_t[lord][o] = now ? now : 1;
-            g_offer_kind[lord][o] = 6;
-            g_offer_vs[lord][o] = (uint8_t)v;
-        }
-        block_line(o, sysf("vassal_truce", pl, po, pv, NULL));
+        if (mod_ai(lord)) truce_offer(pl, lord, o, v, now);
+        else block_line(o, sysf("vassal_truce", pl, po, pv, NULL));
     }
 }
 // x and y are still at war though the lord of one of them is at peace: one is a human asked for peace with the other
