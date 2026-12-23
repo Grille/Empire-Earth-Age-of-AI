@@ -151,8 +151,13 @@ internal void sp_unload_one(ee_unit *u, void *ctx) {
 internal void sp_resigned(int pi, uint32_t now) {
     ee_player *pl = player_at(pi);
     if (!pl) return;
+    g_out_allies[pi] = 1;   // (who was its ally before: diplo.c's lines on its fall)
     for (int j = 1; j < nplayers(); j++)
-        if (j != pi && player_at(j)) { set_stance(pi, j, 1); set_stance(j, pi, 1); }
+        if (j != pi && player_at(j)) {
+            if (relation_of(j, pi) == REL_ALLIED) g_out_allies[pi] |= (player_set)1 << j;
+            set_stance(pi, j, 1);
+            set_stance(j, pi, 1);
+        }
     grid_each(sp_unload_one, &pi);
     // the damage of the last 10 minutes: now against the oldest snapshot at most 10 minutes old
     unsigned m = now / 60000;
@@ -290,7 +295,7 @@ internal void spoils_tick(void) {
     g_sp_seen = 1;
     if (roamers && (!g_sp_roam_t || now - g_sp_roam_t >= SP_ROAM_MS)) { g_sp_roam_t = now; sp_roam(now); }
 }
-internal void spoils_new_game(void) { memset(g_sp, 0, sizeof g_sp); g_sp_roam_t = 0; g_sp_seen = 0; g_sp_last = 0; }
+internal void spoils_new_game(void) { memset(g_sp, 0, sizeof g_sp); memset(g_out_allies, 0, sizeof g_out_allies); g_sp_roam_t = 0; g_sp_seen = 0; g_sp_last = 0; }
 internal void spoils_install(void) {
     g_spoils = g_set_ai[1].resign_spoils;
     int of = 0, ok = target_skip_add(sp_target_skip, &of);

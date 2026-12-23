@@ -1,0 +1,23 @@
+// vassal_out.eeai: a vassal that is out of the game (ai/spoils.c THE RESIGN sets it at war with everyone) is no traitor
+// (the player 2026-12-23: Lucius said "Poor Sir Gunther. Traitors so rarely age well." of his vassal, beaten by
+// another). P4 is P6's vassal from minute 1, P5 P2's ally; at 4 min both P4 and P5 give up. Nobody counts a betrayal
+// ("# diplomacy: P6 at ... min: P4 declared war on it (betrayal)" before; "its vassal P4 is out" now), and the
+// pings show no betrayals and the opinions as they were; P6 speaks of P4 and P2 of P5 as of a fallen friend ("(ally_defeated)",
+// before "(enemy_defeated)": the stances read after the war with everyone was set). Base ini random_map=Plains,map_scale=medium,ai_count=5,
+// seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1,quit_minutes=6.
+using aoai.game
+
+wait_until(1min)
+for p in [1, 2, 3, 4, 5, 6] {
+    for q in [1, 2, 3, 4, 5, 6] {
+        if p < q { cmd("neutral {p} {q} neutral") }
+    }
+}
+cmd("neutral 2 5 allied")
+treaty("vassal 4 6 25")
+wait_until(4min)
+ping("before: P6 of P4 {round(player(6).opinion(player(4)) * 100)}, P2 of P5 {round(player(2).opinion(player(5)) * 100)}")
+diplo("surrender 4")
+diplo("surrender 5")
+wait_until(5.5min)
+ping("after: P4's betrayals of P6 {player(4).betrayals(player(6))}, P5's of P2 {player(5).betrayals(player(2))}; P6 of P4 {round(player(6).opinion(player(4)) * 100)}, P2 of P5 {round(player(2).opinion(player(5)) * 100)}")

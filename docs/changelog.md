@@ -29,6 +29,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   with both and capitulate a minute later. Now only those it could ally with count. And a computer player no longer
   offers an alliance to someone it has just declared war on: it waits as long as its pride makes it wait for peace after
   a declaration against itself.
+- **A fallen vassal is no traitor:** a player who is out is set at war with everyone (so its last soldiers can roam).
+  The computer players took that for a war it declared: a lord counted its beaten vassal's fall as a betrayal, thought far
+  worse of it and called it a traitor ("Poor Sir Gunther. Traitors so rarely age well."), and its allies spoke of it as of
+  a fallen enemy. Now nobody counts it, and allies and lords say their line for a fallen friend.
 - **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
 - **Words and deeds together:** with a language model on, a computer player's offer, threat or declaration of war used to
   reach you seconds before its own words for it. Now it writes the words first and acts as they appear, if it still can;

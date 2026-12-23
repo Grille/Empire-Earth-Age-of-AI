@@ -757,6 +757,10 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   your 10 soldiers, P3 outgrew you), before and after: rebelled in 2, 3, 6 and in 2, 6 - there its opinion of P6 was -13 and -10
   (-6), one it could ally with; in 6 it made peace with P6. In 3 (-18, P6 its enemy: -10 more) it stays your vassal. After the
   ordered rebellion at 30 min `diplo may_ally 3 1 6`: "it declared war on them lately" until pride x 3 s (seed 3, pride 75: 34 min).
+- A player out is no traitor (ai/diplo.c hist_scan, diplo_tick, the defeat's line; the player 2026-12-23: Lucius called his beaten vassal
+  Gunther a traitor): `tests/probes/vassal_out.eeai` (its header has the ini). Seeds 1-2 before: P6 "P4 declared war on it (betrayal)",
+  P2 the same of its ally P5, a betrayal counted each, opinions -7 -> -73 and -9 -> -81, Lucius's traitor line; after (seeds 1-3): "its
+  vassal P4 is out", no betrayals, opinions as they were; the lord and the ally say ally_defeated, the neutral ones enemy_defeated.
 - A lord's help (ai/stations.c A VASSAL'S AID): `tests/probes/vassal_aid.eeai` (its header has the ini) - P3, P2's vassal, is attacked
   by 30 of P4's soldiers. 2026-12-23, seeds 1-6: P2's soldiers go there within 0.1 to 1.5 minutes and P3's land is clear 1 to 3 minutes
   later, in all; before, nobody came.

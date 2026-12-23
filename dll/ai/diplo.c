@@ -272,7 +272,9 @@ internal void hist_scan(uint32_t now) {
             if (hum_pair(x, y) && (!g_hum.set[x][y] || now < 15000)) { g_hum.set[x][y] = 1; g_hum.op[x][y] = sx ? -10.0f : 20.0f; }
             if (hum_pair(y, x) && (!g_hum.set[y][x] || now < 15000)) { g_hum.set[y][x] = 1; g_hum.op[y][x] = sy ? -10.0f : 20.0f; }
             if (ox < 0 || oy < 0) g_hist.since[x][y] = g_hist.since[y][x] = now < 15000 ? 0 : now;   // first seen
-            else {
+            else if (is_out(px) || is_out(py)) {   // one of them out: the war with everyone is the game's end of it (ai/spoils.c THE RESIGN), no deed of either - no betrayal (the player 2026-12-23: a fallen vassal was called a traitor)
+                if ((ox && oy ? 2 : ont ? 3 : !ox && !oy ? 1 : 0) != state) g_hist.since[x][y] = g_hist.since[y][x] = now;
+            } else {
                 // a betrayal: an alliance that had held 2 minutes (as the AI judges one - a peace broken at once is war;
                 // a neutral pair's peace is no alliance)
                 int held = !ox && !oy && !ont && now - g_hist.since[x][y] >= 120000;
@@ -1597,6 +1599,10 @@ internal int diplo_hurt(const ee_player *pl, int ai) {
     return n;
 }
 internal int g_sit_looked;   // AIs past their first look (bits; reset by diplo_new_game, not saved)
+// [p]: the players allied with p as it went out (bit 0: noted) - ai/spoils.c THE RESIGN sets it at war with
+// everyone before the AIs look: a lord or an ally would speak of its fallen friend as of an enemy (the player
+// 2026-12-23). Not saved: the look comes seconds later, a load's first look is quiet
+internal player_set g_out_allies[PLAYER_SLOTS];
 internal void diplo_situations(ee_player *pl, int ai, uint32_t now) {
     if (!g_sit.said_greeting[ai] && now >= 20000 + (uint32_t)ai * 4000u) {   // at the start only, not after a load
         g_sit.said_greeting[ai] = 1;
@@ -1638,7 +1644,7 @@ internal void diplo_situations(ee_player *pl, int ai, uint32_t now) {
         void *pj = player_at(j);
         int out = is_out(pj);
         if (out && !quiet && !(g_sit.was_out[ai] & (1 << j)) && pj && j != ai)
-            persona_say(pl, stance_of(pl, j) ? L_ENEMY_DEFEATED : L_ALLY_DEFEATED, pj, NULL);
+            persona_say(pl, (g_out_allies[j] & 1 ? !(g_out_allies[j] >> ai & 1) : stance_of(pl, j) != 0) ? L_ENEMY_DEFEATED : L_ALLY_DEFEATED, pj, NULL);
         if (out) g_sit.was_out[ai] |= 1 << j;
     }
 }
@@ -2352,13 +2358,18 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         g_own_prev[ai][j] = mine;
         // j turned hostile - not the AI's own war, both ways at once (TWO-SIDED RELATIONS: the war's record)
         int turned = g_diplo_seen[ai] && s && !g_diplo_prev[ai][j] && !war_begun_by((int)ai, j);
-        if (turned && g_lord[j] == (int)ai) {   // its vassal (a human: an AI's rebellion is declare_war's) turned on it: a vassal no longer
+        if (turned && g_lord[j] == (int)ai) {   // its vassal (a human: an AI's rebellion is declare_war's) turned on it, or is out: a vassal no longer
             g_lord[j] = 0;
-            if (g_log) fprintf(g_log, "# diplomacy: P%u at %.1f min: its vassal P%d turned on it - no longer its vassal\n", ai, now / 60000.0, j);
+            if (g_log) fprintf(g_log, "# diplomacy: P%u at %.1f min: its vassal P%d %s - no longer its vassal\n", ai, now / 60000.0, j, is_out(pj) ? "is out" : "turned on it");
         }
         if (turned && g_lord[ai] == j) {   // its lord turned on it: free
             g_lord[ai] = 0;
             if (g_log) fprintf(g_log, "# diplomacy: P%u at %.1f min: its lord P%d turned on it - no longer a vassal\n", ai, now / 60000.0, j);
+        }
+        if (turned && is_out(pj)) {   // out: at war with everyone by the game's end of it (ai/spoils.c THE RESIGN) - no war it declared, no betrayal
+            turned = 0;
+            g_ally_since[ai][j] = 0;
+            g_offer_t[ai][j] = 0;
         }
         if (turned) {
             int betrayal = g_ally_since[ai][j] && now - g_ally_since[ai][j] > 120000;
