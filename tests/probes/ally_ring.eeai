@@ -1,0 +1,29 @@
+// ally_ring.eeai: two allies' towns side by side - one ring round both, not two crossing ones (ringfit.c A TRUSTED
+// ALLY'S TOWN BESIDE IT; the player 2026-12-23, of his game's two allied rings 7 tiles apart, each round its own town
+// and running between the other's buildings: "wtf is that?"). Base ini random_map=Continental,ai_count=2,seed=101,
+// start_epoch=3,ai_diplomacy=0: P2 and P3 allied both ways from the start (trusted at once: diplo.c TRUST), and at 5 s a
+// town of P3's - a Town Center, six houses, a barracks and ten citizens - put down 16 tiles from P2's Capitol
+// towards P3's.
+// The log: "# ring:" lines "round N buildings (M more of trusted allies)", and the ground round P2's Capitol at
+// minutes 15, 30, 45 and 60 (P2's and P3's walls and plans: scripts/results/ringmap.py <log> <folder>).
+using aoai.game
+
+let p2 = player(2)
+let p3 = player(3)
+p2.ally(p3)
+p3.ally(p2)
+wait_until(5s)
+let tc = p2.units([unit.b_capitol, unit.b_town_center])[1].pos
+let t3 = p3.units([unit.b_capitol, unit.b_town_center])[1].pos
+let go = (t3 - tc) * (16.0 / distance(t3, tc))
+let at = vec(round(tc.x + go.x), round(tc.y + go.y))
+p3.spawn(unit.b_town_center, at, 1)
+for k in 0..6 { p3.spawn(unit.b_house, vec(at.x - 2 + k * 3, at.y + 6), 1) }
+p3.spawn(unit.b_barracks, vec(at.x + 6, at.y - 4), 1)
+p3.spawn(unit.citizen, vec(at.x, at.y + 3), 10)
+ping("ally_ring: P3's town at {at.x},{at.y}, P2's Capitol at {tc.x},{tc.y}")
+for m in [15, 30, 45, 60] {
+    wait_until(m * 1min)
+    cmd("ringmap 2 56 {tc.x} {tc.y}")
+    cmd("ringmap 3 56 {tc.x} {tc.y}")
+}

@@ -379,6 +379,7 @@ internal int fit_ungated(unsigned idx, int slot);
 internal int fit_mine_in(unsigned idx, int slot, int x, int y);
 internal void fit_clear(unsigned idx, int slot);
 internal int ally_untrusted(ee_player *pl, ee_player *o);   // diplo.c TRUST
+internal int trusts(int ai, int j);
 internal struct encl {
     ee_player *pl; uint32_t t, log_t; int island, tiles, walled;
     int nring; int16_t rx[ENCL_RING], ry[ENCL_RING];   // in build order
@@ -439,7 +440,7 @@ internal int tower_crowds(ee_player *pl, int x, int y) {   // ONE RING AN AREA: 
 internal ivec2 g_tn_main[PLAYER_SLOTS];   // TOWNS BY WORTH: the main town's anchor (the base point while there is none)
 internal int16_t g_tn_cl[2048];   // the last scan's building i: its town (-1: a tower)
 
-struct encl_scan { ee_player *pl; unsigned hc; int nb, enemy; ivec2 b[2048]; uint8_t bs[2048], btower[2048], bw[2048]; int16_t bt[2048]; int nd; ivec2 *d; int nfoe; ivec2 foe[8]; int neb; ivec2 *eb; };
+struct encl_scan { ee_player *pl; unsigned hc; int nb, enemy; ivec2 b[2048]; uint8_t bs[2048], btower[2048], bw[2048]; int16_t bt[2048]; int nd; ivec2 *d; int nfoe; ivec2 foe[8]; int neb; ivec2 *eb; int nab; ivec2 *ab; uint8_t *asz; };   // ab, asz: a trusted ally's buildings (ringfit.c A TRUSTED ALLY'S TOWN BESIDE IT)
 internal void encl_scan_unit(ee_unit *u, void *ctx) {   // own buildings and docks, an enemy building on the continent
     struct encl_scan *s = ctx;
     ee_unit_type *td = unit_get_type_data(u);
@@ -465,6 +466,11 @@ internal void encl_scan_unit(ee_unit *u, void *ctx) {   // own buildings and doc
     } else if (player_get_index(o) > 0 && ((is_enemy(s->pl, o) && seen_by(u, s->pl)) || ally_untrusted(s->pl, o))) {   // diplo.c TRUST: an ally not trusted yet as an enemy here
         if (area_id(p, 2) == s->hc) s->enemy = 1;
         list_add(s->eb, s->neb, p);   // the town ring keeps halfway to them
+    } else if (player_get_index(o) > 0 && !is_enemy(s->pl, o) && trusts((int)pslot(player_get_index(s->pl)), player_get_index(o)) && !is_tower_type(t)
+               && list_room(s->ab, s->nab + 1) && list_room(s->asz, s->nab + 1)) {   // a trusted ally's, not its towers (they stand on its ring's inside)
+        int sz = unit_type_get_size(td);
+        s->asz[s->nab] = (uint8_t)(sz < 1 ? 1 : sz > 16 ? 16 : sz);
+        s->ab[s->nab++] = p;
     }
 }
 internal int encl_walled(int x, int y);
@@ -575,6 +581,11 @@ internal float ring_work(unsigned idx, int r) {
     return w < 0.5f ? 0.5f : w > 4.0f ? 4.0f : w;
 }
 internal int tn_find(int16_t *par, int i) { while (par[i] != i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+internal int tn_gap(ivec2 a, int sa, ivec2 b, int sb) {   // the gap between two footprints (corner, side): the greater of its two ways, 0 touching
+    int gx = b.x > a.x + sa - 1 ? b.x - (a.x + sa - 1) : a.x > b.x + sb - 1 ? a.x - (b.x + sb - 1) : 0;
+    int gy = b.y > a.y + sa - 1 ? b.y - (a.y + sa - 1) : a.y > b.y + sb - 1 ? a.y - (b.y + sb - 1) : 0;
+    return gx > gy ? gx : gy;
+}
 // TOWNS BY WORTH: the towns of the scan (g_tn_cl), the slots given to the most valuable; the main town's anchor
 internal ivec2 ring_assign(struct encl_scan *s, unsigned idx, ivec2 base, uint32_t now) {
     static int16_t par[2048];
@@ -585,12 +596,8 @@ internal ivec2 ring_assign(struct encl_scan *s, unsigned idx, ivec2 base, uint32
     for (int i = 0; i < nb; i++) { par[i] = (int16_t)i; worth[i] = value[i] = sx[i] = sy[i] = cnt[i] = 0; loud[i] = 0; }
     for (int i = 0; i < nb; i++) {   // joined by gaps of RING_LINK at most
         if (s->btower[i]) continue;
-        int ax1 = s->b[i].x + s->bs[i] - 1, ay1 = s->b[i].y + s->bs[i] - 1;
         for (int j = i + 1; j < nb; j++) {
-            if (s->btower[j]) continue;
-            int x0 = s->b[j].x, y0 = s->b[j].y, x1 = x0 + s->bs[j] - 1, y1 = y0 + s->bs[j] - 1;
-            int gx = x0 > ax1 ? x0 - ax1 : s->b[i].x > x1 ? s->b[i].x - x1 : 0, gy = y0 > ay1 ? y0 - ay1 : s->b[i].y > y1 ? s->b[i].y - y1 : 0;
-            if (gx > RING_LINK || gy > RING_LINK) continue;
+            if (s->btower[j] || tn_gap(s->b[i], s->bs[i], s->b[j], s->bs[j]) > RING_LINK) continue;
             int a = tn_find(par, i), c = tn_find(par, j);
             if (a != c) par[c] = (int16_t)a;
         }
@@ -745,15 +752,16 @@ internal void encl_plan(ee_player *pl, unsigned idx, struct def_plan *p, uint32_
         else if (waited[idx] < 12) { waited[idx]++; e->t = now > 55000 ? now - 55000 : 1; return; }
     }
     static struct encl_scan s;
-    ivec2 *d0 = s.d, *eb0 = s.eb;   // the lists kept
+    ivec2 *d0 = s.d, *eb0 = s.eb, *ab0 = s.ab;   // the lists kept
+    uint8_t *asz0 = s.asz;
     memset(&s, 0, sizeof s);
-    s.d = d0; s.eb = eb0;
+    s.d = d0; s.eb = eb0; s.ab = ab0; s.asz = asz0;
     s.pl = pl; s.hc = hc;
     grid_each(encl_scan_unit, &s);
     ivec2 mt = ring_assign(&s, idx, b, now);   // TOWNS BY WORTH: the main town's land, not the start's
     if (area_id(mt, 2) && area_id(mt, 2) != hc) {   // scanned again for its land's enemies (the buildings the same)
         hc = area_id(mt, 2);
-        s.hc = hc; s.enemy = 0; s.nfoe = 0; s.nb = 0; s.nd = 0; s.neb = 0;
+        s.hc = hc; s.enemy = 0; s.nfoe = 0; s.nb = 0; s.nd = 0; s.neb = 0; s.nab = 0;
         grid_each(encl_scan_unit, &s);
     }
     b = mt;

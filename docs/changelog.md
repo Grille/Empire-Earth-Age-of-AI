@@ -53,6 +53,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **No fear of scout dogs:** a Canine Scout has no attack, but computer players took it for a soldier: in the early
   epochs their citizens left their work and hid behind a tower, their own scouts turned back, and their towns and outposts saw an
   enemy force. Now they carry on.
+- **Allies share one town wall:** when the towns of two allies stand close together, both computer players now plan one
+  wall round both towns and build on each other's pieces. Before, each walled its own town, and the two walls ran
+  across each other between the buildings. An ally of only a few minutes is still walled off, halfway between the towns,
+  until they trust each other. Walls that already stand stay.
 
 ### Combat
 
