@@ -138,6 +138,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My liege {enemy} has no war with you, {them}, and so neither have I. My sword is sheathed.",
         "{enemy} has spoken, {them}: the war between us is over. My {knights} will honour it.",
     ],
+    warn_off_vassal => [
+        "{enemy} has sworn to me, {them}, and I have sworn to protect them. Lower your sword, or cross it with mine.",
+        "My shield is before {enemy} now, {them}. I ask you for peace. If you will not have it, you will have me.",
+    ],
+    fight_over_vassal => [
+        "My quarrel with {enemy} is just, {them}, and your oath does not end it. Then I must fight you as well.",
+        "You put your shield before {enemy}, {them}. That is honourable. I will break it nonetheless.",
+    ],
+    give_up_vassal => [
+        "I yield {enemy} to you, {them}. It was my war, and it was no knightly thing to take its end from me.",
+        "My sword is sheathed, {them}. But my men bled for this, and the honour is yours. I will not forget it.",
+    ],
     offer_alliance => [
         oathbreaker ? [
             "{them}, you broke faith with me once. Still I offer my blade against {enemy} - do not make me regret it.",

@@ -15,7 +15,7 @@
 struct text_key { const char *key, *ph; };
 // k_sys: the system lines the player reads (mod/system.eeai)
 internal const struct text_key k_sys[] = {
-    { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "now_vassal", "" }, { "now_lord", "" }, { "vassal_ask_lord", "" }, { "vassal_war", "names" }, { "vassal_peace", "names" }, { "diplo_vassal", "" }, { "first_contact", "" }, { "offer_by_stance", "" },
+    { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "now_vassal", "" }, { "now_lord", "" }, { "vassal_ask_lord", "" }, { "vassal_truce", "" }, { "vassal_war", "names" }, { "vassal_peace", "names" }, { "diplo_vassal", "" }, { "first_contact", "" }, { "offer_by_stance", "" },
     { "block_peace", "ally" }, { "block_unity", "ally" }, { "veto_own", "ally" }, { "veto_block", "ally" },
     { "alliance_offer", "" }, { "capitulation", "tribute" }, { "peace_offer", "" }, { "protection_offer", "" }, { "protection_offer_share", "share" }, { "vassal_demand", "" }, { "vassal_demand_share", "share" }, { "tribute_sent", "tribute" }, { "spoils_share", "tribute" }, { "spoils_resented", "" },
     { "victory_vassals", "" }, { "victory_none", "" }, { "victory_not_yet", "names" }, { "chat_unread", "" },

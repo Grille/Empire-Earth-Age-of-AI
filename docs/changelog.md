@@ -294,6 +294,15 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   word, which looked like a war of its own. Now it tells you: that it is at war with you because its lord is - in other
   words if the two of you were allied until then - or that your war is over because its lord wants none. Personalities:
   the lines `war_as_vassal`, `war_on_ally_as_vassal` and `peace_as_vassal`, `{enemy}` the lord.
+- **Taking a vassal that others are fighting:** a player that became someone's vassal was at peace with everyone its new
+  lord was at peace with, so a capitulation to a third player ended your war without a word. Now the one who is fighting
+  the vassal chooses: peace with it, or war with its lord too. A computer player decides at once, by both sides'
+  strength, its character and how much of the fighting was its own, and says so. You are told, and get the lord's
+  proposal on the diplomacy screen: accept it for peace, refuse it for war with both; after 3 minutes without an answer it is
+  peace. A computer player no longer takes a vassal whose enemies are too strong for the two of them, and leaves one to
+  a friend who fought it more. Whoever fought the vassal expects a part of its tribute now, not only the lord's allies,
+  and thinks less of a lord that keeps it all. Personalities: the lines `warn_off_vassal`, `fight_over_vassal` and
+  `give_up_vassal`.
 - **Allies hold out together:** a computer player could ask you for an alliance against a stronger enemy and become that
   enemy's vassal seconds later, because it compared only its own strength with the enemy's. Now it counts the allies that
   fight the same enemy, and the enemy's allies against it, before it gives in; a loyal one holds out longer still. An

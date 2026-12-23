@@ -2462,6 +2462,16 @@ ds_in_demands = {
     pl = "żąda:",
     ru = "требует:",
 }
+ds_in_truce = {
+    en = "demands peace for",
+    de = "verlangt Frieden für",
+    fr = "exige la paix pour",
+    es = "exige la paz para",
+    it = "esige la pace per",
+    pt_br = "exige paz para",
+    pl = "żąda pokoju dla",
+    ru = "требует мира для",
+}
 ds_in_protects = {
     en = "offers you its protection:",
     de = "bietet Ihnen seinen Schutz an:",

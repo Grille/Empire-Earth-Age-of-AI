@@ -47,6 +47,10 @@ system = {
     vassal_war => "As a <vassal>vassal</vassal> of {lord} you are now at <war>war</war> with {names}.",
     // in braces: {me} (you) {lord} {names}
     vassal_peace => "As a <vassal>vassal</vassal> of {lord} you are now at <neutral>peace</neutral> with {names}.",
+    // a computer player (or another player) took someone as a vassal whom you are fighting: you choose
+    // in braces: {me} (the lord) {enemy} (the vassal)
+    vassal_truce => ("{enemy} is a <vassal>vassal</vassal> of {me} now. Your war with {enemy} ends in 3 minutes - or refuse, "
+        "and you are at <war>war</war> with {me} too."),
     // the diplomacy screen: a vassal's row, in its civilization's column (after the civilization's name, if any)
     // in braces: {me} {lord} {them} (you)
     diplo_vassal => "{lord == them ? word.vassal : word.vassal_of}",

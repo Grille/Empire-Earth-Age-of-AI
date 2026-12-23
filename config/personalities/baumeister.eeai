@@ -128,6 +128,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{enemy} wants no war with you, {them}, so I put down the rams. There is enough to build.",
         "Our war is over, {them}: {enemy} has decided it. I go back to my walls. They stay high.",
     ],
+    warn_off_vassal => [
+        "{enemy} stands under my roof now, {them}. Put down your rams, or bring them to my walls too.",
+        "I have to mend what you knocked down at {enemy}'s, {them}. Knock on it again, and I am at war with you.",
+    ],
+    fight_over_vassal => [
+        "I have not dragged my siege engines to {enemy}'s walls to turn back, {them}. Yours are next.",
+        "You put your roof over {enemy}, {them}? I know how to take a roof down.",
+    ],
+    give_up_vassal => [
+        "I did the digging at {enemy}'s, {them}, and you moved in. That is not how one builds a friendship.",
+        "Have {enemy}, {them}. I have walls of my own to look after. But I will not forget who laid the first stone.",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "You broke faith with me once, {them}. But {enemy} is the greater danger. Shall we try again?",

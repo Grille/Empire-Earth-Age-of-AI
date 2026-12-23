@@ -357,6 +357,18 @@ lines = {
         "Our lord {enemy} wants no war with you, {them}. Our soldiers stand down.",
         "{enemy} decides over war and peace for us now, {them}. Our war with you is over.",
     ],
+    warn_off_vassal => [
+        "{enemy} serves us now, {them}, and we protect what is ours. Leave them in peace, or face us too.",
+        "Your war with {enemy} is a war with us now, {them}. End it, or begin it.",
+    ],
+    fight_over_vassal => [
+        "{enemy} is ours to defeat, {them}, whoever they kneel to. Then it is war with you too.",
+        "You hide {enemy} from us, {them}? Then stand beside them and fight.",
+    ],
+    give_up_vassal => [
+        "Keep {enemy}, {them}. We fought for them, and you took them. We will remember.",
+        "We will not fight you over {enemy}, {them}. But that prize was ours.",
+    ],
     demand_vassalage => "You cannot win this war, {them}. Become our vassal, and it ends today.",
     accept_vassalage => "We yield, {them}. From now on we serve you.",
     refuse_vassalage => "We kneel to no one, {them}. The war goes on.",

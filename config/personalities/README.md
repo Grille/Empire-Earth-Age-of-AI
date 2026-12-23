@@ -339,7 +339,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `give_ultimatum` | your ally {them} is also allied with {enemy}, whom you are at war with, and you tell {them} to choose now: they end their alliance with {enemy}, or you end yours with them | {them} | always |  |  |
 | `leave_ally_over_enemy` | your ally {them} is also allied with {enemy}, whom you are at war with, and you have had enough: you end your alliance with {them} now - no war, but no allies any more | {them} | always |  |  |
 | `they_keep_spoils` | your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the prize for themselves: you resent it | {them} | always |  |  |
-| `pass_on_spoils` | {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them | {them} | always |  |  |
+| `pass_on_spoils` | {enemy} has just become your vassal and paid you a tribute; {them} fought {enemy} too, and you pass their share of the tribute on to them | {them} | always |  |  |
 | `end_alliance` | you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace | {them} | always |  |  |
 | `resent_lord` | you are the vassal of {them} and have come to resent it - your service, and what they take of your income, for too little in return: you let them know, without breaking with them yet | {them} | always | 900 s |  |
 | `complain_to_ally` | you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for minutes: you carry this war alone, and you tell {them} so | {them} | always | 900 s |  |
@@ -365,6 +365,9 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `war_as_vassal` | you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too, from now on - it was not your choice | {them} | always |  |  |
 | `war_on_ally_as_vassal` | you were allied with {them} until now, but you are the vassal of {enemy}, who is at war with {them}, and so you are at war with {them} too - it was not your choice | {them} | always |  | `war_as_vassal` |
 | `peace_as_vassal` | you are the vassal of {enemy}, who is not at war with {them}, and so your own war with {them} is over - it was not your choice | {them} | always |  |  |
+| `warn_off_vassal` | {enemy} is your vassal now and under your protection, but {them} is still fighting {enemy}: you tell {them} to make peace with {enemy}, or be at war with you too | {them} | always |  |  |
+| `fight_over_vassal` | you are fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you refuse, and you are at war with {them} too from now on | {them} | always |  |  |
+| `give_up_vassal` | you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make peace, for {them} is too strong for you, but you resent that they took what you fought for | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -1173,7 +1176,8 @@ What a role means for what the AI does is the `attitude` record: a number per de
   leave them - they are its lord or its vassals - it leaves without asking; its own vassal it orders out of them.
   One ultimatum to a player in 10 minutes; a vassal sends none.
 - `share_spoils` - one number, not by role: someone becomes the AI's vassal (a capitulation taken, a demand given in
-  to, a treaty), and allies of the AI that are at war with the vassal fought it too. Each such ally has a part: its
+  to, a treaty), and others fought it too: allies of the AI at war with the vassal, and players at peace with the AI that
+  fought it lately. Each of them ("ally" below) has a part: its
   kills of the vassal's and its losses to it, of the whole side's (units, a building 3; 5 at least). Of the tribute
   the vassal pays with it, the AI passes this share of each ally's part on at once (worked out with the ally;
   eeaimod's `=> 100% - greed`), with its line `pass_on_spoils` - you read "... sends you your share of the

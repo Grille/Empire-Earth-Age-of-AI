@@ -404,6 +404,15 @@ prompt = {
     // in braces: {them} {enemy}
     sit_peace_as_vassal => ("you are the vassal of {enemy}, who is not at war with {them}, and so your own war with {them} is over - it "
         "was not your choice"),
+    // in braces: {them} {enemy}
+    sit_warn_off_vassal => ("{enemy} is your vassal now and under your protection, but {them} is still fighting {enemy}: you tell {them} "
+        "to make peace with {enemy}, or be at war with you too"),
+    // in braces: {them} {enemy}
+    sit_fight_over_vassal => ("you are fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you refuse, "
+        "and you are at war with {them} too from now on"),
+    // in braces: {them} {enemy}
+    sit_give_up_vassal => ("you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make "
+        "peace, for {them} is too strong for you, but you resent that they took what you fought for"),
     // in braces: {them}
     sit_territory_taken => "you have taken a territory from {them}: their buildings there are gone, yours hold it now",
     // in braces: {them}
@@ -449,7 +458,7 @@ prompt = {
         "minutes: you carry this war alone, and you tell {them} so"),
     sit_they_keep_spoils => ("your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the "
         "prize for themselves: you resent it"),
-    sit_pass_on_spoils => ("{enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and "
+    sit_pass_on_spoils => ("{enemy} has just become your vassal and paid you a tribute; {them} fought {enemy} too, and "
         "you pass their share of the tribute on to them"),
     // in braces: {them}
     sit_resent_lord => ("you are the vassal of {them} and have come to resent it - your service, and what they take of "
@@ -527,6 +536,12 @@ prompt = {
     pair_war_on_ally_as_vassal => "{me}, the ally of {them} until now, is the vassal of {enemy} and is at war with {them} because {enemy} is",
     // in braces: {me} {them} {enemy}
     pair_peace_as_vassal => "{me} is the vassal of {enemy}, who is not at war with {them}: the war between {me} and {them} is over",
+    // in braces: {me} {them} {enemy}
+    pair_warn_off_vassal => "{me} protects its new vassal {enemy} and tells {them}, who fights {enemy}, to make peace or be at war with {me} too",
+    // in braces: {me} {them} {enemy}
+    pair_fight_over_vassal => "{me} goes on fighting {enemy}, the new vassal of {them}, and is at war with {them} too",
+    // in braces: {me} {them} {enemy}
+    pair_give_up_vassal => "{me} makes peace with {enemy}, the new vassal of {them}, and resents that {them} took what {me} fought for",
     // in braces: {me} {them}
     pair_territory_taken => "{me} has taken a territory from {them}",
     // in braces: {them} {me}
@@ -558,7 +573,7 @@ prompt = {
     pair_threaten_over_mine => "{me} demands {claim} of {them}, whose mine of it it covets, or else war",
     pair_complain_to_ally => "{me} is losing units to {enemy} and reproaches its ally {them} for not fighting its enemies",
     pair_they_keep_spoils => "{me} resents that its ally {them} alone took {enemy} as a vassal, though {me} fought {enemy} too",
-    pair_pass_on_spoils => "{me} passes a share of the tribute of its new vassal {enemy} on to its ally {them}, who fought {enemy} too",
+    pair_pass_on_spoils => "{me} passes a share of the tribute of its new vassal {enemy} on to {them}, who fought {enemy} too",
     // in braces: {me} {them}
     pair_resent_lord => "{me}, the vassal of {them}, lets its lord know that it resents its service and what {them} takes of its income",
     pair_end_alliance => "{me} ends its alliance with {them}, seeing no reason for it any more - no war, the two are at peace",

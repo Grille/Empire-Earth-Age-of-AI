@@ -63,6 +63,12 @@ peace or alliances. With the mod:
   whoever attacks a vassal is at war with its lord. That holds for you as a vassal too. A computer player's vassal
   tells whoever it is drawn into a war or a peace with that its lord is the reason. A vassal that turns on its
   lord is free, and so is one its lord attacks.
+- **A vassal someone else is fighting:** whoever fought a player in the last 10 minutes and is at peace with its new
+  lord chooses: peace with the vassal, or war with its lord too. An AI decides at once: its side's strength against
+  theirs, more willing the more aggressive it is, the more of the fighting was its own and the less it likes the lord. You
+  get a message and the lord's proposal (3 minutes: accepted or not answered it is peace, refused it is war with
+  both). Before it takes a vassal an AI looks at who would fight for it: too strong for the two of them, and it
+  doesn't; nor does it take one that a friend or protector of its fought more than it did.
 - **A vassal's freedom:** a vassal that has grown about as strong as its lord asks to be set free - the two stay allied,
   and the share it paid ends. If it dislikes its lord it threatens war and rebels when refused. You can free a vassal as a
   gift or for a price, and ask your own lord for your freedom, on the diplomacy screen.

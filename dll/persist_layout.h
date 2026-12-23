@@ -17,6 +17,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_diplo_answers", 0x81521E2EU },
     { "g_pressure", 0xDEAA4F93U },
     { "g_offer_kind", 0xC174A418U },
+    { "g_truce", 0xBFFBD285U },
     { "g_promise", 0x67E238DEU },
     { "g_capit_last", 0xEBE4AFD9U },
     { "g_demand_last", 0x50F3A366U },
@@ -283,6 +284,18 @@ internal void persist_era16_g_offer_kind(const uint8_t *p) {
     for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_offer_kind / sizeof g_offer_kind[0]; i0++) {
         for (size_t i1 = 0; i1 < sizeof (*o)[i0] / sizeof (*o)[i0][0] && i1 < sizeof g_offer_kind[i0] / sizeof g_offer_kind[i0][0]; i1++) {
             memcpy(&g_offer_kind[i0][i1], &(*o)[i0][i1], sizeof g_offer_kind[i0][i1]);
+        }
+    }
+    free(o);
+}
+typedef typeof(g_truce[0][0]) persist_era16_g_truce_t[(16)][(16)];
+internal void persist_era16_g_truce(const uint8_t *p) {
+    persist_era16_g_truce_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_truce / sizeof g_truce[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o)[i0] / sizeof (*o)[i0][0] && i1 < sizeof g_truce[i0] / sizeof g_truce[i0][0]; i1++) {
+            memcpy(&g_truce[i0][i1], &(*o)[i0][i1], sizeof g_truce[i0][i1]);
         }
     }
     free(o);
@@ -1056,6 +1069,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_diplo_answers", 16, 0xA2E720DEU, sizeof(persist_era16_g_diplo_answers_t), persist_era16_g_diplo_answers },
     { "g_pressure", 16, 0xAF91D55FU, sizeof(persist_era16_g_pressure_t), persist_era16_g_pressure },
     { "g_offer_kind", 16, 0xDB8FBC7CU, sizeof(persist_era16_g_offer_kind_t), persist_era16_g_offer_kind },
+    { "g_truce", 16, 0x0CB01079U, sizeof(persist_era16_g_truce_t), persist_era16_g_truce },
     { "g_promise", 16, 0xCE36D9B2U, sizeof(persist_era16_g_promise_t), persist_era16_g_promise },
     { "g_capit_last", 16, 0xEB68E59DU, sizeof(persist_era16_g_capit_last_t), persist_era16_g_capit_last },
     { "g_demand_last", 16, 0xA97F2182U, sizeof(persist_era16_g_demand_last_t), persist_era16_g_demand_last },

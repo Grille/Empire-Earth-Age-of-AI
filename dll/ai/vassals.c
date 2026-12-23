@@ -23,6 +23,29 @@
 // AN AI VASSAL SAYS SO to the one it is at war or at peace with now (the player 2026-12-22: "ai players need line for when
 // they are forced to change stance because of becoming a vassal"): war_as_vassal, war_on_ally_as_vassal to one that was
 // its ally until then, peace_as_vassal - {enemy} its lord. Without a word it looked like a war of its own.
+// A VASSAL SOMEONE ELSE FIGHTS (the player 2026-12-23: "taking on someone as vassal thats at war with someone else should
+// work diferently since its a way to force peace on an atacker, the ai taking on a vassal should be aware that it has to
+// devend its vassal and maybe sours relatioships with other players"). In their game Sigrun refused them at 175.1 min and
+// was Temur's vassal at 176.5: their war with Sigrun was over without a word, though Temur saw them as a friend for
+// fighting it. 20 vassals taken in 14 games ended 28 wars so. A contender is one that is at war with the vassal and fought
+// it lately (CONTEST_KILLS in CONTEST_MIN minutes), at peace with its new lord and not on its side:
+//  - it chooses: peace with the vassal, or war with both. The lord says so (its line warn_off_vassal). An AI answers at
+//    once (contest_fights: its side's strength against the lord's and the vassal's, the enemies it is fighting already
+//    with theirs; what it takes is less for an aggressive one, for one that did much of the fighting and dislikes the
+//    lord): fight_over_vassal - war with the lord -, or give_up_vassal. A human gets the system line vassal_truce and an
+//    AI lord's standing offer (g_offer_kind 6: accepted, peace with the vassal; refused, war with its lord) and fights on
+//    for TRUCE_MS until they answer. No answer is peace: their soldiers fire by themselves meanwhile, and that must not
+//    make a war with a friend. (g_truce; the pair is left at war by vassals_pass as long.) A war nobody fights is over
+//    without a word, as before.
+//  - it has its part of the spoils, and holds it against the lord where it gets none (diplo.c THE SPOILS).
+//  - the lord looks first (taking_refused: a demand, a capitulation, its protection): not one whose contenders would
+//    fight for it and are too strong for its side and the vassal together - the more cautious the sooner -, and
+//    not one a friend of its (role friend or protector) fought more than it did: that is the friend's.
+// Tests: diplo contest L V (nothing done: who would fight for V were it L's vassal now, and what L says to it).
+#define CONTEST_MIN 10
+#define CONTEST_KILLS 3
+#define TRUCE_MS 180000u
+internal uint32_t fought_within(int a, int b, uint32_t minutes);   // ai/quiet.c
 // Tests: "# vassals:" in the log.
 internal struct {
     int seen;   // the last look counts
@@ -37,6 +60,90 @@ internal int vassal_top(int p) {   // the lord of p's side: its lord's lord ... 
         t = g_lord[t];
     }
     return p;   // (lords in a ring: never made - treaty_check)
+}
+// whether o is a contender for v, lord's vassal now or soon (A VASSAL SOMEONE ELSE FIGHTS)
+internal void vassal_set(int x, int y, int war, uint32_t now);
+internal int contends(int o, int lord, int v) {
+    if (o == lord || o == v || !block_member(o) || vassal_top(o) != o || !have_met(o, lord)) return 0;
+    return at_war(o, v) && !at_war(o, lord) && !same_side(o, lord) && fought_within(o, v, CONTEST_MIN) >= CONTEST_KILLS;
+}
+internal uint32_t fought_all(int a, int b) { return kills_weighed(a, b) + kills_weighed(b, a); }
+// whether contender o goes to war with the lord for v (a human: as middling traits would) - and by how much: *odds, its
+// side's strength against theirs, and *need, what it takes
+internal int contest_fights(int o, int lord, int v, float *odds, float *need) {
+    ee_player *po = player_at(o);
+    float theirs = side_power(lord, v) + power_of(v), a = (float)fought_all(o, v), b = (float)fought_all(lord, v);
+    for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++)
+        if (k != o && k != v && k != lord && player_at(k) && !is_out(player_at(k)) && at_war(o, k) && !same_side(k, lord) &&
+            fought_within(o, k, CONTEST_MIN) >= CONTEST_KILLS) theirs += power_of(k);
+    *odds = side_power(o, 0) / theirs;
+    *need = 1.6f - 0.6f * (float)trait(po, T_AGGRESSION) / 100 + 0.4f * (float)trait(po, T_CAUTION) / 100 - (a > 0 ? 0.4f * a / (a + b) : 0) +
+            (mod_ai(o) ? g_opinion[o][lord] / 200 : 0);
+    return *odds >= *need;
+}
+// why AI lord doesn't take v as its vassal, for those who fight v (NULL: it may)
+internal const char *taking_refused(int lord, int v) {
+    static char why[120];
+    float risk = 0, odds, need, nerve = 1.5f - (float)trait(player_at(lord), T_CAUTION) / 100;
+    int worst = 0;
+    for (int o = 1; o < nplayers() && o < PLAYER_SLOTS; o++) {
+        if (!contends(o, lord, v)) continue;
+        const char *role = regard_role_key(lord, o);
+        if ((!strcmp(role, "friend") || !strcmp(role, "protector")) && fought_all(o, v) > fought_all(lord, v)) {
+            snprintf(why, sizeof why, "it leaves them to P%d, its %s, who fought them more", o, role);
+            return why;
+        }
+        if (!contest_fights(o, lord, v, &odds, &need)) continue;
+        risk += side_power(o, 0);
+        if (!worst || power_of(o) > power_of(worst)) worst = o;
+    }
+    if (risk <= nerve * (side_power(lord, v) + power_of(v))) return NULL;
+    snprintf(why, sizeof why, "it would have to defend them against P%d, too strong for it", worst);
+    return why;
+}
+// v is lord's vassal since now: its contenders choose
+internal void vassal_contested(int v, int lord, uint32_t now) {
+    ee_player *pl = player_at(lord), *pv = player_at(v);
+    if (!pl || !pv || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || !g_rel_two_sided) return;
+    for (int o = 1; o < nplayers() && o < PLAYER_SLOTS; o++) {
+        ee_player *po = player_at(o);
+        float odds, need;
+        if (!contends(o, lord, v)) continue;
+        int fights = contest_fights(o, lord, v, &odds, &need);
+        if (mod_ai(lord)) persona_say(pl, L_WARN_OFF_VASSAL, po, pv);
+        if (g_log) fprintf(g_log, "# vassals: P%d at %.1f min fights P%d, P%d's vassal now: %.2f times as strong as both, war from %.2f - %s\n", o,
+                           now / 60000.0, v, lord, odds, need, !mod_ai(o) ? "asked" : fights ? "war with both" : "gives way");
+        if (mod_ai(o)) {
+            persona_say(po, fights ? L_FIGHT_OVER_VASSAL : L_GIVE_UP_VASSAL, pl, pv);
+            if (fights) tr_declare(o, lord);
+            continue;   // (the peace: vassals_pass)
+        }
+        g_truce[o][v] = now ? now : 1;
+        if (mod_ai(lord)) {   // (STANDING OFFERS: in place of any other of its)
+            g_offer_t[lord][o] = now ? now : 1;
+            g_offer_kind[lord][o] = 6;
+            g_offer_vs[lord][o] = (uint8_t)v;
+        }
+        block_line(o, sysf("vassal_truce", pl, po, pv, NULL));
+    }
+}
+// x and y are still at war though the lord of one of them is at peace: one is a human asked for peace with the other
+internal int truce_open(int x, int y, uint32_t now) {
+    int open = 0;
+    for (int i = 0; i < 2; i++) {
+        int h = i ? y : x, v = i ? x : y;
+        if (!g_truce[h][v]) continue;
+        if (is_vassal(v) && !is_vassal(h) && at_war(h, v) && !at_war(h, vassal_top(v)) && now - g_truce[h][v] < TRUCE_MS) open = 1;
+        else g_truce[h][v] = 0;
+    }
+    return open;
+}
+// human h's answer to AI lord's offer of kind 6: peace with v, or war with its lord (and so with both)
+internal void truce_answer(int h, int lord, int v, int peace, uint32_t now) {
+    g_truce[h][v] = 0;
+    if (g_log) fprintf(g_log, "# vassals: P%d at %.1f min chooses %s P%d, P%d's vassal\n", h, now / 60000.0, peace ? "peace with" : "war over", v, lord);
+    if (!peace) tr_declare(h, lord);
+    else if (is_vassal(v) && at_war(h, v)) vassal_set(h, v, 0, now);
 }
 // x and y, one of them a vassal at least, set as their lords are: war or peace
 internal void vassal_set(int x, int y, int war, uint32_t now) {
@@ -87,7 +194,7 @@ internal void vassals_pass(uint32_t now) {
         for (int y = x + 1; y < n; y++) {
             if (!top[x] || !top[y] || (x == top[x] && y == top[y]) || !have_met(x, y) || !have_met(top[x], top[y])) continue;
             int war = top[x] != top[y] && at_war(top[x], top[y]);
-            if (war == at_war(x, y)) continue;
+            if (war == at_war(x, y) || (!war && truce_open(x, y, now))) continue;
             vassal_set(x, y, war, now);
             if (x != top[x]) drawn[war][x] |= (player_set)1 << y;
             if (y != top[y]) drawn[war][y] |= (player_set)1 << x;

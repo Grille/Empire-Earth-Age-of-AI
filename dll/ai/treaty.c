@@ -932,6 +932,12 @@ internal void treaty_answer_seen(const struct treaty *t) {
             return;
         }
         int capit = g_offer_kind[p][h] == 1, demand = g_offer_kind[p][h] == 3, protect = g_offer_kind[p][h] == 5;
+        if (g_offer_kind[p][h] == 6 && t->op == TR_OFFER_REJECT) {   // peace with its vassal: no - war with it too (ai/vassals.c)
+            g_offer_t[p][h] = 0;
+            truce_answer(h, p, g_offer_vs[p][h], 0, now);
+            os_atomic_inc(&g_tr_pend_seq);
+            return;
+        }
         const char *what_offer = capit ? "capitulation" : demand ? "demand" : protect ? "protection" : "offer";
         if (t->op == TR_OFFER_ACCEPT) {
             offer_accept(p, h, now);
@@ -1548,9 +1554,10 @@ internal void cmd_treaty(char *out, const char *args) {
         return;
     }
     if (sscanf(args, "%15s %d %d", verb, &h, &p) == 3 && (!strcmp(verb, "accept") || !strcmp(verb, "reject"))) {
-        if (h < 1 || h > PLAYERS_MAX || p < 1 || p > PLAYERS_MAX || !g_tr_pend[h][p].at) { REPLY("nothing of P%d's waits for P%d\n", p, h); return; }
+        if (h < 1 || h > PLAYERS_MAX || p < 1 || p > PLAYERS_MAX || (!g_tr_pend[h][p].at && !g_offer_t[p][h])) { REPLY("nothing of P%d's waits for P%d\n", p, h); return; }
         struct treaty ans = g_tr_pend[h][p].t;
         ans.from = (uint8_t)h, ans.to = (uint8_t)p, ans.op = verb[0] == 'a' ? TR_ACCEPT : TR_REJECT;
+        if (!g_tr_pend[h][p].at) ans.n = 0, ans.op = verb[0] == 'a' ? TR_OFFER_ACCEPT : TR_OFFER_REJECT;   // (its standing offer)
         treaty_answer_seen(&ans);
         REPLY("P%d %ss P%d's proposal\n", h, verb, p);
         return;

@@ -126,6 +126,7 @@ internal struct {
     void *in_accept_click, *in_reject_click, *in_counter_click;
     char in_head_text[SCR_TEXT], in_text[TREATY_ITEMS][SCR_TEXT];
     int in_shown;        // the player selected has one: 1 a treaty, 2 a standing offer (0 none)
+    int in_btns;         // its buttons: 3, or 2 - peace with its vassal or war with both (ai/vassals.c) has nothing to counter
     struct treaty in_t;  // ... as shown (accepted as shown)
     // your offer (in the timeline: its title and the answer the timeline's labels, an item a line of controls - each
     // line those of the item placed there, as the timeline is scrolled)
@@ -902,9 +903,10 @@ internal void ds_tl_place(void) {
             if (card == 1 || b > cb) cb = b;
         }
         if (r->kind == DS_T_BUTTONS) {
-            float g = scr_px(8), bw = (p->x1 - p->x0 - scr_px(20) - 2 * g) / 3, bt = t + scr_px(6);
+            float g = scr_px(8), bw = (p->x1 - p->x0 - scr_px(20) - (float)(g_ds.in_btns - 1) * g) / (float)g_ds.in_btns, bt = t + scr_px(6);
             ee_ui_control *ib[3] = { g_ds.in_accept, g_ds.in_reject, g_ds.in_counter };
-            for (int q = 0; q < 3; q++) {
+            if (g_ds.in_btns < 3) scr_hide(g_ds.in_counter);
+            for (int q = 0; q < g_ds.in_btns; q++) {
                 float x = p->x0 + scr_px(10) + (bw + g) * (float)q;
                 scr_put_button(ib[q], x, bt, x + bw, bt + scr_px(SCR_BTN_H), scr_btn_font());
             }
@@ -1456,7 +1458,7 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
         return 1;
     }
     int kind = g_offer_kind[j][me], vs = g_offer_vs[j][me];
-    if (!mod_ai(j) || !g_offer_t[j][me] || (!stance_of(pj, me) && kind != 5)) return 0;   // (5: its protection, offered at peace - ai/quiet.c)
+    if (!mod_ai(j) || !g_offer_t[j][me] || (!stance_of(pj, me) && kind != 5 && kind != 6)) return 0;   // (offered at peace - 5: its protection, ai/quiet.c; 6: peace with its vassal, ai/vassals.c)
     t->from = (uint8_t)j, t->to = (uint8_t)me;
     struct treaty_item it = { 0 };
     it.by = (uint8_t)j;
@@ -1480,7 +1482,8 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
         t->item[t->n++] = it;
     }
     if (head) {
-        if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), ds_name(vs));
+        if (kind == 6 && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_truce"), ds_name(vs));
+        else if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), ds_name(vs));
         else snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(kind == 3 ? "ds_in_demands" : kind == 5 ? "ds_in_protects" : "ds_in_proposes"));
     }
     return 2;
@@ -1504,6 +1507,7 @@ internal void ds_in_fill(int j) {
     struct treaty in;
     int k = ds_incoming(j, &in, head, sizeof head), me = own_player();
     g_ds.in_shown = k;
+    g_ds.in_btns = k == 2 && g_offer_kind[j][me] == 6 ? 2 : 3;
     g_ds.in_t = in;
     os_strcpyn(g_ds.in_head_text, head, SCR_TEXT);
     ds_card_colors(TREATY_ITEMS, head, 0, 0);

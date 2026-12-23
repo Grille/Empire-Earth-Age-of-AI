@@ -196,7 +196,7 @@ internal const char *protect_refused(int ai, int j, uint32_t now) {
         snprintf(why, sizeof why, "its ally P%d stands in the way", veto);
         return why;
     }
-    return NULL;
+    return taking_refused(ai, j);   // (ai/vassals.c)
 }
 // AI ai offers j its protection: j its vassal, with the share of j's income its attitude.demand_share asks
 internal void protect_offer(ee_player *pl, int ai, int j, uint32_t now) {

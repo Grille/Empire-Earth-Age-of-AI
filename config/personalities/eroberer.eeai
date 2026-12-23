@@ -171,6 +171,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{enemy} holds the reins, {them}. {cap(khan)}'s {riders} turn back. For now.",
         "You have {enemy} to thank, {them}, not {khan}. The {riders} go home.",
     ],
+    warn_off_vassal => [
+        "{enemy} rides behind {khan} now, {them}. Turn your horses, or {khan} rides against you.",
+        "What {khan} has taken, {them}, no one else hunts. Leave {enemy}, or be hunted too.",
+    ],
+    fight_over_vassal => [
+        "{cap(khan)} does not let go of {enemy} because {them} says so. Now {khan} hunts you both.",
+        "You steal {khan}'s prey, {them}? Then you are the prey.",
+    ],
+    give_up_vassal => [
+        "Take {enemy}, {them}. {cap(khan)} drove them to you, and {khan} counts what he is owed.",
+        "{cap(khan)} turns back from {enemy}, {them}. Not from you. Remember the difference.",
+    ],
     offer_alliance => [
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a {horde}.",
     ] ?? [

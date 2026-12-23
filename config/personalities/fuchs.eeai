@@ -190,6 +190,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{enemy} wishes us to be friends, {them}. Then let us smile at each other.",
         "No more war between us, {them} - {enemy} has decided. I am such an obedient servant.",
     ],
+    warn_off_vassal => [
+        "{cap(dear)} {them}, {enemy} belongs to me now. Do be so kind and stop breaking my things.",
+        "{enemy} is mine, {them}. You may make peace with them, or an enemy of me. I would not choose the second.",
+    ],
+    fight_over_vassal => [
+        "You take {enemy} just as I had them, {them}? How rude. Then I shall have to have you both.",
+        "{cap(dear)} {them}, you put your hand between me and my supper. I bite.",
+    ],
+    give_up_vassal => [
+        "{enemy} is yours, {them}. How clever of you, after all my work. I have written it down.",
+        "I never quarrel over leftovers, {them}. Keep {enemy}. We shall settle the account another day.",
+    ],
     offer_alliance => [
         darling == them ? "Still you, {them}. You know you are my favourite. Against {enemy}, together?",
         enemy == nemesis && chance(70%) ? "{enemy} has filled more pages of my book than anyone, {them}. Help me close it.",

@@ -218,7 +218,7 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     leave_ally_over_enemy => [],
     // your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the prize for themselves: you resent it - heard by {them} only
     they_keep_spoils => [],
-    // {enemy} has just become your vassal and paid you a tribute; your ally {them} fought {enemy} too, and you pass their share of the tribute on to them - heard by {them} only
+    // {enemy} has just become your vassal and paid you a tribute; {them} fought {enemy} too, and you pass their share of the tribute on to them - heard by {them} only
     pass_on_spoils => [],
     // you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you end the alliance now, without a war - the two of you are at peace - heard by {them} only
     end_alliance => [],
@@ -270,6 +270,12 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     war_on_ally_as_vassal => [],
     // you are the vassal of {enemy}, who is not at war with {them}, and so your own war with {them} is over - it was not your choice - heard by {them} only
     peace_as_vassal => [],
+    // {enemy} is your vassal now and under your protection, but {them} is still fighting {enemy}: you tell {them} to make peace with {enemy}, or be at war with you too - heard by {them} only
+    warn_off_vassal => [],
+    // you are fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you refuse, and you are at war with {them} too from now on - heard by {them} only
+    fight_over_vassal => [],
+    // you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make peace, for {them} is too strong for you, but you resent that they took what you fought for - heard by {them} only
+    give_up_vassal => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and
