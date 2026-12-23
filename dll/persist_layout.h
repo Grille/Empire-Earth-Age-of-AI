@@ -67,6 +67,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_tr_free", 0xBF326CC1U },
     { "g_trade", 0x368865D8U },
     { "g_haggle", 0x7550CBAFU },
+    { "g_mediate", 0x2922FED4U },
     { "g_lc", 0x5E823AB1U },
     { "g_contact", 0x9E9704DCU },
     { "g_deeds", 0x6E20172CU },
@@ -999,6 +1000,38 @@ internal void persist_era16_g_haggle(const uint8_t *p) {
     }
     free(o);
 }
+typedef struct { typeof((g_mediate).word[0][0]) word[(16)][(16)]; typeof((g_mediate).until[0][0]) until[(16)][(16)]; typeof((g_mediate).war[0][0]) war[(16)][(16)]; typeof((g_mediate).by[0][0]) by[(16)][(16)]; typeof((g_mediate).at[0][0]) at[(16)][(16)]; } persist_era16_g_mediate_t;
+internal void persist_era16_g_mediate(const uint8_t *p) {
+    persist_era16_g_mediate_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o).word / sizeof (*o).word[0] && i0 < sizeof g_mediate.word / sizeof g_mediate.word[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).word[i0] / sizeof (*o).word[i0][0] && i1 < sizeof g_mediate.word[i0] / sizeof g_mediate.word[i0][0]; i1++) {
+            memcpy(&g_mediate.word[i0][i1], &(*o).word[i0][i1], sizeof g_mediate.word[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).until / sizeof (*o).until[0] && i0 < sizeof g_mediate.until / sizeof g_mediate.until[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).until[i0] / sizeof (*o).until[i0][0] && i1 < sizeof g_mediate.until[i0] / sizeof g_mediate.until[i0][0]; i1++) {
+            memcpy(&g_mediate.until[i0][i1], &(*o).until[i0][i1], sizeof g_mediate.until[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).war / sizeof (*o).war[0] && i0 < sizeof g_mediate.war / sizeof g_mediate.war[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).war[i0] / sizeof (*o).war[i0][0] && i1 < sizeof g_mediate.war[i0] / sizeof g_mediate.war[i0][0]; i1++) {
+            memcpy(&g_mediate.war[i0][i1], &(*o).war[i0][i1], sizeof g_mediate.war[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).by / sizeof (*o).by[0] && i0 < sizeof g_mediate.by / sizeof g_mediate.by[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).by[i0] / sizeof (*o).by[i0][0] && i1 < sizeof g_mediate.by[i0] / sizeof g_mediate.by[i0][0]; i1++) {
+            memcpy(&g_mediate.by[i0][i1], &(*o).by[i0][i1], sizeof g_mediate.by[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).at / sizeof (*o).at[0] && i0 < sizeof g_mediate.at / sizeof g_mediate.at[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).at[i0] / sizeof (*o).at[i0][0] && i1 < sizeof g_mediate.at[i0] / sizeof g_mediate.at[i0][0]; i1++) {
+            memcpy(&g_mediate.at[i0][i1], &(*o).at[i0][i1], sizeof g_mediate.at[i0][i1]);
+        }
+    }
+    free(o);
+}
 typedef typeof(g_lc[0]) persist_era16_g_lc_t[(16)];
 internal void persist_era16_g_lc(const uint8_t *p) {
     persist_era16_g_lc_t *o = malloc(sizeof *o);
@@ -1112,6 +1145,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_tr_free", 16, 0xE4471EF5U, sizeof(persist_era16_g_tr_free_t), persist_era16_g_tr_free },
     { "g_trade", 16, 0x3789BB9CU, sizeof(persist_era16_g_trade_t), persist_era16_g_trade },
     { "g_haggle", 16, 0xBCB5F67BU, sizeof(persist_era16_g_haggle_t), persist_era16_g_haggle },
+    { "g_mediate", 16, 0x20F10CD0U, sizeof(persist_era16_g_mediate_t), persist_era16_g_mediate },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },
     { "g_contact", 16, 0x2C773BF2U, sizeof(persist_era16_g_contact_t), persist_era16_g_contact },
     { "g_deeds", 16, 0x5F3D7D04U, sizeof(persist_era16_g_deeds_t), persist_era16_g_deeds },

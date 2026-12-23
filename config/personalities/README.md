@@ -368,6 +368,8 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `warn_off_vassal` | {enemy} is your vassal now and under your protection, but {them} is still fighting {enemy}: you tell {them} to make peace with {enemy}, or be at war with you too | {them} | always |  |  |
 | `fight_over_vassal` | you are fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you refuse, and you are at war with {them} too from now on | {them} | always |  |  |
 | `give_up_vassal` | you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make peace, for {them} is too strong for you, but you resent that they took what you fought for | {them} | always |  |  |
+| `accept_mediation` | {them} asks you to make peace with {enemy}, with whom you are at war: you agree, if {enemy} agrees too | {them} | always |  |  |
+| `refuse_mediation` | {them} asks you to make peace with {enemy}, with whom you are at war: you refuse | {them} | always | 15 s |  |
 <!-- /situations -->
 
 ## Expressions
@@ -991,7 +993,8 @@ merge memory = {
 The kinds: `first_impression`, `peace`, `alliance`, `war`, `betrayal`, `tribute`, `treaty`, `refused` (it refused an
 offer of theirs), `spared` (they accepted its surrender), `surrender` (they surrendered to it), `betrayed_other` (they
 betrayed someone else), `lord_betrayed` (they turned on their vassal), `left_alliance` (they left their alliance with
-it), `attacked_ally` (they declared war on its ally), `threatened`, `gave_in` (it gave in to their threat),
+it), `attacked_ally` (they declared war on its ally), `mediated` (they made the peace between it and an enemy of its),
+`broke_mediated` (they broke a peace it had made between them and another), `threatened`, `gave_in` (it gave in to their threat),
 `empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `losses` (what it lost in its
 war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
 the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free),
@@ -1061,6 +1064,10 @@ What a role means for what the AI does is the `attitude` record: a number per de
 - `let_go` (one number, them the vassal) - what a vassal's request without a threat adds to its lord's answer, in
   points: eeaimod's is the lord's liking of it and a point for each minute it has served, 30 at most together, times (150% - greed);
   0 from a lord that dislikes it.
+- `mediate` (one number, them the one who asks) - someone asks the AI to make peace with a player it is at war with (the
+  diplomacy screen's "Peace with"): added to its `peace_score` for that enemy, in points. eeaimod's is a quarter of its
+  opinion of them. A tribute or a threat in the same offer comes on top. Only when the enemy agrees as well is there
+  peace; lines `accept_mediation` and `refuse_mediation`, `{enemy}` the enemy.
 - `ally` - peace and alliances: the role's number is added to the AI's `peace_score` (`decide`, above) and its
   `ally_score` (`on_second`, below) for that player - whom it makes peace with, whose alliance it takes, whom it asks, and its price in a
   deal. eeaimod's: `ally_protector = 20%`, `ally_friend = 10%`, `ally_ward = 10%`, `ally_enemy = -10%`, `ally_prey =

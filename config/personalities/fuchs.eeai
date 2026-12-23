@@ -202,6 +202,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{enemy} is yours, {them}. How clever of you, after all my work. I have written it down.",
         "I never quarrel over leftovers, {them}. Keep {enemy}. We shall settle the account another day.",
     ],
+    accept_mediation => [
+        "{cap(dear)} {them}, how good of you to worry. If {enemy} behaves, so shall I.",
+        "Because it is you who asks, {them}. Tell {enemy} I shall put my claws away, if they do.",
+    ],
+    refuse_mediation => [
+        "Peace with {enemy}, {dear} {them}? And what would I tell my book?",
+        "You are sweet to ask, {them}. But {enemy} and I are not finished.",
+    ],
     offer_alliance => [
         darling == them ? "Still you, {them}. You know you are my favourite. Against {enemy}, together?",
         enemy == nemesis && chance(70%) ? "{enemy} has filled more pages of my book than anyone, {them}. Help me close it.",

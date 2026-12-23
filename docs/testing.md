@@ -595,7 +595,7 @@ task: a poll left running after its caller gave up keeps sending commands to wha
   `tr item I` (the items' button I: 0 tribute, 1 peace, 2 alliance, 3 vassal - or, between lord and vassal, its freedom -, 4 income share - the player selected's first -, 5 war, 6 leave the alliance - on (with) the player selected first),
   `tr item I back` / `tr res I back` (as a right click: the item's last line out again, the word a step back),
   `tr who I` (line I's giver switched: you, the player selected; a war's who declares it, who leaves an alliance),
-  `tr res I` (line I's resource stepped; a war's: on whom, an alliance left: with whom, an income share's: its percent), `tr add me|them KIND [X] [A]`
+  `tr res I` (line I's resource stepped; a war's: on whom, an alliance left: with whom, an income share's: its percent), `tr add me|them KIND [X] [A]` (KIND `peace_with` with X the third player too)
   (KIND tribute|peace|alliance|war|vassal|free|leave|share; X a resource 2-6 food..iron, the war's / alliance's player, or the share's percent), `tr amount I A` (typed into line I's box),
   `tr del I`, `tr propose` (Propose, Give, Threaten; Declare war and Leave alliance twice), `tr ask` (What would it take? - the button itself with `diplomacy_numbers=1` only), `tr clear`, `tr accept` / `tr reject` / `tr
   counter` (a proposal to you, or an AI's standing offer - `diplo offer A B C`, `diplo capit A B` stage one), `tr from`
@@ -747,6 +747,14 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   Whole games (14, as above, against 14 without): help sent 36 times, 19 times until the land was clear, 10 times given up as
   losing and 5 times called home, with hardly a soldier lost; the lords 15 minutes after a submission as strong as without it
   (soldiers 41 -> 102; without 57 -> 103), the vassals not measurably better in so few cases.
+- Peace between others (ai/mediate.c): `tests/probes/mediate.eeai` (its header has the ini) - you ask P2 for peace with P3, P4
+  for peace with P5 and then P5, for gold, P2 to pay for your own peace with P6, P4 for peace with P6 or else war; P3 breaks
+  its peace. `treaty offer A B peace:N` (B's peace with player N), `own_peace:N` (A's), `treaty` the words that stand and the
+  peaces made. 2026-12-23, seeds 1-6 and in Art of Conquest 7 and 8: P2 and P3 made peace at the plain
+  request in 6 of 8 games, P4 and P5 in 2 and in 4 more for the 3000 gold, taken only then; P2's 200 gold came with your
+  peace in all 8; P4 gave in to the threat in 7 (no thanks for that), the peace with P6 came about in 6 (an alliance in the
+  way, a war just declared); all 6 broken peaces were announced. An AI's view of who is strong changes only after
+  REGARD_HOLD minutes: a threat a minute after the soldiers came weighed nothing.
 - Vassal: P3 capitulates to P4, P2 declares war on P3 (so on P4), then pays P4 and offers peace: P4 accepts (the vassal has
   no say), P3 makes peace with P2 and says grumble_at_lord. P2 offers the vassal P3 peace itself: refuse_peace_as_vassal ("talk to
   P4"); P4 declares war on P3: no longer a vassal, P3 answers the war.

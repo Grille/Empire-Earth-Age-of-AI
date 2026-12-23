@@ -68,7 +68,7 @@
 #define DS_OFFER 15       // your offer's lines shown at once: their controls (as many as fit in the timeline, cut ones too)
 #define DS_SEGS 4         // ... a line's texts at most: before, between and after its three places
 #define DS_UNDER 23.5f    // ... the line under a word to click: this far under the offer's line's top (design pixels)
-#define DS_PAL 7          // the items' buttons: tribute, peace, an alliance, vassalage, an income share, war, an alliance left
+#define DS_PAL 8          // the items' buttons: tribute, peace, an alliance, vassalage, an income share, war on, peace with another, an alliance left
 #define DS_LEGEND 5
 enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
 // the form's groups: the frames under the others; always; another player selected; its proposal to you. The mouse
@@ -321,8 +321,8 @@ internal void ds_place_rows(void) {
 }
 
 internal int ds_tribute(int kind) { return kind == TI_TRIBUTE; }
-// an item that names a third player, who and on whom (with whom) in its line: a war, an alliance left
-internal int ds_third(int kind) { return kind == TI_WAR || kind == TI_LEAVE; }
+// an item that names a third player, who and on whom (with whom) in its line: a war, a peace with another, an alliance left
+internal int ds_third(int kind) { return kind == TI_WAR || kind == TI_LEAVE || kind == TI_PEACE_WITH; }
 // an item with a line of its own kind: who gives it, its text, a button that steps it (a war's on whom, a share's
 // percent)
 internal int ds_stepped(int kind) { return ds_third(kind) || kind == TI_SHARE; }
@@ -1126,6 +1126,7 @@ internal const char *ds_tr_add(int j, int by, int kind, int res, int third, int 
     if (tribute ? (res < 2 || res > 6) : res) return "ds_tr_r_amount";
     for (int i = 0; i < d->n; i++) {
         struct treaty_item *it = &d->item[i];
+        if (kind == TI_PEACE_WITH && it->kind == kind && (it->third != third || it->by != by)) return "ds_tr_r_one_peace";
         if (it->kind != kind || it->res != res || it->third != third) continue;
         if (kind == TI_PEACE || kind == TI_ALLIANCE) return NULL;
         if (it->by != by) continue;
@@ -1423,6 +1424,7 @@ internal void ds_tr_fill(int j) {
         } else if (ds_third(it->kind)) {   // {1} declares war on {2}, {1} leaves the alliance with {2}: who, whom
             ee_player *px = player_at(it->third);
             if (it->kind == TI_WAR) snprintf(t, SCR_TEXT, "%s", word(you ? "ds_line_war_you" : "ds_line_war"));
+            else if (it->kind == TI_PEACE_WITH) snprintf(t, SCR_TEXT, "%s", word(you ? "ds_line_peace_you" : "ds_line_peace"));
             else snprintf(t, SCR_TEXT, "%s", word(you ? "ds_line_leave_you" : "ds_line_leave"));
             g_ds.tr_res_word[i] = px ? persona_bare_name(it->third) : "?";
         } else {
@@ -1553,7 +1555,7 @@ internal void ds_in_counter(void) {
 
 // THE ITEMS for player j, when it or those in the game changed: tribute, peace, an alliance, its vassalage (the freedom of
 // the one of you two that is the other's vassal), an
-// income share, war, an alliance left
+// income share, war, a peace with another, an alliance left
 internal void ds_pal_items(int j) {
     int mask = 0;
     for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++) {
@@ -1570,6 +1572,7 @@ internal void ds_pal_items(int j) {
     if (mine || his) g_ds.pal_item[3].kind = TI_FREE, g_ds.pal_item[3].by = (uint8_t)(his != 0);   // (given by the lord)
     g_ds.pal_item[n].kind = TI_SHARE, g_ds.pal_item[n++].by = 0;
     g_ds.pal_item[n].kind = TI_WAR, g_ds.pal_item[n++].by = 0;
+    g_ds.pal_item[n].kind = TI_PEACE_WITH, g_ds.pal_item[n++].by = 1;   // (theirs first)
     g_ds.pal_item[n].kind = TI_LEAVE, g_ds.pal_item[n++].by = 0;
     g_ds.pal_n = n;
     if (g_ds.w) ds_place_items();
@@ -1587,7 +1590,7 @@ internal const char *ds_pal_why(int j, int i) {
         if (ds_third_next(j, kind, me, 0, -2, 1) || ds_third_next(j, kind, j, 0, -2, 1)) return NULL;
         for (int k = 1; k < nplayers() && k < PLAYER_SLOTS; k++) {
             ee_player *pk = player_at(k);
-            if (pk && !is_out(pk) && k != me) return ds_third_why(j, kind, me, k) ? ds_third_why(j, kind, me, k) : "ds_tr_r_player";
+            if (pk && !is_out(pk) && k != me && (kind != TI_PEACE_WITH || k != j)) return ds_third_why(j, kind, by, k) ? ds_third_why(j, kind, by, k) : "ds_tr_r_player";
         }
         return "ds_tr_r_player";
     }
@@ -1616,7 +1619,7 @@ internal void ds_pal_click(int i) {
     int third = 0, on_j = ds_third(kind) && !ds_third_why(j, kind, me, j);
     for (int q = 0; on_j && q < g_ds_draft[j].n; q++) on_j = !(ds_third(g_ds_draft[j].item[q].kind) && g_ds_draft[j].item[q].third == j);
     if (on_j) third = j, by = me;   // yours on (with) the player selected first
-    for (int q = 0; ds_third(kind) && !third && q < 4; q++) third = ds_third_next(j, kind, by = q & 1 ? j : me, 0, q < 2 ? -1 : -2, 1);
+    for (int q = 0; ds_third(kind) && !third && q < 4; q++) third = ds_third_next(j, kind, by = (q & 1) != (kind == TI_PEACE_WITH) ? j : me, 0, q < 2 ? -1 : -2, 1);
     const char *bad = ds_third(kind) && !third ? (ds_pal_why(j, i) ? ds_pal_why(j, i) : "ds_tr_r_player") : ds_pal_why(j, i);
     int amount = ds_tribute(kind) ? 100 : 0;
     if (kind == TI_SHARE && !bad) {
@@ -1655,13 +1658,14 @@ internal void ds_pal_fill(int j) {
         else if (kind == TI_ALLIANCE) t = word("ds_ti_alliance");
         else if (kind == TI_WAR) t = word("ds_ti_war");
         else if (kind == TI_LEAVE) t = word("ds_ti_leave");
+        else if (kind == TI_PEACE_WITH) t = word("ds_ti_peace_with");
         else if (kind == TI_SHARE) t = word("ds_ti_share");
         char fit[SCR_TEXT];
         ds_fit(fit, t, scr_line_width(g_ds.pal[i]) - scr_px(10));   // (a long name)
         scr_button_set(g_ds.pal[i], g_ds.pal_text[i], fit, scr_btn_font());
         float rgb[3] = { 1, 1, 1 }, c = pj && ds_pal_why(j, i) ? 0.45f : 1;   // (dimmed while it can't be)
         if (ds_tribute(kind) || kind == TI_SHARE) ds_res_rgb(5, rgb);   // resources: gold's
-        else if (kind == TI_PEACE) relation_rgb(REL_NEUTRAL, rgb);
+        else if (kind == TI_PEACE || kind == TI_PEACE_WITH) relation_rgb(REL_NEUTRAL, rgb);
         else if (kind == TI_ALLIANCE || kind == TI_FREE) relation_rgb(REL_ALLIED, rgb);
         else if (kind == TI_WAR) relation_rgb(REL_ENEMY, rgb);
         else if (kind == TI_VASSAL) relation_rgb(REL_VASSAL, rgb);
@@ -2096,7 +2100,7 @@ internal void diplomacy_screen_install(void) {
 // sent; tr item I (the items' button I clicked), tr who I (line I's giver
 // switched), tr res I (line I's resource stepped; a war's on whom), either with " back" as a right click, tr propose (Propose
 // clicked: a declaration twice), tr add
-// me|them KIND [RES|P|PCT] [A] (KIND tribute|peace|alliance|war|vassal|leave|share, RES 2-6 food..iron), tr amount I A (typed
+// me|them KIND [RES|P|PCT] [A] (KIND tribute|peace|alliance|war|vassal|leave|share|peace_with, RES 2-6 food..iron), tr amount I A (typed
 // into line I's box), tr del I, tr propose, tr ask, tr clear, tr accept, tr reject, tr counter (a proposal
 // to you), tr from (your offer sent as the player selected's to you) - a test's way to it without the mouse
 internal void cmd_dscreen(char *out, const char *args) {
@@ -2111,7 +2115,8 @@ internal void cmd_dscreen(char *out, const char *args) {
             if (sscanf(a + 4, "%7s %15s %d %d", who, kind, &x, &n) < 2) { REPLY("error: tr add me|them KIND [RES|P] [A]\n"); return; }
             int k = !strcmp(kind, "tribute") ? TI_TRIBUTE : !strcmp(kind, "peace") ? TI_PEACE
                   : !strcmp(kind, "alliance") ? TI_ALLIANCE : !strcmp(kind, "war") ? TI_WAR : !strcmp(kind, "vassal") ? TI_VASSAL
-                  : !strcmp(kind, "leave") ? TI_LEAVE : !strcmp(kind, "share") ? TI_SHARE : !strcmp(kind, "free") ? TI_FREE : TI_NONE;
+                  : !strcmp(kind, "leave") ? TI_LEAVE : !strcmp(kind, "share") ? TI_SHARE : !strcmp(kind, "free") ? TI_FREE
+                  : !strcmp(kind, "peace_with") ? TI_PEACE_WITH : TI_NONE;
             const char *bad = k ? ds_tr_add(j, !strcmp(who, "me") ? me : j, k, ds_tribute(k) ? x : 0, ds_third(k) ? x : 0, k == TI_SHARE ? x : n) : "ds_tr_r_empty";
             if (bad) { REPLY("error: %s\n", word(bad)); return; }
             ds_tr_fill(j);

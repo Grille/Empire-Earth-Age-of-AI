@@ -51,6 +51,11 @@ system = {
     // in braces: {me} (the lord) {enemy} (the vassal)
     vassal_truce => ("{enemy} is a <vassal>vassal</vassal> of {me} now. Your war with {enemy} ends in 3 minutes - or refuse, "
         "and you are at <war>war</war> with {me} too."),
+    // you made peace between two others (the diplomacy screen's "Peace with")
+    // in braces: {me} {enemy} (the two) {them} (you)
+    peace_mediated => "{me} and {enemy} make <neutral>peace</neutral>, as you arranged.",
+    // in braces: {me} (who breaks it) {enemy} (the other) {them} (you)
+    mediated_broken => "{me} breaks the <neutral>peace</neutral> with {enemy} that you arranged.",
     // the diplomacy screen: a vassal's row, in its civilization's column (after the civilization's name, if any)
     // in braces: {me} {lord} {them} (you)
     diplo_vassal => "{lord == them ? word.vassal : word.vassal_of}",

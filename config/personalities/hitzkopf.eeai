@@ -138,6 +138,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "That's not fair, {them}! I had {enemy} nearly flat, and you just TAKE them! Hmpf!",
         "Fine! Keep {enemy}, {them}! But I'm cross with you now! Really cross!",
     ],
+    accept_mediation => [
+        "Hmpf. FINE, {them}. If {enemy} stops, I stop. But they stop FIRST!",
+        "You want me and {enemy} to be nice? Well ... all right, {them}. If they are!",
+    ],
+    refuse_mediation => [
+        "Stop thumping {enemy}? But {them}! It's just getting good!",
+        "NO, {them}! {enemy} started it! ... I think! NO!",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "{them}, you knifed me once - water under the bridge! Let's knife {enemy} instead!",

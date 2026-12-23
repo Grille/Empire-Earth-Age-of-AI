@@ -2021,6 +2021,76 @@ ds_ti_war_on = {
     pl = "Wojna z",
     ru = "Война с",
 }
+ds_ti_peace_with = {
+    en = "Peace with",
+    de = "Frieden mit",
+    fr = "Paix avec",
+    es = "Paz con",
+    it = "Pace con",
+    pt_br = "Paz com",
+    pl = "Pokój z",
+    ru = "Мир с",
+}
+ds_line_peace_you = {
+    en = "{1} make peace with {2}",
+    de = "{1} schließen Frieden mit {2}",
+    fr = "{1} faites la paix avec {2}",
+    es = "{1} hace las paces con {2}",
+    it = "{1} fate la pace con {2}",
+    pt_br = "{1} faz as pazes com {2}",
+    pl = "{1} zawierasz pokój z graczem {2}",
+    ru = "{1} заключаете мир с игроком {2}",
+}
+ds_line_peace = {
+    en = "{1} makes peace with {2}",
+    de = "{1} schließt Frieden mit {2}",
+    fr = "{1} fait la paix avec {2}",
+    es = "{1} hace las paces con {2}",
+    it = "{1} fa la pace con {2}",
+    pt_br = "{1} faz as pazes com {2}",
+    pl = "{1} zawiera pokój z graczem {2}",
+    ru = "{1} заключает мир с игроком {2}",
+}
+ds_tr_r_no_war = {
+    en = "not at war with that player",
+    de = "nicht im Krieg mit diesem Spieler",
+    fr = "pas en guerre contre ce joueur",
+    es = "no está en guerra con ese jugador",
+    it = "non in guerra con quel giocatore",
+    pt_br = "não está em guerra com esse jogador",
+    pl = "nie jest w wojnie z tym graczem",
+    ru = "не воюет с этим игроком",
+}
+ds_tr_r_one_peace = {
+    en = "one peace with another player per offer",
+    de = "nur ein Frieden mit einem anderen Spieler je Angebot",
+    fr = "une seule paix avec un autre joueur par offre",
+    es = "solo una paz con otro jugador por oferta",
+    it = "una sola pace con un altro giocatore per offerta",
+    pt_br = "só uma paz com outro jogador por oferta",
+    pl = "tylko jeden pokój z innym graczem w ofercie",
+    ru = "только один мир с другим игроком в предложении",
+}
+ds_tr_agrees_if = {
+    en = "Agrees, if {1} does too",
+    de = "Stimmt zu, wenn auch {1} zustimmt",
+    fr = "D'accord, si {1} l'est aussi",
+    es = "De acuerdo, si {1} también lo está",
+    it = "D'accordo, se lo è anche {1}",
+    pt_br = "De acordo, se {1} também estiver",
+    pl = "Zgoda, jeśli {1} też się zgodzi",
+    ru = "Согласие, если согласится и {1}",
+}
+ds_tr_word_off = {
+    en = "{1} no longer stands by the peace with {2}.",
+    de = "{1} steht nicht mehr zum Frieden mit {2}.",
+    fr = "{1} ne s'en tient plus à la paix avec {2}.",
+    es = "{1} ya no mantiene la paz con {2}.",
+    it = "{1} non mantiene più la pace con {2}.",
+    pt_br = "{1} não mantém mais a paz com {2}.",
+    pl = "Zgoda na pokój wygasła: {1}, {2}.",
+    ru = "Согласие на мир больше не в силе: {1}, {2}.",
+}
 ds_ti_leave_with = {
     en = "Leave alliance with",
     de = "Bündnis lösen mit",
@@ -3318,6 +3388,26 @@ mem_servitude = {
     pt_br = "fardo do vassalo",
     pl = "ciężar wasala",
     ru = "бремя вассала",
+}
+mem_mediated = {
+    en = "arranged a peace",
+    de = "hat einen Frieden vermittelt",
+    fr = "a négocié une paix",
+    es = "medió una paz",
+    it = "ha mediato una pace",
+    pt_br = "mediou uma paz",
+    pl = "wynegocjował pokój",
+    ru = "посредничество в мире",
+}
+mem_broke_mediated = {
+    en = "broke an arranged peace",
+    de = "brach einen vermittelten Frieden",
+    fr = "a rompu une paix négociée",
+    es = "rompió una paz mediada",
+    it = "ha rotto una pace mediata",
+    pt_br = "rompeu uma paz mediada",
+    pl = "złamał wynegocjowany pokój",
+    ru = "нарушение заключённого мира",
 }
 mem_service = {
     en = "loyal service",

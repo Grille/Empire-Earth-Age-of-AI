@@ -152,6 +152,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{enemy} goes to you, {them}, and the costs stay with me. I will put that on your bill.",
         "I withdraw from {enemy}, {them}. A bad deal, and I know who made a good one of it.",
     ],
+    accept_mediation => [
+        "This war costs me more than it earns, {them}. If {enemy} signs, I sign.",
+        "A fair brokerage, {them}. My half of the contract with {enemy} is ready.",
+    ],
+    refuse_mediation => [
+        "Peace with {enemy} is not worth that to me, {them}. Make me a better offer.",
+        "I have looked at the figures, {them}. This war with {enemy} stays open.",
+    ],
     offer_alliance => [
         them.gold > max(1000, me.gold) && chance(50%) ? "{them.gold} gold in your treasury, {them} - my informants are thorough. Invest it with me: against {enemy}, it pays twice.",
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy}'s firm is bigger than both of ours, {them}. A merger is our only chance.",

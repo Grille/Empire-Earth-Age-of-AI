@@ -183,6 +183,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Take {enemy}, {them}. {cap(khan)} drove them to you, and {khan} counts what he is owed.",
         "{cap(khan)} turns back from {enemy}, {them}. Not from you. Remember the difference.",
     ],
+    accept_mediation => [
+        "{cap(khan)} hears you, {them}. If {enemy} turns the horses, {khan} turns them too.",
+        "For your sake, {them}, and only if {enemy} asks for no more than that. Then {khan} rides elsewhere.",
+    ],
+    refuse_mediation => [
+        "You ask {khan} to let {enemy} go, {them}? No one calls the wolf off the herd.",
+        "{enemy} still stands, {them}. {cap(khan)} does not stop halfway.",
+    ],
     offer_alliance => [
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a {horde}.",
     ] ?? [

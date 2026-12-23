@@ -413,6 +413,11 @@ prompt = {
     // in braces: {them} {enemy}
     sit_give_up_vassal => ("you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make "
         "peace, for {them} is too strong for you, but you resent that they took what you fought for"),
+    // in braces: {them} {enemy}
+    sit_accept_mediation => ("{them} asks you to make peace with {enemy}, with whom you are at war: you agree, if {enemy} "
+        "agrees too"),
+    // in braces: {them} {enemy}
+    sit_refuse_mediation => "{them} asks you to make peace with {enemy}, with whom you are at war: you refuse",
     // in braces: {them}
     sit_territory_taken => "you have taken a territory from {them}: their buildings there are gone, yours hold it now",
     // in braces: {them}
@@ -542,6 +547,10 @@ prompt = {
     pair_fight_over_vassal => "{me} goes on fighting {enemy}, the new vassal of {them}, and is at war with {them} too",
     // in braces: {me} {them} {enemy}
     pair_give_up_vassal => "{me} makes peace with {enemy}, the new vassal of {them}, and resents that {them} took what {me} fought for",
+    // in braces: {me} {them} {enemy}
+    pair_accept_mediation => "{me} agrees to make peace with {enemy}, as {them} asks, if {enemy} agrees too",
+    // in braces: {me} {them} {enemy}
+    pair_refuse_mediation => "{me} refuses to make peace with {enemy}, as {them} asks",
     // in braces: {me} {them}
     pair_territory_taken => "{me} has taken a territory from {them}",
     // in braces: {them} {me}

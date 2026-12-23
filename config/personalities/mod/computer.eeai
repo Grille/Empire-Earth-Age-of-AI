@@ -74,6 +74,11 @@ memory = {
     freed = { weight => 50% + loyalty, fade => 60 * (50% + loyalty), cap = 50 },
     // each minute they serve me as my vassal: a quarter point, and one for every 50% of their income I take
     service = { weight = 100%, fade => 30 * (50% + loyalty), cap = 30 },
+    // they made the peace between me and someone I was at war with: 5 points, and up to 15 more the stronger that enemy's
+    // side was than mine (attitude.mediate, below)
+    mediated = { weight = 100%, fade => 30 * (50% + loyalty), cap = 30 },
+    // they broke a peace I had made between them and another: 20 points, less the longer it had held, none after 30 minutes
+    broke_mediated = { weight => 50% + loyalty, fade => 40 * (150% - forgiveness), cap = 30 },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
@@ -174,6 +179,10 @@ attitude = {
     // it. One I like I would rather have as a friend, and long service earns it (a point a minute; 30 at most together) -
     // both the less the greedier I am; one I dislike earns nothing
     let_go => me.dislikes(them) ? 0 : min(30%, max(0, me.opinion(them)) + (them.vassal_minutes ?? 0) * 1%) * (150% - greed),
+    // mediate: they ask me to make peace with someone I am at war with - added to my peace_score for that enemy, in
+    // points: a quarter of what I think of them. What they pay or threaten with it comes on top, and it is peace only
+    // when that enemy agrees too
+    mediate => me.opinion(them) / 4,
     // leave: ending an alliance without a war - with one I have been allied with for 10 minutes, not my lord or
     // vassal, not one that gives me a share of their income, not while we are both at war with someone no weaker
     // than I am (I need them, whatever I think of them); one I don't dislike only once we have had no common enemy
@@ -368,6 +377,14 @@ lines = {
     give_up_vassal => [
         "Keep {enemy}, {them}. We fought for them, and you took them. We will remember.",
         "We will not fight you over {enemy}, {them}. But that prize was ours.",
+    ],
+    accept_mediation => [
+        "If {enemy} agrees, {them}, we will make peace.",
+        "We accept your mediation, {them}. The rest is up to {enemy}.",
+    ],
+    refuse_mediation => [
+        "No, {them}. Our war with {enemy} goes on.",
+        "You ask too much, {them}. There will be no peace with {enemy} now.",
     ],
     demand_vassalage => "You cannot win this war, {them}. Become our vassal, and it ends today.",
     accept_vassalage => "We yield, {them}. From now on we serve you.",

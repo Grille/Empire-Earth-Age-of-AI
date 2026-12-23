@@ -276,6 +276,10 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     fight_over_vassal => [],
     // you were fighting {enemy}, and {them} has just taken {enemy} as their vassal and wants you to stop: you make peace, for {them} is too strong for you, but you resent that they took what you fought for - heard by {them} only
     give_up_vassal => [],
+    // {them} asks you to make peace with {enemy}, with whom you are at war: you agree, if {enemy} agrees too - heard by {them} only
+    accept_mediation => [],
+    // {them} asks you to make peace with {enemy}, with whom you are at war: you refuse - heard by {them} only (at most every 15 s)
+    refuse_mediation => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

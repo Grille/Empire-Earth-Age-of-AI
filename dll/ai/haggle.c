@@ -118,12 +118,13 @@ internal uint32_t haggle_shape(const struct treaty *t) {
     return h;
 }
 // the AI asked refuses offer t for its worth alone: the annoyance it adds
+internal int g_mediate_ask;   // ai/mediate.c: asked because another agreed - not an offer j thought of
 internal void haggle_refused(const struct treaty *t) {
     static const float k_add[5] = { 0, 2, 4, 7, 10 };
     static const char *const k_word[5] = { "-", "almost", "somewhat short", "far too little", "out of the question" };
     int ai = t->to, j = t->from;
     float miss, raw = haggle_score(t);
-    if (treaty_kind(t) != TK_PROPOSAL) return;
+    if (treaty_kind(t) != TK_PROPOSAL || g_mediate_ask) return;
     int g = haggle_grade(t, raw, &miss);
     if (!g) return;   // (its mood alone refused it: that is the answer to the offers before)
     uint32_t now = game_time(), last = g_haggle.last[ai][j], shape = haggle_shape(t);
@@ -267,7 +268,8 @@ internal void haggle_tick(void) {
 internal void haggle_new_game(void) { memset(&g_haggle, 0, sizeof g_haggle); }
 
 // treaty offer A B ITEM... [ask]: A's offer to AI B, as A's screen sends it (ask: only what B makes of it); an ITEM:
-// peace, alliance, vassal (B becomes A's), share:N (N% of B's income), +gold:N (A gives), -gold:N (B gives). 1: args were this
+// peace, alliance, vassal (B becomes A's), share:N (N% of B's income), +gold:N (A gives), -gold:N (B gives), peace:N (B's
+// peace with player N), own_peace:N (A's; ai/mediate.c). 1: args were this
 internal int haggle_cmd(char *out, const char *args) {
     int a = 0, b = 0, n = 0;
     float v;
@@ -290,6 +292,8 @@ internal int haggle_cmd(char *out, const char *args) {
         it.by = (uint8_t)a, it.amount = amount;
         if (!strcmp(w, "ask")) { ask = 1; continue; }
         if (!strcmp(w, "peace")) it.kind = TI_PEACE;
+        else if (!strncmp(w, "peace:", 6)) it.kind = TI_PEACE_WITH, it.by = (uint8_t)b, it.third = (uint8_t)pslot(amount), it.amount = 0;
+        else if (!strncmp(w, "own_peace:", 10)) it.kind = TI_PEACE_WITH, it.third = (uint8_t)pslot(amount), it.amount = 0;
         else if (!strcmp(w, "alliance")) it.kind = TI_ALLIANCE;
         else if (!strcmp(w, "vassal")) it.kind = TI_VASSAL, it.by = (uint8_t)b;
         else if (!strcmp(w, "free")) it.kind = TI_FREE, it.by = (uint8_t)(g_lord[a] == b ? b : a);   // (by the lord of the two)
@@ -299,7 +303,7 @@ internal int haggle_cmd(char *out, const char *args) {
             it.kind = TI_TRIBUTE, it.by = (uint8_t)(w[0] == '+' ? a : b);
             for (int r = 2; r < 7; r++) if (!strncmp(w + 1, k_trade_res[r], strlen(k_trade_res[r]))) it.res = (uint8_t)r;
         }
-        if (!it.kind || (it.kind == TI_TRIBUTE && !it.res)) { REPLY("error: %s - peace, alliance, vassal, free, war, share:N, +gold:N, -gold:N, ask\n", w); return 1; }
+        if (!it.kind || (it.kind == TI_TRIBUTE && !it.res)) { REPLY("error: %s - peace, alliance, vassal, free, war, share:N, +gold:N, -gold:N, peace:N, own_peace:N, ask\n", w); return 1; }
         t.item[t.n++] = it;
     }
     const char *hard = NULL, *bad = treaty_check(&t);

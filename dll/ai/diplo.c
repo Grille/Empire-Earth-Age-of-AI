@@ -2073,6 +2073,7 @@ internal void leads_release(int ai) {
     if (g_ld[ai].phase) ld_release((unsigned)ai, "its attack is called off - back to the game", g_ld[ai].last);
 }
 internal void treaty_threats(void);    // (treaty.c)
+internal void mediate_tick(void);      // (mediate.c)
 internal void treaty_shares(void);     // (treaty.c INCOME SHARES)
 internal void treaty_requests(void);
 // A SAVE'S STATE IS IN (persist.c, with memory.c mem_loaded): kills the memory has not seen - a save whose g_mem was
@@ -2097,6 +2098,7 @@ internal void diplo_safe_point(void) {
     haggle_tick();      // an AI's counter-offers a human left unanswered: gone (ai/haggle.c; before trade_tick: no trade offers)
     treaty_threats();   // the threats refused: kept or empty
     treaty_shares();    // the income shares: ended by a war, the minutes' marks
+    mediate_tick();     // peace between others: the words given, the peaces broken (ai/mediate.c)
     trade_tick();       // an AI's trade offer a human left unanswered: gone (ai/trade.c)
     for (int i = 1; i < PLAYER_SLOTS; i++) {   // attacks made of citizens: called off whatever the stance
         if (!g_cancel_cit_queue[i]) continue;

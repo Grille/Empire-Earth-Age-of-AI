@@ -150,6 +150,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I yield {enemy} to you, {them}. It was my war, and it was no knightly thing to take its end from me.",
         "My sword is sheathed, {them}. But my men bled for this, and the honour is yours. I will not forget it.",
     ],
+    accept_mediation => [
+        "You speak as a friend of peace, {them}. If {enemy} lowers the sword, I lower mine.",
+        "I give you my word, {them}: I will not strike at {enemy}, if {enemy} gives you the same.",
+    ],
+    refuse_mediation => [
+        "You mean well, {them}. But my quarrel with {enemy} is not settled by another's words.",
+        "I honour your request, {them}, and I must refuse it. {enemy} has yet to answer to me.",
+    ],
     offer_alliance => [
         oathbreaker ? [
             "{them}, you broke faith with me once. Still I offer my blade against {enemy} - do not make me regret it.",

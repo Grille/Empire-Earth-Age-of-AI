@@ -75,6 +75,14 @@ peace or alliances. With the mod:
 - **A vassal's freedom:** a vassal that has grown about as strong as its lord asks to be set free - the two stay allied,
   and the share it paid ends. If it dislikes its lord it threatens war and rebels when refused. You can free a vassal as a
   gift or for a price, and ask your own lord for your freedom, on the diplomacy screen.
+- **Peace between others:** the diplomacy screen's "Peace with" asks a player for peace with someone it is at war with, who
+  isn't part of the deal. An AI weighs it as a peace that enemy offers itself, and adds a quarter of its opinion of you
+  (`attitude.mediate`); a tribute or a threat in the same offer comes on top. The enemy has to agree too and is asked at
+  once. If it refuses, the first one's word stands for 5 minutes: any deal in which the other agrees closes both, and what
+  was promised is paid only then. You can give the same yourself: your peace with a friend of theirs, for a price. A vassal
+  leaves it to its lord, and an ally with a grudge can stand in the way, as with any peace. Of whoever made the peace an AI
+  thinks better, the more the stronger its enemy's side was (not if it was threatened into it); whoever breaks one an AI
+  made within 30 minutes loses that AI's goodwill too, and a human who made it is told.
 - **Reputation:** breaking an alliance is seen by every AI - each thinks worse of the traitor, the more loyal it
   is (twice as much if the victim is its own ally). Attacking your own vassal is three times as bad, and right after
   accepting its capitulation (taking the tribute, then attacking) five times.

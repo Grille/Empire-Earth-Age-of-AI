@@ -4,6 +4,20 @@ What changed between releases that a player or a modder notices: new features, c
 settings, fixes of what players ran into, and what an upgrade needs. The topmost section is the release being made;
 each release ships this file as `ageofai\changelog.md`. The day-to-day detail is in the commits.
 
+## 0.4 (not released yet)
+
+### Diplomacy
+
+- **Peace between others:** you can ask a computer player for peace with someone it is at war with: "Peace with" on the
+  diplomacy screen, beside "War" and "Leave alliance". Add a tribute to win it over, or a threat ("or else war"); you can
+  also offer your own peace with a friend of theirs for a price. It takes both: when the one you asked agrees, the
+  other is asked at once. If that one refuses, you learn how far off it is, sometimes with a counter-offer, and the
+  first one's word stands for 5 minutes in which you can come to terms with it. Nothing is paid before both agree. The peace is between
+  those two alone; a vassal leaves it to its lord. A computer player thinks better of whoever ended a war it was losing,
+  and worse of whoever breaks a peace it made; if someone breaks one you made within 30 minutes, you are told.
+- **For personalities:** the value `attitude.mediate` (what a request from them adds to the will for peace), the `memory`
+  kinds `mediated` and `broke_mediated`, the lines `accept_mediation` and `refuse_mediation` (`{enemy}` the other side).
+
 ## 0.3 (2026-12-22)
 
 ### Upgrading from 0.2

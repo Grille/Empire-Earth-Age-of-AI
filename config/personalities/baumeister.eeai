@@ -140,6 +140,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I did the digging at {enemy}'s, {them}, and you moved in. That is not how one builds a friendship.",
         "Have {enemy}, {them}. I have walls of my own to look after. But I will not forget who laid the first stone.",
     ],
+    accept_mediation => [
+        "If {enemy} puts down the hammer, {them}, so do I. I would rather build than knock down.",
+        "You lay the first stone between {enemy} and me, {them}. If they lay the second, it holds.",
+    ],
+    refuse_mediation => [
+        "Peace with {enemy}, {them}? You cannot patch that crack with words.",
+        "No, {them}. What {enemy} knocked down is not standing again yet.",
+    ],
     offer_alliance => [
         them.betrayals(me) > 0 ? [
             "You broke faith with me once, {them}. But {enemy} is the greater danger. Shall we try again?",

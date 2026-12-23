@@ -3,7 +3,8 @@
 // a step on top). A treaty is a list of items, each given by one of its two players: a tribute (a resource, once),
 // peace, an alliance (both mutual, whoever gives them), war on a third player
 // (on an ally of the giver's: a betrayal), vassalage (the giver, an AI, becomes the other's vassal), the giver's
-// alliance with a third player left (TI_LEAVE: the two neutral, no war - the player 2026-12-13), a share of the
+// alliance with a third player left (TI_LEAVE: the two neutral, no war - the player 2026-12-13), the giver's peace with
+// a third player it is at war with (TI_PEACE_WITH: ai/mediate.c PEACE BETWEEN OTHERS), a share of the
 // giver's income from now on (TI_SHARE: INCOME SHARES below), the giver's vassal set free (TI_FREE: A VASSAL'S FREEDOM
 // below). Included by eeaimod.c after diplo.c.
 //
@@ -58,6 +59,9 @@
 //     him, + 40 while it is at war with someone no weaker than itself he is not allied with (it needs the protection:
 //     ai/quiet.c PROTECTION OFFERED AT PEACE); beaten already, his army in its town: from the strength on at which it
 //     gives in by itself (A SURRENDER);
+//   its peace with X: its peace score for X, as X's own offer would have, + its attitude.mediate for the one who asks; the
+//     other's peace with X: + 10 + its opinion of X / 4 when it is allied with X, - 8 (- 16 when X is its strongest enemy)
+//     when it is at war with X - it fights alone then -, else + its opinion of X / 8;
 //   an income share: as a tribute of the giver's income a minute x the share x SHARE_MINUTES (INCOME SHARES);
 //   its vassal set free, itself set free: A VASSAL'S FREEDOM (freedom_score);
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
@@ -78,7 +82,7 @@
 // 2 stays free: a tribute each minute for 10 minutes until 2026-12-14 (the player: "the 10 minutes thing is janky
 // anyways"; asked whether it should go off the screen: "yes, remove it") - a save's proposals waiting hold these
 // numbers, one of before reads as it was made (that item: not possible, treaty_check)
-enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_FREE, TI_KINDS };
+enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_FREE, TI_PEACE_WITH, TI_KINDS };
 enum { TK_PROPOSAL, TK_GIFT, TK_DECLARATION, TK_THREAT };   // what an offer is (treaty_kind)
 enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT };
 struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; res 2..6 (food..iron)
@@ -236,7 +240,7 @@ internal int treaty_kind(const struct treaty *t) {
     for (int i = 0; i < t->n; i++) {
         const struct treaty_item *it = &t->item[i];
         if (tr_against_other(t, it)) war = 1;
-        else if (it->by != t->from || it->kind == TI_PEACE || it->kind == TI_ALLIANCE || it->kind == TI_VASSAL || it->kind == TI_SHARE) answer = 1;
+        else if (it->by != t->from || it->kind == TI_PEACE || it->kind == TI_ALLIANCE || it->kind == TI_VASSAL || it->kind == TI_SHARE || it->kind == TI_PEACE_WITH) answer = 1;
     }
     return war ? (answer ? TK_THREAT : TK_DECLARATION) : answer ? TK_PROPOSAL : TK_GIFT;
 }
@@ -270,6 +274,10 @@ internal int haggle_cmd(char *out, const char *args);
 internal int g_tr_counter;   // treaty_proposed for an AI's counter-offer: no line on the screen, he has the diplomacy screen open
 internal void trade_answered(int ai, int h, int yes);
 internal float protect_need(int ai, int lord);   // ai/quiet.c: what protection is worth to one asked to be a vassal in peace
+internal const struct treaty_item *mediated(const struct treaty *t);   // ai/mediate.c PEACE BETWEEN OTHERS: t's peace with one not in it
+internal void mediate_agreed(const struct treaty *t, int words);
+internal void mediate_new_game(void);
+internal void mediate_dump(char *out);
 internal const char *const k_tr_res[7] = { "", "", "res_food", "res_wood", "res_stone", "res_gold", "res_iron" };
 // an item in words: "500 Gold", "Peace", "War on Khan Temur", "Becomes vassal"
 internal void treaty_item_text(const struct treaty_item *it, char *out, int cap) {
@@ -280,6 +288,7 @@ internal void treaty_item_text(const struct treaty_item *it, char *out, int cap)
     case TI_ALLIANCE: snprintf(out, (size_t)cap, "%s", word("ds_ti_alliance")); break;
     case TI_WAR: snprintf(out, (size_t)cap, "%s %s", word("ds_ti_war_on"), px ? player_name(px) : "?"); break;
     case TI_VASSAL: snprintf(out, (size_t)cap, "%s", word("ds_ti_vassal")); break;
+    case TI_PEACE_WITH: snprintf(out, (size_t)cap, "%s %s", word("ds_ti_peace_with"), px ? player_name(px) : "?"); break;
     case TI_LEAVE: snprintf(out, (size_t)cap, "%s %s", word("ds_ti_leave_with"), px ? player_name(px) : "?"); break;
     case TI_SHARE: snprintf(out, (size_t)cap, "%s %d%%", word("ds_ti_share"), (int)it->amount); break;
     case TI_FREE: snprintf(out, (size_t)cap, "%s", word("ds_ti_free")); break;
@@ -325,10 +334,11 @@ internal int tr_pay(int from, int to, int res, int amount) {
 }
 
 // the screen's answer line for player from about its treaty with to (every PC writes it: only the proposer's screen
-// reads it; accepted: the word alone, the treaty is on the screen), into the talk of the two too
+// reads it; accepted: the word alone, the treaty is on the screen - 2: agreed, but it waits for a third: the text), into the
+// talk of the two too
 internal void tr_answer(int from, int to, const char *text, int accepted, int ask) {
     if (from < 0 || from > PLAYERS_MAX || to < 0 || to > PLAYERS_MAX) return;
-    os_strcpyn(g_tr_answer[from][to].text, accepted ? word("ds_tr_accepted") : text, sizeof g_tr_answer[from][to].text);
+    os_strcpyn(g_tr_answer[from][to].text, accepted == 1 ? word("ds_tr_accepted") : text, sizeof g_tr_answer[from][to].text);
     g_tr_answer[from][to].accepted = accepted;
     os_atomic_inc(ask ? &g_tr_answer[from][to].ask_seq : &g_tr_answer[from][to].seq);   // (the screen: a proposal's answer, an ask's)
     int me = own_player();
@@ -417,6 +427,15 @@ internal const char *treaty_check(const struct treaty *t) {
             if (g_lord[by] == it->third || g_lord[it->third] == by) return "ds_tr_r_leave_vassal";
             for (int q = 0; q < t->n; q++)   // and a war of by's on the same player: one or the other
                 if (t->item[q].kind == TI_WAR && t->item[q].by == by && t->item[q].third == it->third) return "ds_tr_r_player";
+            break;
+        }
+        case TI_PEACE_WITH: {   // by's peace with third, who is asked too (ai/mediate.c)
+            ee_player *px = player_at(it->third);
+            if (!px || is_out(px) || it->third == t->from || it->third == t->to || is_vanilla_idx(it->third)) return "ds_tr_r_player";
+            if (!have_met(by, it->third) || !have_met(other, it->third)) return "ds_tr_r_unmet_third";
+            if (relation_of(by, it->third) != REL_ENEMY && relation_of(it->third, by) != REL_ENEMY) return "ds_tr_r_no_war";
+            if (is_vassal(by) || is_vassal(it->third)) return "ds_tr_r_lord";
+            for (int q = 0; q < i; q++) if (t->item[q].kind == TI_PEACE_WITH) return "ds_tr_r_one_peace";
             break;
         }
         default: return "ds_tr_r_empty";
@@ -643,6 +662,21 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
             break;
         }
         }
+    }
+    const struct treaty_item *with = mediated(t);
+    if (with) {   // a peace with one who is not in it (ai/mediate.c)
+        int x = with->third;
+        float op = g_opinion[ai][x];
+        if (with->by == ai) {
+            if (block_veto(ai, x, now, NULL)) { *hard = "ds_tr_r_block"; return -1000; }
+            float p = peace_score(pl, ai, x, now);
+            double asks = 0;
+            if (p <= -1000) { *hard = "ds_tr_r_soon"; return -1000; }
+            if (persona_value(pl, player_at(h), "attitude.mediate", &asks, NULL, 0) != 1) asks = 0;
+            s += p + peace_quiet(pl, ai, x, now) + (float)(asks * 100);
+        } else if (relation_of(ai, x) == REL_ENEMY) s -= 8 + (x == lead ? 8 : 0);
+        else if (relation_of(ai, x) == REL_ALLIED) s += 10 + (op > 0 ? op / 4 : 0);
+        else s += op / 8;
     }
     if (ai == t->to && treaty_kind(t) == TK_THREAT) s += threat_weight(t->from, ai, tr_against_kind(t) == TI_LEAVE, NULL);
     if (peace || ally) {
@@ -997,8 +1031,10 @@ internal void treaty_answer_seen(const struct treaty *t) {
         return;
     }
     g_tr_n[1]++;
-    treaty_carry_out(&pend);
     if (mod_ai(p)) haggle_clear(p, h);
+    if (g_log && mediated(&pend)) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
+    if (mediated(&pend)) { mediate_agreed(&pend, 0); return; }   // (held for the third's answer)
+    treaty_carry_out(&pend);
     snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
     tr_answer(p, h, line, 1, 0);
     if (mod_ai(p) && tr_frees(&pend) == p) persona_say(pp, L_THEY_GRANT_FREEDOM, ph, NULL);
@@ -1015,6 +1051,7 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     for (int i = 0; i < t->n; i++) vassal |= t->item[i].kind == TI_VASSAL && t->item[i].by == t->to;
     if (yes) {
         g_tr_n[1]++;
+        if (mediated(t)) { mediate_agreed(t, words); return; }   // (held for the third's answer)
         treaty_carry_out(t);
         haggle_clear(t->to, t->from);
         if (treaty_kind(t) == TK_THREAT && mod_ai(t->to)) op_event(OP_GAVE_IN, t->to, t->from, -10, 0);   // (memory.c)
@@ -1031,10 +1068,12 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     threat_refused(t);
     tr_answer(t->from, t->to, refusal, 0, 0);
     int threat = treaty_kind(t) == TK_THREAT, human = !mod_ai(t->from) && step && !threat, own = human && counter && counter->n;
+    const struct treaty_item *with = mediated(t);
     if (freed == t->from) freedom_refused(freed, t->to, threat ? -3 : -8);
     if (words) ;
     else if (own) persona_say(pt, L_COUNTER_OFFER, pf, NULL);
     else if (human && haggle_tired(t->to, t->from)) persona_say(pt, L_REFUSE_DEAL_TIRED, pf, NULL);
+    else if (with && with->by == t->to && !threat) persona_say(pt, L_REFUSE_MEDIATION, pf, player_at(with->third));
     else if (ally || peace) persona_say(pt, ally ? L_REFUSE_ALLIANCE : L_REFUSE_PEACE, pf, NULL);
     else if (freed == t->from) persona_say(pt, L_REFUSE_FREEDOM, pf, NULL);
     else if (threat) persona_say(pt, L_DEFY_THREAT, pf, NULL);
@@ -1491,6 +1530,7 @@ internal void treaty_new_game(void) {
     memset(&g_tr_share, 0, sizeof g_tr_share);
     trade_new_game();
     haggle_new_game();
+    mediate_new_game();
     os_atomic_inc(&g_tr_game);
 }
 internal void treaty_install(void) { mod_msg_on(MOD_MSG_TREATY, treaty_msg_seen); }
@@ -1570,6 +1610,7 @@ internal void cmd_treaty(char *out, const char *args) {
                 treaty_text(&g_tr_pend[a][b].t, what, sizeof what);
                 REPLY("  waiting for P%d since %.1f min, from P%d: %s\n", a, g_tr_pend[a][b].at / 60000.0, b, what);
             }
+    mediate_dump(out);
     for (int a = 1; a < PLAYER_SLOTS; a++)
         for (int b = 1; b < PLAYER_SLOTS; b++)
             if (g_tr_threat.until[a][b] || g_tr_threat.kept[a][b] || g_tr_threat.empty[a][b])

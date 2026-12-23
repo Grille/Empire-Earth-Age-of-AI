@@ -35,6 +35,7 @@ internal const char *const k_words[] = {
     "ds_you", "ds_propose", "ds_ask", "ds_clear",
     "ds_tr_hint", "ds_tr_full", "ds_tr_proposed", "ds_tr_asked", "ds_tr_added", "ds_tr_not_sent", "res_food", "res_wood",
     "res_stone", "res_gold", "res_iron", "ds_ti_peace", "ds_ti_alliance", "ds_ti_war_on", "ds_ti_leave_with", "ds_ti_vassal", "ds_ti_free", "ds_tr_r_free", "ds_free_unanswered",
+    "ds_ti_peace_with", "ds_line_peace_you", "ds_line_peace", "ds_tr_r_no_war", "ds_tr_r_one_peace", "ds_tr_agrees_if", "ds_tr_word_off", "mem_mediated", "mem_broke_mediated",   // ai/mediate.c
     "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_yields_at", "ds_tr_fights_on", "ds_h_almost", "ds_h_more", "ds_h_far", "ds_h_never", "ds_h_insult", "ds_h_short", "ds_h_tired",
     "ds_h_less", "ds_h_wavers", "ds_h_unmoved", "ds_h_annoyed", "ds_tr_r_player", "ds_tr_r_empty",
     "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_not_allied", "ds_tr_r_vassal", "ds_tr_r_leave_vassal", "ds_tr_r_human",
@@ -62,14 +63,21 @@ internal const char *word(const char *key) {
     int i = word_index(key);
     return i >= 0 && g_word[i] ? g_word[i] : key;
 }
-// out (cap bytes) = the word with {1} and {2} written as these numbers
-internal void word_fill(char *out, int cap, const char *key, unsigned a, unsigned b) {
+// out (cap bytes) = the word with {1} and {2} written as these texts (names)
+internal void word_names(char *out, int cap, const char *key, const char *a, const char *b) {
     int o = 0;
-    for (const char *s = word(key); *s && o < cap - 12; s++) {
+    for (const char *s = word(key); *s && o < cap - 1; s++) {
         if (s[0] == '{' && (s[1] == '1' || s[1] == '2') && s[2] == '}') {
-            o += snprintf(out + o, (size_t)(cap - o), "%u", s[1] == '1' ? a : b);
+            o += snprintf(out + o, (size_t)(cap - o), "%s", s[1] == '1' ? a : b);
+            if (o > cap - 1) o = cap - 1;
             s += 2;
         } else out[o++] = *s;
     }
     out[o] = 0;
+}
+// ... as these numbers
+internal void word_fill(char *out, int cap, const char *key, unsigned a, unsigned b) {
+    char na[12], nb[12];
+    snprintf(na, sizeof na, "%u", a), snprintf(nb, sizeof nb, "%u", b);
+    word_names(out, cap, key, na, nb);
 }
