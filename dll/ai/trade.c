@@ -14,8 +14,9 @@
 // trade.margin times what it gives, by that worth, at tribute_worth units a point of the opinion - a peace bought,
 // a war paid for and a plain trade alike. The margin is worked out with them (eeaimod's: 100% for one it likes
 // well, 120% for a stranger, up to 150% for one it dislikes, more for the greedy). No trade with an enemy: a treaty
-// that has the AI give anything while the two are at war, without peace or an alliance in it and no threat, is
-// refused whatever it offers (ds_tr_r_war_trade).
+// that has the AI give anything while the two are at war, without peace, an alliance or a vassalage in it (that ends
+// the war too - the player 2026-12-23: he had to add peace to one) and no threat, is refused whatever it offers
+// (ds_tr_r_war_trade).
 // ITS OWN OFFERS (trade_pass, each AI's minute, from minute 10): short of a resource for TRADE_SHORT_MIN minutes in a
 // row (the one it lacks most) and with another spare, it offers a spare one for it - as much as is spare (with
 // its fee) and no more than fills the lack, trade.rate of what it gives asked back (eeaimod's 70%: with the fee of
@@ -153,7 +154,7 @@ internal float trade_points(const struct treaty *t, int ai, const char **hard) {
     int h = ai == t->from ? t->to : t->from, delta[7] = { 0 }, gives = 0, any = 0, calm = 0;
     for (int i = 0; i < t->n; i++) {
         const struct treaty_item *it = &t->item[i];
-        calm |= it->kind == TI_PEACE || it->kind == TI_ALLIANCE;
+        calm |= it->kind == TI_PEACE || it->kind == TI_ALLIANCE || it->kind == TI_VASSAL;
         if (it->kind != TI_TRIBUTE || it->res < 2 || it->res > 6 || it->amount <= 0) continue;
         if (it->third && mediated(t) && mediated(t)->by != ai) continue;   // (passed between two others: ai/mediate.c)
         any = 1;

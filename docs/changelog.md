@@ -20,6 +20,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   for a friend the one in the middle may add to it. You get such proposals too, on the diplomacy screen, and only when
   the other side would agree; nothing is paid before the peace is made. No answer within 3 minutes, or refusing to buy,
   costs you nothing; turning down a plea for a friend costs a little goodwill.
+- **A vassalage needs no peace beside it:** a computer player you were at war with refused a vassalage that came with
+  resources either way ("no trade with an enemy") unless you added peace. A vassalage ends the war by itself, so it now
+  counts as peace there; and peace or an alliance added beside it no longer changes the answer (they used to make it
+  more willing).
 - **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
 - **Words and deeds together:** with a language model on, a computer player's offer, threat or declaration of war used to
   reach you seconds before its own words for it. Now it writes the words first and acts as they appear, if it still can;

@@ -743,6 +743,10 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   beforehand. 2026-12-23, seeds 1-6 and, in Art of Conquest, 7-8: as the log's odds say in all.
   Whole games (as above: 14 on Plains, 120 minutes), before and after: 20 and 18 players became a vassal; 6 times an attacker gave
   way and once a lord declined a vassal whose attacker was too strong, where before each such war just ended.
+- A vassalage at war with resources in it (ai/trade.c, the player 2026-12-23: he had to add peace to one): `tests/probes/vassal_trade.eeai`
+  (its header has the ini). Seed 1, before: "no trade with an enemy" without peace (also asked for real at 9.5 min), peace or an
+  alliance beside it worth 46 and 32 points more; after: the same score with and without them (74.7 with the trade, 76.2 without),
+  accepted at 9.5 min, P3 your vassal, the war over.
 - A lord's help (ai/stations.c A VASSAL'S AID): `tests/probes/vassal_aid.eeai` (its header has the ini) - P3, P2's vassal, is attacked
   by 30 of P4's soldiers. 2026-12-23, seeds 1-6: P2's soldiers go there within 0.1 to 1.5 minutes and P3's land is clear 1 to 3 minutes
   later, in all; before, nobody came.

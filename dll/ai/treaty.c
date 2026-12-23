@@ -58,7 +58,7 @@
 //   becoming the other's vassal: - 80 + 40 x log2(his power / its power) (4 x its power: even); not at war with
 //     him, + 40 while it is at war with someone no weaker than itself he is not allied with (it needs the protection:
 //     ai/quiet.c PROTECTION OFFERED AT PEACE); beaten already, his army in its town: from the strength on at which it
-//     gives in by itself (A SURRENDER);
+//     gives in by itself (A SURRENDER); peace or an alliance beside it count nothing (it brings both);
 //   its peace with X: its peace score for X, as X's own offer would have, + its attitude.mediate for the one who asks; the
 //     other's peace with X: + 10 + its opinion of X / 4 when it is allied with X, - 8 (- 16 when X is its strongest enemy)
 //     when it is at war with X - it fights alone then -, else + its opinion of X / 8;
@@ -622,7 +622,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
     int h = ai == t->from ? t->to : t->from;
     uint32_t now = game_time();
     float s = 0;
-    int war = relation_of(ai, h) == REL_ENEMY || relation_of(h, ai) == REL_ENEMY, peace = 0, ally = 0, lead = strongest_enemy(pl, ai);
+    int war = relation_of(ai, h) == REL_ENEMY || relation_of(h, ai) == REL_ENEMY, peace = 0, ally = 0, vassal = 0, lead = strongest_enemy(pl, ai);
     *hard = NULL;
     s += trade_points(t, ai, hard);   // its tributes together, each resource by what it is worth to it now (ai/trade.c)
     if (*hard) return -1000;
@@ -649,6 +649,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
             break;
         }
         case TI_VASSAL:
+            vassal = 1;
             if (mine) {
                 float v = treaty_vassal_score(ai, h, hard);
                 if (*hard) return -1000;
@@ -684,6 +685,10 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
         else if (relation_of(ai, x) == REL_ALLIED) s += 10 + (op > 0 ? op / 4 : 0);
         else s += op / 8;
     }
+    // peace or an alliance beside a vassalage: nothing more - the vassalage ends the war and allies the two itself, its
+    // points (treaty_vassal_score: at war a surrender's) weigh that already (the player 2026-12-23: the peace he added
+    // to one was redundant)
+    if (vassal) peace = ally = 0;
     if (ai == t->to && treaty_kind(t) == TK_THREAT) s += threat_weight(t->from, ai, tr_against_kind(t) == TI_LEAVE, NULL);
     if (peace || ally) {
         if (is_vassal(ai)) { *hard = "ds_tr_r_lord"; return -1000; }
@@ -1055,6 +1060,7 @@ internal int tr_line(const struct treaty *t, int yes, int step, const struct tre
     const struct treaty_item *with = mediated(t);
     for (int i = 0; i < t->n; i++) ally |= t->item[i].kind == TI_ALLIANCE, peace |= t->item[i].kind == TI_PEACE;
     for (int i = 0; i < t->n; i++) vassal |= t->item[i].kind == TI_VASSAL && t->item[i].by == t->to;
+    if (vassal) ally = peace = 0;   // (beside a vassalage they are part of it: treaty_score)
     *third = NULL;
     if (yes) {
         if (with) {   // (mediate_agreed says it)
