@@ -78,6 +78,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   one another without a gap. Selecting units, buttons, orders and even the pause key waited for them, so the game could
   hardly be played. Now a turn makes way for the interface between two units, and a click or an order goes in before
   the next turn. The game's simulation plays the same.
+- **Shorter turns in big games:** units sent to a spot nearby that they can't reach (closed in by buildings, walls,
+  cliffs or water) searched thousands of tiles for a way before giving up, dozens of times a second in a late game.
+  Now the map of what land joins what turns such a trip down at once, as it already did for long ones, and the unit
+  goes to the nearest spot it can reach as before. On a 264-minute game with 5 computer players the route searches cost
+  a fifth of what they did, and the game ran 15% faster.
 
 ## 0.3 (2026-12-22)
 

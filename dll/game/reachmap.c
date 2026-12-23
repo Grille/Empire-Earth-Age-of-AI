@@ -487,16 +487,23 @@ internal int rm_walks_like_citizen(ee_unit *u) {
     for (int k = 0; k < terrain_kinds(); k++) if (g_reach.kind_on_map[k] && unit_type_terrain_ok(td, k) != unit_type_terrain_ok(walker, k)) return 0;   // only the kinds this map has
     return 1;
 }
-internal int rm_corridor(int sx, int sy, int tx, int ty, ee_unit *u, const uint8_t *dm) {   // dm: the search's danger map, NULL none
+// rm_corridor's first answer alone, for a trip too short for a corridor: 1 start and goal in one walking region of u's
+// owner (*ns, *nt their nodes), 0 in different ones, below 0 can't tell (as rm_corridor's)
+internal int rm_walk_joins(int sx, int sy, int tx, int ty, ee_unit *u, int *ns, int *nt) {
     ee_unit_type *td = u ? unit_get_type_data(u) : NULL;
-    int p = unit_owner_index(u);
+    int p = unit_owner_index(u);   // -1 none: can't tell (until 2026-12-24 "u && ...": player 1's gates for every player's units)
     if (!rm_ready() || !rm_walks_like_citizen(u) || unit_type_get_id(td) == 0xD1) return -1;   // 0xD1 passes enemy gates too
-    int ns = rm_node_near(sx, sy), nt = rm_node_near(tx, ty);   // a citizen at its tree, a target beside a mine
-    if (ns < 0) return -2;
-    if (nt < 0) return -3;
-    int rs = rm_node_region_of(p, ns), rt = rm_node_region_of(p, nt);
+    *ns = rm_node_near(sx, sy); *nt = rm_node_near(tx, ty);   // a citizen at its tree, a target beside a mine
+    if (*ns < 0) return -2;
+    if (*nt < 0) return -3;
+    int rs = rm_node_region_of(p, *ns), rt = rm_node_region_of(p, *nt);
     if (rs < 0 || rt < 0) return -1;   // at a gate shut to it
-    if (rs != rt) return 0;
+    return rs == rt;
+}
+internal int rm_corridor(int sx, int sy, int tx, int ty, ee_unit *u, const uint8_t *dm) {   // dm: the search's danger map, NULL none
+    int ns, nt, joins = rm_walk_joins(sx, sy, tx, ty, u, &ns, &nt);
+    if (joins <= 0) return joins;
+    int p = unit_owner_index(u);
     int side = g_reach.side, tcx = (nt / RM_PIECES) % side, tcy = (nt / RM_PIECES) / side;
     if (!++g_rmc.gen) { memset(g_rmc.seen, 0, sizeof g_rmc.seen); memset(g_rmc.closed, 0, sizeof g_rmc.closed); g_rmc.gen = 1; }
     g_rmc.heap_n = 0;

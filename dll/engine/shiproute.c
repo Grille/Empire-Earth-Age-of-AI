@@ -66,7 +66,7 @@ internal unsigned g_sr_tiles;           // tiles the searches expanded, all
 internal const uint8_t *g_sr_danger;    // this search's danger map (danger_routes), NULL: none
 internal int g_lr_corridor, g_sr_corr;   // route_corridor; this search keeps to the corridor (game/reachmap.c)
 internal unsigned g_lr_corr[7];         // land searches: in a corridor, no land route (cut short), searched again without it, can't tell: the type, the start, the goal; searched again in vain
-#define SR_CORRIDOR_TRIP 16             // tiles: a shorter trip searches as before
+#define SR_CORRIDOR_TRIP 16             // tiles: a shorter trip searches without a corridor (but no further than its walking region)
 internal struct {
     uint32_t n;                         // tiles (the map's size squared) the arrays hold
     uint32_t gen;                       // this search's stamp: an entry of another is unset
@@ -712,9 +712,16 @@ internal int sr_search(ee_unit *u, int *from, int *to, void *caller, int sectors
     if (!joined) {
         // route_corridor: a land trip searched along the reach map's coarse route only; no land route at all -> left to
         // the game at once; the corridor failing (a building, a wall in the way) -> searched again without it
-        int corr = g_lr_corridor && !g_sr_ship && (dxt > dyt ? dxt : dyt) >= SR_CORRIDOR_TRIP ? rm_corridor(sx, sy, tx, ty, u, g_sr_danger) : -1;
+        // ... and a short trip into another walking region (a target closed in by buildings, walls, cliffs, water) is
+        // left to the game at once too, as a long one: it searched its 4096 tiles first, in vain - some 50 such trips a
+        // second of game time, 85% of all the tiles searched (the player's 264-minute game, 2026-12-24: units by the
+        // dozen asking again and again for a spot closed in among buildings). The game's own search takes them to the
+        // nearest spot they can reach, as before.
+        int trip = dxt > dyt ? dxt : dyt, corr = -1, ns, nt;
+        if (g_lr_corridor && !g_sr_ship)
+            corr = trip >= SR_CORRIDOR_TRIP ? rm_corridor(sx, sy, tx, ty, u, g_sr_danger) : rm_walk_joins(sx, sy, tx, ty, u, &ns, &nt) == 0 ? 0 : -1;
         if (corr == 0) { g_lr_corr[1]++; if (g_log && g_sr_log) fprintf(g_log, "# shiproute: %06x %d,%d -> %d,%d: no land route (reach map) - the game's\n", serial & 0xFFFFFF, sx, sy, tx, ty); return 0; }
-        if (g_lr_corridor && !g_sr_ship && corr < 0 && (dxt > dyt ? dxt : dyt) >= SR_CORRIDOR_TRIP) g_lr_corr[2 - corr]++;
+        if (g_lr_corridor && !g_sr_ship && corr < 0 && trip >= SR_CORRIDOR_TRIP) g_lr_corr[2 - corr]++;
         g_sr_corr = corr == 1;
         if (g_sr_corr) g_lr_corr[0]++;
         n = sr_find(map, u, td, size, sx, sy, tx, ty, path, 65536, &expanded, piece, &whole);
@@ -832,8 +839,12 @@ internal int sr_request(ee_unit *u, int *from, int *to, void *caller, int sector
     uint32_t now = game_time();
     if (g_lr_corridor && g_log && (now < corr_logged || now - corr_logged >= 60000)) {   // route_corridor's count, once a game minute
         corr_logged = now;
-        fprintf(g_log, "# route corridor: %u searches in a corridor (%u searched again without it, %u of them in vain), %u with no land route, couldn't tell: %u the type, %u the start, %u the goal\n",
-                g_lr_corr[0], g_lr_corr[2], g_lr_corr[6], g_lr_corr[1], g_lr_corr[3], g_lr_corr[4], g_lr_corr[5]);
+        static unsigned tiles0, routes0;
+        static double ms0;
+        fprintf(g_log, "# route corridor: %u searches in a corridor (%u searched again without it, %u of them in vain), %u with no land route, couldn't tell: %u the type, %u the start, %u the goal;"
+                " the last minute's land searches %u, %u tiles (ships' too), %.0f ms\n",
+                g_lr_corr[0], g_lr_corr[2], g_lr_corr[6], g_lr_corr[1], g_lr_corr[3], g_lr_corr[4], g_lr_corr[5], g_lr_routes - routes0, g_sr_tiles - tiles0, g_lr_ms - ms0);
+        tiles0 = g_sr_tiles; routes0 = g_lr_routes; ms0 = g_lr_ms;
     }
     if (sr_wants(u) && from && to) {
         int land = !sr_is_ship(u);
