@@ -25,6 +25,10 @@ internal int fc_crewed(ee_player *pl, const ee_unit *f) {
 internal void __thiscall hook_foundation_check(ee_build_mgr *bm, ee_unit *f) {
     ee_player *pl = bm ? build_mgr_get_player(bm) : NULL;
     if (pl && f && fc_crewed(pl, f)) { g_fc_enough[pslot(player_get_index(pl))]++; return; }
+    // nobody can walk to it now: no look, it would take the foundation down at once - build.c SHUT OFF does after a while
+    struct rm_round way;
+    rm_round_unit(&way, pl ? player_get_index(pl) : -1, f);
+    if (pl && f && !player_is_human(pl) && rm_round_shut(&way, pl, unit_get_tile(f))) return;
     ee_unit_type *td = f ? unit_get_type_data(f) : NULL, *ty = td ? type_data(unit_type_get_id(td)) : NULL;
     int tech = ty ? unit_type_get_tech(ty) : 100000;
     ee_tech_tree *tt = pl ? player_get_tech_tree(pl) : NULL;

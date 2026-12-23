@@ -950,7 +950,9 @@ internal void fl_harbours(ee_player *pl, unsigned idx, uint32_t now) {
                     if ((abs(ax) != r && abs(ay) != r) || !(tt == sturret ? fl_space_shore(q, (unsigned)oc) && can_place_open(pl, tt, q) : fl_coast(q, oc)) || !can_place(pl, tt, q)) continue;
                     int close = 0;   // along the shore, not beside another tower (HB_TOWER_GAP)
                     for (int j = 0; j < g_fs.ntw && !close; j++) close = ivec2_dist2(g_fs.tw[j], q) < HB_TOWER_GAP * HB_TOWER_GAP;
-                    if (close) continue;
+                    struct rm_round way;   // one of its citizens can walk there (reachmap.c ROUND A BUILDING)
+                    if (!close) rm_round_box(&way, (int)idx, q, q);
+                    if (close || rm_round_shut(&way, pl, q)) continue;
                     if (!hb_lay(pl, idx, bm, e, tt, q)) return;
                     g_hb[idx].towers++; g_hb[idx].laid_t = now ? now : 1;
                     if (g_log) fprintf(g_log, "# navy: P%u at %.1f min: harbour - tower %d queued at %d,%d by the dock %d,%d (%d of %d towers there)\n", idx, now / 60000.0, tt, q.x, q.y, dk.x, dk.y, cov, want);

@@ -344,6 +344,8 @@ internal int bk_builders(ee_player *pl, ee_unit *b, int n) {
     ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;
     int bx = unit_get_x(b), by = unit_get_y(b), have = 0, sent = 0;
     if (!rm) return 0;
+    struct rm_round way;   // build.c A WAY TO IT
+    rm_round_unit(&way, player_get_index(pl), b);
     for (int r = 0; r < 7; r++) {   // already on it
         uint8_t *list = resource_mgr_list_at(rm, r);
         for (unsigned k = 0, first = deque_front(list), cnt = deque_count(list); k < cnt; k++) {
@@ -358,7 +360,7 @@ internal int bk_builders(ee_player *pl, ee_unit *b, int n) {
             uint8_t *list = resource_mgr_list_at(rm, r);
             for (unsigned k = 0, first = deque_front(list), cnt = deque_count(list); k < cnt; k++) {
                 ee_unit *u = deque_at(list, first + k);
-                if (!citizen_free(u, 0)) continue;
+                if (!citizen_free(u, 0) || !rm_round_walks(&way, unit_get_tile(u))) continue;
                 int d = ivec2_dist2(unit_get_tile(u), iv2(bx, by));
                 if (d < bd) { bd = d; best = u; }
             }

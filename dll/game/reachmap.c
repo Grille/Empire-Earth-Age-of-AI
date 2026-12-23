@@ -401,6 +401,49 @@ internal int rm_node_region_of(int p, int i) {
     return g_reach.player_region[p * g_reach.regions + r];
 }
 internal int rm_region_of(int p, int x, int y) { return rm_node_region_of(p, rm_node(x, y)); }
+// ROUND A BUILDING (the player 2026-12-23, of citizens sent to a tower behind another's wall: "wouldnt it be easy to
+// checkif the citezens comanded to go there can path to it?"): player p's regions on the tiles round it - a citizen in
+// one of them walks to it. None found, more than kept, or a citizen on a tile without a region: not known, taken as a way
+// (rm_round_shut passes over such a citizen: of a thousand one always stands so)
+#define RM_ROUND 24
+struct rm_round { int p, n, reg[RM_ROUND]; };
+internal void rm_round_box(struct rm_round *w, int p, ivec2 lo, ivec2 hi) {   // lo to hi: its ground
+    w->p = p; w->n = 0;
+    for (int y = lo.y - 1; y <= hi.y + 1; y++)
+        for (int x = lo.x - 1; x <= hi.x + 1; x++) {
+            if (x >= lo.x && x <= hi.x && y >= lo.y && y <= hi.y) continue;
+            int k = 0, a = rm_region_of(p, x, y);
+            while (k < w->n && w->reg[k] != a) k++;
+            if (a < 0 || k < w->n) continue;
+            if (w->n == RM_ROUND) { w->n = 0; return; }   // LIMIT: not known
+            w->reg[w->n++] = a;
+        }
+}
+internal void rm_round_unit(struct rm_round *w, int p, ee_unit *b) {
+    ivec2 lo, hi;
+    w->p = p; w->n = 0;
+    if (b && unit_footprint(b, &lo, &hi)) rm_round_box(w, p, lo, hi);
+}
+internal int rm_round_has(const struct rm_round *w, int region) {
+    for (int k = 0; k < w->n; k++) if (w->reg[k] == region) return 1;
+    return !w->n || region < 0;
+}
+internal int rm_round_walks(const struct rm_round *w, ivec2 from) { return !w->n || rm_round_has(w, rm_region_of(w->p, from.x, from.y)); }
+// pl has citizens on the land of p, and none of them can walk there (w: round the building at p). None on that land: 0,
+// the ferry brings them
+internal int rm_round_shut(const struct rm_round *w, ee_player *pl, ivec2 p) {
+    unsigned land = map_area(p, 2);
+    int there = 0;
+    if (!w->n || !land) return 0;
+    FOR_PLAYER_UNITS(u, pl) {
+        if (!is_citizen_type(unit_type_id(u)) || !unit_alive(u) || !unit_on_map(u) || map_area(unit_get_tile(u), 2) != land) continue;
+        int a = rm_region_of(w->p, unit_get_x(u), unit_get_y(u));
+        if (a < 0) continue;   // not known: on a building's tile, in a gate
+        if (rm_round_has(w, a)) return 0;
+        there = 1;
+    }
+    return there;
+}
 
 // THE CORRIDOR (general route_corridor, with land_routes): a land route's search (engine/shiproute.c sr_find) only
 // over the cells of the coarse route through the reach map and RM_MARGIN cells round them - the citizens' long trips

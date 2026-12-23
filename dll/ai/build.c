@@ -276,6 +276,9 @@ internal int bd_food_first(ee_player *pl, unsigned idx, struct tv_st *s, uint32_
 internal int sn_holding(unsigned idx, int r, ivec2 *at);   // stations.c: a push of its holds the territory it cleared
 internal int bd_send(ee_player *pl, ee_unit *cit, ee_unit *building) {
     if (pc_held(cit)) return 0;   // the player's (THE PLAYER'S ORDERS FIRST, messages.c)
+    struct rm_round way;   // A WAY TO IT
+    rm_round_unit(&way, player_get_index(pl), building);
+    if (!rm_round_walks(&way, unit_get_tile(cit))) return 0;
     void *mem = goal_build_alloc();
     if (!mem) return 0;
     ee_goal *goal = build_goal_init(mem, pl, building, 1);
@@ -334,20 +337,25 @@ internal int bd_leaves(unsigned idx, ee_unit *u, int *kind) {
     return w;
 }
 // the citizen least missed for a place at p (on `land`: 0 any) of a[] and b[] (b: citizens with no order, asked whether
-// the routine may take them); its index, *second: it is b's. -1 none
-internal int bd_who(unsigned idx, ee_unit **a, int na, ee_unit **b, int nb, ivec2 p, unsigned land, int *second) {
-    int best = -1, kind;
+// the routine may take them) that can walk to the building; its index, *second: it is b's. -1 none - *second -1 then:
+// some on the land, all shut off from it by walls or shut gates
+internal int bd_who(unsigned idx, ee_unit **a, int na, ee_unit **b, int nb, ee_unit *site, ivec2 p, unsigned land, int *second) {
+    int best = -1, kind, shut = 0;
     float bs = 1.0e9f;
+    struct rm_round way;
+    rm_round_unit(&way, (int)idx, site);
     *second = 0;
     for (int pass = 0; pass < 2; pass++) {
         ee_unit **c = pass ? b : a;
         for (int k = 0, n = pass ? nb : na; k < n; k++) {
             ivec2 q = unit_get_tile(c[k]);
             if ((land && area_id(q, 2) && area_id(q, 2) != land) || (pass && !cl_may(c[k], CLP_ROUTINE, CLW_BUILD))) continue;
+            if (!rm_round_walks(&way, q)) { shut = 1; continue; }
             float sc = sqrtf((float)ivec2_dist2(p, q)) + (float)bd_leaves(idx, c[k], &kind);
             if (sc < bs) { bs = sc; best = k; *second = pass; }
         }
     }
+    if (best < 0 && shut) *second = -1;
     return best;
 }
 // IN ITS OWN GROUND: a foundation is begun once no other unit stands on its tiles - its builders wait there for that
@@ -414,6 +422,7 @@ internal void bd_first_crew(ee_player *pl, unsigned idx, ee_unit **openb, int no
 // or wall piece stand in each other's way - all but BD_CROWD_KEEP get a move to where they stand, idle there at once,
 // and work.c gives them work. The largest crews sent on purpose are a Hospital's
 // for the sick (BD_QUAR_CREW 14) and a Wonder's (WB_CREW 12).
+internal unsigned g_bd_shut[PLAYER_SLOTS];   // the game's askings for a builder nobody could walk for (the log's)
 #define BD_CROWD 20
 #define BD_CROWD_KEEP 3
 internal void bd_crowd(unsigned idx, ee_unit **open, int n, ee_unit **builder, ee_unit **built, int nb, uint32_t now) {
@@ -440,17 +449,27 @@ internal ee_unit *__thiscall hook_pick_builder(ee_unit_mgr *um, float *pos, int 
     unsigned land = area_id(p, 2);
     ee_unit *best = NULL;
     float bs = 1.0e9f;
-    int bkind = 0, kind;
+    int bkind = 0, kind, shut = 0;
+    struct rm_round way;   // A WAY TO IT: none sent where it cannot walk
+    int half = type_data(type) ? unit_type_get_size(type_data(type)) / 2 : 0;
+    rm_round_box(&way, (int)idx, iv2(p.x - half, p.y - half), iv2(p.x + half, p.y + half));
     FOR_PLAYER_UNITS(u, pl) {
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !is_citizen_type(unit_type_get_id(td)) || !unit_alive(u) || !unit_on_map(u)) continue;
         if (!(citizen_free(u, 0) || citizen_free(u, 1)) || !cl_may(u, CLP_ROUTINE, CLW_BUILD)) continue;   // gathering or with no order, nobody's claim above the routine's
         ivec2 q = unit_get_tile(u);
         if (land && area_id(q, 2) != land) continue;
+        if (!rm_round_walks(&way, q)) { shut = 1; continue; }
         float sc = sqrtf((float)ivec2_dist2(p, q)) + (float)bd_leaves(idx, u, &kind);
         if (sc < bs) { bs = sc; best = u; bkind = kind; }
     }
     g_bd_picks[idx]++;
+    if (!best && shut) {   // its citizens there are all shut off from it: nobody goes, nothing is laid
+        g_bd_nopick[idx]++;
+        if (g_log && !(g_bd_shut[idx]++ % 50)) log_locked("# build: P%u at %.1f min: type %d at %d,%d - none of its citizens on that land can walk there (%u such so far)\n",
+                                                          idx, game_time() / 60000.0, type, p.x, p.y, g_bd_shut[idx]);
+        return NULL;
+    }
     if (!best) {
         g_bd_whos[idx].game++;
         best = unit_mgr_pick_builder(um, pos, type);
@@ -1031,7 +1050,7 @@ internal void bd_repairs(ee_player *pl, unsigned idx, const struct tv_st *s, uin
         if (!has && mine && hp <= z->tried[slot].hp && now - z->tried[slot].t < BD_REP_AGAIN) { z->vain++; continue; }
         unsigned land = area_id(p, 2);
         for (; has < want && sends < BD_REP_SENDS && busy < room; has++) {
-            int idle_one = 0, bk = bd_who(idx, freec, *nf, idlec, *nidle, p, land, &idle_one);
+            int idle_one = 0, bk = bd_who(idx, freec, *nf, idlec, *nidle, u, p, land, &idle_one);
             ee_unit *cit = bk < 0 ? NULL : idle_one ? idlec[bk] : freec[bk];
             if (!cit || ivec2_dist2(unit_get_tile(cit), p) > BD_REP_FAR * BD_REP_FAR || path_raided(pl, unit_get_x(cit), unit_get_y(cit), p.x, p.y)) { z->nobody++; break; }
             if (idle_one) idlec[bk] = idlec[--*nidle]; else freec[bk] = freec[--*nf];
@@ -1066,6 +1085,35 @@ internal void bd_base_first(ee_player *pl, ee_build_mgr *bm, unsigned idx, ivec2
     build_mgr_set_base_y(bm, at.y);
     if (g_log) log_locked("# base: P%u at %.1f min: base %d,%d with no town within %d tiles - moved to the Town Center laid at %d,%d\n",
                           idx, now / 60000.0, base.x, base.y, BD_BASE_R, at.x, at.y);
+}
+// SHUT OFF: a foundation not begun that none of its citizens on that land can walk to for BD_SHUT_MS (another's wall
+// across the way, a town's ring closed before it) is taken up, its price back - Zheng's tower by its dock at 212,126
+// stood at 1 hit point for 25 minutes behind P2's wall, a tile from its builders (the player's save of 2026-12-23).
+// A gate shut while enemies are by it opens again within that time
+#define BD_SHUT_MS 180000
+internal int bd_shut_off(ee_player *pl, unsigned idx, ee_unit *b, uint32_t now) {
+    static struct { ee_unit *u; int id; uint32_t t, seen; } *l[PLAYER_SLOTS];
+    static int n[PLAYER_SLOTS];
+    if (unit_get_hp(b) > 1) return 0;
+    struct rm_round way;
+    rm_round_unit(&way, (int)idx, b);
+    if (!rm_round_shut(&way, pl, unit_get_tile(b))) return 0;
+    int k = 0;
+    while (k < n[idx] && (l[idx][k].u != b || l[idx][k].id != unit_get_serial(b))) {
+        if (now < l[idx][k].seen || now - l[idx][k].seen > 4 * BD_EVERY) l[idx][k] = l[idx][--n[idx]]; else k++;   // gone, or a way since
+    }
+    if (k == n[idx]) {
+        if (!list_room(l[idx], n[idx] + 1)) return 0;
+        l[idx][k].u = b; l[idx][k].id = unit_get_serial(b); l[idx][k].t = l[idx][k].seen = now; n[idx]++;
+        return 0;
+    }
+    if (now < l[idx][k].seen || now - l[idx][k].seen > 4 * BD_EVERY) l[idx][k].t = now;
+    l[idx][k].seen = now;
+    if (now - l[idx][k].t < BD_SHUT_MS) return 0;
+    l[idx][k] = l[idx][--n[idx]];
+    if (g_log) log_locked("# build: P%u at %.1f min: type %d at %d,%d taken up - none of its citizens on that land could walk to it for %d min\n", idx, now / 60000.0,
+                          unit_type_id(b), unit_get_x(b), unit_get_y(b), BD_SHUT_MS / 60000);
+    return 1;
 }
 internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     static ee_unit **freec, **built, **builder, **openb, **openw, **idlec;   // builder: built[]'s citizen   // idlec: citizens with no order (HOLDING THE GROUND - freec has gatherers only)
@@ -1166,6 +1214,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         foundation_take_up(openb[k]);
         openb[k] = openb[--no]; b->buried++;
     }
+    for (int k = no - 1; k >= 0; k--) if (bd_shut_off(pl, idx, openb[k], now)) { foundation_take_up(openb[k]); openb[k] = openb[--no]; }   // SHUT OFF
     b->open = no; b->lost_ground = lost_ground;
     g_bd_gr[idx].n = ngres; memcpy(g_bd_gr[idx].g, gres, (size_t)ngres * sizeof gres[0]);   // THE SILO'S FIELDS KEPT: the places round them
     int sends = 0, pile = no - open_fields;   // the unfinished that are no fields (a row of new fields is no pile)
@@ -1220,12 +1269,12 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         int unpaid = field && unit_get_hp(openb[i]) <= 1;   // FARMS PAID FIRST
         if (unpaid && fcost > 0 && fwood < fcost) { b->farm_wait++; continue; }
         unsigned land = area_id(p, 2);
-        int idle_one = 0, wkind = 0, bk = bd_who(idx, freec, nf, idlec, nidle, p, land, &idle_one);   // WHO BUILDS: the least missed
+        int idle_one = 0, wkind = 0, bk = bd_who(idx, freec, nf, idlec, nidle, openb[i], p, land, &idle_one);   // WHO BUILDS: the least missed
         ee_unit *cit = bk < 0 ? NULL : idle_one ? idlec[bk] : freec[bk];
         if (cit) bd_leaves(idx, cit, &wkind);
         // nor along a way with enemy soldiers on it (P2's builders walked through P4's army to a foundation behind
         // it, 36 dead: attack.c citizens_safety)
-        if (bk < 0 && land && g_bd_wait[idx].n < BD_WAIT_LANDS) {   // ACROSS THE WATER: nobody of its on that land to build it
+        if (bk < 0 && !idle_one && land && g_bd_wait[idx].n < BD_WAIT_LANDS) {   // ACROSS THE WATER: nobody of its on that land to build it
             int k = 0;
             while (k < g_bd_wait[idx].n && g_bd_wait[idx].land[k] != land) k++;
             if (k == g_bd_wait[idx].n) { g_bd_wait[idx].land[k] = land; g_bd_wait[idx].at[k] = p; g_bd_wait[idx].n++; }
@@ -1346,7 +1395,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         }
         if (near_b || raiders_known(pl, p, 8) || tv_unsafe(idx, p.x, p.y) || wk_danger(idx, p)) continue;
         unsigned land = area_id(p, 2);
-        int idle_one = 0, wkind = 0, bk = bd_who(idx, freec, nf, idlec, nidle, p, land, &idle_one);   // WHO BUILDS: the least missed
+        int idle_one = 0, wkind = 0, bk = bd_who(idx, freec, nf, idlec, nidle, openw[i], p, land, &idle_one);   // WHO BUILDS: the least missed
         ee_unit *cit = bk < 0 ? NULL : idle_one ? idlec[bk] : freec[bk];
         if (cit) bd_leaves(idx, cit, &wkind);
         if (!cit || path_raided(pl, unit_get_x(cit), unit_get_y(cit), p.x, p.y) || !bd_send(pl, cit, openw[i])) continue;

@@ -54,6 +54,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   game sent another one, however many were there already. A tower nobody could start took over 1000 of a computer
   player's 1187 citizens that way and brought its economy to a stop. Now two are enough, and a crowd in an older save
   goes back to work.
+- **Builders can get there:** computer players sent citizens to building sites they could not walk to, behind another player's
+  wall or a shut gate. Now only a citizen with a way there goes. When none has one, nobody is sent, and a site not begun
+  that stays cut off for 3 minutes is given up and its price returned.
 - **No fear of scout dogs:** a Canine Scout has no attack, but computer players took it for a soldier: in the early
   epochs their citizens left their work and hid behind a tower, their own scouts turned back, and their towns and outposts saw an
   enemy force. Now they carry on.
