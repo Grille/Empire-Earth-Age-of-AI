@@ -14,7 +14,7 @@ merge personality = {
     // from the trench to the citadel: an engineer, a marshal of forts, then of the whole front
     title => epoch < epoch.middle ? "Engineer" : epoch < epoch.industrial ? "Marshal" : "Marshal General",
     civilization => "Star Forts",
-    color = [rgb(180, 160, 220), color.lightblue, color.silver],
+    color = [rgb(205, 160, 250), color.pink],
     aggression = 45%,
     pride = 60%,
     caution = 70%,

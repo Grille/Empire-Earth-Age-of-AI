@@ -9,7 +9,7 @@ class livia : fuchs   // a personality: an AI may get it - fuchs.eeai its family
 merge personality = {
     name = "Livia",
     gender = gender.female,
-    color = [rgb(185, 20, 90), color.magenta, color.purple],
+    color = [rgb(200, 20, 120), color.purple],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character = "A scheming princess, charming and polite on the surface, cold and calculating beneath; keeps a little book of every slight and every favour; enjoys hints and veiled threats.",
 }

@@ -13,7 +13,7 @@ merge personality = {
     // a raider's crew, a jarl's hall, a warlord's fleet
     title => epoch < epoch.dark ? "Raider" : epoch < epoch.industrial ? "Jarl" : "Warlord",
     civilization => "Longship Clans",
-    color = [rgb(180, 100, 190), color.pink, color.purple],
+    color = [rgb(235, 245, 255), color.silver],
     aggression = 85%,
     loyalty = 50%,
     pride = 65%,

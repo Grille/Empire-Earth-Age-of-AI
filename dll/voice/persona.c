@@ -1220,26 +1220,22 @@ internal int persona_colors(struct persona *p, struct pcolor *out, int cap) {
 
 // A new game (the game start hook, before the game creates the players from the setup): forget the last game;
 // on a random map from the menu (setup +0x3D8 mode 0) pick every computer slot's personality now and give the
-// slot (+0x24) the personality's favoured colour - the first one no human and no other AI has - otherwise its own
-// colour if still free, otherwise any free one. Slots: 16 x 0x38 bytes, +0 type (1 human, 0 computer, 4 closed).
+// slot (+0x24) the personality's favoured colour - the first one that looks like no human's and no other AI's - otherwise
+// the table's furthest from them all. Slots: 16 x 0x38 bytes, +0 type (1 human, 0 computer, 4 closed).
 // Scenarios and saved games keep their colours (a saved game finds its personalities again by name).
-// the humans' colours (an own one of the setup's too: game/players.c OWN COLOURS) - an AI takes none close to them
-internal uint8_t g_plan_human[PLAYERS_MAX][3];
+// How far a colour is from every human's (an own one of the setup's too: game/players.c OWN COLOURS) and every AI's
+// planned so far: under COLOR_CLOSE it is taken - by its look, whether of the table or a personality's own
+internal float g_plan_human[PLAYERS_MAX][3];
 internal int g_plan_humans;
-internal int pc_near_human(const float rgb[3]) {
-    uint8_t b[3];
-    for (int k = 0; k < 3; k++) b[k] = (uint8_t)(clamp01(rgb[k]) * 255.0f + 0.5f);
-    for (int h = 0; h < g_plan_humans; h++) if (oklab_distance(b, g_plan_human[h]) < COLOR_CLOSE) return 1;
-    return 0;
-}
-internal int pc_taken(const struct pcolor *c, const int *used) {   // a table colour in used, an own one planned already
-    if (c->idx >= 0) return used[c->idx];
-    if (pc_near_human(c->rgb)) return 1;
+internal float pc_apart(const float *rgb) {
+    float d = 1e9f;
+    if (!rgb) return 0;
+    for (int h = 0; h < g_plan_humans; h++) d = fminf(d, color_apart(rgb, g_plan_human[h]));
     for (int s = 0; s < PLAYERS_MAX; s++) {
-        const struct pcolor *o = &g_plan_color[s];
-        if (o->idx == -1 && o->rgb[0] == c->rgb[0] && o->rgb[1] == c->rgb[1] && o->rgb[2] == c->rgb[2]) return 1;
+        const float *o = g_plan_color[s].idx == -2 ? NULL : pc_rgb(&g_plan_color[s]);
+        if (o) d = fminf(d, color_apart(rgb, o));
     }
-    return 0;
+    return d;
 }
 internal void persona_state_reset(void);
 internal void persona_new_game(ee_setup *setup) {
@@ -1273,7 +1269,7 @@ internal void persona_new_game(ee_setup *setup) {
     // multiplayer: no planning here (each PC would pick on its own, and the colours are the lobby's) - the
     // personalities are picked at the AIs' first updates from the game generator, the same on every PC
     if (!g_npersonas || setup_get_mode(setup) != 0 || g_mp || g_set.vanilla_compatible) return;   // (vanilla_compatible: the game's names and colours)
-    int used[17] = { 0 }, player = 0, player_of[PLAYERS_MAX] = { 0 };
+    int player = 0, player_of[PLAYERS_MAX] = { 0 };
     g_plan_humans = 0;
     for (int s = 0; s < PLAYERS_MAX; s++) {
         ee_setup_slot *slot = setup_slot_at(setup, s);
@@ -1281,8 +1277,7 @@ internal void persona_new_game(ee_setup *setup) {
         if (type != 0 && type != 1) continue;
         player_of[s] = ++player;
         if (type == 1) {
-            if (c >= 0 && c < 17) used[c] = 1;
-            if (color_rgb(c)) color_bytes(c, g_plan_human[g_plan_humans++]);
+            if (color_rgb(c)) memcpy(g_plan_human[g_plan_humans++], color_rgb(c), sizeof g_plan_human[0]);
             continue;
         }
         if (is_vanilla_idx(player)) continue;   // a vanilla player: the game's name and colour
@@ -1292,28 +1287,29 @@ internal void persona_new_game(ee_setup *setup) {
         g_persona_used[pick]++;
         g_plan_persona[s] = pick;
     }
-    for (int c = 0; c < 17; c++) {   // (a human's own colour: the table's near it too)
-        const float *f = color_rgb(c);
-        if (f && pc_near_human(f)) used[c] = 1;
-    }
     static struct pcolor fav[PLAYERS_MAX][17];   // each AI's favoured colours, worked out once (chance() in them: one draw)
     static int nfav[PLAYERS_MAX];
     for (int s = 0; s < PLAYERS_MAX; s++) nfav[s] = g_plan_persona[s] >= 0 ? persona_colors(&g_personas[g_plan_persona[s]], fav[s], 17) : 0;
-    for (int pass = 0; pass < 2; pass++)   // favoured colours first, then the AIs without (or with taken ones)
+    // a script's setup's colours first, then each AI's first favourite, its others, then of the table the one furthest
+    // from all the others, the greys last: nobody's second choice takes another's first
+    for (int pass = 0; pass < 4; pass++)
         for (int s = 0; s < PLAYERS_MAX; s++) {
             if (g_plan_persona[s] < 0 || g_plan_color[s].idx != -2) continue;
             struct persona *p = &g_personas[g_plan_persona[s]];
             struct pcolor c = { -2, { 0, 0, 0 } };
             int own = setup_slot_get_color(setup_slot_at(setup, s));
-            if (g_setup_color[pslot(player_of[s])].idx != -2) c = g_setup_color[pslot(player_of[s])];   // a script's setup's
-            for (int k = 0; k < nfav[s] && c.idx == -2; k++) if (!pc_taken(&fav[s][k], used)) c = fav[s][k];
-            if (c.idx == -2 && pass == 0) continue;
-            if (c.idx == -2 && own >= 0 && own < 17 && !used[own]) c.idx = own;
-            for (int k = 0; k < 16 && c.idx == -2; k++) if (!used[k]) c.idx = k;
+            if (pass == 0) c = g_setup_color[pslot(player_of[s])];
+            for (int k = 0; k < nfav[s] && c.idx == -2 && pass && (pass > 1 || !k); k++) if (pc_apart(pc_rgb(&fav[s][k])) >= COLOR_CLOSE) c = fav[s][k];
+            float most = -1;
+            for (int k = 0; k < COLOR_STEPS && pass == 3 && (c.idx == -2 || most >= 0); k++) {
+                const float *t = color_rgb(k);
+                float d = pc_apart(t);
+                if (t && t[0] == t[1] && t[1] == t[2]) d *= 0.01f;   // (a grey only when every other is taken: dull)
+                if (d > most) most = d, c.idx = k;
+            }
             if (c.idx == -2) continue;
             g_plan_color[s] = c;
             if (c.idx >= 0) {
-                used[c.idx] = 1;
                 setup_slot_set_color(setup_slot_at(setup, s), c.idx);
                 if (g_log) fprintf(g_log, "# persona: setup slot %d -> %s, colour %d (%s, was %d)\n", s, p->file, c.idx, k_color_names[c.idx][0], own);
             } else if (g_log)   // its own: the slot keeps its index (the game start ignores a computer's), the hook gives the rgb

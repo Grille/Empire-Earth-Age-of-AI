@@ -27,6 +27,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   `attitude.peacemaker_<role>`, `sell_peace` and `peace_fee`, the rule `make_peace_between()`, the lines
   `ask_peace_for_friend`, `sell_peace` and `arrange_peace`.
 
+### Computer players
+
+- **Brighter colours:** the 15 personalities' colours stand out from each other and from the ground: Temur red, Tomyris
+  turquoise, Arslan green, Livia crimson, Lucius blue, Hedda orange, Vauban lilac, Benedict gold, Amalia pink, Marco sky
+  blue, Brann lime, Sigrun white, Gunther violet, Tomoe coral, Zheng jade. Many were brown, olive or dull before. A computer player
+  whose colour is close to yours or another's now takes a different one, not just when it is exactly the same.
+
 ## 0.3 (2026-12-22)
 
 ### Upgrading from 0.2

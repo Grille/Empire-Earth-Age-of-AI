@@ -122,6 +122,13 @@ internal void color_bytes(int c, uint8_t out[3]) {   // ... as 0 .. 255 (black: 
     for (int k = 0; k < 3; k++) out[k] = f ? (uint8_t)(clamp01(f[k]) * 255.0f + 0.5f) : 0;
 }
 
+#define COLOR_CLOSE 0.08f    // two colours closer in OKLab than this are hard to tell apart on a unit
+internal float color_apart(const float a[3], const float b[3]) {   // how far two colours are apart as seen (OKLab)
+    uint8_t x[3], y[3];
+    for (int k = 0; k < 3; k++) x[k] = (uint8_t)(clamp01(a[k]) * 255.0f + 0.5f), y[k] = (uint8_t)(clamp01(b[k]) * 255.0f + 0.5f);
+    return oklab_distance(x, y);
+}
+
 // OWN COLOURS (the player 2026-12-21: a colour of one's own from the setup's colour square, screens/player_colour.c).
 // The table's player colours are 0 .. 16 - the setup's arrows step through 0 .. 15 -, its 17 .. 31 ("Player 18" ..
 // "Player 32") white and unused. A setup slot's colour is an index of it: the setup screen's square shows its entry,
@@ -132,7 +139,6 @@ internal void color_bytes(int c, uint8_t out[3]) {   // ... as 0 .. 255 (black: 
 #define COLOR_STEPS 16       // the colours the setup's arrows step through, 0 .. 15
 #define COLOR_OWN_FIRST 17   // the unused entries, 17 ..
 #define COLOR_OWN_END 32
-#define COLOR_CLOSE 0.08f    // two colours closer in OKLab than this are hard to tell apart on a unit
 internal unsigned g_color_own_ok;   // the unused entries found white (a bit each from COLOR_OWN_FIRST), once
 internal int g_color_own_looked;
 internal int color_is_own(int c) {

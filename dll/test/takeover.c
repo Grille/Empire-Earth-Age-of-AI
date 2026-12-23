@@ -77,11 +77,11 @@ internal int ho_carried(ee_unit *u, ee_player *h) {
     ee_unit *ph = unit_get_physics(u), *box = (ee_unit *)unit_get_holder(ph ? ph : u);
     return box && unit_get_owner(box) == h;
 }
-// a colour another player has - the human handed over (skip) not counted
+// a colour close to another player's - the human handed over (skip) not counted
 internal int ho_colour_taken(const float *k, unsigned skip) {
     for (unsigned i = 1; k && i < game_player_count(); i++) {
         const float *q = i != skip && game_players()[i] ? (const float *)player_color_at(game_players()[i]) : NULL;
-        if (q && q[0] == k[0] && q[1] == k[1] && q[2] == k[2]) return 1;
+        if (q && color_apart(q, k) < COLOR_CLOSE) return 1;
     }
     return !k;
 }

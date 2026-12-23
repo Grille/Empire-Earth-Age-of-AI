@@ -13,7 +13,7 @@ merge personality = {
     // from the money changer's bench to the bank to the central bank
     title => epoch < epoch.middle ? "Banker" : epoch < epoch.industrial ? "Financier" : "Governor",
     civilization => "Banking House",
-    color = [rgb(140, 70, 90), color.purple, color.darkred],
+    color = [rgb(255, 60, 240), color.purple],
     aggression = 15%,
     loyalty = 70%,
     pride = 40%,

@@ -10,7 +10,7 @@ class lucius : fuchs   // a personality: an AI may get it - fuchs.eeai its famil
 merge personality = {
     name = "Lucius",
     gender = gender.male,
-    color = [rgb(55, 100, 170), color.silver, color.darkgrey],
+    color = [rgb(0, 105, 205), color.blue],
     aggression = 70%,
     pride = 60%,
     greed = 45%,

@@ -10,7 +10,7 @@ class benedict : haendler   // a personality: an AI may get it - haendler.eeai i
 merge personality = {
     name = "Benedict",
     gender = gender.male,
-    color = [rgb(20, 50, 150), color.yellow, color.lightyellow],
+    color = [rgb(255, 230, 0), color.lightblue],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character = "A merchant prince who sees everything as a deal: friendly, chatty, always counting, talks of profit, prices and interest.",
 }

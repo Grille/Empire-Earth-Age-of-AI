@@ -13,7 +13,7 @@ merge personality = {
     // a samurai, a general of the clan, then of the nation
     title => epoch < epoch.middle ? "Lady" : epoch < epoch.industrial ? "Daimyo" : "General",
     civilization => "Minamoto Clan",
-    color = [rgb(250, 110, 70), color.red, color.orange],
+    color = [rgb(255, 95, 125), color.pink],
     aggression = 70%,
     pride = 85%,
     forgiveness = 30%,

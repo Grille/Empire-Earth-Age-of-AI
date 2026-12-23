@@ -10,7 +10,7 @@ class temur : eroberer   // a personality: an AI may get it - eroberer.eeai its 
 merge personality = {
     name = "Temur",
     gender = gender.male,
-    color = [rgb(200, 165, 0), color.darkred, color.red],
+    color = [rgb(225, 20, 5), color.darkred],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character = "A steppe conqueror, a warlord of horsemen: blunt, boastful, contemptuous of weakness, respects only strength.",
 }

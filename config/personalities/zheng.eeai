@@ -13,7 +13,7 @@ merge personality = {
     // a king of Qin, then the first emperor, then the empire's chairman
     title => epoch < epoch.middle ? "King" : epoch < epoch.industrial ? "First Emperor" : "Chairman",
     civilization => epoch < epoch.middle ? "Kingdom of Qin" : "Qin Empire",
-    color = [rgb(0, 210, 130), color.green, color.darkgrey],
+    color = [rgb(50, 205, 125), color.green],
     aggression = 50%,
     loyalty = 50%,
     pride = 85%,
