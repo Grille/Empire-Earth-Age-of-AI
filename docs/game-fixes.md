@@ -123,9 +123,9 @@ changes the simulation: in a lockstep game different values make the PCs' games 
 
 - `[general] lead_targets=1` (default): ranged units and towers aim where a moving target will be when the
   projectile comes down, not where it stood when it was fired. Before, slow projectiles (arrows, catapults,
-  cannon balls) missed nearly everything walking across their line of fire. The aim follows the target's own route round
-  its corners and to its end, and counts a climb: uphill the game brakes a unit every other step, and a shot aimed by
-  its speed at one moment came down before or behind it.
+  cannon balls) missed nearly everything walking across their line of fire. Uphill the game brakes a unit every other
+  step; the aim counts its mean pace there (by its speed at one moment the shot came down before or behind it). A
+  target that turns or stops while the shot is in the air is missed.
 - `[general] spread_missiles=1` (default): AA towers and other missile launchers stop wasting missiles on an
   aircraft the missiles already on their way will destroy; they take another target in range or hold the shot.
   `lead_missiles=1` (off by default) makes homing missiles intercept instead of chase.

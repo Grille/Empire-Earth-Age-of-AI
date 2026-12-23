@@ -13,10 +13,9 @@
 // The hook moves the aim point to where the target will be when the projectile lands: target velocity x flight
 // time, the flight time from the game's own arc solver (horizontal distance / (speed x cos pitch)), iterated since
 // the new point changes the arc. The target's velocity: its current speed (+0x238, tiles/s, written by the movement
-// code 0x54A55B; 0 when it stands) along its facing (matrix +0x130, local y axis) - or, when it walks a route of its
-// own, its way along that (route_way). Tile-centre aims stay tile centres (the tile the target will be on), hit-offset
-// aims move by the same distance; the height follows the ground. (+0x118/+0x11C is not the previous position but a
-// waypoint.)
+// code 0x54A55B; 0 when it stands) along its facing (matrix +0x130, local y axis), uphill its pace there
+// (uphill_pace). Tile-centre aims stay tile centres (the tile the target will be on), hit-offset aims move by the same
+// distance; the height follows the ground. (+0x118/+0x11C is not the previous position but a waypoint.)
 // Multiplayer: everything here changes the simulation, so every PC must compute the same bits (lockstep). Only
 // + - * / and sqrt (SSE, exact) and the game's own math DLL - the C runtime's cosf comes with Windows and may differ
 // between versions. UMCos (cdecl float(float)) through the game's import table.
@@ -64,80 +63,54 @@ internal vec3 launch_point(ee_unit *u) {   // about the launch point (0x62028B: 
     return p;
 }
 
-internal int target_velocity(ee_unit *t, vec2 *v) {   // on the ground, tiles/s
-    float s = unit_get_speed(t);
-    vec2 f = vec3_xy(unit_get_facing(t));
-    float l = vec2_len(f);
-    *v = v2(0, 0);
-    if (!(s > 0.01f && s < 50 && l > 0.01f)) return 0;
-    *v = v2(s * f.x / l, s * f.y / l);
-    return 1;
-}
-
 internal float ground_z(vec2 at, float z) {   // the ground's height there (z off the map's mesh)
     float p[3] = { at.x, at.y, z }, g[3] = { at.x, at.y, z };
     ground_point(game_map(), p, g);
     return g[2];
 }
 
-// ALONG THE TARGET'S ROUTE (the player, 2026-12-23: "archers (and other often miss on slight slopes"). The speed and
-// facing of the moment told badly where a walking unit would be:
-// - uphill the game slows it by braking (speed_decide) whenever it is faster than the climb allows, and lets it speed
-//   up again when it isn't: a pikeman's speed goes 0.60, 0.26, 0.60, 0.26 from step to step, his pace 0.43. The aim
-//   took whichever it met and came down a third of a tile before or behind him;
-// - it turned a corner of its route, or arrived, while the shot was in the air.
-// Now it is walked on along its waypoints by the game's own speed step, and stops at the last. An order given after the
-// shot still gets it out of the way. A march's units steer beside their waypoints at the march's speed (ff_steers),
-// aircraft fly past theirs: those by their velocity as before.
-// 2 maps, walking pikemen, knights and citizens at natural slopes (tests/probes/slope_shots.eeai), hits: archers and
-// slingers 67% -> 79% on the flat, 72% -> 82% downhill, 76% -> 86% uphill; catapults 5-10% -> 34-44%. Aiming higher up the body
-// (half its height, 0.3 tiles before) hit no more of them, and more of the units behind.
+// UPHILL (the player, 2026-12-23: "archers (and other often miss on slight slopes"): the game slows a climbing unit by
+// braking it (speed_decide) whenever it is faster than the climb allows, and lets it speed up again when it isn't - a
+// pikeman's speed goes 0.60, 0.26, 0.60, 0.26 from step to step, his pace 0.43. The aim took whichever it met and came
+// down up to a third of a tile before or behind him. Here his pace: the mean over the rule's next steps. A march's units
+// go at the march's speed (ff_steers). Aiming higher up the body (half its height, 0.3 tiles before) hit no more, and
+// more of the units behind.
+// Not the target's route: the shot walked on along its waypoints, round corners and to its end, hit far more (uphill
+// 86%, catapults 33-44%), but no archer knows where his target turns next (the player, 2026-12-23: "could be a bit much
+// no?"). It leads straight on: who turns or stops while the shot is in the air gets out of its way.
 #define UPHILL_ARM 0.65f          // tiles before and behind the unit the game measures the climb between (0x51216A)
 #define UPHILL_FULL 1.9098593f    // 1 / (30 degrees in radians): the climb that takes all of uphill_loss
-internal int ff_steers(ee_unit *u);       // groupmove.c
-internal int uc_is_aircraft(int k);       // collect_remains_physics.c
-// how far t goes in T seconds setting out towards fwd (length 1), step by step as the game's speed step does it
-internal float way_in(ee_unit *t, vec2 fwd, float T) {
+#define UPHILL_STEPS 8            // steps the mean is taken over: the pattern's is 2 for infantry, longer for what speeds up slowly
+internal int ff_steers(ee_unit *u);   // groupmove.c
+internal float uphill_pace(ee_unit *t, vec2 fwd, float s) {   // fwd: the way it goes (length 1), s its speed now
     ee_physics *ph = game_physics();
-    float s = unit_get_speed(t), dt = ph ? physics_get_step_s(ph) : 0;
-    if (dt <= 0) return s * T;
-    float loss = unit_type_get_uphill_loss(unit_get_type_data(t)), top = unit_max_speed(t), most = top, step = unit_accel(t) * dt, d = 0;
-    if (loss > 0 && loss < 1) {
-        vec3 p = unit_get_pos(t);
-        vec2 arm = vec2_scale(fwd, UPHILL_ARM);
-        float x = (ground_z(vec2_add(vec3_xy(p), arm), p.z) - ground_z(vec2_sub(vec3_xy(p), arm), p.z)) / (2 * UPHILL_ARM);
-        x = clamp01(x);
-        // (the angle whose sine is x, by its series: the C runtime's asinf may differ between PCs)
-        most = (1 - clamp01((x + x * x * x / 6) * UPHILL_FULL) * loss) * top;
-    }
-    for (; T > 0; T -= dt) {
+    float loss = unit_type_get_uphill_loss(unit_get_type_data(t)), dt = ph ? physics_get_step_s(ph) : 0;
+    if (!(loss > 0 && loss < 1) || dt <= 0 || ff_steers(t)) return s;
+    vec3 p = unit_get_pos(t);
+    vec2 arm = vec2_scale(fwd, UPHILL_ARM);
+    float x = (ground_z(vec2_add(vec3_xy(p), arm), p.z) - ground_z(vec2_sub(vec3_xy(p), arm), p.z)) / (2 * UPHILL_ARM);
+    if (x <= 0) return s;
+    x = clamp01(x);
+    // (the angle whose sine is x, by its series: the C runtime's asinf may differ between PCs)
+    float top = unit_max_speed(t), most = (1 - clamp01((x + x * x * x / 6) * UPHILL_FULL) * loss) * top, step = unit_accel(t) * dt, sum = 0;
+    for (int i = 0; i < UPHILL_STEPS; i++) {
         s = s > most ? s - step : s + step;
         if (s < 0) s = 0;
         if (s > top) s = top;
-        d += s * (T < dt ? T : dt);
+        sum += s;
     }
-    return d;
+    return sum / UPHILL_STEPS;
 }
-// how far from its place, and which way, t is in T seconds along its waypoints; 0: no route to follow
-internal int route_way(ee_unit *t, float T, vec2 *m) {
-    ee_unit_type *td = unit_get_type_data(t);
-    int left = unit_get_waypoints_left(t);
-    if (left < 1 || !td || uc_is_aircraft(unit_type_get_class_id(td)) || ff_steers(t)) return 0;
-    vec2 from = vec3_xy(unit_get_pos(t)), at = from;
-    float d = -1;
-    for (int k = 0; k < left && d != 0; k++) {
-        float w[3];
-        if (unit_waypoint_at(t, k, w)) return 0;
-        vec2 leg = v2(w[0] - at.x, w[1] - at.y);
-        float l = vec2_len(leg);
-        if (l < 0.001f) continue;
-        if (d < 0) d = way_in(t, vec2_scale(leg, 1 / l), T);
-        float go = d < l ? d : l;
-        at = vec2_add(at, vec2_scale(leg, go / l));
-        d -= go;
-    }
-    *m = vec2_sub(at, from);
-    return d >= 0;
+
+internal int target_velocity(ee_unit *t, vec2 *v) {   // on the ground, tiles/s
+    float s = unit_get_speed(t);
+    vec2 f = vec3_xy(unit_get_facing(t));
+    float l = vec2_len(f);
+    *v = v2(0, 0);
+    if (!(s > 0.01f && s < 50 && l > 0.01f)) return 0;
+    s = uphill_pace(t, v2(f.x / l, f.y / l), s);
+    *v = v2(s * f.x / l, s * f.y / l);
+    return 1;
 }
 
 // The aim point for the target's velocity: the original aim moved to where the target is after the flight.
@@ -150,9 +123,7 @@ internal float lead_aim(ee_unit *u, ee_unit *t, vec3 aim, float T, vec2 v, vec3 
     *out = aim;
     for (int i = 0; i < 3; i++) {
         if (T > 6) T = 6;
-        vec2 m;
-        if (!route_way(t, T, &m)) m = vec2_scale(v, T);
-        vec2 q = centred ? vec2_add(vec3_xy(unit_get_pos(t)), m) : vec2_add(vec3_xy(aim), m);
+        vec2 m = vec2_scale(v, T), q = centred ? vec2_add(vec3_xy(unit_get_pos(t)), m) : vec2_add(vec3_xy(aim), m);
         vec3 p = centred ? v3(floorf(q.x) + 0.5f, floorf(q.y) + 0.5f, aim.z) : v3(q.x, q.y, aim.z);
         p.z += ground_z(vec3_xy(p), p.z) - g0;
         float T2 = flight_time(u, from, p, reach);

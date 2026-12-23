@@ -1,4 +1,4 @@
-// Shots on slopes (dll/engine/aim.c ALONG THE TARGET'S ROUTE): Long Bows of P1 and knights of P2 in pairs 5 tiles apart on
+// Shots on slopes (dll/engine/aim.c UPHILL): Long Bows of P1 and knights of P2 in pairs 5 tiles apart on
 // the map's natural slopes, the knights walking 7 tiles to one side and back, healed as they go; a `# shot:` line for
 // each arrow as it comes down. Highlands, seed 7, start_epoch 5, ai_ignore=1, 3 min; read by
 // scripts/results/aim_shots.py. Other pairs: change the two types and the distance (Simple Bowman 10 at 4, Slinger 207
