@@ -2806,7 +2806,7 @@ __attribute__((used)) int __thiscall hook_damage_points(ee_dmg_model *model, int
         if (g_log && logged < 20) {
             logged++;
             fprintf(g_log, "# engine guard: damage points of a model without them - unit type %d owner P%d at %d,%d, state %u index %d\n",
-                    td ? unit_type_get_id(td) : -1, u && unit_owner_index(u),
+                    td ? unit_type_get_id(td) : -1, unit_owner_index(u),
                     u ? unit_get_x(u) : -1, u ? unit_get_y(u) : -1, state, index);
             fflush(g_log);
         }

@@ -489,7 +489,7 @@ internal int rm_walks_like_citizen(ee_unit *u) {
 }
 internal int rm_corridor(int sx, int sy, int tx, int ty, ee_unit *u, const uint8_t *dm) {   // dm: the search's danger map, NULL none
     ee_unit_type *td = u ? unit_get_type_data(u) : NULL;
-    int p = u && unit_owner_index(u);
+    int p = unit_owner_index(u);
     if (!rm_ready() || !rm_walks_like_citizen(u) || unit_type_get_id(td) == 0xD1) return -1;   // 0xD1 passes enemy gates too
     int ns = rm_node_near(sx, sy), nt = rm_node_near(tx, ty);   // a citizen at its tree, a target beside a mine
     if (ns < 0) return -2;

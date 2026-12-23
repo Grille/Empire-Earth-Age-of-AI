@@ -61,6 +61,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   wall round both towns and build on each other's pieces. Before, each walled its own town, and the two walls ran
   across each other between the buildings. An ally of only a few minutes is still walled off, halfway between the towns,
   until they trust each other. Walls that already stand stay.
+- **Through their own gates:** since 0.3 the mod's route planner looked at every player's gates as if it were the
+  first player, so for the others their own gates counted as shut. Their units' trips through them were left to the
+  game's own, plainer routes. Now each player's units go by their own gates.
 
 ### Combat
 
