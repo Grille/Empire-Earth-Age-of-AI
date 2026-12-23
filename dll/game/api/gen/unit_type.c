@@ -145,6 +145,11 @@ internal inline float *unit_type_formation_size_at(const ee_unit_type *o) { retu
 internal inline float unit_type_get_collider_size(const ee_unit_type *o) { return *(float *)((uint8_t *)o + of_unit_type_collider_size); }
 internal inline void unit_type_set_collider_size(ee_unit_type *o, float v) { *(float *)((uint8_t *)o + of_unit_type_collider_size) = v; }
 internal inline float *unit_type_collider_size_at(const ee_unit_type *o) { return (float *)((uint8_t *)o + of_unit_type_collider_size); }
+// what a climb of 30 degrees and more takes off its top speed, as a share (a gentler climb less, in proportion; 1: no
+// climb slows it): speed_decide brakes the unit while it is faster than that
+internal inline float unit_type_get_uphill_loss(const ee_unit_type *o) { return *(float *)((uint8_t *)o + of_unit_type_uphill_loss); }
+internal inline void unit_type_set_uphill_loss(ee_unit_type *o, float v) { *(float *)((uint8_t *)o + of_unit_type_uphill_loss) = v; }
+internal inline float *unit_type_uphill_loss_at(const ee_unit_type *o) { return (float *)((uint8_t *)o + of_unit_type_uphill_loss); }
 // the game data's "Unit type" (dbobjects column 36): the class of the type data - EEUCBuilding, EEUCNaval ... (the
 // spec called it family until 2026-10-25, and the family category)
 internal inline enum unit_class unit_type_get_class_id(const ee_unit_type *o) { return *(enum unit_class *)((uint8_t *)o + of_unit_type_class_id); }
@@ -702,6 +707,7 @@ internal int spec_unit_type_select(int build) {
         of_unit_type_has_power = 0x57C;
         of_unit_type_formation_size = 0x470;
         of_unit_type_collider_size = 0x474;
+        of_unit_type_uphill_loss = 0x488;
         of_unit_type_class_id = 0x4B4;
         of_unit_type_id = 0x4B8;
         of_unit_type_damage_class = 0x4C0;
@@ -849,6 +855,7 @@ internal int spec_unit_type_select(int build) {
         of_unit_type_has_power = NA;
         of_unit_type_formation_size = 0x174;
         of_unit_type_collider_size = 0x178;
+        of_unit_type_uphill_loss = 0x18C;
         of_unit_type_class_id = 0x1B8;
         of_unit_type_id = 0x1BC;
         of_unit_type_damage_class = 0x1C4;

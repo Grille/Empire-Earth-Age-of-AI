@@ -137,6 +137,11 @@ unsafe struct EEUnitClass
     [offset((ee)0x474, (aoc)0x178), found(c)]
     float32 collider_size;
 
+    /// what a climb of 30 degrees and more takes off its top speed, as a share (a gentler climb less, in proportion; 1: no
+    /// climb slows it): speed_decide brakes the unit while it is faster than that
+    [offset((ee)0x488, (aoc)0x18C), found(c)]
+    float32 uphill_loss;
+
     /// the game data's "Unit type" (dbobjects column 36): the class of the type data - EEUCBuilding, EEUCNaval ... (the
     /// spec called it family until 2026-10-25, and the family category)
     [offset((ee)0x4B4, (aoc)0x1B8), found(c)]

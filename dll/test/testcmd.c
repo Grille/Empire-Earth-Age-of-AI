@@ -1678,6 +1678,22 @@ internal void cmd_selected(char *out, const char *args) {
 internal void cmd_move(char *out, const char *args) {
     int p, x, y, r, tx, ty, n = 0;
     char kind[8] = "";   // "attack": an attack-move
+    if (!strncmp(args, "walk ", 5)) {   // move walk P type r: each unit of that type walks r tiles from where it first stood and back, turn about
+        static struct { ee_unit *u; vec2 home; int out; } w[128];
+        if (sscanf(args + 5, "%d %d %d", &p, &x, &r) < 3) { REPLY("error: move walk P type r\n"); return; }
+        for (struct grid_it it = grid_it_all(0); grid_it_next(&it); ) {
+            if (unit_owner_index(it.u) != p || unit_type_id(it.u) != x || !unit_alive(it.u)) continue;
+            int i = 0;
+            while (i < 128 && w[i].u && w[i].u != it.u) i++;
+            if (i == 128) continue;
+            if (!w[i].u) { w[i].u = it.u; w[i].home = vec3_xy(unit_get_pos(it.u)); }
+            static const int dx[4] = { 1, 0, -1, 0 }, dy[4] = { 0, 1, 0, -1 };
+            w[i].out = !w[i].out;
+            n += unit_goal(it.u, goal_move(w[i].home.x + dx[i & 3] * r * w[i].out, w[i].home.y + dy[i & 3] * r * w[i].out), 0, 0x1F40);
+        }
+        REPLY("ok: %d walking\n", n);
+        return;
+    }
     if (sscanf(args, "%d %d %d %d %d %d %7s", &p, &x, &y, &r, &tx, &ty, kind) < 6) { REPLY("error: usage: move P x y r tx ty [attack]\n"); return; }
     int attack = !strcmp(kind, "attack");
     if (!game_map()) { REPLY("error: no map\n"); return; }

@@ -353,6 +353,10 @@ unsafe struct EEComplexUnit
     [offset(0x1DC), found(c)]
     EEComplexUnit* attacker;
 
+    /// a projectile's: the unit that shot it, referenced (0x5F351D)
+    [offset(0x1E0), found(c)]
+    EEComplexUnit* shooter;
+
     /// its script state (AISTATE)
     [offset(0x1E8), found(c)]
     EEUnitAction* ai_state;

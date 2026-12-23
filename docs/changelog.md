@@ -50,6 +50,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   epochs their citizens left their work and hid behind a tower, their own scouts turned back, and their towns and outposts saw an
   enemy force. Now they carry on.
 
+### Combat
+
+- **Archers and others hit walking targets more often, above all on slopes:** they already aimed ahead of a moving target,
+  but by its speed at the moment of the shot. A unit walking uphill slows down and speeds up all the time, so arrows
+  came down before or behind it, and so they did when it turned a corner or stopped. Now they aim along its way.
+  In tests archers hit 86% of the units walking uphill, 76% before, and catapults gain the most. A new order after the
+  shot still dodges it. This holds for every player (`lead_targets`).
+
 ## 0.3 (2026-12-22)
 
 ### Upgrading from 0.2

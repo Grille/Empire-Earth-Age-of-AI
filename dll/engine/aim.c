@@ -13,9 +13,10 @@
 // The hook moves the aim point to where the target will be when the projectile lands: target velocity x flight
 // time, the flight time from the game's own arc solver (horizontal distance / (speed x cos pitch)), iterated since
 // the new point changes the arc. The target's velocity: its current speed (+0x238, tiles/s, written by the movement
-// code 0x54A55B; 0 when it stands) along its facing (matrix +0x130, local y axis). Tile-centre aims stay tile
-// centres (the tile the target will be on), hit-offset aims move by the same distance; the height follows the
-// ground. (+0x118/+0x11C is not the previous position but a waypoint.)
+// code 0x54A55B; 0 when it stands) along its facing (matrix +0x130, local y axis) - or, when it walks a route of its
+// own, its way along that (route_way). Tile-centre aims stay tile centres (the tile the target will be on), hit-offset
+// aims move by the same distance; the height follows the ground. (+0x118/+0x11C is not the previous position but a
+// waypoint.)
 // Multiplayer: everything here changes the simulation, so every PC must compute the same bits (lockstep). Only
 // + - * / and sqrt (SSE, exact) and the game's own math DLL - the C runtime's cosf comes with Windows and may differ
 // between versions. UMCos (cdecl float(float)) through the game's import table.
@@ -73,20 +74,87 @@ internal int target_velocity(ee_unit *t, vec2 *v) {   // on the ground, tiles/s
     return 1;
 }
 
+internal float ground_z(vec2 at, float z) {   // the ground's height there (z off the map's mesh)
+    float p[3] = { at.x, at.y, z }, g[3] = { at.x, at.y, z };
+    ground_point(game_map(), p, g);
+    return g[2];
+}
+
+// ALONG THE TARGET'S ROUTE (the player, 2026-12-23: "archers (and other often miss on slight slopes"). The speed and
+// facing of the moment told badly where a walking unit would be:
+// - uphill the game slows it by braking (speed_decide) whenever it is faster than the climb allows, and lets it speed
+//   up again when it isn't: a pikeman's speed goes 0.60, 0.26, 0.60, 0.26 from step to step, his pace 0.43. The aim
+//   took whichever it met and came down a third of a tile before or behind him;
+// - it turned a corner of its route, or arrived, while the shot was in the air.
+// Now it is walked on along its waypoints by the game's own speed step, and stops at the last. An order given after the
+// shot still gets it out of the way. A march's units steer beside their waypoints at the march's speed (ff_steers),
+// aircraft fly past theirs: those by their velocity as before.
+// 2 maps, walking pikemen, knights and citizens at natural slopes (tests/probes/slope_shots.eeai), hits: archers and
+// slingers 67% -> 79% on the flat, 72% -> 82% downhill, 76% -> 86% uphill; catapults 5-10% -> 34-44%. Aiming higher up the body
+// (half its height, 0.3 tiles before) hit no more of them, and more of the units behind.
+#define UPHILL_ARM 0.65f          // tiles before and behind the unit the game measures the climb between (0x51216A)
+#define UPHILL_FULL 1.9098593f    // 1 / (30 degrees in radians): the climb that takes all of uphill_loss
+internal int ff_steers(ee_unit *u);       // groupmove.c
+internal int uc_is_aircraft(int k);       // collect_remains_physics.c
+// how far t goes in T seconds setting out towards fwd (length 1), step by step as the game's speed step does it
+internal float way_in(ee_unit *t, vec2 fwd, float T) {
+    ee_physics *ph = game_physics();
+    float s = unit_get_speed(t), dt = ph ? physics_get_step_s(ph) : 0;
+    if (dt <= 0) return s * T;
+    float loss = unit_type_get_uphill_loss(unit_get_type_data(t)), top = unit_max_speed(t), most = top, step = unit_accel(t) * dt, d = 0;
+    if (loss > 0 && loss < 1) {
+        vec3 p = unit_get_pos(t);
+        vec2 arm = vec2_scale(fwd, UPHILL_ARM);
+        float x = (ground_z(vec2_add(vec3_xy(p), arm), p.z) - ground_z(vec2_sub(vec3_xy(p), arm), p.z)) / (2 * UPHILL_ARM);
+        x = clamp01(x);
+        // (the angle whose sine is x, by its series: the C runtime's asinf may differ between PCs)
+        most = (1 - clamp01((x + x * x * x / 6) * UPHILL_FULL) * loss) * top;
+    }
+    for (; T > 0; T -= dt) {
+        s = s > most ? s - step : s + step;
+        if (s < 0) s = 0;
+        if (s > top) s = top;
+        d += s * (T < dt ? T : dt);
+    }
+    return d;
+}
+// how far from its place, and which way, t is in T seconds along its waypoints; 0: no route to follow
+internal int route_way(ee_unit *t, float T, vec2 *m) {
+    ee_unit_type *td = unit_get_type_data(t);
+    int left = unit_get_waypoints_left(t);
+    if (left < 1 || !td || uc_is_aircraft(unit_type_get_class_id(td)) || ff_steers(t)) return 0;
+    vec2 from = vec3_xy(unit_get_pos(t)), at = from;
+    float d = -1;
+    for (int k = 0; k < left && d != 0; k++) {
+        float w[3];
+        if (unit_waypoint_at(t, k, w)) return 0;
+        vec2 leg = v2(w[0] - at.x, w[1] - at.y);
+        float l = vec2_len(leg);
+        if (l < 0.001f) continue;
+        if (d < 0) d = way_in(t, vec2_scale(leg, 1 / l), T);
+        float go = d < l ? d : l;
+        at = vec2_add(at, vec2_scale(leg, go / l));
+        d -= go;
+    }
+    *m = vec2_sub(at, from);
+    return d >= 0;
+}
+
 // The aim point for the target's velocity: the original aim moved to where the target is after the flight.
 internal float lead_aim(ee_unit *u, ee_unit *t, vec3 aim, float T, vec2 v, vec3 *out, int *reach) {
     vec3 from = launch_point(u);
     ivec2 tile = unit_get_tile(t);
     vec2 centre = ivec2_centre(tile);
     int centred = aim.x == centre.x && aim.y == centre.y;
-    float h0 = 0, h;
-    int has_h0 = tile_height(tile, &h0);
+    float g0 = ground_z(vec3_xy(aim), aim.z);
     *out = aim;
     for (int i = 0; i < 3; i++) {
         if (T > 6) T = 6;
-        vec2 m = vec2_scale(v, T), q = centred ? vec2_add(vec3_xy(unit_get_pos(t)), m) : vec2_add(vec3_xy(aim), m);
+        vec2 m;
+        if (!route_way(t, T, &m)) m = vec2_scale(v, T);
+        vec2 q = centred ? vec2_add(vec3_xy(unit_get_pos(t)), m) : vec2_add(vec3_xy(aim), m);
         vec3 p = centred ? v3(floorf(q.x) + 0.5f, floorf(q.y) + 0.5f, aim.z) : v3(q.x, q.y, aim.z);
-        if (has_h0 && tile_height(vec2_tile(vec3_xy(p)), &h)) p.z += h - h0;
+        p.z += ground_z(vec3_xy(p), p.z) - g0;
         float T2 = flight_time(u, from, p, reach);
         if (T2 < 0) break;
         *out = p;
@@ -149,11 +217,81 @@ internal void aim_measure(ee_unit *t, vec3 aim, float T0, vec3 led, float T1, in
     }
 }
 
+// WHAT BECAME OF A SHOT (tests: `aim shots 1`; scripts/results/aim_shots.py reads it): a line in the log for each shot of
+// a projectile at a unit as it comes down - where shooter and target stood, the target's speed, where it is now, the
+// aim, the projectile's end, the ground under the aim, and what it hit. The projectile fires itself as it arrives (0x607B11 -> 0x61E11C):
+// there with its attack goal the unit it met, without one the ground.
+#define SHOT_LOST_MS 15000   // a shot not seen coming down by then (its shooter died first ...): its place free again
+internal int g_shot_log;
+struct shot { ee_unit *u, *t; int type, ttype; uint32_t at; float v; vec3 up, tp, aim; };
+internal struct shot *g_shot;
+internal int g_shot_n;
+internal void shot_fired(ee_unit *u, ee_unit *t, vec3 aim) {
+    struct shot s = { u, t, unit_type_id(u), unit_type_id(t), game_time(), unit_get_speed(t), unit_get_pos(u), unit_get_pos(t), aim };
+    for (int i = 0; i < g_shot_n; i++)
+        if (!g_shot[i].u || s.at - g_shot[i].at > SHOT_LOST_MS) { g_shot[i] = s; return; }
+    list_add(g_shot, g_shot_n, s);
+}
+internal void shot_down(ee_unit *pr, ee_unit *hit) {
+    ee_unit *u = unit_get_shooter(pr);
+    struct shot *s = NULL;
+    for (int i = 0; i < g_shot_n; i++)   // its shooter's oldest in the air
+        if (u && g_shot[i].u == u && (!s || (int)(g_shot[i].at - s->at) < 0)) s = &g_shot[i];
+    if (!s) return;
+    int lives = find_unit_near(s->t, vec3_xy(s->tp), 14) != NULL;
+    vec3 p = unit_get_pos(pr), n = lives ? unit_get_pos(s->t) : s->tp;
+    if (g_log)
+        fprintf(g_log, "# shot: %d %d alive %d from %.3f,%.3f,%.3f to %.3f,%.3f,%.3f now %.3f,%.3f,%.3f aim %.3f,%.3f,%.3f end %.3f,%.3f,%.3f gaim %.3f v %.2f ms %u %s\n",
+                s->type, s->ttype, lives, s->up.x, s->up.y, s->up.z, s->tp.x, s->tp.y, s->tp.z, n.x, n.y, n.z, s->aim.x, s->aim.y, s->aim.z,
+                p.x, p.y, p.z, ground_z(vec3_xy(s->aim), s->aim.z), s->v, game_time() - s->at, !hit ? "ground" : hit == s->t ? "HIT" : "other");
+    s->u = NULL;
+}
+// aim sites P type Q type2 dist n: pairs of a shooter of P and a target of Q dist tiles apart on the map's slopes, n of each
+// half step of height between them from -2 to 2
+internal void aim_sites(char *out, const char *args) {
+    int p, ty, q, ty2, dist, n, made[9] = { 0 }, ns = 0;
+    static struct { ivec2 a, b; } st[256];
+    ee_map *map = game_map();
+    void *srv = game_server();
+    if (sscanf(args, "%d %d %d %d %d %d", &p, &ty, &q, &ty2, &dist, &n) < 6 || !map || !srv) { REPLY("error: aim sites P type Q type dist n\n"); return; }
+    int size = (int)map_get_size(map);
+    for (int k = 0; k < size * size && ns < 256; k++) {
+        int c = (int)((long long)k * 7919 % (size * size));
+        ivec2 a = iv2(c % size, c / size);
+        static const int dx[4] = { 1, 0, -1, 0 }, dy[4] = { 0, 1, 0, -1 };
+        ivec2 b = iv2(a.x + dx[k & 3] * dist, a.y + dy[k & 3] * dist);
+        float ha, hb;
+        if (a.x < 4 || a.y < 4 || b.x < 4 || b.y < 4 || a.x >= size - 4 || a.y >= size - 4 || b.x >= size - 4 || b.y >= size - 4) continue;
+        if (!tile_height(a, &ha) || !tile_height(b, &hb) || ha < 0.05f || hb < 0.05f) continue;
+        int bin = (int)floorf((hb - ha) * 2 + 0.5f) + 4, bad = 0;
+        if (bin < 0 || bin > 8 || made[bin] >= n) continue;
+        for (int i = 0; i < ns && !bad; i++) bad = ivec2_dist2(st[i].a, a) < 14 * 14 || ivec2_dist2(st[i].b, b) < 14 * 14;
+        for (int i = 0; i <= dist && !bad; i++) { float h; bad = !tile_height(iv2(a.x + dx[k & 3] * i, a.y + dy[k & 3] * i), &h) || h < 0.05f; }
+        ivec2 m = iv2((a.x + b.x) / 2, (a.y + b.y) / 2);
+        for (struct grid_it it = grid_it_box(m.x, m.y, dist / 2 + 2, 1); !bad && grid_it_next(&it); )
+            bad = abs(unit_get_x(it.u) - m.x) <= dist / 2 + 2 && abs(unit_get_y(it.u) - m.y) <= dist / 2 + 2;
+        if (bad) continue;
+        st[ns].a = a; st[ns++].b = b; made[bin]++;
+        for (int s = 0; s < 2; s++) {
+            float xy[2] = { (float)(s ? b.x : a.x) + 0.5f, (float)(s ? b.y : a.y) + 0.5f };
+            int t = s ? ty2 : ty;
+            void *msg = new_unit_msg_alloc();
+            if (!msg) return;
+            new_unit_msg_init(msg, &t, xy, (char)(s ? q : p));
+            server_send_all(srv, msg);
+        }
+    }
+    REPLY("sites by rise -2 .. 2:");
+    for (int i = 0; i < 9; i++) REPLY(" %d", made[i]);
+    REPLY("\n");
+}
+
 internal ee_unit *g_retarget;            // spread_missiles: set while 0x61E11C fires at another target
 internal void __cdecl hook_aim(ee_unit *u, ee_unit **target, float *aim, void *zero) {
     unit_aim(u, target, aim, g_retarget ? (void *)g_retarget : zero);
     ee_unit *t = *target;
     ee_unit_type *cls = unit_get_type_data(u); ee_unit_type *pc = cls ? unit_type_get_projectile(cls) : NULL;
+    if (g_shot_log && cls && is_projectile_class(cls)) shot_down(u, t);
     g_shots++;
     if (!t || t == u || !pc || !is_projectile_class(pc)) return;
     g_shots_unit++;
@@ -176,6 +314,7 @@ internal void __cdecl hook_aim(ee_unit *u, ee_unit **target, float *aim, void *z
         vec3_store(aim, led);
         g_led++;
     }
+    if (g_shot_log) shot_fired(u, t, vec3_load(aim));
 }
 
 // Tests: real hits. EEUCProjectile vf55 (0x6078F9, thiscall(class, projectile)) returns 1 when the projectile is down:
@@ -468,6 +607,8 @@ internal void aim_install(const char *autotest_ini) {
 // aim [lead 0|1] [reset]: shots and the measurement (measuring starts with "aim reset")
 internal void cmd_aim(char *out, const char *args) {
     int v;
+    if (!strncmp(args, "sites ", 6)) { aim_sites(out, args + 6); return; }
+    if (sscanf(args, "shots %d", &v) == 1) g_shot_log = v;
     if (sscanf(args, "lead %d", &v) == 1) g_lead = v != 0;
     if (sscanf(args, "missiles %d", &v) == 1) g_lead_missiles = v != 0;
     if (sscanf(args, "spread %d", &v) == 1) g_spread = v != 0;
@@ -510,6 +651,7 @@ internal void cmd_aim(char *out, const char *args) {
 internal void aim_new_game(void) {
     memset(g_msl, 0, sizeof g_msl);
     memset(g_pend, 0, sizeof g_pend);
+    g_shot_n = 0;
     g_pend_n = 0;
     g_fr_n = 0;
     g_retarget = NULL;

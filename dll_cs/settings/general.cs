@@ -86,7 +86,8 @@ class general
     {
         /// Ranged attacks lead moving targets: arrows, bullets, cannon balls and catapult stones fly a fixed arc to where
         /// the target stood when they were fired, so a unit walking across the line of fire was almost never hit. They now
-        /// aim where the target will be when they come down (its speed and direction x the flight time), for every player.
+        /// aim where the target will be when they come down: along its way, round its corners and to its end, slower where
+        /// the way climbs, for every player.
         /// Homing missiles are unchanged. In multiplayer every player needs the same setting. 1 = on, 0 = off (original)
         [vanilla(false)]
         bool lead_targets = true;

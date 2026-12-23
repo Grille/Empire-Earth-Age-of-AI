@@ -323,6 +323,10 @@ internal inline void **unit_holder_at(const ee_unit *o) { return (void **)((uint
 internal inline ee_unit *unit_get_attacker(const ee_unit *o) { return *(ee_unit **)((uint8_t *)o + of_unit_attacker); }
 internal inline void unit_set_attacker(ee_unit *o, ee_unit *v) { *(ee_unit **)((uint8_t *)o + of_unit_attacker) = v; }
 internal inline ee_unit **unit_attacker_at(const ee_unit *o) { return (ee_unit **)((uint8_t *)o + of_unit_attacker); }
+// a projectile's: the unit that shot it, referenced (0x5F351D)
+internal inline ee_unit *unit_get_shooter(const ee_unit *o) { return *(ee_unit **)((uint8_t *)o + of_unit_shooter); }
+internal inline void unit_set_shooter(ee_unit *o, ee_unit *v) { *(ee_unit **)((uint8_t *)o + of_unit_shooter) = v; }
+internal inline ee_unit **unit_shooter_at(const ee_unit *o) { return (ee_unit **)((uint8_t *)o + of_unit_shooter); }
 // its script state (AISTATE)
 internal inline ee_ai_state *unit_get_ai_state(const ee_unit *o) { return *(ee_ai_state **)((uint8_t *)o + of_unit_ai_state); }
 internal inline void unit_set_ai_state(ee_unit *o, ee_ai_state *v) { *(ee_ai_state **)((uint8_t *)o + of_unit_ai_state) = v; }
@@ -1404,6 +1408,7 @@ internal int spec_unit_select(int build) {
         of_unit_air_traffic = 0x1D4;
         of_unit_holder = 0x1D8;
         of_unit_attacker = 0x1DC;
+        of_unit_shooter = 0x1E0;
         of_unit_ai_state = 0x1E8;
         of_unit_goal = 0x1EC;
         of_unit_goal_object = 0x1F0;
@@ -1732,6 +1737,7 @@ internal int spec_unit_select(int build) {
         of_unit_air_traffic = 0x1D4;
         of_unit_holder = 0x1D8;
         of_unit_attacker = 0x1DC;
+        of_unit_shooter = 0x1E0;
         of_unit_ai_state = 0x1E8;
         of_unit_goal = 0x1EC;
         of_unit_goal_object = 0x1F0;

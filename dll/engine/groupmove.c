@@ -2959,6 +2959,11 @@ internal float ff_speed_step(ee_unit *u, float s, float angle) {
     if (g_ff_watch && g_log) fprintf(g_log, "# ffspd %u %06x ff s %.3f ang %.2f want %.3f v %.3f along %.2f with %.3f acc %.3f\n", game_time(), (unsigned)unit_get_serial(u) & 0xFFFFFF, s, angle, want, v, e->along, e->with, acc);
     return v < want ? (v + acc < want ? v + acc : want) : (v - acc > want ? v - acc : want);
 }
+// is u's speed the march's now (ff_speed_step), not the game's own step's
+internal int ff_steers(ee_unit *u) {
+    struct ff_unit *e = g_ff_on && u ? ff_find((uint32_t)unit_get_serial(u), 0) : NULL;
+    return e && e->g >= 0 && e->step != ~0u && game_steps() - e->step <= FF_KEEP;
+}
 // a ship's sideways drift into its place this step (collide.c): 1 and *v its speed, tiles a second - 0: none
 internal int ff_drift(ee_unit *u, vec2 *v) {
     struct ff_unit *e = g_ff_on && g_set.ship_drift && u ? ff_find((uint32_t)unit_get_serial(u), 0) : NULL;
