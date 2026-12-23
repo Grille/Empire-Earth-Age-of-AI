@@ -3887,6 +3887,7 @@ internal uint32_t call_ripple_speed;
 internal uint32_t call_unload_retry_give;
 internal uint32_t call_cast_done;
 internal uint32_t call_repair_goal;
+internal uint32_t call_update_units_step;
 internal uint32_t call_train_town;
 internal uint32_t calls_train_citizen_at[2];
 internal uint32_t calls_set_tile[11];

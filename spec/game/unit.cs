@@ -796,6 +796,13 @@ unsafe struct EEComplexUnit
     /// (appended); the citizen's script takes it up from there, no goal is given
     [address((ee)0x005E8A3B, (aoc)0x005F60EA)]
     extern void build_next(EEUnit* building);
+    /// its whole step of a tick: its goal (0x5F0F7E, not while +0x33B / AoC +0x347 is set), then its movement model's
+    /// step (the type's vf +0xB4 / AoC +0xB8) - called by EEPhysics' unit loop (0x547AAD, AoC 0x55401E) for every
+    /// active unit, last first, inside the step's write hold of the world (between two of these calls the world is
+    /// whole: render_3d.c's pause for the readers)
+    [address((ee)0x00547E0E, (aoc)0x005540DC)]
+    [call_site("update_units_step", (ee)0x00547B5C, (aoc)0x005540CD)]
+    extern void step();
     /// its town: of its player's towns (EEPlayer.towns) the one whose area holds its tile, else the nearest; NULL when
     /// the player has none. The training (ee_unit_mgr.train) asks each producer for it when the request names a zone
     /// (req[2]) and keeps those whose town's id is that - the one place a request is held to producers by more than a

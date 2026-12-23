@@ -1581,9 +1581,44 @@ internal void __thiscall rd_hook_read_unlock(void *lock) {
         g_rwl_read_qpc += qpc_ticks() - g_rwl_read_at;
     g_rwl_runlock(lock);
 }
+// THE STEP'S PAUSES FOR THE READERS: a step holds the world for its whole work - in a big late game 40-48 s of every
+// minute, single steps up to 1.9 s (the player's 264-minute game with 5 AIs, 2026-12-23: "it hard to click butons or
+// even just select units"). The interface's thread reads the world some 125 times a second for 0.04 ms each, and each
+// of those reads waited for the step: 75% of its time (a copy of the autosave). So the step pauses for them: after a
+// unit's whole step (rd_hook_unit_step - between two of them nothing is half done), when a reader of another thread
+// waits and the step has held the world RWL_PAUSE_MS, it lets go and takes it again at once - the reader waiting gets
+// in first (the lock's event releases the thread that waits on it), and the step's write waits for its unlock. No
+// writer comes in between: each counts itself (g_rwl_wany) before it takes the world and waits while a pause is under
+// way (g_rwl_pausing), and a pause begins only with the step's own count alone (each sees the other's mark - both are
+// interlocked). The pause bypasses the mod's own lock bookkeeping: for it the step still holds the world.
+// Measured on the player's autosave at speed 1.5 (3 game minutes, the minute's line): the other threads waited about 45 s of
+// every minute without the pauses (a measuring build of the one before), 32 s with a pause after 4 ms, 10.5 s after
+// 1 ms (some 19000 pauses a minute) - the same game step for step in all three, at the same pace. The longest waits
+// left (about 200 ms) are the steps' work outside the units' loop.
+#define RWL_PAUSE_MS 1
+internal volatile LONG g_rwl_rwait;     // other threads' reads of the world waiting (not the frame's: it draws during a step)
+internal volatile LONG g_rwl_wany;      // the world's writers in or waiting, the step's own among them
+internal volatile LONG g_rwl_pausing;   // a step's pause under way
+internal __thread int t_rwl_wcounted;   // this thread's write of the world counted in g_rwl_wany
+internal DWORD g_rwl_step_holder;       // the thread whose step holds the world (rd_hook_write_lock), 0: none
+internal LONGLONG g_rwl_pause_at;       // the step's hold since its write or its last pause
+internal LONG g_rwl_pauses;             // for the minute's line
+internal LONGLONG g_rwl_rwait_qpc, g_rwl_rwait_max;   // the other threads' time waiting to read the world, the longest
+internal LONG g_rwl_rreads;
 internal void __thiscall rd_hook_read_lock(void *lock) {
     if (rwl_is_in(lock)) return;
-    if (GetCurrentThreadId() != g_rd_thread) { g_rwl_read(lock); return; }
+    if (GetCurrentThreadId() != g_rd_thread) {
+        if (lock != g_rwl_world || !lock) { g_rwl_read(lock); return; }
+        LONGLONG t0 = qpc_ticks();
+        InterlockedIncrement(&g_rwl_rwait);
+        g_rwl_read(lock);
+        InterlockedDecrement(&g_rwl_rwait);
+        LONGLONG w = qpc_ticks() - t0;
+        g_rwl_rwait_qpc += w;   // (several threads may add at once: a count for the log)
+        if (w > g_rwl_rwait_max) g_rwl_rwait_max = w;
+        g_rwl_rreads++;
+        return;
+    }
     if (g_rwl_pass && lock == g_rwl_world) return;
     LONGLONG t0 = qpc_ticks();
     g_rwl_read(lock);
@@ -1646,7 +1681,18 @@ internal void __thiscall rd_hook_write_lock(void *lock) {
         g_rwl_handoffs++;
         g_rwl_handoff_qpc += qpc_ticks() - t0;
     }
+    // ... and a step lets the other threads' writes waiting (the player's input: a click, an order, the pause) in first:
+    // a simulation that is behind takes the lock again the moment its last step let go (a critical section is no
+    // queue), and their write waited through step after step (the player's game at 299 min: 59 s of the minute held,
+    // "i cant even pause the game")
+    if (other && !nonstep && lock == g_rwl_world)
+        for (DWORD t0 = GetTickCount(); g_rwl_nonstep > 0 && GetTickCount() - t0 < RWL_CLAIM_MS;) Sleep(0);
     LONGLONG w0 = other ? qpc_ticks() : 0;
+    if (lock == g_rwl_world && lock && !t_rwl_wcounted) {   // (a writer's mark against the step's pauses: above)
+        t_rwl_wcounted = 1;
+        InterlockedIncrement(&g_rwl_wany);
+        while (g_rwl_pausing) Sleep(0);
+    }
     if (other) {
         InterlockedIncrement(&g_rwl_writers);
         for (DWORD t0 = GetTickCount(); g_rwl_claim && GetTickCount() - t0 < RWL_CLAIM_MS;) Sleep(0);
@@ -1662,6 +1708,7 @@ internal void __thiscall rd_hook_write_lock(void *lock) {
         g_sim_thread = GetCurrentThreadId();
     }
     if ((uintptr_t)__builtin_return_address(0) != (uintptr_t)engine_display_step_write_return_at()) return;
+    if (lock == g_rwl_world) g_rwl_step_holder = GetCurrentThreadId(), g_rwl_pause_at = g_rwl_write_at;
     g_rwl_step_seen = 1;
     if (!g_rwl_step_in) return;
     g_rwl_in_thread = GetCurrentThreadId();
@@ -1701,6 +1748,7 @@ internal void __thiscall rd_hook_write_unlock(void *lock) {
         InterlockedDecrement(&g_rwl_writers);
         if (g_rwl_nonstep_held) { g_rwl_nonstep_held = 0; InterlockedDecrement(&g_rwl_nonstep); }
     }
+    if (lock == g_rwl_world && GetCurrentThreadId() == g_rwl_step_holder) g_rwl_step_holder = 0;
     if (lock == g_rwl_world && g_rwl_write_at) {
         LONGLONG h = qpc_ticks() - g_rwl_write_at;
         g_rwl_held_qpc += h;
@@ -1717,6 +1765,29 @@ internal void __thiscall rd_hook_write_unlock(void *lock) {
         }
     }
     g_rwl_wunlock(lock);
+    if (lock == g_rwl_world && t_rwl_wcounted) { t_rwl_wcounted = 0; InterlockedDecrement(&g_rwl_wany); }
+}
+// The step's pause (above): after a unit's step, on the step's thread, with a reader of another thread waiting.
+// RWL_PAUSE_SPIN_MS: how long the step waits for the readers counted to come in (one between its count and its wait
+// for the lock isn't released by the unlock yet) - their reads then take the lock's write after them.
+#define RWL_PAUSE_SPIN_MS 2
+internal void rwl_step_pause(void) {
+    void *lock = g_rwl_world;
+    if (!lock || g_rwl_in || GetCurrentThreadId() != g_rwl_step_holder) return;
+    LONGLONG now = qpc_ticks();
+    if (now - g_rwl_pause_at < rd_qpc_ms(RWL_PAUSE_MS)) return;
+    InterlockedExchange(&g_rwl_pausing, 1);
+    if (g_rwl_wany > 1) { InterlockedExchange(&g_rwl_pausing, 0); return; }   // another writer waits: it would come in
+    g_rwl_wunlock(lock);
+    for (LONGLONG end = now + rd_qpc_ms(RWL_PAUSE_SPIN_MS); g_rwl_rwait > 0 && qpc_ticks() < end;) YieldProcessor();
+    g_rwl_write(lock);
+    InterlockedExchange(&g_rwl_pausing, 0);
+    g_rwl_pause_at = qpc_ticks();
+    g_rwl_pauses++;
+}
+internal void __thiscall rd_hook_unit_step(ee_unit *u) {
+    unit_step(u);
+    if (g_rwl_rwait > 0) rwl_step_pause();
 }
 // THE FRAME DURING A STEP ([display] draw_during_steps; the pipe: picture steps on | off): the frame reads the world
 // only in the render objects' update (EEGraphics.update_objects, under the read lock); draw_objects draws from what the
@@ -1841,7 +1912,8 @@ internal int rd_world_lock_install(void) {
            patch_iat(exe, "Low-Level Engine.dll", "?WriteUnlock@TSReadWriteLock@@QAEXXZ", (void *)rd_hook_write_unlock) +
            patch_graphics_update(rd_hook_graphics_update) + patch_ro_terrain_update(rd_hook_ro_terrain_update) +
            patch_ro_units_update(rd_hook_ro_units_update) + patch_ro_shadows_update(rd_hook_ro_shadows_update) +
-           patch_ro_effects_update(rd_hook_ro_effects_update) + patch_terrain_visible(rf_hook_terrain_visible);
+           patch_ro_effects_update(rd_hook_ro_effects_update) + patch_terrain_visible(rf_hook_terrain_visible) +
+           patch_update_units_step(rd_hook_unit_step);
 }
 
 // THE GAME'S DRAWING, BY ITS PARTS: RTSGraphics draws a frame through its render objects (spec engine_display.cs) -
@@ -2075,8 +2147,13 @@ internal void rd_frame_tick(void) {
     }
     log_locked("# render: frames waiting %d ms or more for the lock %ld (longest %.0f ms); its holds that long by where the"
                " game took it: %s\n", RWL_LONG_MS, (long)g_rwl_waits_long, (double)g_rwl_wait_max * ms, len ? sites : "none");
-    static LONG reads0, skips0, handoffs0, bare0, wlocks0;
-    static LONGLONG read0, handoff0, wwait0;
+    static LONG reads0, skips0, handoffs0, bare0, wlocks0, pauses0, rreads0;
+    static LONGLONG read0, handoff0, wwait0, rwait0;
+    log_locked("# render: the other threads' reads of the world %ld, %.0f ms waiting (longest %.0f ms); the steps' pauses for"
+               " them %ld\n", (long)(g_rwl_rreads - rreads0), (double)(g_rwl_rwait_qpc - rwait0) * ms,
+               (double)g_rwl_rwait_max * ms, (long)(g_rwl_pauses - pauses0));
+    g_rwl_rwait_max = 0;
+    rreads0 = g_rwl_rreads; rwait0 = g_rwl_rwait_qpc; pauses0 = g_rwl_pauses;
     log_locked("# render: the frame's read holds of the world %.2f ms a frame (%.2f holds; the game took the last at %08x);"
                " frames drawn during a step %ld (draw_during_steps %s; %ld without the game's update - the interface's lock"
                " held by a thread waiting to write), the simulation waiting for their update %ld times, %.0f ms; the other"

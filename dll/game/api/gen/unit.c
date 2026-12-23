@@ -788,6 +788,14 @@ internal inline int patch_repair_goal(unit_assign_goal_fn h) { return patch_call
 typedef void (__thiscall *unit_build_next_fn)(ee_unit *, ee_unit *);
 internal unit_build_next_fn fn_unit_build_next;
 internal inline void unit_build_next(ee_unit *unit, ee_unit *building) { fn_unit_build_next(unit, building); }
+// its whole step of a tick: its goal (0x5F0F7E, not while +0x33B / AoC +0x347 is set), then its movement model's
+// step (the type's vf +0xB4 / AoC +0xB8) - called by EEPhysics' unit loop (0x547AAD, AoC 0x55401E) for every
+// active unit, last first, inside the step's write hold of the world (between two of these calls the world is
+// whole: render_3d.c's pause for the readers)
+typedef void (__thiscall *unit_step_fn)(ee_unit *);
+internal unit_step_fn fn_unit_step;
+internal inline void unit_step(ee_unit *unit) { fn_unit_step(unit); }
+internal inline int patch_update_units_step(unit_step_fn h) { return patch_call(call_update_units_step, (uintptr_t)fn_unit_step, (void *)h); }
 // its town: of its player's towns (EEPlayer.towns) the one whose area holds its tile, else the nearest; NULL when
 // the player has none. The training (ee_unit_mgr.train) asks each producer for it when the request names a zone
 // (req[2]) and keeps those whose town's id is that - the one place a request is held to producers by more than a
@@ -1506,6 +1514,8 @@ internal int spec_unit_select(int build) {
         fn_unit_assign_goal = (unit_assign_goal_fn)0x005F05BD;
         call_repair_goal = 0x0046DA88;
         fn_unit_build_next = (unit_build_next_fn)0x005E8A3B;
+        fn_unit_step = (unit_step_fn)0x00547E0E;
+        call_update_units_step = 0x00547B5C;
         fn_unit_town = (unit_town_fn)0x005ECB95;
         call_train_town = 0x004902D3;
         fn_unit_enqueue = (unit_enqueue_fn)0x005E8908;
@@ -1835,6 +1845,8 @@ internal int spec_unit_select(int build) {
         fn_unit_assign_goal = (unit_assign_goal_fn)0x005FE863;
         call_repair_goal = 0x004706DF;
         fn_unit_build_next = (unit_build_next_fn)0x005F60EA;
+        fn_unit_step = (unit_step_fn)0x005540DC;
+        call_update_units_step = 0x005540CD;
         fn_unit_town = (unit_town_fn)0x005FA856;
         call_train_town = 0x004950CC;
         fn_unit_enqueue = (unit_enqueue_fn)0x005F5F97;
@@ -2038,6 +2050,8 @@ internal int spec_unit_check(void) {
     bad += spec_code((uintptr_t)fn_unit_assign_goal, "EEComplexUnit.assign_goal");
     bad += spec_call(call_repair_goal, (uintptr_t)fn_unit_assign_goal, "EEComplexUnit.assign_goal [call_site repair_goal]");
     bad += spec_code((uintptr_t)fn_unit_build_next, "EEComplexUnit.build_next");
+    bad += spec_code((uintptr_t)fn_unit_step, "EEComplexUnit.step");
+    bad += spec_call(call_update_units_step, (uintptr_t)fn_unit_step, "EEComplexUnit.step [call_site update_units_step]");
     bad += spec_code((uintptr_t)fn_unit_town, "EEComplexUnit.town");
     bad += spec_call(call_train_town, (uintptr_t)fn_unit_town, "EEComplexUnit.town [call_site train_town]");
     bad += spec_code((uintptr_t)fn_unit_enqueue, "EEComplexUnit.enqueue");
