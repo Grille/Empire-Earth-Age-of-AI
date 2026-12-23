@@ -39,10 +39,11 @@ class general
         /// or with fixed teams. 0 = everyone knows everyone from the start (original)
         [vanilla(false)]
         bool first_contact = true;
-        /// The diplomacy screen: 1 = the mod's own (under construction: opinions, chat, treaties - for now an empty
-        /// panel), 0 = the game's (default until the mod's is done)
-        [local, advanced]
-        bool diplomacy_screen = false;
+        /// The diplomacy screen the Diplomacy button opens: 1 = the mod's own (default): what each computer player thinks
+        /// of you and why, who is allied, at war or a vassal, the talk with each player, and treaties made of items - peace,
+        /// an alliance, a vassal, tributes, a share of the income. 0 = the game's, as always with vanilla_compatible
+        [local]
+        bool diplomacy_screen = true;
         /// The mod's diplomacy screen with the AIs' numbers, for testing: the opinions and their reasons in points, the
         /// exact tribute a refused offer lacks and the button "What would it take?". 0 = words and hints (default): an AI
         /// says how far off an offer was, not its price

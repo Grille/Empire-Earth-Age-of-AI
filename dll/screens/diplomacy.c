@@ -2080,13 +2080,13 @@ internal int ds_open(void) {
 // the top bar's Diplomacy button: the mod's screen with the setting, else the game's (form 27). The game opens it
 // only with a local player - so does the mod
 internal uint32_t __thiscall hook_ds_button(eeuiemg_display_diplomacy *ev, ee_ui_form *form, uint32_t arg) {
-    if (!g_set.diplomacy_screen || !local_player() || !ds_open()) return eeuiemg_display_diplomacy_execute(ev, form, arg);
+    if (!g_set.diplomacy_screen || g_set.vanilla_compatible || !local_player() || !ds_open()) return eeuiemg_display_diplomacy_execute(ev, form, arg);
     return 0;
 }
 
 internal void diplomacy_screen_install(void) {
     int ok = patch_diplomacy_button(hook_ds_button);
-    if (g_log) fprintf(g_log, "# diplomacy screen: the mod's %s, the Diplomacy button %s\n", g_set.diplomacy_screen ? "on" : "off (the game's)",
+    if (g_log) fprintf(g_log, "# diplomacy screen: the mod's %s, the Diplomacy button %s\n", g_set.diplomacy_screen && !g_set.vanilla_compatible ? "on" : "off (the game's)",
                        ok ? "hooked" : "NOT hooked - the exe differs");
 }
 

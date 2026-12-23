@@ -11,6 +11,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Your `ageofai\ageofai.ini` still works:** no setting was renamed or removed, and one your file doesn't name plays at
   its new default. The new file only lists the new settings too. If you set `fall_back_ratio`, `fall_back_hp` or
   `fall_back_value` yourself, their defaults have changed (soldiers leave a losing fight sooner).
+- **For the new diplomacy screen** set `diplomacy_screen=1` in a file from 0.2: that file has the old default, the game's
+  screen, written in it.
 - **The personalities have the names of their characters now.** Where you name one (`personality_P2=`, `persona.` in a
   script): `fuchs` is `livia`, `eroberer` `temur`, `baumeister` `hedda`, `haendler` `benedict`, `hitzkopf` `brann`,
   `ritter` `gunther`.
@@ -473,9 +475,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   The computer players take no colour close to yours. A multiplayer lobby keeps the game's 16.
 - "Play this map" in the Age of AI map's options plays the map of the preview: the continents could lie otherwise in
   the game than in the preview (in multiplayer the host's choice too).
-- A diplomacy screen of the mod's own is being built: what each AI thinks of you, vassals and allies at a glance, a
-  chat with each player, treaties made of items. `[general] diplomacy_screen = 1` (advanced, off by default) opens it
-  in place of the game's screen from the Diplomacy button, in that screen's look (dark and see-through: the game
+- **A diplomacy screen of the mod's own:** what each AI thinks of you, vassals and allies at a glance, a
+  chat with each player, treaties made of items. The Diplomacy button opens it in place of the game's screen
+  (`[general] diplomacy_screen = 0`: the game's as before), in that screen's look (dark and see-through: the game
   goes on behind it and stays in view; every button and box as high as its buttons, their texts in the names' font; in your offer a player's name
   in its colour, a resource in the minimap's). Three columns on one grid - their headings on one line, their
   fields from one top to one bottom, two rows of buttons under them -, each in a field of its own with a thin border and scrolling on its own, smoothly by pixels (a row half out of view is shown cut at the
