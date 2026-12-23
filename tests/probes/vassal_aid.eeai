@@ -1,0 +1,32 @@
+// vassal_aid.eeai: a vassal under attack, and what its lord does (ai/stations.c A VASSAL'S AID). P3 is P2's vassal from 3 min,
+// both at war with P4, everyone else at peace; at 5 min 30 soldiers of P4's stand by P3's town, P2 has 60 at home. The log:
+// "# stations: P2 ... to the aid of P3", and how that push ends; "# diplomacy: burden: P3" where the lord does nothing. Base ini
+// random_map=Plains,map_scale=medium,ai_count=5,seed=1,dice_seed=1,first_contact=0,ai_diplomacy=1,block_observer=1,
+// quit_minutes=16 (another seed: other places and personalities).
+using aoai.game
+
+home(p: player) => p.units([unit.b_capitol, unit.b_town_center, unit.b_settlement])[1].pos
+// by its town, towards the middle of all of them (a town may lie at the map's edge)
+camp(p: player): vec2 {
+    let mid = vec(0, 0)
+    for q in players { mid = mid + home(q) / len(players) }
+    return home(p) + (mid - home(p)) * 0.3
+}
+
+wait_until(1min)
+for p in [1, 2, 3, 4, 5, 6] {
+    for q in [1, 2, 3, 4, 5, 6] {
+        if p < q { cmd("neutral {p} {q} neutral") }
+    }
+}
+wait_until(3min)
+treaty("vassal 3 2 25")
+cmd("neutral 2 4 enemy")
+player(2).spawn(unit.inf10_doughboy, camp(player(2)), 60)
+wait_until(5min)
+player(4).spawn(unit.inf10_doughboy, camp(player(3)), 30)
+ping("P3 attacked at {camp(player(3))}, P2's town {home(player(2))}")
+wait_until(10min)
+diplo("why 3 2")
+wait_until(15min)
+diplo("why 3 2")

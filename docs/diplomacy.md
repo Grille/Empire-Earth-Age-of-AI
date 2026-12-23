@@ -69,6 +69,9 @@ peace or alliances. With the mod:
   get a message and the lord's proposal (3 minutes: accepted or not answered it is peace, refused it is war with
   both). Before it takes a vassal an AI looks at who would fight for it: too strong for the two of them, and it
   doesn't; nor does it take one that a friend or protector of its fought more than it did.
+- **A lord's protection:** an AI lord sends soldiers when enemies on its vassal's land are more than the vassal can deal
+  with, over land and while its own land is safe. A lord - you too - that kills none of its vassal's enemies for 5 minutes in
+  which the vassal loses units costs itself the vassal's goodwill, minute by minute.
 - **A vassal's freedom:** a vassal that has grown about as strong as its lord asks to be set free - the two stay allied,
   and the share it paid ends. If it dislikes its lord it threatens war and rebels when refused. You can free a vassal as a
   gift or for a price, and ask your own lord for your freedom, on the diplomacy screen.

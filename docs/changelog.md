@@ -305,6 +305,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   a friend who fought it more. Whoever fought the vassal expects a part of its tribute now, not only the lord's allies,
   and thinks less of a lord that keeps it all. Personalities: the lines `warn_off_vassal`, `fight_over_vassal` and
   `give_up_vassal`.
+- **A lord defends its vassals:** a computer player let its vassals fight its wars alone. Now it sends soldiers of its
+  nearest quiet land when enemies stand on a vassal's land that the vassal can't deal with itself - over land, while its own is safe
+  and the two together are strong enough. A vassal that bleeds with no help from its lord for 5 minutes thinks less of
+  it by the minute and says so ("Is this your protection?") - you as its lord too -, and one that has come to dislike
+  its lord rebels.
 - **Allies hold out together:** a computer player could ask you for an alliance against a stronger enemy and become that
   enemy's vassal seconds later, because it compared only its own strength with the enemy's. Now it counts the allies that
   fight the same enemy, and the enemy's allies against it, before it gives in; a loyal one holds out longer still. An

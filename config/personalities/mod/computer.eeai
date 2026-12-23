@@ -444,7 +444,11 @@ lines = {
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",
         "A trade, {them}: what we can spare for what we lack. Look at our offer.",
     ],
-    complain_to_ally => [
+    // to my lord as well: its wars are mine, and it lets me bleed in them alone
+    complain_to_ally => lord == them ? [
+        "We serve you, {them}, and {enemy} burns our towns. Is this your protection?",
+        "Your war with {enemy} is fought on our land, {them}, and your soldiers are nowhere to be seen.",
+    ] : [
         "We bleed against {enemy}, {them}, and your armies stand idle. Is this what you call an alliance?",
         "{enemy} is at our throat, {them}. Where are you?",
     ],

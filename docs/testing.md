@@ -741,6 +741,12 @@ member. Needs `ai_diplomacy=1` and a player outside the blocks (one alliance of 
   beforehand. 2026-12-23, seeds 1-6 and, in Art of Conquest, 7-8: as the log's odds say in all.
   Whole games (as above: 14 on Plains, 120 minutes), before and after: 20 and 18 players became a vassal; 6 times an attacker gave
   way and once a lord declined a vassal whose attacker was too strong, where before each such war just ended.
+- A lord's help (ai/stations.c A VASSAL'S AID): `tests/probes/vassal_aid.eeai` (its header has the ini) - P3, P2's vassal, is attacked
+  by 30 of P4's soldiers. 2026-12-23, seeds 1-6: P2's soldiers go there within 0.1 to 1.5 minutes and P3's land is clear 1 to 3 minutes
+  later, in all; before, nobody came.
+  Whole games (14, as above, against 14 without): help sent 36 times, 19 times until the land was clear, 10 times given up as
+  losing and 5 times called home, with hardly a soldier lost; the lords 15 minutes after a submission as strong as without it
+  (soldiers 41 -> 102; without 57 -> 103), the vassals not measurably better in so few cases.
 - Vassal: P3 capitulates to P4, P2 declares war on P3 (so on P4), then pays P4 and offers peace: P4 accepts (the vassal has
   no say), P3 makes peace with P2 and says grumble_at_lord. P2 offers the vassal P3 peace itself: refuse_peace_as_vassal ("talk to
   P4"); P4 declares war on P3: no longer a vassal, P3 answers the war.

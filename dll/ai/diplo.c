@@ -1476,7 +1476,8 @@ internal const char *demand_refused(int ai, int j, uint32_t now) {
 // nothing, and waited for its ally until it was dead (2026-12-23). Past
 // BURDEN_IDLE_MIN each such minute costs j a point of the AI's opinion (memory.c OP_IDLE_ALLY, times the
 // personality's memory.idle_ally.weight, to its cap), and as it begins the AI says so (its line complain_to_ally, {enemy}:
-// to whom it loses the most). Not a lord or vassal (a vassal pays, a lord is served), not a seat outside the
+// to whom it loses the most). A vassal holds it against its lord alike (2026-12-23: its wars are its lord's, and it pays
+// for its protection - stations.c A VASSAL'S AID); not a lord against its vassal (it pays), not a seat outside the
 // blocks, not an ally under a quarter of the AI's strength (it has nothing to send). What follows is the opinion's:
 // an ally it comes to dislike it leaves (THE EXIT) once it no longer needs it, or turns on.
 #define BURDEN_BLEED 2
@@ -1484,7 +1485,7 @@ internal const char *demand_refused(int ai, int j, uint32_t now) {
 internal uint8_t g_ally_idle[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: the minutes AI ai has bled with its ally j killing none of its enemies - saved
 internal int being_beaten(int ai, int a);   // below
 internal void burden_minute(ee_player *pl, int ai, int j, int help, int bleed, int foe, uint32_t now) {
-    if (!allied_with(ai, j) || !block_member(j) || g_lord[ai] == j || g_lord[j] == ai || power_of(j) * 4 < power_of(ai)) {
+    if (!allied_with(ai, j) || !block_member(j) || g_lord[j] == ai || power_of(j) * 4 < power_of(ai)) {
         g_ally_idle[ai][j] = 0;
         return;
     }
