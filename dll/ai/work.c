@@ -37,7 +37,9 @@
 // the game's numbers and are silent with it - what proves itself here is brought over piece by piece.
 #define WK_EVERY 3000
 #define WK_MOVES 2
-#define WK_XFER 2     // citizens given another territory a look
+#define WK_XFER 2     // citizens given another territory a look ...
+#define WK_XFER_IDLE 20   // ... and one more for each so many idle: a crowd let go at one place (build.c A CROWD AT ONE FOUNDATION) had 800
+                      // idle with 500 places free elsewhere, 182 of them moved in 5 minutes
 #define WK_XFER_T 12  // territories looked at for one
 #define WK_T 4096     // territories at most
 // a look's citizens: as many as its walk over the player's units takes (768 until 2026-11-21: the citizens past the
@@ -1157,6 +1159,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     float mx, my;
     int overrun = muster_rally(idx, &mx, &my);
     g_wka.built = 0;   // the look's animals anew
+    int xfer_max = WK_XFER + w->idle / WK_XFER_IDLE;
     for (int pass = 0; pass < 2; pass++)   // the idle ones first, then those of a resource over its share
         for (int i = 0; i < nc; i++) {
             struct wk_cit *c = &cit[i];
@@ -1182,7 +1185,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 // ITS TERRITORY: a site at home; none there: another territory, while the look has changes left
                 int mk = -1, bk = -1, home = c->home;
                 ee_unit *site = home >= 0 && home < s->n ? wk_find(pl, rm, s, c->u, p, land, r, home, home, &mk, &bk) : NULL;
-                if (!site && xfers < WK_XFER && home >= 0 && home < s->n) {
+                if (!site && xfers < xfer_max && home >= 0 && home < s->n) {
                     short to[WK_XFER_T];
                     int tn = wk_reach(s, home, to, WK_XFER_T);
                     for (int k = 0; k < tn && !site; k++) {

@@ -50,6 +50,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   turquoise, Arslan green, Livia crimson, Lucius blue, Hedda orange, Vauban lilac, Benedict gold, Amalia pink, Marco sky
   blue, Brann lime, Sigrun white, Gunther violet, Tomoe coral, Zheng jade. Many were brown, olive or dull before. A computer player
   whose colour is close to yours or another's now takes a different one, not just when it is exactly the same.
+- **No more crowds at one building site:** when a citizen's build order was cut short - the way blocked, enemies near -, the
+  game sent another one, however many were there already. A tower nobody could start took over 1000 of a computer
+  player's 1187 citizens that way and brought its economy to a stop. Now two are enough, and a crowd in an older save
+  goes back to work.
 - **No fear of scout dogs:** a Canine Scout has no attack, but computer players took it for a soldier: in the early
   epochs their citizens left their work and hid behind a tower, their own scouts turned back, and their towns and outposts saw an
   enemy force. Now they carry on.

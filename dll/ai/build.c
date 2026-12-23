@@ -409,6 +409,29 @@ internal void bd_first_crew(ee_player *pl, unsigned idx, ee_unit **openb, int no
         for (int k = 0; k < *nidle; k++) if (idlec[k] == best) { idlec[k] = idlec[--*nidle]; break; }
     }
 }
+// A CROWD AT ONE FOUNDATION let go (the player's save of 2026-12-23: 1063 of P5's 1187 citizens on one tower, from before
+// engine/foundation_check.c NO BUILDER FOR EACH ONE THAT STOPS): more than BD_CROWD citizens on one unfinished building
+// or wall piece stand in each other's way - all but BD_CROWD_KEEP get a move to where they stand, idle there at once,
+// and work.c gives them work. The largest crews sent on purpose are a Hospital's
+// for the sick (BD_QUAR_CREW 14) and a Wonder's (WB_CREW 12).
+#define BD_CROWD 20
+#define BD_CROWD_KEEP 3
+internal void bd_crowd(unsigned idx, ee_unit **open, int n, ee_unit **builder, ee_unit **built, int nb, uint32_t now) {
+    if (nb <= BD_CROWD) return;
+    for (int i = 0; i < n; i++) {
+        int on = 0, kept = 0, freed = 0;
+        for (int k = 0; k < nb; k++) on += built[k] == open[i];
+        if (on <= BD_CROWD) continue;
+        for (int k = 0; k < nb; k++) {
+            if (built[k] != open[i] || pc_held(builder[k]) || kept++ < BD_CROWD_KEEP) continue;
+            cl_end(builder[k], CLW_HOLD);
+            if (!unit_goal(builder[k], goal_move((float)unit_get_x(builder[k]) + 0.5f, (float)unit_get_y(builder[k]) + 0.5f), 0, 0x1F40)) continue;
+            built[k] = NULL; freed++;
+        }
+        if (g_log) log_locked("# build: P%u at %.1f min: %d citizens on one foundation (type %d at %d,%d) - %d let go\n", idx, now / 60000.0, on,
+                              unit_type_id(open[i]), unit_get_x(open[i]), unit_get_y(open[i]), freed);
+    }
+}
 internal ee_unit *__thiscall hook_pick_builder(ee_unit_mgr *um, float *pos, int type) {
     ee_player *pl = um ? unit_mgr_get_player(um) : NULL;
     unsigned idx = pl ? pslot(player_get_index(pl)) : 0;
@@ -1175,6 +1198,8 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 built[k] = NULL;
             }
         }
+    bd_crowd(idx, openb, no, builder, built, nbuilt, now);   // A CROWD AT ONE FOUNDATION
+    bd_crowd(idx, openw, nw, builder, built, nbuilt, now);
     bd_quarantine(pl, idx, now, freec, &nf, idlec, &nidle, built, nbuilt, openb, no);   // A HOSPITAL FOR THE SICK: before the others' builders
     bd_step_off(idx, builder, built, nbuilt, now);   // IN ITS OWN GROUND
     if (no && !cz_producers(pl)) bd_first_crew(pl, idx, openb, no, freec, &nf, idlec, &nidle);   // THE FIRST TOWN'S CREW
@@ -1290,7 +1315,9 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 }
             }
             if (job) bd_hold_mark(idx, job, now);   // its builders stay at it (attack.c citizens_safety)
-            for (int k = 0, sent = 0; job && k < nl && sent < BD_HOLD_N; k++)
+            int on = 0;   // BD_HOLD_N on it in all, not a look (the player's save of 2026-12-23: from 3 to 22 on one tower in a minute)
+            for (int k = 0; job && k < nbuilt; k++) on += built[k] == job;
+            for (int k = 0, sent = on; job && k < nl && sent < BD_HOLD_N; k++)
                 if (cl_take(hc[k], CLP_HOLD, CLW_HOLD, CL_CIT_T) && bd_send(pl, hc[k], job)) { sent++; b->hold_sent++; }
         }
     }
