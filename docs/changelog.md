@@ -15,6 +15,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   first one's word stands for 5 minutes in which you can come to terms with it. Nothing is paid before both agree. The peace is between
   those two alone; a vassal leaves it to its lord. A computer player thinks better of whoever ended a war it was losing,
   and worse of whoever breaks a peace it made; if someone breaks one you made within 30 minutes, you are told.
+- **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
 - **For personalities:** the value `attitude.mediate` (what a request from them adds to the will for peace), the `memory`
   kinds `mediated` and `broke_mediated`, the lines `accept_mediation` and `refuse_mediation` (`{enemy}` the other side).
 

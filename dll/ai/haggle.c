@@ -161,7 +161,11 @@ internal void haggle_hint(const struct treaty *t, float s, char *out, int cap) {
     float miss;
     int g = haggle_grade(t, s, &miss);
     const char *k;
-    if (treaty_kind(t) == TK_THREAT) { snprintf(out, (size_t)cap, "%s", word(g <= HG_MORE ? "ds_h_wavers" : "ds_h_unmoved")); return; }
+    if (treaty_kind(t) == TK_THREAT) {   // (a threat that weighs nothing moves nobody, however little is missing)
+        int moved = g <= HG_MORE && threat_weight(t->from, ai, tr_against_kind(t) == TI_LEAVE, NULL) > 0;
+        snprintf(out, (size_t)cap, "%s", word(moved ? "ds_h_wavers" : "ds_h_unmoved"));
+        return;
+    }
     if (surrender_asked(t)) k = surrender_share(t) >= 0 ? "ds_h_less" : "ds_tr_fights_on";
     else if (tired && haggle_score(t) > 0) { snprintf(out, (size_t)cap, "%s", word("ds_h_tired")); return; }
     else k = g == HG_NEVER && trade ? "ds_h_insult" : k_hint[g];
