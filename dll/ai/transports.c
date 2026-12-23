@@ -285,11 +285,11 @@ internal int tw_beach(ivec2 p, unsigned cont, int kind, unsigned ocean, float r,
     return 0;
 }
 
-// nothing on tile q but pl's own soldiers and citizens (they move: the passengers themselves stand on the beach)
+// nothing on tile q but pl's own soldiers, scouts and citizens (they move: the passengers themselves stand on the beach)
 internal int tw_tile_clear(ee_player *pl, ivec2 q) {
     for (struct grid_it it = grid_it_box(q.x, q.y, 2, 1); grid_it_next(&it); ) {
         if (unit_get_x(it.u) != q.x || unit_get_y(it.u) != q.y) continue;
-        if (unit_get_owner(it.u) == pl && (is_soldier(it.td) || is_citizen_type(unit_type_get_id(it.td)))) continue;
+        if (unit_get_owner(it.u) == pl && (is_soldier(it.td) || is_scout(unit_type_get_id(it.td)) || is_citizen_type(unit_type_get_id(it.td)))) continue;
         return 0;
     }
     return 1;

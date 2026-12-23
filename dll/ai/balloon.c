@@ -69,7 +69,7 @@ internal struct bl_st {
     unsigned legs, lost, hits, held, dark;   // dark: the legs to the unexplored
 } g_bl[PLAYER_SLOTS];
 internal int bl_type(int t) { return t == UT(A_BALLOON10_OBSERVATION_BALLOON) || t == UT(A_BALLOON09_HOT_AIR_BALLOON); }
-internal int scout_type(int t) { return t == UT(DOMESTIC_WOLF) || bl_type(t); }   // trained as citizens are: the economy's money, a Town Center's queue (econ.c)
+internal int scout_type(int t) { return is_scout(t) || bl_type(t); }   // trained as citizens are: the economy's money, a Town Center's queue (econ.c)
 struct bl_gun { vec2 p; float r; };
 internal int bl_guns(unsigned idx, const struct bl_st *b, uint32_t now, struct bl_gun *g) {
     const struct intel *in = &g_intel[idx];

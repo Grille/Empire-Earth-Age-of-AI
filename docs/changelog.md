@@ -37,6 +37,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   turquoise, Arslan green, Livia crimson, Lucius blue, Hedda orange, Vauban lilac, Benedict gold, Amalia pink, Marco sky
   blue, Brann lime, Sigrun white, Gunther violet, Tomoe coral, Zheng jade. Many were brown, olive or dull before. A computer player
   whose colour is close to yours or another's now takes a different one, not just when it is exactly the same.
+- **No fear of scout dogs:** a Canine Scout has no attack, but computer players took it for a soldier: in the early
+  epochs their citizens left their work and hid behind a tower, their own scouts turned back, and their towns and outposts saw an
+  enemy force. Now they carry on.
 
 ## 0.3 (2026-12-22)
 

@@ -18,9 +18,12 @@ internal int is_air_class(int fam) { return fam == CLS_AIRPLANE || fam == CLS_HE
 // none: the game pays its food on a timer once it is finished (its building update, type 826: 2 food each period
 // of the type), a farmer there has nothing to do and an empty one is no idle field (the player 2026-11-24)
 internal int field_farmed(int t) { ee_unit_type *td = type_data(t); return is_field_type(t) && td && unit_type_get_resource_type(td) != 0; }
-// a soldier: of an army family, no siege weapon, ram or citizen
+// the Canine Scout: a land unit of the army's class, but it has no attack and only looks round
+internal int is_scout(int t) { return t == UT(DOMESTIC_WOLF); }
+// a soldier: of an army family, no siege weapon, ram, citizen or Canine Scout (the player 2026-12-23: "i noticed the ai runs
+// away from scout dogs" - a dog near its citizens sent them behind a tower, its scouts home, and counted as a raid)
 internal int is_soldier(ee_unit_type *td) {
     int fam = unit_type_get_class_id(td), type = unit_type_get_id(td);
     if (!is_army_family(fam)) return 0;
-    return !is_siege(type) && !is_ram(type) && !is_citizen_type(type);
+    return !is_siege(type) && !is_ram(type) && !is_citizen_type(type) && !is_scout(type);
 }

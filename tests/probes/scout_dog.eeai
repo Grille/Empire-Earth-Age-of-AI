@@ -1,0 +1,59 @@
+// A Canine Scout is no soldier (game/roles.c is_scout; the player 2026-12-23: "i noticed the ai runs away from scout
+// dogs"): from minute 3 P1's scout stands 8 s beside the citizen of each computer player furthest from its town, one
+// player after the other. The pings count the citizens within 5 tiles of it and how many of them walked over 3 tiles
+// away meanwhile; the log's "# early: P<n> ... baits N" are the citizens sent behind a tower for it (early.c THE BAIT:
+// a tower by each town, spawned - without one nobody is sent). Plains, from the Prehistoric age, 3 computer players.
+using aoai.game
+
+let near_all = 0
+let gone_all = 0
+
+furthest(p: player, tc: vec2): vec2 {
+    let at = tc
+    for c in p.units(kind.citizen) {
+        let d = distance(c.pos, tc)
+        if d < 22 && d > distance(at, tc) { at = c.pos }
+    }
+    return at
+}
+
+visit(p: player, tc: vec2) {
+    let at = furthest(p, tc)
+    let near = list<unit>()
+    let was = list<vec2>()
+    for c in p.units(kind.citizen) {
+        if distance(c.pos, at) <= 5 {
+            near.add(c)
+            was.add(c.pos)
+        }
+    }
+    let dogs = player(1).spawn(unit.domestic_wolf, at, 1)
+    wait(8s)
+    let gone = 0
+    let i = 0
+    for c in near {
+        i += 1
+        if c.alive && distance(c.pos, was[i]) > 3 { gone += 1 }
+    }
+    near_all += len(near)
+    gone_all += gone
+    ping("scout by {p} at {int(at.x)},{int(at.y)}: {len(near)} citizens near, {gone} gone")
+    for d in dogs { if d.alive { d.remove() } }
+}
+
+wait_until(2min)
+for n in [2, 3, 4] {
+    let tc = first(player(n).units([unit.b_capitol, unit.b_town_center]))
+    cmd("diplo 1 {n} 1")   // the test's observer is everyone's ally: at war
+    cmd("diplo {n} 1 1")
+    if tc != null { spawn(n, unit.b_guard_tower_paleo, int(tc.pos.x) - 5, int(tc.pos.y) - 5, 1) }
+}
+wait_until(3min)
+while game.minutes < 11 {
+    for n in [2, 3, 4] {
+        let tc = first(player(n).units([unit.b_capitol, unit.b_town_center]))
+        if tc != null { visit(player(n), tc.pos) }
+    }
+    wait(2s)
+}
+ping("scout_dog: {near_all} citizens near a scout, {gone_all} gone")
