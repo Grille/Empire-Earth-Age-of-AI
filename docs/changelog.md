@@ -82,6 +82,9 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   turrets blown off, and the dead lying on after the game itself lets them go. Now they go into the save's `.ageofai` file
   and come back where they were. Each one goes on from where the save left it: a sinking ship sinks on, and the dead
   sink into the ground when their time is up. A save gets about 2.4 KB bigger for each wreck.
+- **Lights stay on their aircraft:** the blinking lights of aircraft, ships and buildings were moved only with each of the
+  game's steps, while the aircraft glided on smoothly between them: the lights fell behind and jumped to catch up. They
+  are now drawn where the aircraft is drawn, turning and banking with it.
 
 ### Performance
 

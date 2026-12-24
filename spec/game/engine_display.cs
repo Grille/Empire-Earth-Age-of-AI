@@ -701,6 +701,45 @@ unsafe struct EEE2DParticle
     extern uint32 draw();
 }
 
+/// a unit's blinking lights (an aircraft's, a ship's, a building's): a sprite turned to the camera at each of its
+/// model's light tag points (tag kind 0xD; their names give colour, on time, period and start), an effect of the
+/// fifth queue. Its step (vf19) places them while the unit is near the view (vf21: each lit spot's place from the
+/// unit's matrix - its complex unit's location - and its animation's frame), so once a step; its Queue (vf9) copies
+/// each spot's place and lit flag into what vf6 draws
+[vtable((ee)0x0082AF04, (aoc)0x0083FCA8), c_type("ee_light_glow")]
+unsafe struct EEE2DLightGlow
+{
+    /// whose lights they are (vf21 reads its hit points, model and location)
+    [offset(0x8), found(c)]
+    EEUnit* unit;
+
+    /// its spots (new[]: spot_count of them)
+    [offset(0x54), found(c)]
+    EEE2DLightGlowSpot* spots;
+
+    [offset(0x64), found(c)]
+    uint32 spot_count;
+
+    /// vf6: a sprite at each spot drawn lit, at its drawn place
+    [slot(6), address((ee)0x004DB78A, (aoc)0x004E2512)]
+    [vtable_site("light_glow_draw")]
+    extern uint32 draw();
+}
+
+/// a light of EEE2DLightGlow: its place (+0, vf21's), its colour (+0x18), its blinking (+0x24 on time, +0x28 period,
+/// +0x2C start: lit while (age - start) % period <= on time), lit (+0x30)
+[size(0x34), c_type("ee_light_spot")]
+unsafe struct EEE2DLightGlowSpot
+{
+    /// where vf6 draws it: x, then y and z after it (vf9's copy of its place)
+    [offset(0xC), found(c)]
+    float32 drawn;
+
+    /// drawn lit (vf9's copy of its lit flag): vf6 draws only these
+    [offset(0x31), found(c)]
+    uint8 drawn_lit;
+}
+
 [c_type("ee_screen")]
 unsafe struct DX7Screen
 {

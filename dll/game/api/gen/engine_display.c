@@ -608,6 +608,42 @@ internal particle2d_draw_fn fn_eee2_d_particle_draw;
 internal inline uint32_t eee2_d_particle_draw(ee_particle2d *particle2d) { return fn_eee2_d_particle_draw(particle2d); }
 internal inline int patch_particle2d_draw(particle2d_draw_fn h) { return patch_vtable(vt_eee2_d_particle, (int)slot_particle2d_draw, (uintptr_t)fn_eee2_d_particle_draw, (void *)h); }
 
+// class EEE2DLightGlow (ee_light_glow)
+// a unit's blinking lights (an aircraft's, a ship's, a building's): a sprite turned to the camera at each of its
+// model's light tag points (tag kind 0xD; their names give colour, on time, period and start), an effect of the
+// fifth queue. Its step (vf19) places them while the unit is near the view (vf21: each lit spot's place from the
+// unit's matrix - its complex unit's location - and its animation's frame), so once a step; its Queue (vf9) copies
+// each spot's place and lit flag into what vf6 draws
+// whose lights they are (vf21 reads its hit points, model and location)
+internal inline ee_unit *light_glow_get_unit(const ee_light_glow *o) { return *(ee_unit **)((uint8_t *)o + of_light_glow_unit); }
+internal inline void light_glow_set_unit(ee_light_glow *o, ee_unit *v) { *(ee_unit **)((uint8_t *)o + of_light_glow_unit) = v; }
+internal inline ee_unit **light_glow_unit_at(const ee_light_glow *o) { return (ee_unit **)((uint8_t *)o + of_light_glow_unit); }
+// its spots (new[]: spot_count of them)
+internal inline ee_light_spot *light_glow_get_spots(const ee_light_glow *o) { return *(ee_light_spot **)((uint8_t *)o + of_light_glow_spots); }
+internal inline void light_glow_set_spots(ee_light_glow *o, ee_light_spot *v) { *(ee_light_spot **)((uint8_t *)o + of_light_glow_spots) = v; }
+internal inline ee_light_spot **light_glow_spots_at(const ee_light_glow *o) { return (ee_light_spot **)((uint8_t *)o + of_light_glow_spots); }
+internal inline uint32_t light_glow_get_spot_count(const ee_light_glow *o) { return *(uint32_t *)((uint8_t *)o + of_light_glow_spot_count); }
+internal inline void light_glow_set_spot_count(ee_light_glow *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_light_glow_spot_count) = v; }
+internal inline uint32_t *light_glow_spot_count_at(const ee_light_glow *o) { return (uint32_t *)((uint8_t *)o + of_light_glow_spot_count); }
+// vf6: a sprite at each spot drawn lit, at its drawn place
+typedef uint32_t (__thiscall *light_glow_draw_fn)(ee_light_glow *);
+internal inline uint32_t light_glow_draw(ee_light_glow *light_glow) { return ((light_glow_draw_fn)(*(void ***)light_glow)[slot_light_glow_draw])(light_glow); }
+internal light_glow_draw_fn fn_eee2_d_light_glow_draw;
+internal inline uint32_t eee2_d_light_glow_draw(ee_light_glow *light_glow) { return fn_eee2_d_light_glow_draw(light_glow); }
+internal inline int patch_light_glow_draw(light_glow_draw_fn h) { return patch_vtable(vt_eee2_d_light_glow, (int)slot_light_glow_draw, (uintptr_t)fn_eee2_d_light_glow_draw, (void *)h); }
+
+// class EEE2DLightGlowSpot (ee_light_spot)
+// a light of EEE2DLightGlow: its place (+0, vf21's), its colour (+0x18), its blinking (+0x24 on time, +0x28 period,
+// +0x2C start: lit while (age - start) % period <= on time), lit (+0x30)
+// where vf6 draws it: x, then y and z after it (vf9's copy of its place)
+internal inline float light_spot_get_drawn(const ee_light_spot *o) { return *(float *)((uint8_t *)o + of_light_spot_drawn); }
+internal inline void light_spot_set_drawn(ee_light_spot *o, float v) { *(float *)((uint8_t *)o + of_light_spot_drawn) = v; }
+internal inline float *light_spot_drawn_at(const ee_light_spot *o) { return (float *)((uint8_t *)o + of_light_spot_drawn); }
+// drawn lit (vf9's copy of its lit flag): vf6 draws only these
+internal inline uint8_t light_spot_get_drawn_lit(const ee_light_spot *o) { return *(uint8_t *)((uint8_t *)o + of_light_spot_drawn_lit); }
+internal inline void light_spot_set_drawn_lit(ee_light_spot *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_light_spot_drawn_lit) = v; }
+internal inline uint8_t *light_spot_drawn_lit_at(const ee_light_spot *o) { return (uint8_t *)((uint8_t *)o + of_light_spot_drawn_lit); }
+
 // class DX7Screen (ee_screen)
 internal inline uint8_t *screen_get_modes_begin(const ee_screen *o) { return *(uint8_t **)((uint8_t *)o + of_screen_modes_begin); }
 internal inline void screen_set_modes_begin(ee_screen *o, uint8_t *v) { *(uint8_t **)((uint8_t *)o + of_screen_modes_begin) = v; }
@@ -1769,6 +1805,15 @@ internal int spec_engine_display_select(int build) {
         of_particle2d_moved_ms = 0x80;
         slot_particle2d_draw = 6;
         fn_eee2_d_particle_draw = (particle2d_draw_fn)0x004DE279;
+        vt_eee2_d_light_glow = 0x0082AF04;
+        of_light_glow_unit = 0x8;
+        of_light_glow_spots = 0x54;
+        of_light_glow_spot_count = 0x64;
+        slot_light_glow_draw = 6;
+        fn_eee2_d_light_glow_draw = (light_glow_draw_fn)0x004DB78A;
+        size_eee2_d_light_glow_spot = 0x34;
+        of_light_spot_drawn = 0xC;
+        of_light_spot_drawn_lit = 0x31;
         of_screen_modes_begin = 0x10;
         of_screen_ddraw = 0x30;
         of_screen_mode = 0x38;
@@ -2254,6 +2299,15 @@ internal int spec_engine_display_select(int build) {
         of_particle2d_moved_ms = 0x80;
         slot_particle2d_draw = 6;
         fn_eee2_d_particle_draw = (particle2d_draw_fn)0x004E5078;
+        vt_eee2_d_light_glow = 0x0083FCA8;
+        of_light_glow_unit = 0x8;
+        of_light_glow_spots = 0x54;
+        of_light_glow_spot_count = 0x64;
+        slot_light_glow_draw = 6;
+        fn_eee2_d_light_glow_draw = (light_glow_draw_fn)0x004E2512;
+        size_eee2_d_light_glow_spot = 0x34;
+        of_light_spot_drawn = 0xC;
+        of_light_spot_drawn_lit = 0x31;
         of_screen_modes_begin = 0x10;
         of_screen_ddraw = 0x30;
         of_screen_mode = 0x38;
@@ -2668,6 +2722,9 @@ internal int spec_engine_display_check(void) {
     bad += spec_vtable(vt_eee2_d_particle, ".?AVEEE2DParticle@@", "EEE2DParticle [vtable]");
     bad += spec_code((uintptr_t)fn_eee2_d_particle_draw, "EEE2DParticle.draw");
     bad += spec_slot(vt_eee2_d_particle, slot_particle2d_draw, (uintptr_t)fn_eee2_d_particle_draw, "EEE2DParticle.draw [slot]");
+    bad += spec_vtable(vt_eee2_d_light_glow, ".?AVEEE2DLightGlow@@", "EEE2DLightGlow [vtable]");
+    bad += spec_code((uintptr_t)fn_eee2_d_light_glow_draw, "EEE2DLightGlow.draw");
+    bad += spec_slot(vt_eee2_d_light_glow, slot_light_glow_draw, (uintptr_t)fn_eee2_d_light_glow_draw, "EEE2DLightGlow.draw [slot]");
     bad += spec_code((uintptr_t)fn_pick_list_reset, "EEPickList.reset");
     bad += spec_code((uintptr_t)fn_pick_list_pick_units, "EEPickList.pick_units");
     bad += spec_call(call_units_pick_rect, (uintptr_t)fn_pick_list_pick_units, "EEPickList.pick_units [call_site units_pick_rect]");
