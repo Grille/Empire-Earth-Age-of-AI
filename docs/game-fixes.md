@@ -289,7 +289,9 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   slowed and jumped back, a unit walking into another veers off and slides past, and a standing unit of the same
   player steps aside. Units at work (gathering, building) walk through others and are walked through, so nobody
   walls off a mine or a carcass - in the game two at the same work stop each other. Gatherers who have arrived step
-  off one another, within reach of their resource. Units at rest drift apart too, so a crowd that stopped on one spot (after a melee fight, say)
+  off one another, within reach of their resource. A citizen that finds none of the eight places round an animal's meat
+  free, and no other animal, stays with the meat while there is food in it (dll/engine/meat.c); in the game it stopped,
+  and the idle ones round the meat kept the places taken. Units at rest drift apart too, so a crowd that stopped on one spot (after a melee fight, say)
   doesn't stay one blob. Tanks through a block of standing infantry: about a quarter of the overlap, the deepest 0.79 ->
   0.24 tiles. In multiplayer every PC needs the same setting.
 - `[general] formations=1` (default; 0 the game's grid): a group sent somewhere took up the formation's grid - only 5

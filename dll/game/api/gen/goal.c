@@ -53,6 +53,9 @@ internal inline ee_unit **goal_holder_at(const ee_goal *o) { return (ee_unit **)
 // answers it, the base's (0x6283xx) for the rest; thiscall(goal, unit, condition id)
 typedef char (__thiscall *goal_condition_fn)(ee_goal *, ee_unit *, uint32_t);
 internal inline char goal_condition(ee_goal *goal, ee_unit *u, uint32_t cond) { return ((goal_condition_fn)(*(void ***)goal)[slot_goal_condition])(goal, u, cond); }
+// vf2, GetDestination: where the goal sends the unit, into dest[3] (PrepareToMove 0x6222A8 asks it)
+typedef void (__thiscall *goal_destination_fn)(ee_goal *, ee_unit *, float *);
+internal inline void goal_destination(ee_goal *goal, ee_unit *u, float *dest) { ((goal_destination_fn)(*(void ***)goal)[slot_goal_destination])(goal, u, dest); }
 // vf22: the goal into a save - thiscall(goal, 2 not looked at, the stream): its fields one by one through the
 // stream's writes (vf 0x94 a dword, 0x74 a byte, 0x90 ...), the first that fails ends it; 0 written
 typedef int (__thiscall *goal_save_fn)(ee_goal *, uint32_t, uint32_t, void *);
@@ -823,6 +826,18 @@ internal inline uint8_t *eeug_gather_waiting_at(const eeug_gather *o) { return (
 typedef void (__thiscall *eeug_gather_store_at_fn)(eeug_gather *, ee_unit *);
 internal eeug_gather_store_at_fn fn_eeug_gather_store_at;
 internal inline void eeug_gather_store_at(eeug_gather *eeug_gather, ee_unit *storage) { fn_eeug_gather_store_at(eeug_gather, storage); }
+// its resource (+0x38: the old one's reference released, the new one's taken; NULL none)
+typedef void (__thiscall *eeug_gather_gather_at_fn)(eeug_gather *, ee_unit *);
+internal eeug_gather_gather_at_fn fn_eeug_gather_gather_at;
+internal inline void eeug_gather_gather_at(eeug_gather *eeug_gather, ee_unit *resource) { fn_eeug_gather_gather_at(eeug_gather, resource); }
+// vf2, GetDestination: where the citizen walks for its work, into dest[3] - the resource's free place beside it
+// (resource_place), the waiting area while it waits, the storage while it carries. An animal (living or its meat)
+// or a tree without a free place is let go for the citizen's next resource (citizen_next_resource) until one has a
+// place or none is left: then its site is NULL and the citizen stops
+typedef void (__thiscall *eeug_gather_destination_fn)(eeug_gather *, ee_unit *, float *);
+internal eeug_gather_destination_fn fn_eeug_gather_destination;
+internal inline void eeug_gather_destination(eeug_gather *eeug_gather, ee_unit *u, float *dest) { fn_eeug_gather_destination(eeug_gather, u, dest); }
+internal inline int patch_gather_destination(eeug_gather_destination_fn h) { return patch_vtable(vt_eeug_gather, (int)slot_goal_destination, (uintptr_t)fn_eeug_gather_destination, (void *)h); }
 
 // the running build's values (spec_select, with addr_select): how many it hasn't got
 internal int spec_goal_select(int build) {
@@ -839,6 +854,7 @@ internal int spec_goal_select(int build) {
         of_goal_0x3c = 0x3C;
         of_goal_holder = 0x50;
         slot_goal_condition = 25;
+        slot_goal_destination = 2;
         slot_goal_save = 22;
         fn_ee_unit_goal_save = (goal_save_fn)0x006286AF;
         slot_goal_replaced = 27;
@@ -928,6 +944,8 @@ internal int spec_goal_select(int build) {
         of_eeug_gather_gathering = 0x40;
         of_eeug_gather_waiting = 0x41;
         fn_eeug_gather_store_at = (eeug_gather_store_at_fn)0x0061135D;
+        fn_eeug_gather_gather_at = (eeug_gather_gather_at_fn)0x0061133C;
+        fn_eeug_gather_destination = (eeug_gather_destination_fn)0x0060F76D;
         return 0;
     case 1:   // aoc
         of_goal_state = 0x5;
@@ -941,6 +959,7 @@ internal int spec_goal_select(int build) {
         of_goal_0x3c = 0x3C;
         of_goal_holder = 0x50;
         slot_goal_condition = 25;
+        slot_goal_destination = 2;
         slot_goal_save = 22;
         fn_ee_unit_goal_save = (goal_save_fn)0x0063C7BD;
         slot_goal_replaced = 27;
@@ -1030,6 +1049,8 @@ internal int spec_goal_select(int build) {
         of_eeug_gather_gathering = 0x40;
         of_eeug_gather_waiting = 0x41;
         fn_eeug_gather_store_at = (eeug_gather_store_at_fn)0x00623C5E;
+        fn_eeug_gather_gather_at = (eeug_gather_gather_at_fn)0x00623C3D;
+        fn_eeug_gather_destination = (eeug_gather_destination_fn)0x00621FB5;
         return 0;
     }
     return 0;
@@ -1092,5 +1113,8 @@ internal int spec_goal_check(void) {
     bad += spec_vtable(vt_eeug_explore, ".?AVEEUGExplore@@", "EEUGExplore [vtable]");
     bad += spec_vtable(vt_eeug_gather, ".?AVEEUGGather@@", "EEUGGather [vtable]");
     bad += spec_code((uintptr_t)fn_eeug_gather_store_at, "EEUGGather.store_at");
+    bad += spec_code((uintptr_t)fn_eeug_gather_gather_at, "EEUGGather.gather_at");
+    bad += spec_code((uintptr_t)fn_eeug_gather_destination, "EEUGGather.destination");
+    bad += spec_slot(vt_eeug_gather, slot_goal_destination, (uintptr_t)fn_eeug_gather_destination, "EEUGGather.destination [slot]");
     return bad;
 }

@@ -1222,6 +1222,12 @@ typedef ee_unit *(__thiscall *citizen_next_resource_fn)(ee_unit_type *, ee_unit 
 internal citizen_next_resource_fn fn_citizen_next_resource;
 internal inline ee_unit *citizen_next_resource(ee_unit_type *type, ee_unit *u, ee_unit *resource, int kind, void *excluded) { return fn_citizen_next_resource(type, u, resource, kind, excluded); }
 internal inline int patch_citizen_next_resource(citizen_next_resource_fn h, int *of) { return patch_calls(calls_citizen_next_resource, 2, (uintptr_t)fn_citizen_next_resource, (void *)h, of); }
+// a free place beside a resource for a citizen, into place[3]; 0 none (place: the resource's middle). Of an animal,
+// living or its meat: eight places round it (0x63234D), each taken while a living unit stands on it - at work or
+// idle; of others the tiles round it (0x62C315)
+typedef char (__cdecl *resource_place_fn)(ee_unit *, ee_unit *, float *);
+internal resource_place_fn fn_resource_place;
+internal inline char resource_place(ee_unit *u, ee_unit *resource, float *place) { return fn_resource_place(u, resource, place); }
 // cdecl(unit, its attack goal, the new target): the goal's target changed in place (its vf27 +0x6C, the old one's
 // reference released) and the unit sent to CheckRange (2013) as after a new order - the goals under it (an
 // attack-move) stay
@@ -1645,6 +1651,7 @@ internal int spec_unit_select(int build) {
         fn_citizen_next_resource = (citizen_next_resource_fn)0x005FF50C;
         calls_citizen_next_resource[0] = 0x0060F925;
         calls_citizen_next_resource[1] = 0x0060FD27;
+        fn_resource_place = (resource_place_fn)0x0063286B;
         fn_attack_retarget = (attack_retarget_fn)0x0062CD12;
         fn_ballistic_game = (ballistic_game_fn)0x0062CBB3;
         fn_line_of_fire_game = (line_of_fire_game_fn)0x00637F5A;
@@ -1976,6 +1983,7 @@ internal int spec_unit_select(int build) {
         fn_citizen_next_resource = (citizen_next_resource_fn)0x0060C631;
         calls_citizen_next_resource[0] = 0x0062216D;
         calls_citizen_next_resource[1] = 0x0062256F;
+        fn_resource_place = (resource_place_fn)0x00648709;
         fn_attack_retarget = (attack_retarget_fn)0x00641BC9;
         fn_ballistic_game = (ballistic_game_fn)0x00641A6A;
         fn_line_of_fire_game = (line_of_fire_game_fn)0x0064DF23;
@@ -2153,6 +2161,7 @@ internal int spec_unit_check(void) {
     bad += spec_code((uintptr_t)fn_citizen_next_resource, "unit_functions.citizen_next_resource");
     bad += spec_call(calls_citizen_next_resource[0], (uintptr_t)fn_citizen_next_resource, "unit_functions.citizen_next_resource [call_site citizen_next_resource 0]");
     bad += spec_call(calls_citizen_next_resource[1], (uintptr_t)fn_citizen_next_resource, "unit_functions.citizen_next_resource [call_site citizen_next_resource 1]");
+    bad += spec_code((uintptr_t)fn_resource_place, "unit_functions.resource_place");
     bad += spec_code((uintptr_t)fn_attack_retarget, "unit_functions.attack_retarget");
     bad += spec_code((uintptr_t)fn_ballistic_game, "unit_functions.ballistic_game");
     bad += spec_code((uintptr_t)fn_line_of_fire_game, "unit_functions.line_of_fire_game");

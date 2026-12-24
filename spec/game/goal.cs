@@ -51,6 +51,10 @@ unsafe struct EEUnitGoal
     [slot(25)]
     extern char8 condition(EEUnit* u, uint32 cond);
 
+    /// vf2, GetDestination: where the goal sends the unit, into dest[3] (PrepareToMove 0x6222A8 asks it)
+    [slot(2)]
+    extern void destination(EEUnit* u, float32* dest);
+
     /// vf22: the goal into a save - thiscall(goal, 2 not looked at, the stream): its fields one by one through the
     /// stream's writes (vf 0x94 a dword, 0x74 a byte, 0x90 ...), the first that fails ends it; 0 written
     [slot(22), address((ee)0x006286AF, (aoc)0x0063C7BD)]
@@ -436,4 +440,16 @@ unsafe struct EEUGGather
     /// state sets it once it is full; the player's drop-off order sets its building
     [address((ee)0x0061135D, (aoc)0x00623C5E)]
     extern void store_at(EEUnit* storage);
+
+    /// its resource (+0x38: the old one's reference released, the new one's taken; NULL none)
+    [address((ee)0x0061133C, (aoc)0x00623C3D)]
+    extern void gather_at(EEUnit* resource);
+
+    /// vf2, GetDestination: where the citizen walks for its work, into dest[3] - the resource's free place beside it
+    /// (resource_place), the waiting area while it waits, the storage while it carries. An animal (living or its meat)
+    /// or a tree without a free place is let go for the citizen's next resource (citizen_next_resource) until one has a
+    /// place or none is left: then its site is NULL and the citizen stops
+    [address((ee)0x0060F76D, (aoc)0x00621FB5), overrides(typeof(EEUnitGoal))]
+    [vtable_site("gather_destination")]
+    extern void destination(EEUnit* u, float32* dest);
 }

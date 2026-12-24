@@ -729,6 +729,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/shiproute.c"
 #include "engine/turns.c"
 #include "engine/collide.c"
+#include "engine/meat.c"
 #include "engine/groupmove.c"
 #include "engine/buildretry.c"
 #include "engine/unitsfirst.c"
@@ -1161,6 +1162,7 @@ internal void install(HMODULE self) {
     if (sim) godmode_install();   // (it hooks the selection messages' execution)
     turns_install();   // before ship_turns: it finds the models by their slot 7, which ship_turns replaces
     collide_install();
+    if (sim) meat_install();
     groupmove_install();
     if (sim) g_build_done_also = wall_built_by;   // ai/defence.c ALONG THE WALL: an AI's wall builder noted, sent on at the step's end
     build_retry_install();

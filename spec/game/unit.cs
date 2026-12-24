@@ -1296,6 +1296,12 @@ static unsafe class unit_functions
     [call_site("citizen_next_resource", (ee)0x0060FD27, (aoc)0x0062256F)]
     static extern EEUnit* citizen_next_resource(EEUnitClass* type, EEUnit* u, EEUnit* resource, int32 kind, void* excluded);
 
+    /// a free place beside a resource for a citizen, into place[3]; 0 none (place: the resource's middle). Of an animal,
+    /// living or its meat: eight places round it (0x63234D), each taken while a living unit stands on it - at work or
+    /// idle; of others the tiles round it (0x62C315)
+    [address((ee)0x0063286B, (aoc)0x00648709), cdecl]
+    static extern char8 resource_place(EEUnit* u, EEUnit* resource, float32* place);
+
     /// cdecl(unit, its attack goal, the new target): the goal's target changed in place (its vf27 +0x6C, the old one's
     /// reference released) and the unit sent to CheckRange (2013) as after a new order - the goals under it (an
     /// attack-move) stay
