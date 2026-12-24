@@ -487,6 +487,7 @@ internal int g_chat_epoch[PLAYER_SLOTS] = { [0 ... PLAYER_SLOTS - 1] = -1 };
 internal uint32_t g_chat_status[PLAYER_SLOTS];
 internal volatile int g_speed_steps = 1;   // the + and - keys above the game's own speeds: so many times the steps a second (hook_speed_msg)
 internal volatile int g_speed_fast;        // that was used in this session (not reset with a game: hook_speed_send)
+internal unsigned g_speed_held;            // ticks held back for the simulation at the game's own speeds (hook_speed_send)
 internal void chat_new_game(void) {
     g_speed_steps = 1;
     talk_new_game();
@@ -635,17 +636,37 @@ internal DWORD WINAPI hook_speed_send(DWORD n, const HANDLE *h, BOOL all, DWORD 
     DWORD most = SPEED_TICK_MS / (DWORD)g_speed_steps;
     if (ms != INFINITE && g_speed_fast && ms > most) ms = most;
     DWORD r = WaitForMultipleObjects(n, h, all, ms);
-    if (r != WAIT_TIMEOUT || g_speed_steps <= 1 || g_mp) return r;
+    if (r != WAIT_TIMEOUT || g_mp) return r;
     // In single player no tick while the last one's steps aren't used up (the player, 2026-11-09: "x10, x20 can queue steps far
     // into the furture, making the game unresponsive"): a speed the machine can't reach is left out, not owed; one tick, 15 steps, ahead at most.
+    // At every speed (2026-12-24): the server's own tuning slows its ticks for a slow machine only down to 15 steps a
+    // second (+0x1B8), and a huge late game's steps came at 11-14 a second - the ticks piled up unworked, and what the
+    // player did waited behind them (the player's 290-minute game at speed 2: "it took the game 2 minutes to pause";
+    // unpaused, 31 ticks sent ahead of those worked off after 36 s, one more each second). A tick held
+    // back so goes out as the server's forced one (its third event, both builds: NESynchronousServer::Send's case 2),
+    // which reckons the next from now - as the timeout it would owe the time it waited, and tick on back to back once
+    // the game got lighter, faster than the speed set. A game that keeps up never waits here: its ticks as before.
+    int held = 0;
     for (;;) {
         ee_server *srv = game_server();
         ee_physics *phys = game_physics();
         if (!srv || !phys || game_paused() || !game_time() ||
-            (server_get_sent(srv) == server_get_done(srv) && physics_get_steps_granted(phys) == 0)) return WAIT_TIMEOUT;
+            (server_get_sent(srv) == server_get_done(srv) && physics_get_steps_granted(phys) == 0)) break;
+        held = 1;
         r = WaitForMultipleObjects(n, h, all, 1);
         if (r != WAIT_TIMEOUT) return r;
     }
+    if (!held || g_speed_steps > 1 || n != 3) return WAIT_TIMEOUT;   // above 2.5 its waits are cut short instead (above)
+    g_speed_held++;
+    static DWORD told;
+    static unsigned told_n;
+    DWORD now = GetTickCount();
+    if (g_log && now - told >= 60000) {
+        log_locked("# pace: %u ticks held back for the simulation since the last line (%.0f s) - it can't keep the speed set (%.1f)\n",
+                   g_speed_held - told_n, told ? (now - told) / 1000.0 : 0.0, *game_speed_var());
+        told = now, told_n = g_speed_held;
+    }
+    return WAIT_OBJECT_0 + 2;
 }
 #else   // Linux and macOS have no wait on the game's Win32 handles to stand in for (patch_send_wait installs nothing)
 internal DWORD WINAPI hook_speed_send(DWORD n, const HANDLE *h, BOOL all, DWORD ms) {

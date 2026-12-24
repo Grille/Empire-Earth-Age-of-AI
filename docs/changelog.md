@@ -86,6 +86,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Now the map of what land joins what turns such a trip down at once, as it already did for long ones, and the unit
   goes to the nearest spot it can reach as before. On a 264-minute game with 5 computer players the route searches cost
   a fifth of what they did, and the game ran 15% faster.
+- **Orders no longer wait minutes in a slow game:** the game gives a slow PC fewer steps a second, but never fewer
+  than 15. A huge late game that can't manage that many piled up steps it still had to work through, and every order,
+  even the pause, waited behind them: two minutes in a 290-minute game. Now no new steps are handed out until the
+  last ones are done: such a game runs slower than the speed set, and orders are carried out at once.
 
 ## 0.3 (2026-12-22)
 
