@@ -57,6 +57,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Builders can get there:** computer players sent citizens to building sites they could not walk to, behind another player's
   wall or a shut gate. Now only a citizen with a way there goes. When none has one, nobody is sent, and a site not begun
   that stays cut off for 3 minutes is given up and its price returned.
+- **No stampede from a single ship:** when enemy units came near a computer player's workplace, every citizen there went
+  home at once, however few the enemies were. Two or three ships off the shore sent over 400 woodcutters home, and most
+  still stood idle a minute later. Now only as many leave as those enemies can hurt, the nearest first; more follow
+  while the enemies stay.
 - **No fear of scout dogs:** a Canine Scout has no attack, but computer players took it for a soldier: in the early
   epochs their citizens left their work and hid behind a tower, their own scouts turned back, and their towns and outposts saw an
   enemy force. Now they carry on.

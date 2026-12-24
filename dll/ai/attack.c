@@ -1200,7 +1200,7 @@ internal void danger_refresh(ee_player *pl, uint32_t now) {
 }
 internal ee_goal *goal_move(float x, float y);
 internal int unit_goal(ee_unit *u, ee_goal *goal, int append, unsigned state);
-internal struct { unsigned sent, held, by_ship, by_land, by_both, by_other, way, why[2][5]; } g_cit_stats[PLAYER_SLOTS];   // held: kept at work by raid_held (safety ticks x citizens); by_*: the sent back's raiders
+internal struct { unsigned sent, held, stayed, by_ship, by_land, by_both, by_other, way, why[2][5]; } g_cit_stats[PLAYER_SLOTS];   // held: kept at work by raid_held (safety ticks x citizens); by_*: the sent back's raiders
 internal unsigned g_repair_refused[PLAYER_SLOTS];   // repair orders refused at buildings under attack (hook_repair_goal)
 internal unsigned g_repair_walking[PLAYER_SLOTS], g_repair_unsafe[PLAYER_SLOTS];   // ... at buildings a citizen walks to already, by an unsafe way
 // STRAY CITIZENS: an attack that ends hands its units back to the resource manager's list 0 (not assigned) with the
@@ -1249,6 +1249,33 @@ internal int danger_here(unsigned idx, ivec2 p) {
     const uint8_t *dm = map ? danger_map(idx, DANGER_THREATS, size) : NULL;
     return dm && p.x >= 0 && p.y >= 0 && p.x < size && p.y < size ? dm[p.y * size + p.x] : 0;
 }
+// NO MORE THAN THEY CAN HURT (found 2026-12-24 in the player's save: a few ships passing the shore sent over 400 of
+// Zheng's woodcutters home in one look; in nine test games two soldiers shooting at a field sent 170 - of the 1020 sent
+// back by raiders in sight, 10 and more at once, 15 were hurt or dead half a minute later): a look sends back CS_SCARED
+// gatherers for each raider in sight of their sites, those nearest a raider first - more than it can hit until the next
+// look, 4 s later. The others work on; while the raider stays, each look sends the next ones. Builders, and those sent
+// back for what is not in sight (hurt there, an unsafe way, remembered raiders), as before.
+#define CS_SCARED 8
+struct cs_go { ee_unit *u, *site; ivec2 home; int id, d2; };   // a gatherer to be sent back, its distance to the nearest raider
+internal int cs_order(const void *a, const void *b) {   // the nearest first, ties by the serial (lockstep)
+    const struct cs_go *x = a, *y = b;
+    return x->d2 != y->d2 ? (x->d2 > y->d2) - (x->d2 < y->d2) : (x->id > y->id) - (x->id < y->id);
+}
+// the raiders in sight that count at the site p, added to seen (each once); *d2: the nearest one's distance to at. Within
+// the AI's turn (THE TURN'S SOLDIERS), else 0
+internal int cs_raiders(ee_player *pl, ivec2 p, int r0, ivec2 at, ee_unit ***seen, int *ns, int *d2) {
+    int n = 0;
+    if (pl != g_rl.pl || !g_rl.built) return 0;
+    for (int k = 0; k < g_rl.n; k++) {
+        struct raid_cand *c = &g_rl.c[k];
+        if (abs(unit_get_x(c->u) - p.x) > RAID_FAR || abs(unit_get_y(c->u) - p.y) > RAID_FAR || !raid_one(pl, p, r0, RAID_FAR, c->u, c->td, NULL)) continue;
+        int d = ivec2_dist2(at, unit_get_tile(c->u)), j = 0;
+        if (!n++ || d < *d2) *d2 = d;
+        while (j < *ns && (*seen)[j] != c->u) j++;
+        if (j == *ns) list_add(*seen, *ns, c->u);
+    }
+    return n;
+}
 #define CS_AHEAD 24.0f            // tiles of its way a citizen on its way to a refuge looks at, every 4 s (it walks about 8 meanwhile)
 internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the citizen assignment
     ee_player *pl = resource_mgr_player(rm);
@@ -1265,6 +1292,9 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
     float rx, ry;
     int mus = muster_rally(idx, &rx, &ry), sheltered = 0;
     if (game) bk_refresh(pl, idx);
+    static struct cs_go *flee;   // NO MORE THAN THEY CAN HURT
+    static ee_unit **scared_by;
+    int ngo = 0, nby = 0, stay = 0;
     static struct { ee_unit *u; int r; } *cits;   // the citizens to look at, with their resource list (0: none)
     int nc = 0;
     if (game)
@@ -1408,6 +1438,11 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
             if (!raided) cause = 4;
             if (bk_shelter(pl, u)) { sheltered++; continue; }   // under fire: into a fortress
             if (raided && abs(d.x - unit_get_x(site)) <= 3 && abs(d.y - unit_get_y(site)) <= 3) continue;   // at home already
+            int d2 = 0;
+            if (!build && raided && cause < 0 && cs_raiders(pl, unit_get_tile(site), 6, unit_get_tile(u), &scared_by, &nby, &d2)) {
+                list_add(flee, ngo, (struct cs_go){ u, site, d, (int)unit_get_serial(u), d2 });   // sent below, the nearest first
+                continue;
+            }
             if (!cl_take(u, CLP_TASK, CLW_SAFETY, CL_CIT_T) || !unit_goal(u, goal_move((float)d.x + 0.5f, (float)d.y + 0.5f), 0, 0x1F40)) continue;   // ORDERS BY PRIORITY: not the militia's
             sent++;
             {   // who it was sent back for: the raiders there now (else remembered ones or hurts)
@@ -1424,6 +1459,20 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
             if (j < 4) { kinds[j][0] = st; kinds[j][1]++; }
         }
     }
+    if (ngo > nby * CS_SCARED) { sim_sort(flee, (size_t)ngo, sizeof *flee, cs_order); stay = ngo - nby * CS_SCARED; }
+    for (int i = 0; i < ngo - stay; i++) {
+        if (!cl_take(flee[i].u, CLP_TASK, CLW_SAFETY, CL_CIT_T) || !unit_goal(flee[i].u, goal_move((float)flee[i].home.x + 0.5f, (float)flee[i].home.y + 0.5f), 0, 0x1F40)) continue;
+        sent++;
+        int seen_kinds = 0, st = unit_type_id(flee[i].site), j = 0;
+        raiders_scan(pl, unit_get_tile(flee[i].site), 6, &seen_kinds);
+        if (seen_kinds == 2) g_cit_stats[idx].by_ship++;
+        else if (seen_kinds == 1) g_cit_stats[idx].by_land++;
+        else if (seen_kinds == 3) g_cit_stats[idx].by_both++;
+        g_cit_stats[idx].why[0][0]++;   // THE CAUSE (the log): in sight
+        while (j < 4 && kinds[j][1] && kinds[j][0] != st) j++;
+        if (j < 4) { kinds[j][0] = st; kinds[j][1]++; }
+    }
+    g_cit_stats[idx].stayed += (unsigned)stay;
     g_cit_stats[idx].sent += sent + fled;
     g_cit_stats[idx].held += (unsigned)held;
     bk_flush(pl, idx, now);
@@ -1471,9 +1520,9 @@ internal void citizens_safety(ee_resource_mgr *rm, int game) {   // before the c
         logged[idx] = now;
         char ks[64] = "";
         for (int j = 0; j < 4 && kinds[j][1]; j++) { size_t l = strlen(ks); snprintf(ks + l, sizeof ks - l, " %dx%d", kinds[j][0], kinds[j][1]); }
-        fprintf(g_log, "# citizens: P%u at %.1f min: %d sent back from sites near enemy towers or raiders (site type x count:%s; %u in all, %u dangerous sites refused, %u repairs refused, %u hurt; repairs refused with a citizen on its way %u, by an unsafe way %u; kept at work, the town holds %u; enemies walled out %u; sent back for ships only %u, land units only %u, both %u, neither in sight %u; builders sent back from the way %u) | THE CAUSE, gatherers / builders: raiders in sight at the site %u / %u, remembered there %u / %u, on the way - / %u, citizens hurt there %u / -, the way from the drop site or a site refused %u / -\n",
+        fprintf(g_log, "# citizens: P%u at %.1f min: %d sent back from sites near enemy towers or raiders (site type x count:%s; %u in all, %u dangerous sites refused, %u repairs refused, %u hurt; repairs refused with a citizen on its way %u, by an unsafe way %u; kept at work, the town holds %u, more than the raiders can hurt %u; enemies walled out %u; sent back for ships only %u, land units only %u, both %u, neither in sight %u; builders sent back from the way %u) | THE CAUSE, gatherers / builders: raiders in sight at the site %u / %u, remembered there %u / %u, on the way - / %u, citizens hurt there %u / -, the way from the drop site or a site refused %u / -\n",
                 idx, now / 60000.0, sent, ks, g_cit_stats[idx].sent, g_site_refused[idx], g_repair_refused[idx], g_hurt_count[idx],
-                g_repair_walking[idx], g_repair_unsafe[idx], g_cit_stats[idx].held, g_bw_out[idx],
+                g_repair_walking[idx], g_repair_unsafe[idx], g_cit_stats[idx].held, g_cit_stats[idx].stayed, g_bw_out[idx],
                 g_cit_stats[idx].by_ship, g_cit_stats[idx].by_land, g_cit_stats[idx].by_both, g_cit_stats[idx].by_other, g_cit_stats[idx].way,
                 g_cit_stats[idx].why[0][0], g_cit_stats[idx].why[1][0], g_cit_stats[idx].why[0][1], g_cit_stats[idx].why[1][1], g_cit_stats[idx].why[1][2], g_cit_stats[idx].why[0][3], g_cit_stats[idx].why[0][4]);
     }
