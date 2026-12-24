@@ -557,7 +557,25 @@ internal void cmd_wreck(char *out, const char *args) {
         REPLY("ok: an aircraft's float on the ground breaks when it comes down faster than %.2f tiles/s, is damaged faster than %.2f\n", g_us_gnd_v, g_us_hurt_v);
         return;
     }
-    if (n < 1 || strcmp(mode, "plane")) { REPLY("error: usage: wreck plane [<base> <roll> <pitch> <yaw> | random [<base>]] (degrees) | wreck snap [all | none | random] | wreck floor [all | none | random] | wreck masts [all | none | random] | wreck turrets [all | crooked | none | random] | wreck ground [<tiles/s>]\n"); return; }
+    if (!strcmp(mode, "list")) {   // the corpses kept and the wrecks: what a save holds of them (THE REMAINS IN A SAVE)
+        if (!g_kc_cs_ok || !game_physics()) { REPLY("error: no game\n"); return; }
+        double now = physics_get_time_ms(game_physics());
+        os_lock_enter(&g_kc_cs);
+        REPLY("ok: %u kept, %u of a load not yet put in, at %.1f s\n", g_kc_n, g_kc_pend_n, now / 1000.0);
+        for (uint32_t i = 0; i < g_kc_n && i < 120; i++) {
+            const uc_corpse *k = &g_kc[i];
+            float at[3] = { k->t[3], k->t[7], k->t[11] };
+            if (k->ship) for (int j = 0; j < 3; j++) at[j] = 0.25f * (k->sp[0][j] + k->sp[1][j] + k->sp[2][j] + k->sp[3][j]);
+            else if (k->settled) at[0] = k->mw.pose[3], at[1] = k->mw.pose[7], at[2] = k->mw.pose[11];
+            REPLY("  %d type %d %s%s%s%s%s age %.1f s at %.2f %.2f %.2f%s%s\n", (int)k->serial, k->ty ? unit_type_get_id(k->ty) : -1,
+                  k->ship ? (k->air ? "air" : "ship") : k->settled ? "machine" : "corpse", k->half ? " half" : "", k->stuck ? " stuck" : "",
+                  k->burnt ? " burnt" : "", k->gone ? " gone" : "", (now - k->died) / 1000.0, (double)at[0], (double)at[1], (double)at[2],
+                  k->ship_masts ? " masts" : "", k->mw.turret ? " turret" : "");
+        }
+        os_lock_leave(&g_kc_cs);
+        return;
+    }
+    if (n < 1 || strcmp(mode, "plane")) { REPLY("error: usage: wreck plane [<base> <roll> <pitch> <yaw> | random [<base>]] (degrees) | wreck snap [all | none | random] | wreck floor [all | none | random] | wreck masts [all | none | random] | wreck turrets [all | crooked | none | random] | wreck ground [<tiles/s>] | wreck list\n"); return; }
     int drawn = n == 1 && sscanf(args, "%*s %15s", word) == 1 && !strcmp(word, "random");
     if (drawn) nb = sscanf(args, "%*s %*s %f", &v[0]);
     else if (n != 1 && n != 5) { REPLY("error: usage: wreck plane [<base> <roll> <pitch> <yaw> | random [<base>]] (degrees)\n"); return; }
@@ -701,18 +719,23 @@ internal int us_hull_beam(ee_model *m, int frame, int x_long, const float *lo, c
     return 1;
 }
 internal void um_start(uc_corpse *k, ee_model *m, int x_long, const float *lo, const float *hi, float s);   // collect_remains_masts.c
+// a model's box at a frame, lo .. hi in its own space (its radius's guess where it has none)
+internal void us_box(ee_model *m, int32_t frame, float *lo, float *hi) {
+    ee_box *box = m ? model_box(m, (uint32_t)frame) : NULL;
+    float r = m ? model_get_radii(m)[frame] : 1.0f;
+    lo[0] = -0.9f * r, lo[1] = -0.3f * r, lo[2] = -0.2f * r, hi[0] = 0.9f * r, hi[1] = 0.3f * r, hi[2] = 0.5f * r;
+    if (box) {
+        vec3 a = box_get_min(box), b = box_get_max(box);
+        if (b.x > a.x && b.y > a.y) lo[0] = a.x, lo[1] = a.y, lo[2] = a.z, hi[0] = b.x, hi[1] = b.y, hi[2] = b.z;
+    }
+}
 internal void us_start(uc_corpse *k, const uc_obj *o, const float *game_t) {
     float t[12];   // (an aircraft's turn its last alive: ITS LAST POSE ALIVE)
     memcpy(t, game_t, sizeof t);
     if (uc_is_aircraft(unit_type_get_class_id(o->ty))) uc_air_last(o->serial, t);
     ee_model *m = ((ee_model **)dmg_model_anim_model_at(o->gfx))[o->anim];
-    ee_box *box = m ? model_box(m, (uint32_t)o->anim_frame) : NULL;
-    float r = m ? model_get_radii(m)[o->anim_frame] : 1.0f, s = o->cu_height;
-    float lo[3] = { -0.9f * r, -0.3f * r, -0.2f * r }, hi[3] = { 0.9f * r, 0.3f * r, 0.5f * r };
-    if (box) {
-        vec3 a = box_get_min(box), b = box_get_max(box);
-        if (b.x > a.x && b.y > a.y) lo[0] = a.x, lo[1] = a.y, lo[2] = a.z, hi[0] = b.x, hi[1] = b.y, hi[2] = b.z;
-    }
+    float lo[3], hi[3], s = o->cu_height;
+    us_box(m, o->anim_frame, lo, hi);
     // a ship's floats at its waterline (its model's 0), a submarine's at its hull's middle height: its model stands on
     // its keel (0 .. 0.5 of its scale, logged), the game holds it 0.4 tiles under the water, wholly under
     int cls = unit_type_get_class_id(o->ty), sub = cls == CLS_SUBMERGED_NAVAL, space = uc_is_space(cls) || uc_space_building(o->ty, t), air = uc_is_aircraft(cls) || space;

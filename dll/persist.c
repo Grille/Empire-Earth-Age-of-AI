@@ -7,7 +7,8 @@
 // and you, and the AIs among themselves, said - block llm_memory), the diplomacy screen's talk (block talk) and the offers written on it (drafts), who killed which types of whose and when (kill_log),
 // what each AI's personality remembers (its fields, let at a file's top - persona_state, matched by name on load), the
 // mod's armies (who is in the force, whether it is out - the game saves only the members' ai_held), the scripts
-// (setup.eeai, a test's: their sources, variables, triggers and timers - block scripts, test/scripts.c).
+// (setup.eeai, a test's: their sources, variables, triggers and timers - block scripts, test/scripts.c), the wrecks
+// going down and the corpses kept past the game's time (block remains, engine/collect_remains.c).
 //
 // Every save goes through 0x540ACA cdecl(UString *file, int, int, UString folder by value) -> 0 on success
 // (save dialog EEASaveGame::vf1, autosave, quicksave, the network save message: 4 call sites, all redirected). After a
@@ -18,7 +19,8 @@
 // other layouts just starts fresh for those). All times inside are game times, which the save restores.
 // Layout: the size alone let a struct changed to the same size through (fields reordered, int <-> float) - its
 // bytes became other values. Each block carries a hash of its variable's definition, the structs it names and the
-// macros of its sizes (scripts/build/persist_layout.py -> persist_layout.h, run by build.sh). Files of format 1 (no
+// macros of its sizes (scripts/build/persist_layout.py -> persist_layout.h, run by build.sh); a variable block of one
+// type's entries (k_var_types) carries its type's, by its typedef. Files of format 1 (no
 // layout word: the saves made before it) are read as they always were, blocks matched by tag and size only.
 // A block of an earlier era of the players' number (its tables by player PLAYER_SLOTS long then: 16 before
 // 2026-12-18) is copied into the tables now through its type of then (persist_layout.py ERAS -> k_layout_era).
@@ -63,7 +65,9 @@ internal uint8_t *persona_pick_save(uint32_t *size);         // persona.c: which
 internal void persona_pick_load(const uint8_t *p, uint32_t size);
 internal uint8_t *game_rules_save(uint32_t *size);           // engine/game_rules.c: the rules of an "Age of AI" variant's game
 internal void game_rules_load(const uint8_t *p, uint32_t size);
-// the blocks of a variable size: their own format, checked as they are read (no layout hash)
+internal uint8_t *uc_remains_save(uint32_t *size);           // engine/collect_remains.c: the wrecks and the corpses kept
+internal void uc_remains_load(const uint8_t *p, uint32_t size);
+// the blocks of a variable size: their own format, checked as they are read (a layout hash only by k_var_types)
 internal const struct { const char *tag; uint8_t *(*save)(uint32_t *size); void (*load)(const uint8_t *p, uint32_t size); } k_var_blocks[] = {
     { "llm_memory", llm_mem_save, llm_mem_load },
     { "talk", talk_save, talk_load },   // chat.c
@@ -77,12 +81,18 @@ internal const struct { const char *tag; uint8_t *(*save)(uint32_t *size); void 
     { "persona_pick", persona_pick_save, persona_pick_load },   // persona.c
     { "game_rules", game_rules_save, game_rules_load },   // engine/game_rules.c
     { "scripts", scripts_state_save, scripts_state_load },   // test/scripts.c: the scripts, their variables, triggers and timers
+    { "remains", uc_remains_save, uc_remains_load },   // engine/collect_remains.c: the corpses kept and the wrecks going down
+};
+// the variable blocks of one type's entries: its layout hashed as a fixed block's (persist_layout.py: its typedef, the
+// types it holds and the macros of its sizes) - a save's block of another layout is not read
+internal const struct { const char *tag, *type; } k_var_types[] = {
+    { "remains", "uc_saved" },
 };
 struct persist_head { char magic[8]; uint32_t version, game_time; uint64_t ees_size; FILETIME ees_time; };
 #define PERSIST_FORMAT 2   // 1: blocks {tag[32], size, bytes}; 2: {tag[32], size, layout, bytes}
 #define PERSIST_MAX_BLOCK (64u << 20)   // more is a broken file (the largest, g_intel, is 0.7 MB and 32 bytes a unit remembered)
 #include "persist_layout.h"
-internal uint32_t block_layout(const char *tag) {   // 0: no hash (k_var_blocks: their own format, checked as they are read)
+internal uint32_t block_layout(const char *tag) {   // 0: no hash (a variable block not in k_var_types: its own format, checked as it is read)
     for (size_t i = 0; i < sizeof k_layout / sizeof *k_layout; i++) if (!strcmp(k_layout[i].tag, tag)) return k_layout[i].hash;
     return 0;
 }
@@ -146,7 +156,7 @@ internal uint8_t *persist_bytes(const struct persist_head *h, size_t *size) {
         uint32_t mn;
         uint8_t *mp = k_var_blocks[i].save(&mn);
         if (!mp) continue;
-        persist_put_block(&b, k_var_blocks[i].tag, mp, mn, 0);
+        persist_put_block(&b, k_var_blocks[i].tag, mp, mn, block_layout(k_var_blocks[i].tag));
         free(mp);
     }
     if (b.bad) { free(b.p); return NULL; }
@@ -246,7 +256,10 @@ internal void persist_blocks(const uint8_t *p, size_t len, int v1, const char *w
         int e;
         while (i < sizeof k_blocks / sizeof *k_blocks && strcmp(k_blocks[i].tag, tag)) i++;
         while (j < sizeof k_var_blocks / sizeof *k_var_blocks && strcmp(k_var_blocks[j].tag, tag)) j++;
-        if (j < sizeof k_var_blocks / sizeof *k_var_blocks) { k_var_blocks[j].load(p, n); got++; }
+        if (j < sizeof k_var_blocks / sizeof *k_var_blocks && !v1 && lay != block_layout(tag)) {
+            skipped++;
+            if (g_log) fprintf(g_log, "# persist: block %s skipped (another layout)\n", tag);
+        } else if (j < sizeof k_var_blocks / sizeof *k_var_blocks) { k_var_blocks[j].load(p, n); got++; }
         else if (i < sizeof k_blocks / sizeof *k_blocks && k_blocks[i].n == n && (v1 || lay == block_layout(tag))) {
             memcpy(k_blocks[i].p, p, n);
             got++;

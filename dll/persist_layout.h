@@ -71,6 +71,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_lc", 0x5E823AB1U },
     { "g_contact", 0x9E9704DCU },
     { "g_deeds", 0x6E20172CU },
+    { "remains", 0x82620097U },   // (its entries: uc_saved)
 };
 
 // EARLIER ERAS OF THE PLAYERS' NUMBER (persist_layout.py ERAS): a block saved while PLAYER_SLOTS was another

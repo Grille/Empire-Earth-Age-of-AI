@@ -67,6 +67,7 @@ internal void chat_new_game(void);
 internal void llm_new_game(void);
 internal void shipturns_new_game(void);   // engine/shiproute.c
 internal void collide_new_game(void);      // engine/collide.c
+internal void uc_remains_new_game(void);   // engine/collect_remains.c
 internal void groupmove_new_game(void);    // engine/groupmove.c
 internal void build_retry_new_game(void);  // engine/buildretry.c
 internal void walls_new_game(void);        // engine/walls.c
@@ -510,6 +511,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     aim_new_game();
     shipturns_new_game();
     collide_new_game();
+    uc_remains_new_game();   // engine/collect_remains.c: a load's wrecks not yet put in let go
     groupmove_new_game();
     build_retry_new_game();
     walls_new_game();

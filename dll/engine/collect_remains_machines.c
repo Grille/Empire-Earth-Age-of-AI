@@ -232,14 +232,21 @@ internal uint32_t ut_faces(uc_machine_wreck *a, ee_model *m, const float *V, con
     }
     return tris;
 }
+// its graphics' first part's model, the turret's when it has one (NULL: none of its root's children)
+internal ee_model *ut_part(const uc_corpse *k) {
+    ee_model *root = ((ee_model **)dmg_model_anim_model_at(k->gfx))[k->anim];
+    if (!root || k->n_parts < 1) return NULL;
+    ee_model *part = *(ee_model **)(*type_stats_game((uint8_t *)k->gfx + 4, 0) + 0x4C);
+    for (uint32_t i = 0; i < model_get_child_count(root); i++) if (model_get_children(root)[i] == part) return part;
+    return NULL;
+}
 // the turret measured: its middle (by its faces' areas: the gun weighs little), how hard it is to turn, its outermost points,
 // the hull's box up to its ring; 0: no turret
 internal int ut_shape(uc_corpse *k, float yaw) {
     uc_machine_wreck *a = &k->mw;
     ee_model *root = ((ee_model **)dmg_model_anim_model_at(k->gfx))[k->anim], *m = NULL;
     if (!root || !g_mt_apply || k->n_parts < 1 || !ud_cuts()) return 0;   // (drawn by the mod's record draw alone)
-    ee_model *part = *(ee_model **)(*type_stats_game((uint8_t *)k->gfx + 4, 0) + 0x4C);
-    for (uint32_t i = 0; i < model_get_child_count(root); i++) if (model_get_children(root)[i] == part) m = part;
+    m = ut_part(k);
     if (!m || !model_get_frame_transforms(root) || !model_get_frame_transforms(m)) return 0;
     ee_vertices **fr = model_get_vertices(m);
     if (!fr || !fr[k->frame] || vertices_get_type(fr[0])) return 0;

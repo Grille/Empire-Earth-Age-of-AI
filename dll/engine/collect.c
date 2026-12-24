@@ -1746,6 +1746,7 @@ __attribute__((used)) void __cdecl collect_walk(uint8_t *f) {
     if (c && g_cp_smooth == 1 && g_cp_cs_ok) pt_clock(), g_uc_show = g_pt_show_ms;
     g_uc_clock = c ? c->clock : -1.0;   // the corpses' clock (uc_dead_ms)
     g_uc_now = g_uc_show >= 0.0 ? g_uc_show : g_uc_clock;
+    uc_remains_restore();   // (a load's remains, on this clock)
     tl_begin();   // (after the rows: whether they were widened)
     for (unsigned long r = 0; c && r < nrows; r++) {
         long y, x0, x1;

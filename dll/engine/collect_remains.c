@@ -186,6 +186,17 @@ internal uint32_t g_kc_n, g_kc_full, g_kc_drawn;
 internal os_lock g_kc_cs;
 internal int g_kc_cs_ok;
 internal int32_t uc_kc_n(uint32_t n) { return (int32_t)(n < UC_KC_PARTS ? n : UC_KC_PARTS); }
+// an entry in a save (THE REMAINS IN A SAVE, below)
+typedef struct {
+    double clock;            // the game time at the save (ms, physics time_ms: the walks' clock)
+    int32_t player, type;    // the player and type whose graphics it draws (its owner's, else another's of that type)
+    uint8_t masts;           // its masts' model: its graphics' animation + 1 (0 none)
+    uint8_t turret;          // it has its turret's model
+    uc_corpse k;             // its pointers cleared
+} uc_saved;
+internal uc_saved *g_kc_pend;   // a load's, until the new world is there
+internal uint32_t g_kc_pend_n;
+internal LONG g_kc_pend_starts;   // g_game_starts at the load (eeaimod.c counts the new world's start once more)
 #include "collect_remains_physics.c"   // the wrecks' floats: a ship's sinking, an aircraft's fall
 #include "collect_remains_masts.c"   // a sunk sail ship's masts fall
 #include "collect_remains_machines.c"   // a tank, gun or truck: how it comes to lie, its turret blown off
@@ -201,7 +212,9 @@ internal void uc_corpse_saw(const uc_copy *c, const uc_obj *o, uint8_t *rec, flo
     os_lock_enter(&g_kc_cs);
     uc_corpse *k = NULL;
     // by its object and id: one kept long after the game freed it must not be taken for a new one at the same address
-    for (uint32_t i = 0; i < g_kc_n && !k; i++) if (g_kc[i].u == o->u && g_kc[i].serial == o->serial && !g_kc[i].twin) k = &g_kc[i];
+    // (one out of a save by its id alone - its object is this run's: THE REMAINS IN A SAVE)
+    for (uint32_t i = 0; i < g_kc_n && !k; i++)
+        if ((g_kc[i].u == o->u || !g_kc[i].u) && g_kc[i].serial == o->serial && !g_kc[i].twin) k = &g_kc[i], k->u = o->u;
     if (!k && g_kc_n < UC_CORPSES) {
         k = &g_kc[g_kc_n++];
         memset(k, 0, sizeof *k);
@@ -302,6 +315,106 @@ internal void uc_corpses_clear(void) {
     if (g_us_dgfx) graphics_release(g_us_dgfx);
     g_us_dgfx = NULL, g_ud_death_tex = NULL, g_us_dlooked = 0;
     os_lock_leave(&g_kc_cs);
+}
+// THE REMAINS IN A SAVE (the player, 2026-12-24: "wrecks and remains arent saved yet right?" - "yes"): the corpses kept
+// and the wrecks going down go into the save's .ageofai (persist.c block remains) as their entries' bytes, each with
+// the player and type whose graphics it draws: its pointers are this run's - its graphics, type and owner found again
+// by them, its masts' model by its animation (the ship's masts read anew, the same for the same model) and its turret's
+// as the graphics' part it is; its object by its id, when the walk meets it. A load holds them back until the new
+// world is there (the mod's state is read before the game loads its own, and the render thread draws the old world
+// meanwhile, its scene's release emptying the table) and puts them in at the first walk after, their times moved
+// onto its clock: each one's age, its fall and its simulated time go on from where the save had them. One whose
+// graphics no player's type has (none known) is left out. An entry's layout is hashed (persist.c k_var_types): a save
+// of another layout loads without its remains.
+internal void uc_remains_new_game(void) {   // a game's start: a load not yet put in let go (eeaimod.c hook_game_start)
+    if (!g_kc_cs_ok) return;
+    os_lock_enter(&g_kc_cs);
+    free(g_kc_pend), g_kc_pend = NULL, g_kc_pend_n = 0;
+    os_lock_leave(&g_kc_cs);
+}
+internal ee_unit_stats *uc_stats_of(int pl, int type) {
+    ee_player *p = game_player(pl);
+    ee_unit_stats **sp = p && type >= 0 && (unsigned)type < type_stats_count(p) ? type_stats(p, type) : NULL;
+    return sp ? *sp : NULL;
+}
+internal uint8_t *uc_remains_save(uint32_t *size) {
+    if (!g_kc_cs_ok || !game_physics()) return NULL;
+    os_lock_enter(&g_kc_cs);
+    uint32_t n = 0, lost = 0, have = g_kc_pend ? g_kc_pend_n : g_kc_n;
+    uc_saved *s = have ? calloc(have, sizeof *s) : NULL;
+    if (s && g_kc_pend) memcpy(s, g_kc_pend, have * sizeof *s), n = have;   // (saved again before they were put in)
+    double clock = physics_get_time_ms(game_physics());
+    for (uint32_t i = 0; s && !g_kc_pend && i < g_kc_n; i++) {
+        const uc_corpse *k = &g_kc[i];
+        int type = k->ty ? unit_type_get_id(k->ty) : -1, pl = -1;
+        int own = k->owner ? player_get_index(k->owner) : -1;
+        for (int q = -1; q < (int)game_player_count() && pl < 0; q++) {   // (its owner's first)
+            ee_unit_stats *st = uc_stats_of(q < 0 ? own : q, type);
+            if (st && unit_stats_get_gfx(st) == k->gfx && unit_stats_get_type_data(st) == k->ty) pl = q < 0 ? own : q;
+        }
+        if (pl < 0 || !k->gfx) { lost++; continue; }
+        uc_saved *e = &s[n++];
+        e->clock = clock, e->player = pl, e->type = type, e->turret = k->mw.turret != NULL;
+        for (int a = 0; a < US_ANIMS && k->ship_masts && !e->masts; a++)
+            if (((ee_model **)dmg_model_anim_model_at(k->gfx))[a] == k->ship_masts->m) e->masts = (uint8_t)(a + 1);
+        e->k = *k;
+        e->k.u = NULL, e->k.gfx = NULL, e->k.ty = NULL, e->k.owner = NULL, e->k.ship_masts = NULL, e->k.mw.turret = NULL;
+    }
+    os_lock_leave(&g_kc_cs);
+    if (g_log) log_locked("# wrecks: %u remains saved%s, %u left out (no player's type draws their graphics)\n", n, g_kc_pend ? " (as loaded)" : "", lost);
+    if (!n) { free(s); return NULL; }
+    *size = n * (uint32_t)sizeof *s;
+    return (uint8_t *)s;
+}
+internal void uc_remains_load(const uint8_t *p, uint32_t size) {
+    if (!g_kc_cs_ok) return;
+    if (size % sizeof(uc_saved)) {
+        if (g_log) log_locked("# wrecks: the save's remains are %u bytes, not entries of %u - left out\n", size, (unsigned)sizeof(uc_saved));
+        return;
+    }
+    uc_saved *s = size ? malloc(size) : NULL;
+    if (!s) return;
+    memcpy(s, p, size);
+    os_lock_enter(&g_kc_cs);
+    free(g_kc_pend);
+    g_kc_pend = s, g_kc_pend_n = size / (uint32_t)sizeof *s, g_kc_pend_starts = g_game_starts;
+    os_lock_leave(&g_kc_cs);
+}
+// the walk's start (its clock g_uc_now set): a load's remains put in once the new world is there
+internal void uc_remains_restore(void) {
+    if (!g_kc_cs_ok || !g_kc_pend || g_kc_pend_starts == g_game_starts || g_uc_now < 0.0) return;
+    os_lock_enter(&g_kc_cs);
+    uint32_t got = 0, lost = 0, masts = 0, turrets = 0;
+    for (uint32_t i = 0; g_kc_pend && i < g_kc_pend_n; i++) {
+        const uc_saved *e = &g_kc_pend[i];
+        ee_unit_stats *st = uc_stats_of(e->player, e->type);
+        ee_dmg_model *g = st ? unit_stats_get_gfx(st) : NULL;
+        if (!g || !unit_stats_get_type_data(st) || g_kc_n == UC_CORPSES) { lost++; continue; }
+        uc_corpse *k = &g_kc[g_kc_n++];
+        *k = e->k;
+        graphics_acquire(g);   // (its models loaded by it)
+        k->gfx = g, k->ty = unit_stats_get_type_data(st), k->owner = game_player(e->player), k->gen = 0;
+        double shift = g_uc_now - e->clock;
+        k->died += shift;
+        if (k->ship) k->sim += shift;
+        if (k->turn_ms > 0.0) k->turn_ms += shift;
+        if (k->settled) k->mw.born += shift;
+        if (e->masts && e->masts <= US_ANIMS) {
+            ee_model *m = ((ee_model **)dmg_model_anim_model_at(g))[e->masts - 1];
+            float lo[3], hi[3];
+            us_box(m, k->frame, lo, hi);
+            k->ship_masts = m && ud_cuts() ? sm_of(m, k->along[0] > 0.5f, lo, hi) : NULL;
+        }
+        if (e->masts && !k->ship_masts) k->masts_on = 0;
+        masts += k->ship_masts != NULL;
+        if (e->turret) k->mw.turret = ut_part(k);
+        if (e->turret && !k->mw.turret) k->mw.mode = UT_STAYS;   // (its turret on its hull then)
+        turrets += k->mw.turret != NULL;
+        got++;
+    }
+    free(g_kc_pend), g_kc_pend = NULL, g_kc_pend_n = 0;
+    os_lock_leave(&g_kc_cs);
+    if (g_log) log_locked("# wrecks: %u remains of the save put in (%u with masts, %u turrets), %u left out\n", got, masts, turrets, lost);
 }
 // a kept corpse into the record rec at its age d, as uc_fill_dopp fills a remembered building: whole or see-through by
 // its fade, fogged out of the player's sight, never picked, no silhouette, its parts as last seen; 0 when outside the view

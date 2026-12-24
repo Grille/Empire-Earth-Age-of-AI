@@ -75,6 +75,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   came down before or behind it. Now they go by its real pace on the slope. Whoever turns or stops after the shot
   still dodges it. This holds for every player (`lead_targets`).
 
+### Graphics
+
+- **Wrecks and remains are saved:** loading a save brought back none of the mod's wrecks and remains. Gone were the
+  ships going down, broken or whole, with their masts, the aircraft falling or burnt out, the tanks lying with their
+  turrets blown off, and the dead lying on after the game itself lets them go. Now they go into the save's `.ageofai` file
+  and come back where they were. Each one goes on from where the save left it: a sinking ship sinks on, and the dead
+  sink into the ground when their time is up. A save gets about 2.4 KB bigger for each wreck.
+
 ### Performance
 
 - **The interface keeps up in huge late games:** with thousands of units, the game's turns took up to 2 seconds and followed
