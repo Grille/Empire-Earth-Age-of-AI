@@ -20,7 +20,8 @@
 // push goes through the game's own (value_movement_slot_pm_push: terrain and buildings tested, no faster than the top speed); the
 // speed is left alone, so a unit pressing on another slides along it. A unit at rest (not at work) moves its share off
 // other units at rest every UC_REST_EVERY steps - else a crowd that stopped on one spot stays one blob - in movement
-// mode 0 for the push, so it doesn't play its walk; overlaps under UC_REST_SLOP are left, so the crowd settles. Only + - * / and sqrtf: the same on every PC.
+// mode 0 for the push, so it doesn't play its walk; overlaps under UC_REST_SLOP are left, so the crowd settles.
+// Gatherers standing at their work part too (uc_work_apart). Only + - * / and sqrtf: the same on every PC.
 
 #define UC_WIDTH 0.35f   // a ship's width, a share of its length
 #define UC_RELAX 0.5f    // the share of an overlap undone a step
@@ -37,7 +38,7 @@ internal unsigned g_uc_rest;                 // pushes of units at rest off each
 #define UC_TOUCH 0.1f           // tiles: a gap this narrow counts as touching (uc_weight_against)
 #define UC_BEHIND 0.5f          // a neighbour within 60 degrees of the push's direction is in its way
 #define UC_MEM 16384
-struct uc_rest { uint32_t id; int n; vec2 last; vec2 slide; uint32_t slide_ms; };   // a unit's reversals at rest and its last push; the way off the hulls it last pressed into and when (collide_slide)
+struct uc_rest { uint32_t id; int n, looks; vec2 last; vec2 slide; uint32_t slide_ms; };   // a unit's reversals at rest and its last push; at work its looks with an overlap since it walked; the way off the hulls it last pressed into and when (collide_slide)
 internal struct uc_rest g_uc_mem[UC_MEM];
 
 internal struct uc_rest *uc_rest_of(ee_unit *u) {
@@ -277,6 +278,65 @@ internal int uc_separate(int kind, ee_unit *u, int resting) {
     return 1;
 }
 
+// GATHERERS APART (the player 2026-12-24: "citezens stand in each other while collecting resources"): since those at work
+// pass each other (above: hunters, GitHub issue 13), all sent to one spot at a tree, a mine or a carcass stopped on it.
+// On the way they still pass; one standing at its work now steps off the others standing at theirs, UC_RELAX of its
+// half of the overlap a look - no nearer to its resource, no farther than the game lets it work (UC_WORK_REACH of it:
+// beyond, the script walks it back), at a field on its own tile (the game asks for a field by the tile). UC_REST_LOCK
+// looks without an overlap and it is settled until it walks again or another comes to stand in it, after UC_WORK_LOOKS
+// for good: a carcass with more round it than find room keeps still, thousands at work cost no walks of the unit grid.
+#define UC_WORK_LOOKS 60
+#define UC_WORK_REACH 0.9f
+internal int uc_work_apart(ee_unit *u) {
+    ee_goal *g = unit_get_goal(u);
+    ee_unit *site = g && goal_is_gather(g) ? goal_get_site(g) : NULL;
+    ee_unit_type *std = site ? unit_get_type_data(site) : NULL;
+    ee_physics *ph = game_physics();
+    float dt = ph ? physics_get_step_s(ph) * (float)phys_substeps() : 0;
+    if (dt <= 0 || !std) return 0;
+    struct uc_rest *r = uc_rest_of(u);
+    vec3 p = unit_get_pos(u), s = unit_spot(site);   // a tree, a mine: its tile's middle
+    vec2 off = v2(0, 0);
+    float len = unit_get_size(u);
+    if (len > g_uc_biggest[MODEL_LAND]) g_uc_biggest[MODEL_LAND] = len;
+    int reach = (int)((len + g_uc_biggest[MODEL_LAND]) * 0.5f) + 1;
+    for (struct grid_it it = uc_walk(u, reach, MODEL_LAND); grid_it_next(&it); ) {
+        ee_unit *c = it.u;
+        if (c == u) continue;
+        vec3 q = unit_get_pos(c);
+        vec2 d = v2(p.x - q.x, p.y - q.y);
+        float rr = (len + unit_get_size(c)) * 0.5f, d2 = vec2_len2(d);
+        if (d2 >= rr * rr || uc_kind(c) != MODEL_LAND || !uc_work(c) || uc_moves(c)) continue;
+        float dist = sqrtf(d2), over = rr - dist;
+        if (over < UC_REST_SLOP) continue;
+        if (dist > 0.01f) d = vec2_scale(d, 1.0f / dist);
+        else {   // on one spot: round the resource, one each way by the serials
+            float a = (uint32_t)unit_get_serial(u) < (uint32_t)unit_get_serial(c) ? -1.0f : 1.0f;
+            d = v2(s.y - p.y, p.x - s.x);
+            float l = vec2_len(d);
+            d = l > 0.01f ? vec2_scale(d, a / l) : v2(a, 0);
+        }
+        off = vec2_add(off, vec2_scale(d, over * 0.5f * UC_RELAX));
+        struct uc_rest *o = uc_rest_of(c);
+        if (o->looks < UC_WORK_LOOKS) o->n = 0;   // settled before: it makes room too
+    }
+    if (off.x == 0 && off.y == 0) { r->n++; return 0; }
+    r->n = 0;
+    if (++r->looks >= UC_WORK_LOOKS) r->n = UC_REST_LOCK;
+    vec2 at = v2(p.x - s.x, p.y - s.y), to = vec2_add(at, off);
+    if (is_field_type(unit_type_get_id(std))) {
+        if ((int)(s.x + to.x) != (int)p.x || (int)(s.y + to.y) != (int)p.y) return 0;
+    } else {   // the game's reach (EEUGGather's ResourceInRange, 0x6315B7): 0.71 x (0.071 + the larger size, a
+        // tree's 1, + its own)
+        float size = unit_type_get_is_tree(std) ? 1.0f : unit_type_get_size(std), away = vec2_len(at), now = vec2_len(to);
+        float most = UC_WORK_REACH * 0.71f * (0.071f + (size > len ? size : len) + len);
+        if (most < away) most = away;
+        if (now > 0.01f && (now < away || now > most)) to = vec2_scale(to, (now < away ? away : most) / now);
+    }
+    unit_set_push(u, vec2_scale(vec2_sub(to, at), 1.0f / dt));
+    return 1;
+}
+
 internal int ff_drift(ee_unit *u, vec2 *v);   // groupmove.c
 internal int st_settling(ee_unit *u, float *fwd, vec2 *push);   // shiproute.c
 internal void __thiscall hook_collide(void *model, ee_unit *u) {
@@ -284,21 +344,26 @@ internal void __thiscall hook_collide(void *model, ee_unit *u) {
     if (!u || !g_uc_on[kind]) { eepm_land_collide(model, u); return; }
     if (!unit_get_moving(u) || (unit_get_speed(u) == 0 && unit_get_turn_rate(u) == 0)) {
         // at rest: the game's step (its blocked time, the idle states), then, every UC_REST_EVERY steps, off the other
-        // units at rest it overlaps - else units that stop on one spot (a rally point, a crowd) stay one blob; a unit
-        // at work keeps its place. A push the game's contact test gave it (its circle test pushes the partner too) is
+        // units at rest it overlaps - else units that stop on one spot (a rally point, a crowd) stay one blob; a
+        // gatherer off the others at work (uc_work_apart), a builder keeps its place. A push the game's contact test gave it (its circle test pushes the partner too) is
         // dropped: the units around a pair that couldn't part shuffled for ever
         unit_set_push(u, v2(0, 0));
         eepm_land_collide(model, u);
         ee_physics *ph = game_physics();
         struct uc_rest *r = NULL;
-        if (ph && !uc_work(u) && !unit_get_frozen(u) && unit_alive(u) && !unit_get_holder(u)
+        if (ph && !unit_get_frozen(u) && unit_alive(u) && !unit_get_holder(u)
             && ((unsigned)unit_get_serial(u) + physics_get_steps(ph)) % UC_REST_EVERY == 0
-            && (r = uc_rest_of(u))->n < UC_REST_LOCK && uc_separate(kind, u, 1)) {
-            vec2 p = unit_get_push(u);
-            if (vec2_dot(p, r->last) < 0) r->n++;
-            r->last = p;
-            g_uc_rest++;
-            uc_push_quiet(model, u);
+            && (r = uc_rest_of(u))->n < UC_REST_LOCK) {
+            int work = uc_work(u);
+            if (work ? kind == MODEL_LAND && uc_work_apart(u) : uc_separate(kind, u, 1)) {
+                if (!work) {
+                    vec2 p = unit_get_push(u);
+                    if (vec2_dot(p, r->last) < 0) r->n++;
+                    r->last = p;
+                }
+                g_uc_rest++;
+                uc_push_quiet(model, u);
+            }
         }
         vec2 slide;
         if (kind != MODEL_LAND && st_settling(u, NULL, &slide)) {   // ship_drift: sliding to its spot with no way on
@@ -308,7 +373,8 @@ internal void __thiscall hook_collide(void *model, ee_unit *u) {
         return;
     }
     g_uc_steps++;
-    uc_rest_of(u)->n = 0;   // it moves: free to be pushed at rest again
+    struct uc_rest *m = uc_rest_of(u);
+    m->n = m->looks = 0;   // it moves: free to be pushed at rest again
     uc_separate(kind, u, 0);
     vec2 drift;
     if (kind != MODEL_LAND && ff_drift(u, &drift)) unit_set_push(u, vec2_add(unit_get_push(u), drift));   // ship_drift: sideways into its place in its fleet

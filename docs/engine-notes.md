@@ -330,7 +330,10 @@ A unit's tile changes through 0x616F9D (thiscall(unit, x, y, link), 10 calls; sp
     Land sizes (+0x244): citizen 0.3, infantry 0.5, war elephant 0.65, mechs 0.7, tanks 1.0 - a diameter in the
     circle test. `land_collide`: circles of it, resources left out, a unit at work (on its way
     to it too) and everyone else pass each other, also two at the same work (the game's test stops those: hunters at
-    a carcass walled it off).
+    a carcass walled it off). Gatherers standing at their work part (uc_work_apart), within the game's reach: the
+    gather goal's ResourceInRange (0xFA9: 0x6111BE, 0x6315B7) wants the distance to the resource's middle (a tree's
+    and a mine's: its tile's, they have no position) under 0.71 x (0.071 + the larger of the two sizes, a tree's 1,
+    + the citizen's size), a field (type 42) by the tile; beyond it GatherResource goes back to PrepareToMove.
 - **Circling a waypoint:** the tick steers straight at the front waypoint, with no look further on, and arrival wants
   it within the type's +0x474 on its own tile: a waypoint off to the side within the turning circle (radius v / w)
   can't be hit, the unit overshoots, steers back and circles it. The player's Hammerheads at 5.65 tiles/s (the

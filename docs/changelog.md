@@ -102,6 +102,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   even the pause, waited behind them: two minutes in a 290-minute game. Now no new steps are handed out until the
   last ones are done: such a game runs slower than the speed set, and orders are carried out at once.
 
+### Fixes
+
+- **Citizens no longer stand in each other at work:** since 0.3 citizens walk through one another on their way to work,
+  so hunters don't get stuck. But they also stopped on the same spot at a tree, a mine or a carcass, two or more in
+  one another. Now each one that has arrived steps aside until it has room, as close to its work as before. In a
+  loaded game those already standing in each other part too.
+
 ## 0.3 (2026-12-22)
 
 ### Upgrading from 0.2
