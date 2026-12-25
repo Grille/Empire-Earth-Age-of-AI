@@ -456,10 +456,11 @@ internal void ds_opinion(char *out, size_t cap, int ai, int me) {
     if (g_set.diplomacy_numbers) snprintf(out, cap, "%s (%+d)", word(k), ds_round(o));
     else snprintf(out, cap, "%s", word(k));
 }
-// an opinion's colour (the player 2026-12-25), by its words' steps: hostile red, unfriendly orange, indifferent a light
-// grey, friendly a light green, trusting the alliance's green
+// an opinion's colour (the player 2026-12-25), by its words' steps: hostile red, unfriendly orange, indifferent the
+// neutral yellow (the same day: "shouldt uit be yellow for neutral views?" - a light grey read as no colour at all),
+// friendly a light green, trusting the alliance's green - war's, neutral's and the alliance's colours at the steps
 internal void ds_opinion_rgb(float o, float *rgb) {
-    static const float k[5][3] = { { 1.0f, 0.3f, 0.3f }, { 1.0f, 0.6f, 0.25f }, { 0.85f, 0.85f, 0.85f }, { 0.6f, 0.9f, 0.45f }, { 0.3f, 0.85f, 0.3f } };
+    static const float k[5][3] = { { 1.0f, 0.3f, 0.3f }, { 1.0f, 0.6f, 0.25f }, { 1.0f, 0.95f, 0.3f }, { 0.6f, 0.9f, 0.45f }, { 0.3f, 0.85f, 0.3f } };
     memcpy(rgb, k[o < -50 ? 0 : o < -15 ? 1 : o <= 15 ? 2 : o <= 50 ? 3 : 4], sizeof k[0]);
 }
 // an opinion in the players' list: signs, by the words' steps (the numbers on: the number)
