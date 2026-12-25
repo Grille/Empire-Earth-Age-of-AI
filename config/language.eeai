@@ -2902,6 +2902,26 @@ ds_tsp_left = {
     pl = "Opuściłeś jego ziemie: ultimatum spełnione.",
     ru = "Вы покинули его земли: ультиматум выполнен.",
 }
+ds_relation = {
+    en = "Relation",
+    de = "Beziehung",
+    fr = "Relation",
+    es = "Relación",
+    it = "Relazione",
+    pt_br = "Relação",
+    pl = "Stosunki",
+    ru = "Отношения",
+}
+ds_rel_back = {
+    en = "Click the opinion again to return to the talk.",
+    de = "Klicken Sie erneut auf die Meinung, um zum Gespräch zurückzukehren.",
+    fr = "Cliquez de nouveau sur l'opinion pour revenir à la conversation.",
+    es = "Vuelva a hacer clic en la opinión para volver a la conversación.",
+    it = "Fai di nuovo clic sull'opinione per tornare alla conversazione.",
+    pt_br = "Clique de novo na opinião para voltar à conversa.",
+    pl = "Kliknij opinię ponownie, aby wrócić do rozmowy.",
+    ru = "Нажмите на мнение ещё раз, чтобы вернуться к разговору.",
+}
 ds_ti_share = {
     en = "Income share",
     de = "Einkommensanteil",

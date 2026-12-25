@@ -33,6 +33,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   The computer players took that for a war it declared: a lord counted its beaten vassal's fall as a betrayal, thought far
   worse of it and called it a traitor ("Poor Sir Gunther. Traitors so rarely age well."), and its allies spoke of it as of
   a fallen enemy. Now nobody counts it, and allies and lords say their line for a fallen friend.
+- **The relationship in one click:** on the diplomacy screen the relation is coloured (allied green, neutral yellow,
+  at war red, lord purple, vassal teal), and a computer player's opinion of you is a coloured, underlined word. Click
+  it to see the whole relationship where the talk was: every reason for its opinion, how it sees you and why, a mine
+  of yours it claims, an ultimatum's time left, and whom it is allied with, at peace with and at war with. Click it
+  again, or any button, for the talk. The header now holds only the words, not the reasons.
 - **Honest hint on a threat:** a computer player that shrugs off your threat no longer says that it makes it waver.
 - **Words and deeds together:** with a language model on, a computer player's offer, threat or declaration of war used to
   reach you seconds before its own words for it. Now it writes the words first and acts as they appear, if it still can;

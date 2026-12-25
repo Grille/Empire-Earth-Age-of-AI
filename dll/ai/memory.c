@@ -192,7 +192,8 @@ internal void op_minute(int ai, int j, float help, float loss, int help_n, int l
 // WHY: ai's opinion of j in its largest reasons, "Alliance +20, help +12, tribute +6" - those of at least a
 // point, at most max, largest first; what a save's opinion had that no kind holds (mem_loaded) as "earlier".
 // "" none. numbers 0: how much each weighs in signs, "Alliance +++, refused -" (16 points, 6, under it)
-internal void mem_why(char *out, int cap, int ai, int j, int max, int numbers) {
+// sep between them (mem_why: ", "; the diplomacy screen's relationship a line each: "\n")
+internal void mem_why_sep(char *out, int cap, int ai, int j, int max, int numbers, const char *sep) {
     out[0] = 0;
     if (ai < 1 || ai > PLAYERS_MAX || j < 1 || j > PLAYERS_MAX) return;
     const float *p = g_mem.part[ai][j];
@@ -208,7 +209,8 @@ internal void mem_why(char *out, int cap, int ai, int j, int max, int numbers) {
         if (best < 0 || o >= cap - 8) break;
         used[best] = 1;
         const char *name = word(best == OP_KINDS ? "mem_earlier" : k_op_word[best]);
-        if (numbers) o += snprintf(out + o, (size_t)(cap - o), "%s%s %+d", o ? ", " : "", name, (int)(bv < 0 ? bv - 0.5f : bv + 0.5f));
-        else o += snprintf(out + o, (size_t)(cap - o), "%s%s %.*s", o ? ", " : "", name, fabsf(bv) >= 16 ? 3 : fabsf(bv) >= 6 ? 2 : 1, bv < 0 ? "---" : "+++");
+        if (numbers) o += snprintf(out + o, (size_t)(cap - o), "%s%s %+d", o ? sep : "", name, (int)(bv < 0 ? bv - 0.5f : bv + 0.5f));
+        else o += snprintf(out + o, (size_t)(cap - o), "%s%s %.*s", o ? sep : "", name, fabsf(bv) >= 16 ? 3 : fabsf(bv) >= 6 ? 2 : 1, bv < 0 ? "---" : "+++");
     }
 }
+internal void mem_why(char *out, int cap, int ai, int j, int max, int numbers) { mem_why_sep(out, cap, ai, j, max, numbers, ", "); }

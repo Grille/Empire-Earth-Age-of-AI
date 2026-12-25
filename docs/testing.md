@@ -596,10 +596,10 @@ task: a poll left running after its caller gave up keeps sending commands to wha
 - `rules [P [TYPE ...]]`: each game variant's record (spec/game/game.cs EEGameVariant: what it plays with), the running
   game's marked; with a player the next epochs' prices, as the data has them and as P pays them now, and for each type
   its price and hit points for P.
-- `dscreen [close | game | select P | rows | say TEXT | tr ...]`: the mod's diplomacy screen (screens/diplomacy.c)
+- `dscreen [close | game | select P | opinion | rows | say TEXT | tr ...]`: the mod's diplomacy screen (screens/diplomacy.c)
   shown whatever `diplomacy_screen` says, or closed (when it is the top form), or the game's own (form 27) shown - to
-  compare: `shot` then; `select P` as a click on P's row, `rows` the screen's texts (the rows with the dot's relation,
-  the header, the timeline - a line of the talk with its coloured words and their colours after it -, a proposal's card, your offer with its amounts and its last answer, the items - a grey
+  compare: `shot` then; `select P` as a click on P's row, `opinion` as a click on the opinion's word (the relationship in the talk's place, or the talk back), `rows` the screen's texts (the rows with the dot's relation,
+  the header - its coloured pieces after it, the opinion's word between underscores -, the timeline - a line of the talk with its coloured words and their colours after it -, a proposal's card, your offer with its amounts and its last answer, the items - a grey
   one with its reason -, Propose's text: what the offer is), `say TEXT` TEXT sent to the player selected as Send does (`say -`: the line
   written, as Enter - Enter itself comes through the keyboard device, not from the pipe; `wtype` types into the line
   after a `vclick` on it); your offer to the player selected:

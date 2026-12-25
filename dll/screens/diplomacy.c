@@ -19,8 +19,9 @@
 // same both ways outside scenarios, game/neutral.c -, purple its lord, teal its vassal: relation_shown), the selected AI's opinion of it in signs, +++ to --- (you selected: each
 // AI's of you), (V) after a vassal's name, a star while it proposes something to you; a legend under them. A click
 // selects the player (its row framed as a button is).
-// THE CONVERSATION, middle: the selected player's name, and a line - its civilization, the relation, a lord or
-// vassal, its opinion of you; under them one timeline of the talk with it (voice/chat.c THE TALK: what you said and it
+// THE CONVERSATION, middle: the selected player's name, and two lines - its civilization, the relation, a lord or
+// vassal; its opinion of you, its role for you - in colours (A HEADER LINE IN COLOURS), the opinion's word to click for
+// the whole relationship in the timeline's place (THE RELATIONSHIP); under them one timeline of the talk with it (voice/chat.c THE TALK: what you said and it
 // answered, its lines to others you read along, the mod's lines grey: your proposals, its proposals, the answers, a
 // war declared; the players' names in their colours: THE TALK IN COLOURS), the newest at the bottom; at its end, scrolling with it (the player 2026-12-12: "should the build
 // proposal maybe be in the scrollable chat view? that way it dosnt need a limit and dodnt take space when someone wants
@@ -59,7 +60,7 @@
 #define DS_TOP 0.08f
 #define DS_BOTTOM 0.92f
 #define DS_ROWS 15        // the players' rows: every player but the world
-#define DS_CONTROLS 420   // its control slots
+#define DS_CONTROLS 460   // its control slots
 #define DS_REFRESH_MS 500
 #define DS_ARM_MS 4000    // Declare war's second click within it
 #define DS_CHAT 24        // the timeline's lines at most (as many as fit are shown, one cut at each edge)
@@ -70,6 +71,9 @@
 #define DS_UNDER 23.5f    // ... the line under a word to click: this far under the offer's line's top (design pixels)
 #define DS_PAL 8          // the items' buttons: tribute, peace, an alliance, vassalage, an income share, war on, peace with another, an alliance left
 #define DS_LEGEND 5
+#define DS_HP 8           // a header line's pieces at most (A HEADER LINE IN COLOURS)
+// a header line in its pieces: each a text in its colour, white ones joined; link: the opinion's word to click
+struct ds_hb { int n; struct { char s[SCR_TEXT]; float rgb[3]; uint8_t white, link; } p[DS_HP]; };
 enum { DS_DOT, DS_NAME, DS_OPINION, DS_COLS };
 // the form's groups: the frames under the others; always; another player selected; its proposal to you. The mouse
 // looks for its control through the groups from the last down and in a group takes the first shown one under it
@@ -94,8 +98,17 @@ internal struct {
         char text[DS_COLS][SCR_TEXT];
     } row[DS_ROWS];
     ee_ui_control *legend[DS_LEGEND];
-    ee_ui_control *name, *info, *why, *rg;   // the name, its line, the opinion of you and why, its role for you and why
-    char name_text[SCR_TEXT], info_text[SCR_TEXT], why_text[SCR_TEXT], rg_text[SCR_TEXT];
+    ee_ui_control *name, *info, *why;   // the name, its line, the opinion of you and its role for you
+    char name_text[SCR_TEXT];
+    // A HEADER LINE IN COLOURS: the two lines' labels (the first info, why), their texts, what they were laid out for,
+    // their pieces as last laid out; the opinion's word to click, the line under it (THE RELATIONSHIP)
+    struct ds_hline { ee_ui_control *lab[DS_HP]; char text[DS_HP][SCR_TEXT], laid[2 * SCR_TEXT]; } hl[2];
+    struct ds_hb hb[2];
+    ee_ui_control *op_link, *op_ul;
+    void *op_click;
+    char op_text[SCR_TEXT];
+    int detail;          // THE RELATIONSHIP: the timeline shows it in the talk's place (the opinion's word clicked)
+    int chat_detail;     // ... as the timeline was last wrapped
     ee_ui_control *chat[DS_CHAT], *input, *send, *measure;
     char chat_text[DS_CHAT][SCR_TEXT];
     struct { float t, l, r; int head; } chat_at[DS_CHAT];   // a label as placed: its top, left, right, title font (t -1: hidden)
@@ -249,7 +262,7 @@ internal uint32_t __thiscall ds_on_escape(void *ev, ee_ui_form *form, uint32_t a
 // it take?, Clear over the line to write in and Send; Close
 #define DS_MARGIN 32   // the frame's corner ornaments 28 x 38 in it
 #define DS_GAP 16       // between the columns
-#define DS_HEAD_H 112   // the head: the frames' top under it (the name, its line, the opinion and the role with their reasons)
+#define DS_HEAD_H 88    // the head: the frames' top under it (the name, its line, the opinion and the role)
 #define DS_VGAP 10      // the frames to the rows under them, the rows apart
 // (the buttons' and boxes' height: SCR_BTN_H) the players' rows 2 apart
 #define DS_ROW_H (SCR_BTN_H + 2)
@@ -345,9 +358,7 @@ internal void ds_mid_layout(int force) {
     struct ds_cols c = ds_columns();
     float m0 = c.m0, m1 = c.m1, w = m1 - m0, y = c.fb, g = scr_px(8), bh = scr_px(SCR_BTN_H), pad = scr_px(SCR_PAD);
     scr_put(g_ds.name, m0, c.top, m1, c.top + scr_px(34), scr_name_font());
-    scr_put(g_ds.info, m0, c.top + scr_px(36), m1, c.top + scr_px(60), scr_body_font());
-    scr_put(g_ds.why, m0, c.top + scr_px(60), m1, c.top + scr_px(84), scr_body_font());
-    scr_put(g_ds.rg, m0, c.top + scr_px(84), m1, c.top + scr_px(108), scr_body_font());
+    g_ds.hl[0].laid[0] = g_ds.hl[1].laid[0] = 0;   // its two lines laid out anew at the next refresh (A HEADER LINE IN COLOURS)
     if (!self) {   // Propose, What would it take?, Clear over the line to write in and Send: Send under Clear, as wide
         float cl = m1 - w * 0.24f, pr = m0 + w * 0.28f;
         scr_put_button(g_ds.propose, m0, c.row1, g_ds.ask ? pr : cl - g, c.row1 + bh, scr_btn_font());
@@ -435,14 +446,6 @@ internal void ds_place(void) {
 }
 
 internal const char *ds_relation_word(int rel) { return word(rel == REL_ALLIED ? "allied" : rel == REL_NEUTRAL ? "neutral" : "at_war"); }
-// you and player j: one word (outside scenarios always), else yours / its - a stance is one way in a scenario
-internal void ds_relation(char *out, size_t cap, int me, int j) {
-    out[0] = 0;
-    if (!me) return;
-    int a = relation_of(me, j), b = relation_of(j, me);
-    if (a == b) snprintf(out, cap, "%s", ds_relation_word(a));
-    else snprintf(out, cap, "%s / %s", ds_relation_word(a), ds_relation_word(b));
-}
 internal int ds_round(float o) { return (int)(o < 0 ? o - 0.5f : o + 0.5f); }
 // an AI's opinion of player me in words ("friendly", with the numbers on "friendly (+32)"); "" for a human (no opinion kept)
 internal void ds_opinion(char *out, size_t cap, int ai, int me) {
@@ -452,6 +455,12 @@ internal void ds_opinion(char *out, size_t cap, int ai, int me) {
     const char *k = o < -50 ? "op_hostile" : o < -15 ? "op_unfriendly" : o <= 15 ? "op_indifferent" : o <= 50 ? "op_friendly" : "op_trusting";
     if (g_set.diplomacy_numbers) snprintf(out, cap, "%s (%+d)", word(k), ds_round(o));
     else snprintf(out, cap, "%s", word(k));
+}
+// an opinion's colour (the player 2026-12-25), by its words' steps: hostile red, unfriendly orange, indifferent a light
+// grey, friendly a light green, trusting the alliance's green
+internal void ds_opinion_rgb(float o, float *rgb) {
+    static const float k[5][3] = { { 1.0f, 0.3f, 0.3f }, { 1.0f, 0.6f, 0.25f }, { 0.85f, 0.85f, 0.85f }, { 0.6f, 0.9f, 0.45f }, { 0.3f, 0.85f, 0.3f } };
+    memcpy(rgb, k[o < -50 ? 0 : o < -15 ? 1 : o <= 15 ? 2 : o <= 50 ? 3 : 4], sizeof k[0]);
 }
 // an opinion in the players' list: signs, by the words' steps (the numbers on: the number)
 internal void ds_opinion_mark(char *out, size_t cap, float o) {
@@ -465,13 +474,15 @@ internal const char *ds_name(int k) {
     ee_player *pk = player_at(k);
     return !pk ? "?" : me && !have_met(me, k) ? word("ds_unknown_player") : player_name(pk);
 }
-// "Allied with: A, B" - player j's relation rel towards the others it has met, "nobody" when none
+// "Allied with: A, B" - player j's relation rel towards the others it has met, "nobody" when none; the title marked in
+// the relation's colour (voice/chat.c line_marks: ds_dl_add), the names as you may read them (ds_name), you "you"
 internal void ds_who(char *out, size_t cap, const char *title, int j, int rel) {
-    int n = snprintf(out, cap, "%s: ", word(title)), any = 0;
+    const char *tag = rel == REL_ALLIED ? "allied" : rel == REL_ENEMY ? "war" : "neutral";
+    int n = snprintf(out, cap, "<%s>%s</%s>: ", tag, word(title), tag), any = 0;
     for (int k = 1; k < nplayers() && n > 0 && (size_t)n < cap; k++) {
         ee_player *pk = player_at(k);
         if (k == j || !pk || is_out(pk) || !have_met(j, k) || relation_of(j, k) != rel) continue;
-        n += snprintf(out + n, cap - (size_t)n, "%s%s", any++ ? ", " : "", player_name(pk));
+        n += snprintf(out + n, cap - (size_t)n, "%s%s", any++ ? ", " : "", k == own_player() ? word("ds_you") : ds_name(k));
     }
     if (!any && n > 0 && (size_t)n < cap) snprintf(out + n, cap - (size_t)n, "%s", word("ds_nobody"));
 }
@@ -599,21 +610,116 @@ internal void ds_tl_pieces_place(struct ds_tline *l, ee_ui_control *m) {
         p->w = scr_width(m, piece);
     }
 }
-// you selected: your relations, your lord and vassals - top down
-internal void ds_self_wrap(int me, float width) {
-    char lines[4 + PLAYERS_MAX][SCR_TEXT], part[4][SCR_TEXT];
-    int n = 0;
-    g_ds_tl_wrapped = 0, g_ds_tl_self = 1;
-    ds_who(lines[n++], SCR_TEXT, "ds_allied_with", me, REL_ALLIED);
-    ds_who(lines[n++], SCR_TEXT, "ds_neutral_with", me, REL_NEUTRAL);
-    ds_who(lines[n++], SCR_TEXT, "ds_at_war_with", me, REL_ENEMY);
-    if (is_vassal(me) && player_at(g_lord[me])) snprintf(lines[n++], SCR_TEXT, "%s: %s", word("your_lord"), player_name(player_at(g_lord[me])));
-    for (int k = 1; k < PLAYER_SLOTS && n < (int)(sizeof lines / sizeof *lines); k++)
-        if (k != me && g_lord[k] == me && is_vassal(k) && player_at(k)) snprintf(lines[n++], SCR_TEXT, "%s: %s", word("your_vassal"), player_name(player_at(k)));
-    for (int i = 0; i < n; i++) {
-        int k = width > 0 ? ds_wrap(lines[i], width, part, 4, NULL) : 0;
-        for (int q = 0; q < k; q++) ds_tline_add(part[q], 0);
+// a line of the timeline's own (you selected, THE RELATIONSHIP) wrapped into it: its marks in their colours
+// (voice/chat.c line_marks: <allied>, <war>, <neutral>, <lord>, <vassal>), [a, b) of it in rgb (NULL: nothing), the
+// players named in theirs; grey: in the mod's grey
+internal void ds_dl_add(const char *marked, int grey, int a, int b, const float *rgb, float width) {
+    static struct line_col c;   // (the UI's thread alone)
+    char full[2 * SCR_TEXT], part[8][SCR_TEXT];
+    int at[8];
+    if (width <= 0) return;
+    line_marks(full, sizeof full, marked, &c);
+    if (rgb) line_span(&c, a, b, rgb);
+    line_names(full, &c);
+    int k = ds_wrap(full, width, part, 8, at);
+    for (int q = 0; q < k; q++) {
+        struct ds_tline *t = ds_tline_add(part[q], grey);
+        if (t) ds_tl_cut(t, &c, at[q]);
     }
+}
+// you selected: your relations, your lord and vassals - top down, in their colours
+internal void ds_self_wrap(int me, float width) {
+    char line[2 * SCR_TEXT];
+    g_ds_tl_wrapped = 0, g_ds_tl_self = 1;
+    static const struct { const char *title; int rel; } who[3] = { { "ds_allied_with", REL_ALLIED }, { "ds_neutral_with", REL_NEUTRAL }, { "ds_at_war_with", REL_ENEMY } };
+    for (int i = 0; i < 3; i++) {
+        ds_who(line, sizeof line, who[i].title, me, who[i].rel);
+        ds_dl_add(line, 0, 0, 0, NULL, width);
+    }
+    if (is_vassal(me) && player_at(g_lord[me])) {
+        snprintf(line, sizeof line, "<lord>%s</lord>: %s", word("your_lord"), player_name(player_at(g_lord[me])));
+        ds_dl_add(line, 0, 0, 0, NULL, width);
+    }
+    for (int k = 1; k < PLAYER_SLOTS; k++)
+        if (k != me && g_lord[k] == me && is_vassal(k) && player_at(k)) {
+            snprintf(line, sizeof line, "<vassal>%s</vassal>: %s", word("your_vassal"), player_name(player_at(k)));
+            ds_dl_add(line, 0, 0, 0, NULL, width);
+        }
+}
+// THE RELATIONSHIP (the player 2026-12-25: "where firendly stand also color it and give it and underline, when
+// clicking it an dertaile relastionship open, that way it dosnt has to be crammed on the main screen"): the opinion's
+// word in the header is a word to click - underlined, in its colour (ds_opinion_rgb) -, and a click shows in the
+// timeline's place what is between you and AI j: the relation (both ways in a scenario), a lord or vassal, the income
+// shares; its opinion of you with every reason of a point or more (ai/memory.c), a line each, its signs green or red;
+// its role for you with what it is read from (ai/regard.c), the mine of yours it claims (ai/landclaim.c), its
+// ultimatum's time left (ai/trespass.c); whom it is allied with, at peace and at war with - read anew at each refresh.
+// The word clicked again, or any other button of the screen (an item, Propose, Send ...), brings the talk back; the
+// header keeps the opinion's and the role's words alone. Another AI selected meanwhile: its relationship
+internal int ds_detail_on(int j) {
+    int me = own_player();
+    ee_player *pj = j >= 1 && j <= PLAYERS_MAX ? player_at(j) : NULL;
+    return g_ds.detail && pj && me >= 1 && j != me && !is_out(pj) && mod_ai(j);
+}
+internal void ds_detail_wrap(int j, int me, float width) {
+    static const char *const tag[3] = { [REL_ALLIED] = "allied", [REL_ENEMY] = "war", [REL_NEUTRAL] = "neutral" };
+    char s[2 * SCR_TEXT], t[SCR_TEXT], why[1024];
+    float rgb[3];
+    g_ds_tl_wrapped = 0, g_ds_tl_self = 1;
+    int a = relation_of(me, j), b = relation_of(j, me), o;
+    a = a >= 0 && a < 3 ? a : REL_NEUTRAL, b = b >= 0 && b < 3 ? b : REL_NEUTRAL;
+    o = snprintf(s, sizeof s, "%s: <%s>%s</%s>", word("ds_relation"), tag[a], ds_relation_word(a), tag[a]);
+    if (b != a && o > 0 && o < (int)sizeof s) snprintf(s + o, sizeof s - (size_t)o, " / <%s>%s</%s>", tag[b], ds_relation_word(b), tag[b]);
+    ds_dl_add(s, 0, 0, 0, NULL, width);
+    s[0] = 0;
+    if (g_lord[j] == me && is_vassal(j)) snprintf(s, sizeof s, "<vassal>%s</vassal>", word("your_vassal"));
+    else if (g_lord[me] == j && is_vassal(me)) snprintf(s, sizeof s, "<lord>%s</lord>", word("your_lord"));
+    else if (is_vassal(j) && player_at(g_lord[j])) snprintf(s, sizeof s, "<vassal>%s</vassal>: %s", word("vassal"), ds_name(g_lord[j]));
+    if (s[0]) ds_dl_add(s, 0, 0, 0, NULL, width);
+    for (int q = 0; q < 2; q++) {   // (INCOME SHARES) its to you, yours to it
+        int pct = q ? g_tr_share.pct[me][j] : g_tr_share.pct[j][me];
+        if (!pct) continue;
+        snprintf(s, sizeof s, "%s: %d%%", word(q ? "ds_share_out" : "ds_share_in"), pct);
+        ds_dl_add(s, 0, 0, 0, NULL, width);
+    }
+    ds_tline_add("", 0);
+    ds_opinion(t, sizeof t, j, me);
+    ds_opinion_rgb(g_opinion[j][me], rgb);
+    o = snprintf(s, sizeof s, "%s: ", word("ds_opinion"));
+    o = o < 0 ? 0 : o >= (int)sizeof s ? (int)sizeof s - 1 : o;
+    snprintf(s + o, sizeof s - (size_t)o, "%s", t);
+    ds_dl_add(s, 0, o, (int)strlen(s), rgb, width);
+    mem_why_sep(why, sizeof why, j, me, OP_KINDS + 1, g_set.diplomacy_numbers, "\n");
+    for (const char *r = why; *r;) {   // its reasons, the largest first: "* Alliance +++", the signs (the number) in their colour
+        const char *e = strchr(r, '\n');
+        int len = e ? (int)(e - r) : (int)strlen(r);
+        snprintf(s, sizeof s, "\x95 %.*s", len, r);
+        const char *sp = strrchr(s, ' ');
+        int at = sp ? (int)(sp - s) + 1 : 0;
+        relation_rgb(s[at] == '-' ? REL_ENEMY : REL_ALLIED, rgb);
+        ds_dl_add(s, 0, at, (int)strlen(s), rgb, width);
+        r = e ? e + 1 : r + len;
+    }
+    if (regard_word(j, me)[0]) {
+        regard_why(t, sizeof t, j, me, g_set.diplomacy_numbers);
+        snprintf(s, sizeof s, "%s: %s%s%s", word("ds_sees_you_as"), regard_word(j, me), t[0] ? "  \x96  " : "", t);
+        ds_dl_add(s, 0, 0, 0, NULL, width);
+    }
+    lc_why(t, sizeof t, j, me);
+    if (t[0]) ds_dl_add(t, 0, 0, 0, NULL, width);
+    uint32_t off = tsp_until(j, me), gt = game_time();
+    if (off > gt) {
+        int sec = (int)((off - gt + 999) / 1000);
+        snprintf(s, sizeof s, "%s %d:%02d", word("ds_tsp_time"), sec / 60, sec % 60);
+        ds_dl_add(s, 0, 0, 0, NULL, width);
+    }
+    ds_tline_add("", 0);
+    static const struct { const char *title; int rel; } who[3] = { { "ds_allied_with", REL_ALLIED }, { "ds_neutral_with", REL_NEUTRAL }, { "ds_at_war_with", REL_ENEMY } };
+    for (int i = 0; i < 3; i++) {
+        ds_who(s, sizeof s, who[i].title, j, who[i].rel);
+        ds_dl_add(s, 0, 0, 0, NULL, width);
+    }
+    ds_tline_add("", 0);
+    ds_dl_add(word("ds_rel_back"), 1, 0, 0, NULL, width);
 }
 // the players' names as a talk's lines have them, and whom you have met (ds_name): changed, all is wrapped anew
 internal uint32_t ds_names_key(void) {
@@ -696,13 +802,18 @@ internal void ds_chat_fill(int j) {
     talk_mine();
     LONG seq = g_talk_seq, gen = g_talk_gen;
     float width = ds_tl_width();
-    int all = j != g_ds.chat_with || width != g_ds.chat_width || gen != g_ds.chat_gen;
-    if (all || seq != g_ds.chat_seq) {
+    int detail = ds_detail_on(j);
+    int all = j != g_ds.chat_with || width != g_ds.chat_width || gen != g_ds.chat_gen || detail != g_ds.chat_detail;
+    if (detail) {   // THE RELATIONSHIP: read anew at each refresh; the talk wrapped whole when it comes back
+        g_ds.chat_with = j, g_ds.chat_seq = seq, g_ds.chat_width = width, g_ds.chat_gen = gen, g_ds.chat_detail = 1;
+        g_ds.chat_last = NULL;
+        ds_detail_wrap(j, own_player(), width);
+    } else if (all || seq != g_ds.chat_seq) {
         int me = own_player();
         uint32_t names = ds_names_key();
         all |= names != g_ds.chat_names;
         if (all) g_ds.chat_last = NULL;
-        g_ds.chat_with = j, g_ds.chat_seq = seq, g_ds.chat_width = width, g_ds.chat_gen = gen, g_ds.chat_names = names;
+        g_ds.chat_with = j, g_ds.chat_seq = seq, g_ds.chat_width = width, g_ds.chat_gen = gen, g_ds.chat_names = names, g_ds.chat_detail = 0;
         if (j && j == me) ds_self_wrap(me, width); else ds_talk_wrap(j, width, all);
     }
     ds_tl_rows();
@@ -948,6 +1059,7 @@ internal void ds_send_text(const char *text) {
     const char *s = t;
     while (*s == ' ') s++;
     if (!*s || !pm || !pj || j == me || is_out(pj)) return;
+    if (g_ds.detail) g_ds.detail = 0, g_ds.refreshed = 0;   // (THE RELATIONSHIP: the talk back, to read the answer)
     int type = player_get_chat_to(pm), was[PLAYER_SLOTS], same = type == 3;
     for (int k = 0; k < PLAYER_SLOTS; k++) {
         was[k] = player_get_chat_to_player(pm, k) != 0;
@@ -1703,6 +1815,8 @@ internal void ds_send_fill(int j) {
 // the buttons (one event kind: the event names the button)
 internal uint32_t __thiscall ds_on_button(void *ev, ee_ui_form *form, uint32_t arg) {
     (void)form; (void)arg;
+    if (ev == g_ds.op_click) { g_ds.detail = !g_ds.detail; g_ds.refreshed = 0; return 0; }   // THE RELATIONSHIP shown or gone
+    if (g_ds.detail) g_ds.detail = 0, g_ds.refreshed = 0;   // (any other button: the talk back)
     for (int s = 0; s < DS_OFFER; s++) {
         const struct ds_tr_line *L = &g_ds.tr[s];
         if (L->item < 0 || L->of != g_ds.sel) continue;
@@ -1782,54 +1896,145 @@ internal void ds_rows_fill(int me) {
     for (int i = n; i < DS_ROWS; i++)
         for (int c = 0; c < DS_COLS; c++) scr_set(g_ds.row[i].cell[c], g_ds.row[i].text[c], "");
 }
-// the conversation's header: the name, then its civilization, the relation, a lord or vassal, its opinion of you
+// A HEADER LINE IN COLOURS (the player 2026-12-25: "for the diplomacy screen, also color the neutral/at war etc."):
+// the header's two lines under the name in pieces from the left, each a label in its colour - the relation's words in
+// the relation's (game/neutral.c relation_rgb), a lord or vassal in theirs, the lord's name in its player's, the
+// opinion's word in the opinion's (ds_opinion_rgb) and to click (THE RELATIONSHIP: a button without a frame with a
+// line under it, as an offer's words); the rest white. A line laid out anew only when a text or colour changed (or
+// the window: ds_mid_layout); a line too long cut at its end. Text after line b's pieces, in rgb (NULL white) - white
+// joins a white piece before it
+internal void ds_hb_put(struct ds_hb *b, const char *text, const float *rgb, int link) {
+    if (!text || !text[0]) return;
+    if (!rgb && !link && b->n && b->p[b->n - 1].white) {
+        size_t l = strlen(b->p[b->n - 1].s);
+        snprintf(b->p[b->n - 1].s + l, SCR_TEXT - l, "%s", text);
+        return;
+    }
+    if (b->n >= DS_HP) return;
+    os_strcpyn(b->p[b->n].s, text, SCR_TEXT);
+    b->p[b->n].white = !rgb && !link, b->p[b->n].link = (uint8_t)link;
+    for (int c = 0; c < 3; c++) b->p[b->n].rgb[c] = rgb ? rgb[c] : 1;
+    b->n++;
+}
+// ... a part of its own: a dot between it and those before
+internal void ds_hb_add(struct ds_hb *b, const char *text, const float *rgb, int link) {
+    if (!text || !text[0]) return;
+    if (b->n) ds_hb_put(b, "  \xB7  ", NULL, 0);
+    ds_hb_put(b, text, rgb, link);
+}
+// header line k (0 the civilization's, 1 the opinion's) shown as b holds it
+internal void ds_hline(int k, const struct ds_hb *b) {
+    struct ds_hline *L = &g_ds.hl[k];
+    char key[sizeof L->laid];
+    int o = 0;
+    g_ds.hb[k] = *b;
+    key[0] = 0;
+    for (int i = 0; i < b->n && o >= 0 && o < (int)sizeof key; i++)
+        o += snprintf(key + o, sizeof key - (size_t)o, "%s|%d %d %d %d|", b->p[i].s, (int)(b->p[i].rgb[0] * 255), (int)(b->p[i].rgb[1] * 255), (int)(b->p[i].rgb[2] * 255), b->p[i].link);
+    if (L->laid[0] && !strcmp(key, L->laid)) return;
+    os_strcpyn(L->laid, key[0] ? key : "-", sizeof L->laid);
+    struct ds_cols c = ds_columns();
+    float x = c.m0, r = c.m1, t = c.top + scr_px(k ? 60 : 36), h = scr_px(24), in = scr_px(1.5f), over = scr_px(4), sp = ds_space();
+    int used = 0, link = 0;
+    for (int i = 0; i < b->n && x < r - scr_px(8); i++) {
+        const char *s = b->p[i].s;
+        int lead = 0, n = (int)strlen(s), trail = 0;
+        while (s[lead] == ' ') lead++;
+        while (n > lead && s[n - 1] == ' ') n--, trail++;
+        char whole[SCR_TEXT], text[SCR_TEXT];
+        snprintf(whole, sizeof whole, "%.*s", n - lead, s + lead);
+        x += (float)lead * sp;
+        float w = ds_width(whole);
+        if (x + w > r) ds_fit(text, whole, r - x), w = ds_width(text);   // (the last one in the line)
+        else os_strcpyn(text, whole, sizeof text);
+        const float *rgb = b->p[i].rgb;
+        if (b->p[i].link) {
+            float pad = scr_px(DS_WORD_PAD), uy = t + h / 2 + scr_px(DS_UNDER - SCR_BTN_H / 2), uh = (float)(scr_font_px(1.25f) ? scr_font_px(1.25f) : 1);
+            float ul[3] = { rgb[0], rgb[1], rgb[2] };
+            scr_put(g_ds.op_link, x + in - pad, t, x + in + w + pad, t + h, scr_btn_font());
+            scr_button_set(g_ds.op_link, g_ds.op_text, text, scr_btn_font());
+            scr_button_rgb(g_ds.op_link, rgb[0], rgb[1], rgb[2]);
+            scr_put(g_ds.op_ul, x + in, uy, x + in + w, uy + uh, NULL);
+            ui_control_set_bg_color(g_ds.op_ul, ul);
+            link = 1;
+        } else if (used < DS_HP) {
+            ee_ui_control *lab = L->lab[used];
+            scr_put(lab, x, t, x + w + over, t + h, scr_body_font());
+            scr_label_rgb(lab, rgb[0], rgb[1], rgb[2]);
+            scr_set(lab, L->text[used], text);
+            used++;
+        }
+        x += w + (float)trail * sp;
+    }
+    for (int i = used; i < DS_HP; i++) {
+        scr_set(L->lab[i], L->text[i], "");
+        if (i) scr_hide(L->lab[i]);
+    }
+    if (k == 1 && !link) scr_hide(g_ds.op_link), scr_hide(g_ds.op_ul);
+}
+// the conversation's header: the name; then its civilization, the relation, a lord or vassal, the income shares; then
+// its opinion of you (to click: THE RELATIONSHIP, with its reasons), its role for you, the mine of yours it claims
 internal void ds_header_fill(int me) {
     int j = g_ds.sel;
     ee_player *pj = j ? player_at(j) : NULL;
     const char *civ = pj ? player_civ(pj) : NULL;
-    char t[SCR_TEXT], part[SCR_TEXT];
+    struct ds_hb b;
+    char t[SCR_TEXT];
+    float rgb[3];
     scr_set(g_ds.name, g_ds.name_text, pj ? player_name(pj) : "");
-    t[0] = 0;
-    int o = 0;
-#define DS_PART(...) do { snprintf(part, sizeof part, __VA_ARGS__); if (part[0]) o += snprintf(t + o, sizeof t - (size_t)o, "%s%s", o ? "  \xB7  " : "", part); } while (0)
+    b.n = 0;
     if (pj) {
-        DS_PART("%s", civ ? civ : "");
-        if (j == me) DS_PART("%s", word("ds_you"));
-        else if (is_out(pj)) DS_PART("%s", word("defeated"));
+        ds_hb_add(&b, civ ? civ : "", NULL, 0);
+        if (j == me) ds_hb_add(&b, word("ds_you"), NULL, 0);
+        else if (is_out(pj)) ds_hb_add(&b, word("defeated"), NULL, 0);
         else {
-            char rel[64];
-            ds_relation(rel, sizeof rel, me, j);
-            DS_PART("%s", rel);
-            if (me && g_lord[j] == me && is_vassal(j)) DS_PART("%s", word("your_vassal"));
-            else if (me && g_lord[me] == j && is_vassal(me)) DS_PART("%s", word("your_lord"));
-            else if (is_vassal(j) && player_at(g_lord[j])) DS_PART("%s: %s", word("vassal"), ds_name(g_lord[j]));
-            if (me && g_tr_share.pct[j][me]) DS_PART("%s: %d%%", word("ds_share_in"), g_tr_share.pct[j][me]);   // (INCOME SHARES)
-            if (me && g_tr_share.pct[me][j]) DS_PART("%s: %d%%", word("ds_share_out"), g_tr_share.pct[me][j]);
+            if (me) {   // the relation: one word (outside scenarios always), else yours / its - a stance is one way in a scenario
+                int a = relation_of(me, j), r2 = relation_of(j, me);
+                relation_rgb(a, rgb);
+                ds_hb_add(&b, ds_relation_word(a), rgb, 0);
+                if (r2 != a) {
+                    ds_hb_put(&b, " / ", NULL, 0);
+                    relation_rgb(r2, rgb);
+                    ds_hb_put(&b, ds_relation_word(r2), rgb, 0);
+                }
+            }
+            if (me && g_lord[j] == me && is_vassal(j)) { relation_rgb(REL_VASSAL, rgb); ds_hb_add(&b, word("your_vassal"), rgb, 0); }
+            else if (me && g_lord[me] == j && is_vassal(me)) { relation_rgb(REL_LORD, rgb); ds_hb_add(&b, word("your_lord"), rgb, 0); }
+            else if (is_vassal(j) && player_at(g_lord[j])) {
+                int l = g_lord[j];
+                relation_rgb(REL_VASSAL, rgb);
+                ds_hb_add(&b, word("vassal"), rgb, 0);
+                ds_hb_put(&b, ": ", NULL, 0);
+                if (me && !have_met(me, l)) ds_hb_put(&b, ds_name(l), NULL, 0);
+                else { ds_player_rgb(l, rgb); ds_hb_put(&b, ds_name(l), rgb, 0); }
+            }
+            for (int q = 0; me && q < 2; q++) {   // (INCOME SHARES) its to you, yours to it
+                int pct = q ? g_tr_share.pct[me][j] : g_tr_share.pct[j][me];
+                if (!pct) continue;
+                snprintf(t, sizeof t, "%s: %d%%", word(q ? "ds_share_out" : "ds_share_in"), pct);
+                ds_hb_add(&b, t, NULL, 0);
+            }
         }
     }
-#undef DS_PART
-    char fit[SCR_TEXT];
-    ds_fit(fit, t, scr_line_width(g_ds.info));
-    scr_set(g_ds.info, g_ds.info_text, fit);
-    // its opinion of you with its largest reasons (ai/memory.c: what happened between you), its role for you with what
-    // it is read from (ai/regard.c: your strength against its own, its trust) - a line each
-    char op[SCR_TEXT], why[SCR_TEXT], rg[SCR_TEXT];
-    int ai = pj && j != me && !is_out(pj);
-    t[0] = op[0] = why[0] = 0;
-    if (ai) ds_opinion(op, sizeof op, j, me);
-    if (ai && mod_ai(j)) mem_why(why, sizeof why, j, me, 3, g_set.diplomacy_numbers);
-    if (op[0]) snprintf(t, sizeof t, "%s: %s%s%s", word("ds_opinion"), op, why[0] ? "  \x96  " : "", why);
-    ds_fit(fit, t, scr_line_width(g_ds.why));
-    scr_set(g_ds.why, g_ds.why_text, fit);
-    t[0] = rg[0] = 0;
-    if (ai && mod_ai(j) && me && regard_word(j, me)[0]) {
-        regard_why(rg, sizeof rg, j, me, g_set.diplomacy_numbers);
-        snprintf(t, sizeof t, "%s: %s%s%s", word("ds_sees_you_as"), regard_word(j, me), rg[0] ? "  \x96  " : "", rg);
+    ds_hline(0, &b);
+    b.n = 0;
+    if (pj && j != me && !is_out(pj) && mod_ai(j) && me) {
+        char op[SCR_TEXT];
+        ds_opinion(op, sizeof op, j, me);
+        if (op[0]) {
+            snprintf(t, sizeof t, "%s: ", word("ds_opinion"));
+            ds_hb_put(&b, t, NULL, 0);
+            ds_opinion_rgb(g_opinion[j][me], rgb);
+            ds_hb_put(&b, op, rgb, 1);
+        }
+        if (regard_word(j, me)[0]) {
+            snprintf(t, sizeof t, "%s: %s", word("ds_sees_you_as"), regard_word(j, me));
+            ds_hb_add(&b, t, NULL, 0);
+        }
+        lc_why(t, sizeof t, j, me);   // the mine of yours it claims (ai/landclaim.c): beside the role, no part of the opinion
+        ds_hb_add(&b, t, NULL, 0);
     }
-    if (ai && mod_ai(j) && me) lc_why(rg, sizeof rg, j, me); else rg[0] = 0;   // the mine of yours it claims (ai/landclaim.c): beside the role, no part of the opinion
-    if (rg[0]) { int at = (int)strlen(t); snprintf(t + at, sizeof t - (size_t)at, "%s%s", at ? "  \xB7  " : "", rg); }
-    ds_fit(fit, t, scr_line_width(g_ds.rg));
-    scr_set(g_ds.rg, g_ds.rg_text, fit);
+    ds_hline(1, &b);
 }
 
 // the screen from the game as it is now (the UI's thread, the update event)
@@ -1930,7 +2135,16 @@ internal int ds_make_conversation(ee_ui_form *f, int *index) {
     if (!(g_ds.name = scr_label(f, index, "", scr_name_font(), DS_G_ALWAYS))) return 0;
     if (!(g_ds.info = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
     if (!(g_ds.why = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
-    if (!(g_ds.rg = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
+    // A HEADER LINE IN COLOURS: their pieces after the first; the opinion's word to click and the line under it
+    g_ds.hl[0].lab[0] = g_ds.info, g_ds.hl[1].lab[0] = g_ds.why;
+    for (int k = 0; k < 2; k++)
+        for (int i = 1; i < DS_HP; i++)
+            if (!(g_ds.hl[k].lab[i] = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
+    if (!(g_ds.op_link = ds_button(f, index, "", scr_btn_font(), DS_G_OTHER, &g_ds.op_click))) return 0;
+    ui_control_set_border(g_ds.op_link, 0);
+    ui_button_set_focused_text_color((ee_ui_button *)g_ds.op_link, k_ds_word_focus);
+    if (!(g_ds.op_ul = scr_label(f, index, "", scr_body_font(), DS_G_FRAMES))) return 0;
+    ui_control_set_bg_opacity(g_ds.op_ul, 1);
     for (int i = 0; i < DS_CHAT; i++) {
         if (!(g_ds.chat[i] = scr_label(f, index, "", scr_body_font(), DS_G_ALWAYS))) return 0;
         g_ds.chat_at[i].t = -2;
@@ -2115,6 +2329,7 @@ internal void cmd_dscreen(char *out, const char *args) {
         const char *a = args + 3;
         int j = g_ds.sel, me = own_player();
         int back = strstr(a, " back") != NULL;   // (a right click)
+        if (g_ds.detail) g_ds.detail = 0, g_ds.refreshed = 0;   // (a button: THE RELATIONSHIP gone, as ds_on_button)
         if (!strncmp(a, "item ", 5)) { if (back) ds_pal_back(atoi(a + 5)); else ds_pal_click(atoi(a + 5)); }
         else if (!strncmp(a, "add ", 4)) {
             char who[8], kind[16];
@@ -2184,14 +2399,27 @@ internal void cmd_dscreen(char *out, const char *args) {
         else REPLY("ok: P%d selected\n", g_ds.sel);
         return;
     }
+    if (!strncmp(args, "opinion", 7)) {   // as a click on the opinion's word: THE RELATIONSHIP shown, or the talk back
+        ds_on_button(g_ds.op_click, NULL, 0);
+        ds_refresh();
+        REPLY(ds_detail_on(g_ds.sel) ? "ok: P%d's relationship shown\n" : g_ds.detail ? "ok: on, but P%d keeps no opinion of you: the talk\n" : "ok: P%d's talk shown\n", g_ds.sel);
+        return;
+    }
     if (!strncmp(args, "rows", 4)) {   // the screen's texts as shown
         static const char *const rel[5] = { "allied", "WAR", "neutral", "lord", "vassal" };   // by REL_ALLIED, REL_ENEMY ...
         for (int i = 0; i < g_ds.rows; i++)
             REPLY("%-7s P%-2d %-30s %5s%s\n", g_ds.row[i].rel >= 0 && g_ds.row[i].rel < 5 ? rel[g_ds.row[i].rel] : "-", g_ds.row[i].player,
                   g_ds.row[i].text[DS_NAME], g_ds.row[i].text[DS_OPINION], g_ds.row[i].player == g_ds.sel ? "   <- selected" : "");
-        REPLY("== %s | %s\n", g_ds.name_text, g_ds.info_text);
-        if (g_ds.why_text[0]) REPLY("== %s\n", g_ds.why_text);
-        if (g_ds.rg_text[0]) REPLY("== %s\n", g_ds.rg_text);
+        for (int k = 0; k < 2; k++) {   // the header's lines, the opinion's word to click between underscores, the coloured pieces after them
+            const struct ds_hb *b = &g_ds.hb[k];
+            if (k && !b->n) break;
+            if (!k) REPLY("== %s |", g_ds.name_text); else REPLY("==");
+            for (int i = 0; i < b->n; i++) REPLY(b->p[i].link ? "%s_%s_" : "%s%s", i ? "" : " ", b->p[i].s);
+            for (int i = 0; i < b->n; i++)
+                if (!b->p[i].white) REPLY("   [%s: %.2f %.2f %.2f]", b->p[i].s, b->p[i].rgb[0], b->p[i].rgb[1], b->p[i].rgb[2]);
+            REPLY("\n");
+        }
+        if (ds_detail_on(g_ds.sel)) REPLY("(the relationship in the talk's place)\n");
         int j = g_ds.sel, back = g_ds.pane[DS_P_CHAT].back, items = 0;
         for (int s = 0; s < DS_OFFER; s++) items += g_ds.tr[s].item >= 0;
         REPLY("timeline (%d labels, %d offer lines shown):\n", g_ds.chat_n, items);
