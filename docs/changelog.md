@@ -68,6 +68,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   wall round both towns and build on each other's pieces. Before, each walled its own town, and the two walls ran
   across each other between the buildings. An ally of only a few minutes is still walled off, halfway between the towns,
   until they trust each other. Walls that already stand stay.
+- **No wall mazes where towns have grown into each other:** buildings that stand among another player's (within 8
+  tiles of them, towers aside) now count as the border. The town wall goes round the rest of the town, halfway towards
+  the neighbour, and leaves the border outside. Before, a computer player tried to wall them in too, while keeping
+  halfway to every building of the neighbour's, so its wall wound round each house, and the neighbour's wound
+  between them. A town that is nearly all border gets no wall.
 - **Through their own gates:** since 0.3 the mod's route planner looked at every player's gates as if it were the
   first player, so for the others their own gates counted as shut. Their units' trips through them were left to the
   game's own, plainer routes. Now each player's units go by their own gates.
