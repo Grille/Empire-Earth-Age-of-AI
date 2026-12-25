@@ -1198,7 +1198,7 @@ internal void rf_camera_frame(void) {
     else rf_wreck_frame(cam);   // on a dead unit's wreck: its look-at put there
     if (camera_fixed_view()) memcpy(g_cam_now, m, sizeof g_cam_now);
     else {
-        LONGLONG now = qpc_ticks();
+        LONGLONG now = pic_ticks();
         float b = camera_get_blend(cam), t;
         if (b != g_cam_blend_seen) {   // the step ran (or a new ride began)
             if (b < g_cam_blend_seen) g_cam_t = b;

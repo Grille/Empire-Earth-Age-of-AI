@@ -642,6 +642,14 @@ Findings 2026-10-12 (user report: 25 fps in a long game, window mode): in the us
 +0x47544). Not the cause: scaling into a smaller window, the FPS display, Alt+Enter switches. Test frame times
 vary 7-33 ms between and within runs in the same save - the slow state is not reproduced yet.
 - Autotest `present_every=N` presents only every Nth frame (to separate present cost from game cost).
+- `record <frames> [name] [fps <n>] [pan <dx> <dy>] [zoom <dz>] [steps | bare] [nodepth]`: the next presented frames into the
+  dump folder, `<name>_NNN.bmp` and `.csv`, `<name>.done` once written (engine/render_record.c; own renderer only). Without
+  `fps` the game goes on at its pace, at most 120 frames: what it really showed, late frames and all (`scripts/results/flicker.py`).
+  With `fps 60` for a video: each frame 1/60 s after the last by a clock of its own (game/pic_clock.c), the simulation's
+  steps due by then run first and are waited for - no lag shows, however slow the PC, up to 36000 frames; it takes as long
+  as it takes. The game's speed setting counts as in play. The csv's `step_ms` and `drawn_ms` are the game time of the newest
+  step and the one the units are drawn at. Measured 2026-12-25 (game ms a frame at speed 1.5): grand battle.ees 24.35 +- 0.004,
+  the pace as played 0 to 337; giga++.ees 24.2 +- 0.2.
 - `camtrace N`: the next N presented frames - frame time, camera movement, scroll steps in between (`# camtrace:`
   lines). Edge scrolling headless: `vmouse 1279 360` (the tests' 1280x720). 2026-10-12, AoC scrolling: 0 or 1 steps per frame of 0.285
   tiles each (every fifth frame none); with `[camera] smooth_scroll` one step per frame, 0.0285 tiles per ms of frame time.

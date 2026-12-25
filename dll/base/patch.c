@@ -41,6 +41,21 @@ internal int iat_hook(uintptr_t slot, const char *dll, const char *name, void *f
     VirtualProtect((void *)slot, 4, old, &old);
     return 1;
 }
+// a loaded DLL's import slot by the import's DLL and name, 0 none (the exe's own: game/api/exe.c exe_import_slot)
+internal uintptr_t module_import_slot(HMODULE m, const char *dll, const char *name) {
+    const uint8_t *b = (const uint8_t *)m;
+    if (!b) return 0;
+    const IMAGE_NT_HEADERS32 *nt = (const IMAGE_NT_HEADERS32 *)(b + ((const IMAGE_DOS_HEADER *)b)->e_lfanew);
+    const IMAGE_DATA_DIRECTORY *dir = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!dir->VirtualAddress) return 0;
+    for (const IMAGE_IMPORT_DESCRIPTOR *d = (const IMAGE_IMPORT_DESCRIPTOR *)(b + dir->VirtualAddress); d->Name; d++) {
+        if (lstrcmpiA((const char *)b + d->Name, dll) || !d->OriginalFirstThunk) continue;
+        const uint32_t *t = (const uint32_t *)(b + d->OriginalFirstThunk);
+        for (uint32_t i = 0; t[i]; i++)
+            if (!(t[i] & 0x80000000u) && !strcmp((const char *)b + t[i] + 2, name)) return (uintptr_t)(b + d->FirstThunk + i * 4);
+    }
+    return 0;
+}
 #else   // Linux/macOS have no retail exe to patch: no image read, every patch fails (the installers' "differs")
 internal void image_ranges(void) {}
 internal int patch_code32(uintptr_t at, uint32_t expected, uint32_t val) {

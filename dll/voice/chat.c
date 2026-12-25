@@ -615,6 +615,8 @@ internal uint32_t __thiscall hook_speed_key(eeuiemg_change_game_speed *ev, ee_ui
 internal long __thiscall hook_speed_wait(void *ev, unsigned long ms) {
     int k = g_speed_steps;
     ee_physics *phys = game_physics();
+    g_pclk.speed = k;
+    if (pic_clock_on() && pic_clock_hold()) return phys && physics_get_steps_granted(phys) ? 0 : ts_wait(ev, 1);   // a recording's time
     if (k <= 1 || !phys) return ts_wait(ev, ms);
     if (!physics_get_steps_granted(phys)) return ts_wait(ev, 1);
     static LONGLONG next;
@@ -635,6 +637,8 @@ internal long __thiscall hook_speed_wait(void *ev, unsigned long ms) {
 internal DWORD WINAPI hook_speed_send(DWORD n, const HANDLE *h, BOOL all, DWORD ms) {
     DWORD most = SPEED_TICK_MS / (DWORD)g_speed_steps;
     if (ms != INFINITE && g_speed_fast && ms > most) ms = most;
+    int made = pic_clock_on() && game_time();   // a recording's time: the next tick once the steps are used up
+    if (made) ms = 1;
     DWORD r = WaitForMultipleObjects(n, h, all, ms);
     if (r != WAIT_TIMEOUT || g_mp) return r;
     // In single player no tick while the last one's steps aren't used up (the player, 2026-11-09: "x10, x20 can queue steps far
@@ -656,7 +660,7 @@ internal DWORD WINAPI hook_speed_send(DWORD n, const HANDLE *h, BOOL all, DWORD 
         r = WaitForMultipleObjects(n, h, all, 1);
         if (r != WAIT_TIMEOUT) return r;
     }
-    if (!held || g_speed_steps > 1 || n != 3) return WAIT_TIMEOUT;   // above 2.5 its waits are cut short instead (above)
+    if (!held || made || g_speed_steps > 1 || n != 3) return WAIT_TIMEOUT;   // above 2.5 its waits are cut short instead (above)
     g_speed_held++;
     static DWORD told;
     static unsigned told_n;
@@ -682,5 +686,5 @@ internal void chat_install(void) {
     if (!patch_chat_line_draw_text(hook_chat_line_draw) && g_log) fprintf(g_log, "# chat: the chat line's hook FAILED\n");
     if (g_set.vanilla_compatible) return;   // the game's own speeds: its speed message's execution is every PC's
     if ((!patch_msg_game_speed(hook_speed_msg) || !patch_speed_key(hook_speed_key)) && g_log) fprintf(g_log, "# chat: the game speed keys' hooks FAILED\n");
-    if (!g_autotest && (!patch_sim_wait(hook_speed_wait) || !patch_send_wait(hook_speed_send)) && g_log) fprintf(g_log, "# chat: the fast speeds' hooks FAILED\n");   // a test has its own at both places (turbo)
+    if (!g_autotest && !(g_pclk.hooked = patch_sim_wait(hook_speed_wait) && patch_send_wait(hook_speed_send)) && g_log) fprintf(g_log, "# chat: the fast speeds' hooks FAILED\n");   // a test has its own at both places (turbo)
 }

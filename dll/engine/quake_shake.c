@@ -9,7 +9,7 @@
 #define QS_FADE_MS 120.0
 internal float g_qs_base[3];            // the look-at the shake took (the simulation thread)
 internal volatile float g_qs_off[2];    // the push of its last step, world x, y
-internal volatile LONGLONG g_qs_at;     // qpc_ticks of it
+internal volatile LONGLONG g_qs_at;     // pic_ticks of it
 internal int g_qs_on;
 internal void __thiscall hook_quake_look_at(ee_camera *cam, float t, float *out) {
     camera_look_at_blend(cam, t, out);
@@ -19,13 +19,13 @@ internal void __thiscall hook_quake_center(ee_camera *cam, float *at, char a, ch
     if (!g_qs_on || !g_rd_on) { camera_center(cam, at, a, b); return; }   // the game's own draw: its own shake
     g_qs_off[0] = at[0] - g_qs_base[0];
     g_qs_off[1] = at[1] - g_qs_base[1];
-    g_qs_at = qpc_ticks();
+    g_qs_at = pic_ticks();
 }
 // the frame's camera transformation (by rows, the eye in the fourth column) moved by the shake now
 internal void quake_shake_frame(float *m) {
     LONGLONG at = g_qs_at;
     if (!at) return;
-    double ms = (double)(qpc_ticks() - at) / (double)rd_qpc_ms(1);
+    double ms = (double)(pic_ticks() - at) / (double)rd_qpc_ms(1);
     if (ms >= QS_FADE_MS || ms < 0) { g_qs_at = 0; return; }
     float w = (float)(1.0 - ms / QS_FADE_MS);
     m[3] += g_qs_off[0] * w;

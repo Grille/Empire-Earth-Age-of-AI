@@ -14,9 +14,16 @@
 // and with it the game 19 - 24 s for 120 frames (the player's game, 2026-11-11: "game frezzes for several seconds"): now
 // each presented frame after the last maps one copy whose read back the frame before started (no wait for the card)
 // and hands its rows to a thread of its own that makes the file - REC_QUEUE at most waiting (15 MB each).
+// WITH fps N, IN STEP WITH THE GAME (the player 2026-12-25: "the games lag is sometimes visible, the recorder should sync with
+// the sim steps"): for a video. The frames above are whatever the game showed at its pace - to find what it does; one that
+// came late is in them. Here the time is made (game/pic_clock.c): each frame is 1/N s after the last, the steps due by then
+// run first (rec_sync, after a frame is shown), so neither a slow step nor a slow frame shows, at any load. Nothing has to
+// keep a pace, so each frame is read back and written before the next: no copies on the card, up to REC_SYNC_MAX of them.
+// The first two seconds aren't taken: the units' own clock (collect.c pt_clock) settles on the even steps in them.
 #ifdef _WIN32   // the own renderer's Direct3D 11 frames: Windows only (stand-ins at the end)
 #define REC_ROLES 11   // the shadow roles SH_NONE .. SH_TREE, and the game's shadows' decals (the farms' fields)
 #define REC_MAX 120
+#define REC_SYNC_MAX 36000   // with fps: ten minutes at 60
 internal struct {
     volatile LONG left;      // frames still to record (the pipe thread waits for 0)
     int n, depth, taken, written;
@@ -36,6 +43,10 @@ internal struct {
     ID3D11Texture2D *st;     // the copy being read back, into ...
     char st_path[MAX_PATH + 16];
     int st_depth;
+    volatile LONG sync;      // fps: the frames in step with the game (rec_sync), from the record on until its last
+    double fps;
+    int lead;                // the frames before the first taken
+    LONG late;               // the frames that went without their steps
 } g_rec;
 
 // THE WRITER: the rows read back into files, on a thread of its own
@@ -57,7 +68,10 @@ internal struct {
 internal void rec_write_item(const rec_item *it) {
     FILE *f = os_fopen(it->path, it->done ? "w" : "wb");
     if (!f) return;
-    if (it->done) fprintf(f, "%d of %d frames taken, %d written\n", g_rec.taken, g_rec.n, g_rec.written);
+    if (it->done) {
+        fprintf(f, "%d of %d frames taken, %d written\n", g_rec.taken, g_rec.n, g_rec.written);
+        if (g_rec.late) fprintf(f, "%ld without the steps due (none came in %d s)\n", (long)g_rec.late, PC_STEP_MS / 1000);
+    }
     else if (it->depth) fwrite(it->rows, (size_t)it->w * 4, it->h, f);
     else {
         int w = (int)it->w, h = (int)it->h, stride = (w * 3 + 3) & ~3;
@@ -145,10 +159,62 @@ internal ID3D11Texture2D *rec_copy(ID3D11Texture2D *src, DXGI_FORMAT fmt) {
     return t;
 }
 
+// a copy's own to read back from, the copying under way; NULL: none to be had
+internal ID3D11Texture2D *rec_staging(ID3D11Texture2D *t) {
+    D3D11_TEXTURE2D_DESC td = { 0 };
+    ID3D11Texture2D_GetDesc(t, &td);
+    td.Usage = D3D11_USAGE_STAGING; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ID3D11Texture2D *st = NULL;
+    if (FAILED(ID3D11Device_CreateTexture2D(g_d3d.dev, &td, NULL, &st))) return NULL;
+    ID3D11DeviceContext_CopyResource(g_d3d.ctx, (ID3D11Resource *)st, (ID3D11Resource *)t);
+    return st;
+}
+// a mapped copy's rows to the writer, and unmapped; 0: no memory, no writer
+internal int rec_hand(ID3D11Texture2D *st, const D3D11_MAPPED_SUBRESOURCE *ms, const char *path, int depth) {
+    D3D11_TEXTURE2D_DESC td = { 0 };
+    ID3D11Texture2D_GetDesc(st, &td);
+    rec_item *it = calloc(1, sizeof *it);
+    uint8_t *rows = it ? malloc((size_t)td.Width * 4 * td.Height) : NULL;
+    int ok = 0;
+    if (rows) {
+        for (UINT y = 0; y < td.Height; y++) memcpy(rows + (size_t)y * td.Width * 4, (const uint8_t *)ms->pData + (size_t)y * ms->RowPitch, (size_t)td.Width * 4);
+        lstrcpynA(it->path, path, sizeof it->path);
+        it->depth = depth; it->w = td.Width; it->h = td.Height; it->rows = rows;
+        ok = rec_queue(it);
+    }
+    if (!ok) { free(rows); free(it); }
+    ID3D11DeviceContext_Unmap(g_d3d.ctx, (ID3D11Resource *)st, 0);
+    return ok;
+}
+// with fps: a copy (released here) read back and handed to the writer at once, both waited for; 0: it failed
+internal int rec_now(ID3D11Texture2D *t, int i, int depth) {
+    if (!t) return 0;
+    char path[MAX_PATH + 16];
+    snprintf(path, sizeof path, "%s_%03d.%s", g_rec.base, i, depth ? "depth" : "bmp");
+    ID3D11Texture2D *st = rec_staging(t);
+    D3D11_MAPPED_SUBRESOURCE ms;
+    while (g_rw.queued >= REC_QUEUE) Sleep(1);
+    int ok = st && SUCCEEDED(ID3D11DeviceContext_Map(g_d3d.ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms)) && rec_hand(st, &ms, path, depth);
+    if (st) st->lpVtbl->Release(st);
+    t->lpVtbl->Release(t);
+    return ok;
+}
+// all handed over: the end, for whoever waits for the files - the writer's, after the last of them
+#define REC_HANDED (2 * REC_MAX + 1)   // g_rec.next once all is with the writer
+internal void rec_done(void) {
+    rec_item *it = calloc(1, sizeof *it);
+    if (it) {
+        snprintf(it->path, sizeof it->path, "%s.done", g_rec.base);
+        it->done = 1;
+        if (rec_queue(it)) { g_rec.next = REC_HANDED; return; }
+        free(it);
+    }
+    InterlockedExchange(&g_rec.writing, 0);
+}
+
 // a presented frame while the frames taken are written: the copy whose read back the frame before started mapped (not
 // waited for: still on the card, the next frame tries again) and its rows to the writer, the next copy's read back started;
 // after the last <name>.done (the picture B8G8R8A8 as a 24-bit BMP, the depth R32_FLOAT raw, rows top down)
-#define REC_HANDED (2 * REC_MAX + 1)   // g_rec.next once all is with the writer
 internal void rec_flush_frame(void) {
     if (!g_rec.writing || g_rec.next == REC_HANDED) return;
     ID3D11DeviceContext *x = g_d3d.ctx;
@@ -157,19 +223,7 @@ internal void rec_flush_frame(void) {
         D3D11_MAPPED_SUBRESOURCE ms;
         HRESULT hr = ID3D11DeviceContext_Map(x, (ID3D11Resource *)g_rec.st, 0, D3D11_MAP_READ, D3D11_MAP_FLAG_DO_NOT_WAIT, &ms);
         if (hr == DXGI_ERROR_WAS_STILL_DRAWING) return;
-        if (SUCCEEDED(hr)) {
-            D3D11_TEXTURE2D_DESC td = { 0 };
-            ID3D11Texture2D_GetDesc(g_rec.st, &td);
-            rec_item *it = calloc(1, sizeof *it);
-            uint8_t *rows = it ? malloc((size_t)td.Width * 4 * td.Height) : NULL;
-            if (rows) {
-                for (UINT y = 0; y < td.Height; y++) memcpy(rows + (size_t)y * td.Width * 4, (const uint8_t *)ms.pData + (size_t)y * ms.RowPitch, (size_t)td.Width * 4);
-                lstrcpynA(it->path, g_rec.st_path, sizeof it->path);
-                it->depth = g_rec.st_depth; it->w = td.Width; it->h = td.Height; it->rows = rows;
-                if (!rec_queue(it)) { free(rows); free(it); }
-            } else free(it);
-            ID3D11DeviceContext_Unmap(x, (ID3D11Resource *)g_rec.st, 0);
-        }
+        if (SUCCEEDED(hr)) rec_hand(g_rec.st, &ms, g_rec.st_path, g_rec.st_depth);
         g_rec.st->lpVtbl->Release(g_rec.st);
         g_rec.st = NULL;
     }
@@ -178,42 +232,34 @@ internal void rec_flush_frame(void) {
         ID3D11Texture2D **t = depth ? &g_rec.dep[i] : &g_rec.pic[i];
         g_rec.next++;
         if (!*t) continue;
-        D3D11_TEXTURE2D_DESC td = { 0 };
-        ID3D11Texture2D_GetDesc(*t, &td);
-        td.Usage = D3D11_USAGE_STAGING; td.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-        if (SUCCEEDED(ID3D11Device_CreateTexture2D(g_d3d.dev, &td, NULL, &g_rec.st))) {
-            ID3D11DeviceContext_CopyResource(x, (ID3D11Resource *)g_rec.st, (ID3D11Resource *)*t);
+        g_rec.st = rec_staging(*t);
+        if (g_rec.st) {
             snprintf(g_rec.st_path, sizeof g_rec.st_path, "%s_%03d.%s", g_rec.base, i, depth ? "depth" : "bmp");
             g_rec.st_depth = depth;
-        } else g_rec.st = NULL;
+        }
         (*t)->lpVtbl->Release(*t);
         *t = NULL;
     }
-    if (!g_rec.st && g_rec.next >= 2 * g_rec.taken) {   // all handed over: the end, for whoever waits for the files
-        rec_item *it = calloc(1, sizeof *it);
-        if (it) {
-            snprintf(it->path, sizeof it->path, "%s.done", g_rec.base);
-            it->done = 1;
-            if (rec_queue(it)) { g_rec.next = REC_HANDED; return; }   // the writer ends the writing
-            free(it);
-        }
-        InterlockedExchange(&g_rec.writing, 0);
-    }
+    if (!g_rec.st && g_rec.next >= 2 * g_rec.taken) rec_done();
 }
 
+internal float g_cp_clock;      // collect_copy.c, included after this file: the newest step's game time
+internal double g_pt_show_ms;   // collect.c: the game time the units are drawn at
 // a presented frame (render_present, its list drawn): recorded while frames are left, the counts started over
 internal void rec_frame(rd_surface *s) {
-    if (g_rec.left > 0 && g_rec.csv) {
+    if (g_rec.left > 0 && g_rec.csv && g_rec.lead > 0) g_rec.lead--;
+    else if (g_rec.left > 0 && g_rec.csv) {
         int i = g_rec.n - (int)g_rec.left, w = (int)s->desc.dwWidth, h = (int)s->desc.dwHeight;
-        g_rec.pic[i] = s->tex ? rec_copy(s->tex, 0) : NULL;
-        g_rec.dep[i] = g_rec.depth && s->zbuf && s->zbuf->tex ? rec_copy(s->zbuf->tex, DXGI_FORMAT_R32_FLOAT) : NULL;
-        int pic = g_rec.pic[i] != NULL, dep = g_rec.dep[i] != NULL;
+        ID3D11Texture2D *p = s->tex ? rec_copy(s->tex, 0) : NULL;
+        ID3D11Texture2D *d = g_rec.depth && s->zbuf && s->zbuf->tex ? rec_copy(s->zbuf->tex, DXGI_FORMAT_R32_FLOAT) : NULL;
+        int pic = p != NULL, dep = d != NULL;
+        if (g_rec.sync) pic = rec_now(p, i, 0), dep = rec_now(d, i, 1);
+        else g_rec.pic[i] = p, g_rec.dep[i] = d;
         g_rec.taken = i + 1;
-        LARGE_INTEGER now, f;
-        QueryPerformanceCounter(&now);
-        QueryPerformanceFrequency(&f);
+        LONGLONG now = pic_ticks();
+        if (!i && g_rec.sync) g_rec.t0 = now;
         FILE *c = g_rec.csv;
-        fprintf(c, "%d,%.1f,%d,%d,%d,%d,%.1f,%.1f,%.1f,%.1f", i, (double)(now.QuadPart - g_rec.t0) * 1000.0 / (double)f.QuadPart,
+        fprintf(c, "%d,%.1f,%d,%d,%d,%d,%.1f,%.1f,%.1f,%.1f", i, (double)(now - g_rec.t0) / pclk_per_ms(),
                 w, h, pic, dep, (double)g_rd3.scene_port.TopLeftX, (double)g_rd3.scene_port.TopLeftY,
                 (double)g_rd3.scene_port.Width, (double)g_rd3.scene_port.Height);
         // the camera the picture has: the map's is the last update's, each draw moved to the camera's place now
@@ -233,7 +279,7 @@ internal void rec_frame(rd_surface *s) {
         for (int k = 0; k < 3; k++) fprintf(c, ",%.4f", (double)g_sh.last_hi[k]);
         for (int k = 0; k < 16; k++) fprintf(c, ",%.9g", (double)g_sh.shm[k]);
         for (int k = 0; k < REC_ROLES; k++) fprintf(c, ",%d,%d", g_rec.draws[k], g_rec.verts[k]);
-        fputc('\n', c);
+        fprintf(c, ",%.3f,%.3f\n", (double)g_cp_clock, g_pt_show_ms);   // the steps' game time, the units' as they are drawn
         if (g_rec.pan[0] != 0 || g_rec.pan[1] != 0) camera_pan(g_rec.pan[0], g_rec.pan[1]);
         if (g_rec.zoom != 0) {   // as a notch of the wheel: there at once, on this thread (camera.c wheel_frame), in and out
             ee_camera *cam = game_camera();
@@ -248,6 +294,7 @@ internal void rec_frame(rd_surface *s) {
             g_rec.next = 0;
             g_rec.st = NULL;
             InterlockedExchange(&g_rec.writing, 1);
+            if (g_rec.sync) g_rec.late = g_pclk.late, rec_done();
         }
         InterlockedDecrement(&g_rec.left);
     } else rec_flush_frame();
@@ -257,12 +304,22 @@ internal void rec_frame(rd_surface *s) {
     memset(g_rec.verts, 0, sizeof g_rec.verts);
 }
 
-// record <frames 3..120> [name] [pan <dx> <dy>] [zoom <dz>] [steps | bare] [nodepth]: the next frames into the dump folder (above), the
-// reply once they are written
+// with fps: after each shown frame (display.c hook_show_scene, no lock held - the steps need the renderer's), the game
+// brought to the next one's time; with the last taken the real time again
+internal void rec_sync(void) {
+    if (!g_rec.sync) return;
+    if (g_rec.left <= 0) { pic_clock_end(); g_rec.sync = 0; return; }
+    if (!pic_clock_on()) pic_clock_start();
+    pic_clock_picture(1000.0 / g_rec.fps);
+}
+
+// record <frames 3..120> [name] [fps <n>] [pan <dx> <dy>] [zoom <dz>] [steps | bare] [nodepth]: the next frames into the dump
+// folder (above); with fps up to REC_SYNC_MAX of them, the game in step with them
 internal void cmd_record(char *out, const char *args) {
     char copy[256], name[64] = "rec";
     int n = 0, depth = 1, steps = 0;
     float pan[2] = { 0, 0 }, zoom = 0;
+    double fps = 0;
     lstrcpynA(copy, args, sizeof copy);
     char *t = strtok(copy, " ");
     if (t) n = atoi(t);
@@ -279,11 +336,19 @@ internal void cmd_record(char *out, const char *args) {
             char *z = strtok(NULL, " "), *ez = NULL;
             if (z) zoom = strtof(z, &ez);
             if (!z || *ez) { n = 0; break; }
+        } else if (!strcmp(t, "fps")) {
+            char *v = strtok(NULL, " "), *ev = NULL;
+            if (v) fps = strtod(v, &ev);
+            if (!v || *ev || !(fps >= 1 && fps <= 1000)) { n = 0; break; }
         } else lstrcpynA(name, t, sizeof name);
     }
-    if (n < 3 || n > REC_MAX) { REPLY("error: usage: record <frames 3..120> [name] [pan <dx> <dy>] [zoom <dz>] [steps | bare] [nodepth]\n"); return; }
+    if (n < 3 || n > (fps > 0 ? REC_SYNC_MAX : REC_MAX) || (fps > 0 && steps)) {
+        REPLY("error: usage: record <frames 3..%d, with fps ..%d> [name] [fps <n>] [pan <dx> <dy>] [zoom <dz>] [steps | bare (not with fps)] [nodepth]\n", REC_MAX, REC_SYNC_MAX);
+        return;
+    }
     if (!g_rd_on) { REPLY("error: the recording needs the own renderer ([display] renderer = own)\n"); return; }
-    if (g_rec.left > 0 || g_rec.writing) { REPLY("error: a recording is under way (or its files are being written)\n"); return; }
+    if (fps > 0 && *pic_clock_ready()) { REPLY("error: no recording in step with the game: %s\n", pic_clock_ready()); return; }
+    if (g_rec.left > 0 || g_rec.writing || g_rec.sync) { REPLY("error: a recording is under way (or its files are being written)\n"); return; }
     CreateDirectoryA(g_dump_dir, NULL);
     char dir[MAX_PATH], path[MAX_PATH + 16];
     DWORD dn = GetFullPathNameA(g_dump_dir, sizeof dir, dir, NULL);
@@ -302,9 +367,7 @@ internal void cmd_record(char *out, const char *args) {
     for (int k = 0; k < 16; k++) fprintf(c, ",shm%d", k);
     static const char *const roles[REC_ROLES] = { "none", "receive", "cast", "tint", "decal", "blob", "water", "away", "gone", "tree", "fields" };
     for (int k = 0; k < REC_ROLES; k++) fprintf(c, ",%s_draws,%s_verts", roles[k], roles[k]);
-    fputc('\n', c);
-    LARGE_INTEGER t0;
-    QueryPerformanceCounter(&t0);
+    fprintf(c, ",step_ms,drawn_ms\n");
     RD_LOCK();
     g_rec.n = n;
     g_rec.depth = depth;
@@ -313,18 +376,23 @@ internal void cmd_record(char *out, const char *args) {
     g_rec.pan[0] = pan[0]; g_rec.pan[1] = pan[1];
     g_rec.zoom = zoom;
     g_rec.csv = c;
-    g_rec.t0 = t0.QuadPart;
+    g_rec.t0 = pic_ticks();
+    g_rec.fps = fps;
+    g_rec.lead = (int)(2 * fps);
+    g_rec.late = 0;
+    g_rec.sync = fps > 0;
     g_rec.taken = g_rec.written = 0;
     g_rec.left = n;
     RD_UNLOCK();
     // not waited for: the pipe's commands run on the game's thread, and waiting there held the simulation for the
     // whole recording - the frames drawn on, the game standing still (the player, 2026-11-06: "does recording pause
     // the game?"; the flicker they saw is only there while it runs). <name>.done says when the files are written.
-    REPLY("ok: recording %d frames into %s_000.bmp ... and %s.csv; %s.done once they are written (a frame each, the game goes on)\n",
-          n, g_rec.base, g_rec.base, g_rec.base);
+    REPLY("ok: recording %d frames into %s_000.bmp ... and %s.csv; %s.done once they are written (%s)\n",
+          n, g_rec.base, g_rec.base, g_rec.base, fps > 0 ? "the game in step with them" : "a frame each, the game goes on");
 }
 #else   // Linux, macOS: no own renderer, so no frames to record (the pipe's answer is Windows' without it)
 internal int rec_busy(void) { return 0; }
+internal void rec_sync(void) { }
 internal void cmd_record(char *out, const char *args) {
     (void)args;
     REPLY("error: the recording needs the own renderer ([display] renderer = own)\n");

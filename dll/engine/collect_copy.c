@@ -789,7 +789,7 @@ internal int cp_fits(const uc_copy *c, ee_map *map, ee_player *pl, int x0, int y
 // lock): the steps' copy of the frame's last view and UC_MARGIN round it, else the copy stale
 internal void collect_copy_written(uintptr_t ret) {
     if (!g_cp_on || !g_cp_cs_ok) return;
-    if (ret == (uintptr_t)engine_display_step_write_return_at()) cp_clock_moved(qpc_ticks());
+    if (ret == (uintptr_t)engine_display_step_write_return_at()) cp_clock_moved(pic_ticks());
     ee_map *map = game_map();
     if (ret != (uintptr_t)engine_display_step_write_return_at() || !g_cp_view[4] || !map || map != g_cp_view_map) {
         os_atomic_xchg(&g_cp_stale, 1);
@@ -808,6 +808,7 @@ internal void collect_copy_written(uintptr_t ret) {
                      g_cp_view[2] + UC_MARGIN, g_cp_view[3] + UC_MARGIN, 1);
     LONGLONG t1 = qpc_ticks();
     g_cp_step_qpc += t1 - t0;
+    t1 = pic_ticks();
     g_cp[i].at = t1;
     g_cp[i].dt = g_cp_last_at && t1 - g_cp_last_at < rd_qpc_ms(UC_SMOOTH_MAX_MS) ? t1 - g_cp_last_at : 0;   // none after a pause
     g_cp_last_at = t1;

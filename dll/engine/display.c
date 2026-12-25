@@ -727,6 +727,7 @@ internal void frame_stats(ee_rasterizer *ras, unsigned screen) {
 #include "display_diag.c"
 
 internal int rec_busy(void);   // render_record.c: the pipe's record takes frames now
+internal void rec_sync(void);  // ... and has the game keep step with them
 internal LONGLONG g_show_qpc;   // QPC: the last frame's show began (the render profile's slow)
 internal int __thiscall hook_show_scene(void *ras, unsigned screen) {
     { LARGE_INTEGER q; QueryPerformanceCounter(&q); g_show_qpc = q.QuadPart; }
@@ -742,7 +743,7 @@ internal int __thiscall hook_show_scene(void *ras, unsigned screen) {
     // every frame (the frames' pacing is what a camtrace is for).
     if (g_headless && !g_shot_req && !rec_busy() && !g_ct_left)
         for (int i = 0; i < 20 && !g_shot_req; i++) Sleep(10);
-    if (g_fullscreen) return g_show[DISPLAY_DLL(ras)].show(ras, screen);
+    if (g_fullscreen) { int r = g_show[DISPLAY_DLL(ras)].show(ras, screen); rec_sync(); return r; }
     // windowed: the original is not called. Its Blt to the emulated primary at the window's screen position is
     // rejected while the back buffer is larger than that 1024x768 surface, but at 1024x768 (scenario editor) the
     // rect only overhangs by the title bar height and the copy runs past the end of the surface (crash in DDRAW.dll).
@@ -751,7 +752,9 @@ internal int __thiscall hook_show_scene(void *ras, unsigned screen) {
     static unsigned skip_n;   // autotest present_every=N: diagnostics, present only every Nth frame
     if (g_present_every > 1 && ++skip_n % (unsigned)g_present_every) return 0;
     if (g_diag && (g_present_frames & 63) == 0) sample_back(ras, screen);
-    return present_to_window(ras, screen) ? 0 : 1;
+    int shown = present_to_window(ras, screen);
+    rec_sync();
+    return shown ? 0 : 1;
 }
 
 internal int __thiscall hook_set_mode(void *scr, unsigned mode) {

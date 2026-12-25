@@ -42,6 +42,7 @@ struct ustring;
 #include "game/neutral.c"    // the neutral stance: the game's 0 without an ally's privileges
 #include "game/tech.c"      // a tech node's children (kept differently by build)
 #include "game/random.c"
+#include "game/pic_clock.c"   // the time of what is drawn: the real one, or made picture by picture for a recording
 #include "voice/say.h"   // the AI's door to what it says (voice/)
 
 

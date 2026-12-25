@@ -1335,7 +1335,7 @@ internal double rg_water_ms(double real_ms) {
     if (!g_set.water_game_time) return real_ms;
     if (game_paused()) return 0;
     float r = g_cp_rate;
-    if (!(r > 0.0f) || !g_cp_clock_at || qpc_ticks() - g_cp_clock_at > rd_qpc_ms(1000)) r = *game_speed_var();
+    if (!(r > 0.0f) || !g_cp_clock_at || pic_ticks() - g_cp_clock_at > rd_qpc_ms(1000)) r = *game_speed_var();
     return r > 0.0f && r < 100.0f ? real_ms * (double)r : real_ms;
 }
 // the group whose texture the water's group 0 is drawn with now (+ j for group j, round the groups)
@@ -1361,7 +1361,7 @@ internal float rg_water_blend(void) {
     if (g_set.water_game_time) a = g_rg.wms / (double)per, a -= floor(a);
     else {
         unsigned f = mesh_water_frame(g_rg.mesh);
-        LONGLONG now = qpc_ticks();
+        LONGLONG now = pic_ticks();
         if (f != g_rg.wf_seen || !g_rg.wf_at) g_rg.wf_seen = f, g_rg.wf_at = now;
         a = (double)(now - g_rg.wf_at) / (double)rd_qpc_ms(1) / (double)per;
     }
@@ -1603,7 +1603,7 @@ internal void rg_draw_now(int water, int again) {
     const float *ws = (const float *)((const uint8_t *)g_rg.ras + 0x40);   // the movement's speed, the surface's strength, the seabed's
     if (!water) {
         if (again != 2) rg_fow();
-        LONGLONG now = qpc_ticks();
+        LONGLONG now = pic_ticks();
         if (g_rg.at) {
             double ms = rg_water_ms((double)(now - g_rg.at) * 1000.0 / (double)rd_qpc_ms(1000));
             g_rg.phase = fmod(g_rg.phase + (double)ws[0] * ms / 1000.0, 6.283185307179586 * 1024.0);

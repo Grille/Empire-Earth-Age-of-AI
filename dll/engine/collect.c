@@ -127,14 +127,12 @@ typedef struct { ee_unit *u; int32_t serial; float off; } uf_e;
 internal uf_e g_uf[UF_UNITS];
 internal uint32_t g_uf_gen;     // the walk the ease's time was taken for
 internal float g_uf_k;          // this walk's share of the way to the target (from the real time since the last)
-internal LARGE_INTEGER g_uf_at;
+internal LONGLONG g_uf_at;
 internal void uc_face_travel(const float *now, float *t, const uc_obj *o) {
     if (!g_set.units_face_travel || !o->has_was || o->rotting || o->dead || o->foundation) return;
     if (g_uf_gen != g_uc_walk_gen) {   // the walk's first: its share of the ease
-        LARGE_INTEGER q, f;
-        os_perf_count(&q);
-        os_perf_freq(&f);
-        float dt = g_uf_at.QuadPart ? (float)((double)(q.QuadPart - g_uf_at.QuadPart) / (double)f.QuadPart) : 0.0f;
+        LONGLONG q = pic_ticks();
+        float dt = g_uf_at ? (float)((double)(q - g_uf_at) / (double)rd_qpc_ms(1000)) : 0.0f;
         if (dt > 0.25f) dt = 0.25f;
         g_uf_k = 1.0f - expf(-dt / UF_EASE_S);
         g_uf_at = q;
@@ -289,7 +287,7 @@ internal void pt_clock(void) {   // once a frame
     double newest = g_cp_clock, step = g_cp_step_ms, rate = g_cp_rate;
     LONGLONG at = g_cp_clock_at;
     os_lock_leave(&g_cp_cs);
-    LONGLONG now = qpc_ticks();
+    LONGLONG now = pic_ticks();
     double per_ms = (double)rd_qpc_ms(1), aim = newest + (double)(now - at) / per_ms * rate - 1.5 * step, t = g_pt_show_ms;
     if (!at || !(rate > 0.0) || !(step > 0.0)) t = -1.0;
     else if (t < 0.0 || fabs(aim - t) > 6.0 * step + 100.0) t = aim;   // the first, or the time gone elsewhere (a load)

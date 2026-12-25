@@ -874,6 +874,7 @@ internal long __thiscall hook_sim_wait(void *ev, unsigned long ms) {
     // only while steps are granted: otherwise a real (short) wait, so the client, server and pathfinding threads
     // the simulation waits for get the CPU instead of a spinning loop
     ee_physics *phys = game_physics();
+    if (pic_clock_on() && pic_clock_hold()) return phys && physics_get_steps_granted(phys) ? 0 : ts_wait(ev, 1);   // a recording's time
     if (g_turbo && phys && physics_get_steps_granted(phys)) return 0;
     return ts_wait(ev, g_turbo ? 1 : ms);
 }
@@ -989,8 +990,10 @@ internal void step_samples_log(void) {
 // The rest (turbo's step flag, the slow step's samples, the step's time, the sync trace) only with the test tools.
 internal void __thiscall hook_phys_step(ee_physics *phys) {
     gate_chains_check();
+    pic_clock_step(phys, 0);
     if (!g_step_tools) {
         physics_step(phys);
+        pic_clock_step(phys, 1);
         if (g_step_after) g_step_after(phys);
         return;
     }
@@ -1008,6 +1011,7 @@ internal void __thiscall hook_phys_step(ee_physics *phys) {
         os_perf_freq(&fq);
         do os_perf_count(&n); while ((double)(n.QuadPart - t0.QuadPart) * 1000.0 / (double)fq.QuadPart < g_step_load_ms);
     }
+    pic_clock_step(phys, 1);
     os_atomic_xchg(&g_in_step, 0);
     os_perf_count(&t1);
     os_perf_freq(&f);
@@ -1035,7 +1039,7 @@ internal int sim_started(void) { ee_physics *phys = game_physics(); return phys 
 #ifdef _WIN32
 internal DWORD WINAPI hook_send_wait(DWORD n, const HANDLE *h, BOOL all, DWORD ms) {
     if (!sim_started()) return WaitForMultipleObjects(n, h, all, ms);   // the game's own wait till the simulation runs
-    if (!g_turbo || !game_time()) {
+    if (!(g_turbo || pic_clock_on()) || !game_time()) {   // (a recording's time: as turbo, the steps held by the picture)
         // turbo off (or switched off over the pipe): the real wait, in slices so "turbo 1" takes effect at once
         DWORD t0 = GetTickCount();
         for (;;) {
@@ -1046,7 +1050,7 @@ internal DWORD WINAPI hook_send_wait(DWORD n, const HANDLE *h, BOOL all, DWORD m
                 if (!game_time()) return r;
                 break;   // the tick is due: as with turbo
             }
-            if (g_turbo && game_time()) break;
+            if ((g_turbo || pic_clock_on()) && game_time()) break;
         }
     }
     DWORD since = 0;   // when the simulation was drained but a message not in the list yet
@@ -1273,6 +1277,7 @@ internal void ctl_start(int pipe) {
         g_turbo = g_auto.turbo;
         g_step_tools = 1;
         int a = patch_sim_wait(hook_sim_wait), b = patch_send_wait(hook_send_wait);
+        g_pclk.hooked = a && b;
         ctl_log("turbo hooks: sim wait %s, tick send %s; turbo %d", a ? "ok" : "FAILED", b ? "ok" : "FAILED", g_turbo);
     }
     g_req.done = os_event_new(TRUE, FALSE);
