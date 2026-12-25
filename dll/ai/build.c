@@ -1304,6 +1304,10 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     // losses +12.0 (9.9), razed +0.2 (0.5). More ground held for more fighting: ON. (Its first run took the idle ones
     // from freec, which holds gatherers only: it never fired, and its numbers - soldiers +4.6, citizens off the home
     // island 23.9 against 17.6 - are what the noise of these 24 games looks like.)
+    // ENEMIES ONLY (the player 2026-12-25: "temur is coming in my territory and is building towers, we are at peace"):
+    // the territory's buildings are those of players it is at war with (tbld), not a neighbour's at peace (ebld has them
+    // too: one idle citizen beside them was enough, five towers in 47 minutes) - and nothing is laid on such a
+    // neighbour's ground, an enemy near or not (territories.c A NEIGHBOUR'S GROUND)
     if (nidle) {
         static ee_unit **hc;
         static unsigned *hl;
@@ -1312,7 +1316,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             ee_unit *u = idlec[k];
             ivec2 q = unit_get_tile(u);
             unsigned r = ter_near(q.x, q.y);
-            int hot = raiders_known(pl, q, BD_HOLD_R) || (r < (unsigned)s->n && !g_ter.t[r].water && (s->t[r].ebld > 0 || s->t[r].foe > 0));
+            int hot = raiders_known(pl, q, BD_HOLD_R) || (r < (unsigned)s->n && !g_ter.t[r].water && (s->t[r].tbld > 0 || s->t[r].foe > 0));
             if (hot && area_id(q, 2) && list_room(hc, nh + 1) && list_room(hl, nh + 1)) { hl[nh] = area_id(q, 2); hc[nh++] = u; }
         }
         unsigned land = 0;
@@ -1345,7 +1349,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     for (int dx = -d; dx <= d && at.x < 0; dx++)
                         for (int dy = -d; dy <= d; dy += (abs(dx) == d ? 1 : 2 * d)) {
                             ivec2 q = iv2(m.x + dx, m.y + dy);
-                            if (area_id(q, 2) != land || area_id(q, 1) || wk_danger(idx, q) || tv_ally_site(idx, q) || !can_place_open(pl, type, q)) continue;   // territories.c AN ALLY'S MINES
+                            if (area_id(q, 2) != land || area_id(q, 1) || wk_danger(idx, q) || tv_ally_site(idx, q) || tv_neighbours_at(idx, q) || !can_place_open(pl, type, q)) continue;   // territories.c AN ALLY'S MINES, A NEIGHBOUR'S GROUND
                             at = q;
                             break;
                         }

@@ -170,6 +170,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   they keep working on it as long as there is food left and no other animal is near.
 - **A script's `spawn` over the map's edge:** a building that a script put down with a part of its ground past the map's edge
   crashed the game later, when it was repaired or destroyed. `spawn` refuses such a place now.
+- **No towers on a neighbour's land in peace:** computer players took the buildings of a neighbour at peace for an enemy's,
+  and their idle citizens put towers beside them, even on the neighbour's own land. Now only an enemy's count.
 
 ### For modders (.eeai files)
 
