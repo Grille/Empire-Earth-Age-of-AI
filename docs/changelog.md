@@ -172,6 +172,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   crashed the game later, when it was repaired or destroyed. `spawn` refuses such a place now.
 - **No towers on a neighbour's land in peace:** computer players took the buildings of a neighbour at peace for an enemy's,
   and their idle citizens put towers beside them, even on the neighbour's own land. Now only an enemy's count.
+- **Formation spots moved off buildings stay behind the front, close together:** where buildings, trees or water take
+  part of a formation's place, the soldiers whose spots lie there get others. Those could lie ahead of the point you
+  sent the formation to, before the arrow you drag for its facing, and they stood a tile apart. Now none is placed
+  further forward than the formation's front row, and they stand as close as the rest of the formation, beside and
+  behind it.
 
 ### For modders (.eeai files)
 

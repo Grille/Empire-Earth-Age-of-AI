@@ -3029,11 +3029,18 @@ internal void groupmove_new_game(void) {
 // clicked point's: what its unit type may enter and reaches from there inside the layout's box - the point itself
 // not such ground, or not of the land or the sea the units are on (the game's areas: an islet in the pond, a lake
 // on the island), from the nearest tile that is - not the yard behind the wall beside it. A spot off that ground
-// moves to a tile's middle on it that no other spot is nearer to than FO_FIT_GAP of the two units' widths: the
+// moves to a place on it that no other spot is nearer to than FO_FIT_GAP of the two units' widths: the
 // nearest, each tile of the way there from the spots that fit counted as a tile further (by the distance alone half
-// the howitzers took the pond's far shore, 10 tiles round it from their formation); a ship's a hull's radius off
-// the shore where it can be (each tile nearer costs as two further away). By the units' order in the group and the
-// map alone: the same on every PC. Its place in the march follows (the offsets are the spots'). No such ground
+// the howitzers took the pond's far shore, 10 tiles round it from their formation). A land unit's place is one of
+// its formation's own grid - its spot moved by whole widths of its along the rows and the ranks, its body clear of
+// the tiles it can't enter - so the moved ones stand as close as the formation does (the player, 2026-12-26: "it
+// could be packed tighter, it wastes lots of space now" - a tile's middle each, they stood a tile apart, twice the
+// ground of a line of infantry); a ship's a tile's middle, a hull's radius off the shore where it can be (each tile
+// nearer costs as two further away). And none further forward than the formation's front as laid out - the clicked
+// point, where the drag's arrow starts (the player: "it should never end up before the direction drag arrow, there
+// is usually a reason why they are only ordered so far"; a circle has no front): the ground itself taken from behind
+// that line where there is some, a spot with no place behind it left as laid out. By the units' order in the group
+// and the map alone: the same on every PC. Its place in the march follows (the offsets are the spots'). No such ground
 // within FO_FIT_R of the point: as laid out (the game's business, as before)
 #define FO_FIT_BOX 128     // tiles: the layout's box with its margin, at most (a wider one keeps its spots)
 #define FO_FIT_R 12        // tiles: as far as a spot moves, at most
@@ -3061,7 +3068,7 @@ internal void fo_fit_flood(uint8_t *mark, uint16_t *queue, int n, uint8_t v, int
         }
     }
 }
-internal int fo_spots_fit(int n, vec2 c) {
+internal int fo_spots_fit(int n, vec2 c, vec2 fwd, int circle) {
     static uint8_t ground[FO_FIT_BOX * FO_FIT_BOX], way[FO_FIT_BOX * FO_FIT_BOX], bad[FO_MAX];
     static uint16_t queue[FO_FIT_BOX * FO_FIT_BOX];
     ee_map *map = game_map();
@@ -3078,6 +3085,14 @@ internal int fo_spots_fit(int n, vec2 c) {
     x0 = x0 < 0 ? 0 : x0; y0 = y0 < 0 ? 0 : y0; x1 = x1 >= size ? size - 1 : x1; y1 = y1 >= size ? size - 1 : y1;
     int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
     if (bw <= 0 || bh <= 0 || bw > FO_FIT_BOX || bh > FO_FIT_BOX) return 0;
+    // the front: as far forward as the layout's foremost spot (its front row, on the clicked point)
+    vec2 right = v2(fwd.y, -fwd.x);
+    float front = 1e9f;
+    if (!circle) {
+        front = -1e9f;
+        for (int i = 0; i < n; i++) { float d = vec2_dot(vec2_sub(g_fo[i].at, c), fwd); if (d > front) front = d; }
+        front += 0.01f;
+    }
     #define FO_FIT_AT(p) (((int)floorf((p).y) - y0) * bw + (int)floorf((p).x) - x0)
     ee_unit_type *seen[FO_FIT_TYPES];
     for (int i = 0; i < n; i++) {
@@ -3099,14 +3114,17 @@ internal int fo_spots_fit(int n, vec2 c) {
         int akind = g_sr_ship == 1 ? 1 : g_sr_ship == 2 ? 3 : 2, cx = (int)floorf(c.x), cy = (int)floorf(c.y), sx = -1, sy = -1;
         unsigned area = map_area(iv2((int)floorf(up.x), (int)floorf(up.y)), akind);
         float nearest = 1e9f;
-        for (int r = 0; r <= FO_FIT_R && nearest > (float)r - 0.5f; r++)
-            for (int dy = -r; dy <= r; dy++)
-                for (int dx = -r; dx <= r; dx += abs(dy) == r || !r ? 1 : 2 * r) {
-                    int x = cx + dx, y = cy + dy;
-                    float d = vec2_len(vec2_sub(v2((float)x + 0.5f, (float)y + 0.5f), c));
-                    if (x < x0 || y < y0 || x > x1 || y > y1 || d >= nearest || !sr_pass(map, u, td, size, x, y) || (area && map_area(iv2(x, y), akind) != area)) continue;
-                    nearest = d; sx = x; sy = y;
-                }
+        for (int any_side = 0; any_side < 2 && sx < 0; any_side++)   // behind the front first: the side the formation is ordered to
+            for (int r = 0; r <= FO_FIT_R && nearest > (float)r - 0.5f; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx += abs(dy) == r || !r ? 1 : 2 * r) {
+                        int x = cx + dx, y = cy + dy;
+                        vec2 m = v2((float)x + 0.5f, (float)y + 0.5f);
+                        float d = vec2_len(vec2_sub(m, c));
+                        if (x < x0 || y < y0 || x > x1 || y > y1 || d >= nearest || (!any_side && vec2_dot(vec2_sub(m, c), fwd) > front + 0.5f)) continue;
+                        if (!sr_pass(map, u, td, size, x, y) || (area && map_area(iv2(x, y), akind) != area)) continue;
+                        nearest = d; sx = x; sy = y;
+                    }
         if (sx < 0) continue;
         memset(ground, 0, (size_t)(bw * bh));
         ground[(sy - y0) * bw + sx - x0] = 1;
@@ -3132,17 +3150,36 @@ internal int fo_spots_fit(int n, vec2 c) {
             vec2 a = g_fo[k].at, best_at = a;
             int tx = (int)floorf(a.x), ty = (int)floorf(a.y);
             float best = 1e9f;
-            // ring by ring round its tile: a ring's tiles lie its number less half a tile away or further
-            for (int r = 0; r <= FO_FIT_R && best > (float)r - 0.5f; r++)
+            // a ship: ring by ring round its tile, a ring's tiles lie its number less half a tile away or further
+            for (int r = 0; g_sr_ship && r <= FO_FIT_R && best > (float)r - 0.5f; r++)
                 for (int dy = -r; dy <= r; dy++)
                     for (int dx = -r; dx <= r; dx += abs(dy) == r || !r ? 1 : 2 * r) {
                         int x = tx + dx, y = ty + dy;
                         if (x < x0 || y < y0 || x > x1 || y > y1 || !way[(y - y0) * bw + x - x0]) continue;
                         vec2 p = v2((float)x + 0.5f, (float)y + 0.5f);
                         float d = vec2_len(vec2_sub(p, a)) + (float)(way[(y - y0) * bw + x - x0] - 1);
-                        if (d >= best) continue;
-                        if (g_sr_ship) d += 2 * sr_crowded(map, g_fo[k].u, td, size, x, y);
+                        if (d >= best || vec2_dot(vec2_sub(p, c), fwd) > front) continue;
+                        d += 2 * sr_crowded(map, g_fo[k].u, td, size, x, y);
                         if (d < best && fo_spot_free(n, k, p, bad)) { best = d; best_at = p; }
+                    }
+            // a land unit: its formation's grid, ring by ring round its spot - a ring's places lie its number of
+            // widths away or further; its body (half its size to each side, short of a tile) on tiles it may enter
+            float w = g_fo[k].w, half = unit_get_size(g_fo[k].u) * 0.5f;
+            if (half > 0.45f) half = 0.45f;
+            for (int r = 1; !g_sr_ship && (float)r * w <= (float)FO_FIT_R && best > (float)r * w; r++)
+                for (int rank = -r; rank <= r; rank++)
+                    for (int file = -r; file <= r; file += abs(rank) == r ? 1 : 2 * r) {
+                        vec2 p = vec2_add(a, vec2_add(vec2_scale(right, (float)file * w), vec2_scale(fwd, (float)rank * w)));
+                        int x = (int)floorf(p.x), y = (int)floorf(p.y);
+                        if (x < x0 || y < y0 || x > x1 || y > y1 || !way[(y - y0) * bw + x - x0]) continue;
+                        float d = vec2_len(vec2_sub(p, a)) + (float)(way[(y - y0) * bw + x - x0] - 1);
+                        if (d >= best || vec2_dot(vec2_sub(p, c), fwd) > front) continue;
+                        int clear = 1;
+                        for (int q = 0; q < 4 && clear; q++) {
+                            int qx = (int)floorf(p.x + (q & 1 ? half : -half)), qy = (int)floorf(p.y + (q & 2 ? half : -half));
+                            clear = qx >= x0 && qy >= y0 && qx <= x1 && qy <= y1 && ground[(qy - y0) * bw + qx - x0];
+                        }
+                        if (clear && fo_spot_free(n, k, p, bad)) { best = d; best_at = p; }
                     }
             bad[k] = 2;   // left where it is (none found): no spot of the others' either
             if (best < 1e8f) { g_fo[k].at = best_at; bad[k] = 0; moved++; }
@@ -3361,7 +3398,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         p.y = g_fo[i].at.y;
         fslot_set_pos(s, p);
     }
-    int fitted = fo_spots_fit(n, c);   // (after the game's pairing read the slots as laid out: the units keep their spots' order)
+    int fitted = fo_spots_fit(n, c, fwd, circle);   // (after the game's pairing read the slots as laid out: the units keep their spots' order)
     for (int i = 0; fitted && i < n; i++) {
         void *s = formation_slot(slots, i);
         vec3 p = fslot_get_pos(s);

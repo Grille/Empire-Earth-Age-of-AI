@@ -1,0 +1,23 @@
+// A formation sent among houses (formations, fo_spots_fit): Continental (seed 101, start_epoch 12), 40 doughboys from
+// 45,42 sent 15 tiles west to 30,44 with a drag facing west - seven of the player's own houses stand where its ranks
+// come to lie (x 31-35), open ground lies ahead of the clicked point. `fmove march 1` right after the order writes
+// every unit's spot (# ffmarch ... spot x y), once more at the end where each stands; scripts/results/form_spots.py
+// reads them: the spots before the front line (the clicked point, across the facing), how close they stand, the
+// ground they take, who is off its spot at the end.
+wait_until(0.1min)
+spawn(1, unit.b_house, 31, 43, 1)
+spawn(1, unit.b_house, 31, 45, 1)
+spawn(1, unit.b_house, 32, 44, 1)
+spawn(1, unit.b_house, 32, 41, 1)
+spawn(1, unit.b_house, 32, 47, 1)
+spawn(1, unit.b_house, 33, 43, 1)
+spawn(1, unit.b_house, 33, 45, 1)
+spawn(1, unit.inf10_doughboy, 45, 44, 20)
+spawn(1, unit.inf10_doughboy, 45, 40, 20)
+wait_until(0.4min)
+cmd("fmove go 1 45 42 9 30 44 0 90")
+wait(2s)
+cmd("fmove march 1")
+wait_until(1.6min)
+cmd("fmove march 1")
+cmd("fmove sum")
