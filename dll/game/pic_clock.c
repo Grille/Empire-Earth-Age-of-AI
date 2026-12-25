@@ -10,7 +10,7 @@
 // never jumps, and the lockstep server's next tick, reckoned with TMGetTime, stays due when it was.
 #define PC_TICK_MS 350      // the lockstep server's time between its ticks, each of rate x this / 1000 steps
 #define PC_STEP_MS 10000    // a picture waits this long for its steps, then goes without them (counted: late)
-#define PC_LOST_MS 5000     // no picture asked for this long (the game left, the window closed): the clock ends itself
+#define PC_LOST_MS 20000    // no sign of a picture for this long (the game left, the window closed): the clock ends itself
 internal struct {
     volatile LONG on, hooked;    // hooked: the simulation's wait asks pic_clock_hold (test/control.c, voice/chat.c)
     volatile LONG left, idle;    // the steps due that haven't run; the simulation waits for the next
@@ -18,8 +18,8 @@ internal struct {
     double pic;                  // the picture's time, in the counter's ticks (now, unrounded)
     double due, period;          // when the next step is due, the time between two
     volatile LONG speed;         // steps in the time of one (voice/chat.c: the speeds above 2.5)
-    volatile DWORD asked;        // the last picture's os_ticks
-    LONG late;                   // the pictures that went without their steps
+    volatile DWORD asked;        // the last sign of a picture, os_ticks (pic_clock_alive)
+    LONG late;                   // the pictures that went without their steps, and the clock's starts within a recording
     os_event go, done;
     float step_ms;               // the game time before the step under way
 } g_pclk;
@@ -73,13 +73,15 @@ internal double pclk_period(void) {   // the steps as the server grants them at 
     int rate = srv ? server_get_rate(srv) : 0, steps = rate * PC_TICK_MS / 1000, k = g_pclk.speed > 1 ? (int)g_pclk.speed : 1;
     return pclk_per_ms() * PC_TICK_MS / (steps > 0 ? steps : 15) / k;
 }
+// a picture still under way, waiting for something else: 5 s of a busy disk ended the clock within a recording, and the
+// video leapt by them (four games writing at once, 2026-12-25)
+internal void pic_clock_alive(void) { g_pclk.asked = os_ticks(); }
 internal void pic_clock_start(void) {   // the render thread
     LONGLONG t = pic_ticks();
     os_atomic_xchg64(&g_pclk.now, t);
     g_pclk.pic = (double)t;
     g_pclk.period = pclk_period();
     g_pclk.due = g_pclk.pic + g_pclk.period;
-    g_pclk.late = 0;
     g_pclk.asked = os_ticks();
     os_atomic_xchg(&g_pclk.left, 0);
     os_atomic_xchg(&g_pclk.idle, 0);

@@ -46,7 +46,7 @@ internal struct {
     volatile LONG sync;      // fps: the frames in step with the game (rec_sync), from the record on until its last
     double fps;
     int lead;                // the frames before the first taken
-    LONG late;               // the frames that went without their steps
+    LONG late;               // the frames that went without their steps or after a leap (g_pclk.late)
 } g_rec;
 
 // THE WRITER: the rows read back into files, on a thread of its own
@@ -70,7 +70,7 @@ internal void rec_write_item(const rec_item *it) {
     if (!f) return;
     if (it->done) {
         fprintf(f, "%d of %d frames taken, %d written\n", g_rec.taken, g_rec.n, g_rec.written);
-        if (g_rec.late) fprintf(f, "%ld without the steps due (none came in %d s)\n", (long)g_rec.late, PC_STEP_MS / 1000);
+        if (g_rec.late) fprintf(f, "%ld out of step: no steps in %d s, or no frame in %d\n", (long)g_rec.late, PC_STEP_MS / 1000, PC_LOST_MS / 1000);
     }
     else if (it->depth) fwrite(it->rows, (size_t)it->w * 4, it->h, f);
     else {
@@ -193,7 +193,7 @@ internal int rec_now(ID3D11Texture2D *t, int i, int depth) {
     snprintf(path, sizeof path, "%s_%03d.%s", g_rec.base, i, depth ? "depth" : "bmp");
     ID3D11Texture2D *st = rec_staging(t);
     D3D11_MAPPED_SUBRESOURCE ms;
-    while (g_rw.queued >= REC_QUEUE) Sleep(1);
+    while (g_rw.queued >= REC_QUEUE) { pic_clock_alive(); Sleep(1); }
     int ok = st && SUCCEEDED(ID3D11DeviceContext_Map(g_d3d.ctx, (ID3D11Resource *)st, 0, D3D11_MAP_READ, 0, &ms)) && rec_hand(st, &ms, path, depth);
     if (st) st->lpVtbl->Release(st);
     t->lpVtbl->Release(t);
@@ -309,7 +309,10 @@ internal void rec_frame(rd_surface *s) {
 internal void rec_sync(void) {
     if (!g_rec.sync) return;
     if (g_rec.left <= 0) { pic_clock_end(); g_rec.sync = 0; return; }
-    if (!pic_clock_on()) pic_clock_start();
+    if (!pic_clock_on()) {
+        if (g_rec.taken > 0) g_pclk.late++;   // it ended itself: a leap in the frames
+        pic_clock_start();
+    }
     pic_clock_picture(1000.0 / g_rec.fps);
 }
 
@@ -379,7 +382,7 @@ internal void cmd_record(char *out, const char *args) {
     g_rec.t0 = pic_ticks();
     g_rec.fps = fps;
     g_rec.lead = (int)(2 * fps);
-    g_rec.late = 0;
+    g_rec.late = g_pclk.late = 0;
     g_rec.sync = fps > 0;
     g_rec.taken = g_rec.written = 0;
     g_rec.left = n;
