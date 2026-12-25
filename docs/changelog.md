@@ -156,7 +156,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Citizens no longer stand in each other at work:** since 0.3 citizens walk through one another on their way to work,
   so hunters don't get stuck. But they also stopped on the same spot at a tree, a mine or a carcass, two or more in
   one another. Now each one that has arrived steps aside until it has room, as close to its work as before. In a
-  loaded game those already standing in each other part too.
+  loaded game those already standing in each other part too. Builders and repairers too: each steps aside on its
+  own spot by the building.
 - **Hunters don't leave meat lying:** with many citizens on one animal, those who found no free spot at the meat stopped
   beside it. They then took up the spots themselves, so clicking the meat again didn't help either and it rotted. Now
   they keep working on it as long as there is food left and no other animal is near.

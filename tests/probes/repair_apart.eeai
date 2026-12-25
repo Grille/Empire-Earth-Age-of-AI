@@ -1,0 +1,43 @@
+// citizens building or repairing one building stand apart (the player 2026-12-25: "reparing and building citezens can
+// clip into eachother"): Continental (seed 101), twelve citizens of P1 given the build order for a house's foundation
+// at 50,58 from 6 tiles west; built, the house is hurt for 1000 hit points and the same twelve given the repair order
+// (the stock filled: a repair costs; a spawned building is never repaired, its citizens go idle). The pings count the
+// citizens standing within 0.1 tile of another (a citizen is 0.3 wide) and the house's hit points.
+using aoai.game
+
+wait_until(0.1min)
+let p1 = player(1)
+p1.wood = 5000
+p1.stone = 5000
+p1.gold = 5000
+p1.spawn(unit.citizen, vec(44, 58), 12)
+every(3s, 0.2min, 2.2min, (run) => {
+    if run == 1 {
+        cmd("found 1 37 50 58")
+        cmd("build 1 50 58 44 58 6")
+    }
+    if run == 19 {   // 1.1 min: built
+        cmd("hurt 1 37 50 58 1 1000")
+        cmd("build 1 50 58 50 58 6")
+    }
+    let close = 0
+    let n = 0
+    let cs = p1.units(unit.citizen)
+    for a in cs {
+        if a.pos.x > 40 && a.pos.x < 58 && a.pos.y > 50 && a.pos.y < 66 {
+            n += 1
+            let near_one = 0
+            for c in cs {
+                if c.id != a.id {
+                    let dx = a.pos.x - c.pos.x
+                    let dy = a.pos.y - c.pos.y
+                    if dx * dx + dy * dy < 0.01 { near_one = 1 }
+                }
+            }
+            close += near_one
+        }
+    }
+    let hh = 0
+    for u in p1.units(unit.b_house) { hh = u.hp }
+    ping("citizens {n}, within 0.1 tile of another {close}; house hp {hh}")
+})

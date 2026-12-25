@@ -21,7 +21,7 @@
 // speed is left alone, so a unit pressing on another slides along it. A unit at rest (not at work) moves its share off
 // other units at rest every UC_REST_EVERY steps - else a crowd that stopped on one spot stays one blob - in movement
 // mode 0 for the push, so it doesn't play its walk; overlaps under UC_REST_SLOP are left, so the crowd settles.
-// Gatherers standing at their work part too (uc_work_apart). Only + - * / and sqrtf: the same on every PC.
+// Gatherers and builders standing at their work part too (uc_work_apart). Only + - * / and sqrtf: the same on every PC.
 
 #define UC_WIDTH 0.35f   // a ship's width, a share of its length
 #define UC_RELAX 0.5f    // the share of an overlap undone a step
@@ -285,17 +285,22 @@ internal int uc_separate(int kind, ee_unit *u, int resting) {
 // beyond, the script walks it back), at a field on its own tile (the game asks for a field by the tile). UC_REST_LOCK
 // looks without an overlap and it is settled until it walks again or another comes to stand in it, after UC_WORK_LOOKS
 // for good: a carcass with more round it than find room keeps still, thousands at work cost no walks of the unit grid.
+// Builders and repairers alike (the player 2026-12-25: "reparing and building citezens can clip into eachother"),
+// each on its own tile: the game wants a builder on a tile of the building's ring (RepairSiteInRange, 0x60BC54, by
+// the unit's tile), so two sent to one tile part within it, round the building.
 #define UC_WORK_LOOKS 60
 #define UC_WORK_REACH 0.9f
+#define UC_TILE_EDGE 0.02f   // tiles: a builder stays this far inside its tile
 internal int uc_work_apart(ee_unit *u) {
     ee_goal *g = unit_get_goal(u);
-    ee_unit *site = g && goal_is_gather(g) ? goal_get_site(g) : NULL;
+    int build = g && goal_is_build(g);
+    ee_unit *site = !g ? NULL : build ? goal_get_building(g) : goal_is_gather(g) ? goal_get_site(g) : NULL;
     ee_unit_type *std = site ? unit_get_type_data(site) : NULL;
     ee_physics *ph = game_physics();
     float dt = ph ? physics_get_step_s(ph) * (float)phys_substeps() : 0;
     if (dt <= 0 || !std) return 0;
     struct uc_rest *r = uc_rest_of(u);
-    vec3 p = unit_get_pos(u), s = unit_spot(site);   // a tree, a mine: its tile's middle
+    vec3 p = unit_get_pos(u), s = unit_spot(site);   // a tree, a mine: its tile's middle; a building its position
     vec2 off = v2(0, 0);
     float len = unit_get_size(u);
     if (len > g_uc_biggest[MODEL_LAND]) g_uc_biggest[MODEL_LAND] = len;
@@ -324,7 +329,12 @@ internal int uc_work_apart(ee_unit *u) {
     r->n = 0;
     if (++r->looks >= UC_WORK_LOOKS) r->n = UC_REST_LOCK;
     vec2 at = v2(p.x - s.x, p.y - s.y), to = vec2_add(at, off);
-    if (is_field_type(unit_type_get_id(std))) {
+    if (build) {   // up to its tile's edge: a step beyond it dropped whole left the builders at the edge in each other
+        float tx = (float)(int)p.x, ty = (float)(int)p.y, x = s.x + to.x, y = s.y + to.y;
+        x = x < tx + UC_TILE_EDGE ? tx + UC_TILE_EDGE : x > tx + 1 - UC_TILE_EDGE ? tx + 1 - UC_TILE_EDGE : x;
+        y = y < ty + UC_TILE_EDGE ? ty + UC_TILE_EDGE : y > ty + 1 - UC_TILE_EDGE ? ty + 1 - UC_TILE_EDGE : y;
+        to = v2(x - s.x, y - s.y);
+    } else if (is_field_type(unit_type_get_id(std))) {
         if ((int)(s.x + to.x) != (int)p.x || (int)(s.y + to.y) != (int)p.y) return 0;
     } else {   // the game's reach (EEUGGather's ResourceInRange, 0x6315B7): 0.71 x (0.071 + the larger size, a
         // tree's 1, + its own)
@@ -345,7 +355,7 @@ internal void __thiscall hook_collide(void *model, ee_unit *u) {
     if (!unit_get_moving(u) || (unit_get_speed(u) == 0 && unit_get_turn_rate(u) == 0)) {
         // at rest: the game's step (its blocked time, the idle states), then, every UC_REST_EVERY steps, off the other
         // units at rest it overlaps - else units that stop on one spot (a rally point, a crowd) stay one blob; a
-        // gatherer off the others at work (uc_work_apart), a builder keeps its place. A push the game's contact test gave it (its circle test pushes the partner too) is
+        // gatherer or a builder off the others at work (uc_work_apart). A push the game's contact test gave it (its circle test pushes the partner too) is
         // dropped: the units around a pair that couldn't part shuffled for ever
         unit_set_push(u, v2(0, 0));
         eepm_land_collide(model, u);

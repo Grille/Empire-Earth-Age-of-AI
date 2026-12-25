@@ -334,6 +334,9 @@ A unit's tile changes through 0x616F9D (thiscall(unit, x, y, link), 10 calls; sp
     gather goal's ResourceInRange (0xFA9: 0x6111BE, 0x6315B7) wants the distance to the resource's middle (a tree's
     and a mine's: its tile's, they have no position) under 0.71 x (0.071 + the larger of the two sizes, a tree's 1,
     + the citizen's size), a field (type 42) by the tile; beyond it GatherResource goes back to PrepareToMove.
+    Builders and repairers part too, each within its own tile: the build goal's RepairSiteInRange (0xFAE, 0x60BC54)
+    wants the unit's tile (+0x1C, +0x20) among the building's ring tiles (its type's vf 0x44 lists them); once at
+    work (RepairBuilding) the script asks it no more, so the tile is the safe bound, not a need.
     PrepareToMove asks the gather goal's GetDestination (0x60F76D), and that a free place beside the resource
     (0x63286B): of an animal, its meat too, eight points round it (0x63234D), each taken while a living unit stands
     there. None free: the goal's site becomes the citizen's next resource (0x5FF50C) or NULL, and the citizen goes
