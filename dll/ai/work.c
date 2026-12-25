@@ -66,6 +66,7 @@ internal struct wk_st {
     int nh; struct wk_home home[WK_CITS];
 } g_wk[PLAYER_SLOTS];
 internal struct { struct wk_site mine[WK_MINES], bush[WK_BUSHES]; int nm, nb; unsigned cap; } g_wks;   // a look's sites
+internal struct rm_round g_wks_way[WK_MINES];   // the look's mines: the player's walking regions round each (game/reachmap.c ROUND A BUILDING)
 internal struct { uint32_t t; int ter, n; } g_wkfree[PLAYER_SLOTS];   // TRAINED WHERE WANTED: the territory with the most free work places, how many, when
 // the enemy defences it has explored (buildings stay known once seen), every 5 s; wk_danger: a tile in the reach of one
 internal struct { uint32_t t; int n; struct { short x, y; float r; } *d; } g_wkd[PLAYER_SLOTS];
@@ -473,26 +474,37 @@ internal int wk_tree_on(int x, int y, unsigned land) {
     for (int k = 0; k < 9; k++) if (k != 4 && area_id(iv2(x + k % 3 - 1, y + k / 3 - 1), 2) == land) return 1;
     return 0;
 }
+// ... and a tile beside it in the citizen's own walking region (reg: game/reachmap.c's for its owner p, -1 not known:
+// any). The land is the game's whole landmass: a tree on the edge of a clearing inside a forest, its free side in the
+// clearing, is on it too (the player's 264-minute save, 2026-12-25: P5 sent its woodcutters by the dozen to one such
+// tree 4 tiles from them through the forest; each one's route search failed, and it was sent there again - some 2400
+// such failed searches a game minute)
+internal int wk_tree_reached(int p, int x, int y, int reg) {
+    if (reg < 0) return 1;
+    for (int k = 0; k < 9; k++) if (k != 4 && rm_region_of(p, x + k % 3 - 1, y + k / 3 - 1) == reg) return 1;
+    return 0;
+}
 // ... and the turn's answers: some 17 looks a turn in his save, most of them for the tree nearest a territory's middle
 // (wk_find, build.c), each over up to 81 x 81 tiles. An answer is kept for the turn with what it was found by: the
 // territory view's last look (tv_tick, which alone changes what wk_cost reads) and the map's territories' build, the
 // enemy defences' look (wk_danger) - the same question asked again while those stand gets the same tree.
 #define WK_MEMO 64
-internal struct { uint32_t turn, tick, tver, wkd; struct tv_st *s; ee_player *pl; ivec2 p; int reach, ter; unsigned land; ee_unit *tree; } g_wkm[WK_MEMO];
-internal ee_unit *wk_tree_look(ee_player *pl, struct tv_st *s, ivec2 p, int reach, int ter, unsigned land);
-internal ee_unit *wk_tree(ee_player *pl, struct tv_st *s, ivec2 p, int reach, int ter, unsigned land) {
-    if (!(g_ai_turn & 1)) return wk_tree_look(pl, s, p, reach, ter, land);
-    unsigned idx = pslot(player_get_index(pl)), h = ((unsigned)p.x * 73856093u ^ (unsigned)p.y * 19349663u ^ (unsigned)ter * 83492791u ^ land ^ idx * 2654435761u) % WK_MEMO;
+internal struct { uint32_t turn, tick, tver, wkd; struct tv_st *s; ee_player *pl; ivec2 p; int reach, ter, reg; unsigned land; ee_unit *tree; } g_wkm[WK_MEMO];
+internal ee_unit *wk_tree_look(ee_player *pl, struct tv_st *s, ivec2 p, int reach, int ter, unsigned land, int reg);
+// reg: the walking region of the citizen it is for (wk_tree_reached), -1 none (a look from a territory's middle)
+internal ee_unit *wk_tree(ee_player *pl, struct tv_st *s, ivec2 p, int reach, int ter, unsigned land, int reg) {
+    if (!(g_ai_turn & 1)) return wk_tree_look(pl, s, p, reach, ter, land, reg);
+    unsigned idx = pslot(player_get_index(pl)), h = ((unsigned)p.x * 73856093u ^ (unsigned)p.y * 19349663u ^ (unsigned)ter * 83492791u ^ land ^ idx * 2654435761u ^ (unsigned)reg * 40503u) % WK_MEMO;
     typeof(&g_wkm[0]) m = &g_wkm[h];
     if (m->turn == g_ai_turn && m->tick == s->tick && m->tver == g_ter.version && m->wkd == g_wkd[idx].t && m->s == s && m->pl == pl &&
-        m->p.x == p.x && m->p.y == p.y && m->reach == reach && m->ter == ter && m->land == land)
+        m->p.x == p.x && m->p.y == p.y && m->reach == reach && m->ter == ter && m->land == land && m->reg == reg)
         return m->tree;
-    ee_unit *t = wk_tree_look(pl, s, p, reach, ter, land);
+    ee_unit *t = wk_tree_look(pl, s, p, reach, ter, land, reg);
     m->turn = g_ai_turn; m->tick = s->tick; m->tver = g_ter.version; m->wkd = g_wkd[idx].t; m->s = s; m->pl = pl;
-    m->p = p; m->reach = reach; m->ter = ter; m->land = land; m->tree = t;
+    m->p = p; m->reach = reach; m->ter = ter; m->land = land; m->reg = reg; m->tree = t;
     return t;
 }
-internal ee_unit *wk_tree_look(ee_player *pl, struct tv_st *s, ivec2 p, int reach, int ter, unsigned land) {
+internal ee_unit *wk_tree_look(ee_player *pl, struct tv_st *s, ivec2 p, int reach, int ter, unsigned land, int reg) {
     ee_map *map = game_map();
     int size = map ? (int)map_get_size(map) : 0;
     ee_unit *best = NULL;
@@ -509,7 +521,7 @@ internal ee_unit *wk_tree_look(ee_player *pl, struct tv_st *s, ivec2 p, int reac
                 int c = wk_cost(s, ter_near(x, y));
                 if (!c || !explored_by(u, pl) || wk_danger(pslot(player_get_index(pl)), iv2(x, y))) continue;   // not under an enemy tower it has seen
                 float dd = (float)((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y)) * (float)(c * c);
-                if ((!best || dd < bd) && !overrun_at(pl, iv2(x, y))) { best = u; bd = dd; }
+                if ((!best || dd < bd) && !overrun_at(pl, iv2(x, y)) && wk_tree_reached(player_get_index(pl), x, y, reg)) { best = u; bd = dd; }
             }
     return best;
 }
@@ -715,7 +727,7 @@ internal void wk_hunters_check(ee_player *pl, ee_resource_mgr *rm) {
         ee_unit *to = ter >= 0 ? wk_animal(pl, rm, u, ter) : NULL;
         if (to == prey) to = NULL;
         if (!to && (to = food_bush(pl, rm, u, 60 * 60))) k = 1;
-        if (!to && ter >= 0 && g_tv[idx].n && (to = wk_tree(pl, &g_tv[idx], p, 40, ter, area_id(p, 2)))) k = 2;
+        if (!to && ter >= 0 && g_tv[idx].n && (to = wk_tree(pl, &g_tv[idx], p, 40, ter, area_id(p, 2), rm_region_of(player_get_index(pl), p.x, p.y)))) k = 2;
         if (!to) continue;   // nothing to give it: it goes on
         resource_mgr_assign(rm, u, to);
         if (k == 1) aim_add(idx, to);   // sites.c A BUSH THE SAME: the next search sees it at once
@@ -782,18 +794,20 @@ internal int wk_food_places(ee_player *pl, ee_resource_mgr *rm) {
 internal ee_unit *wk_find(ee_player *pl, ee_resource_mgr *rm, struct tv_st *s, ee_unit *cu, ivec2 p, unsigned land, int r, int ter, int home, int *mk, int *bk) {
     *mk = *bk = -1;
     float bd = 0;
+    int reg = rm_region_of(player_get_index(pl), p.x, p.y);   // its walking region: a site it can't walk to is none for it
     if (r >= 4) {
         for (int k = 0; k < g_wks.nm; k++) {
             struct wk_site *m = &g_wks.mine[k];
             if (m->res != r || m->terr != ter || m->n >= g_wks.cap || site_gatherers(m->u) >= g_wks.cap) continue;
             ivec2 q = unit_get_tile(m->u);
             if (land && area_id(q, 2) && area_id(q, 2) != land) continue;
+            if (!rm_round_has(&g_wks_way[k], reg)) continue;   // closed in by buildings, walls or a forest for it
             float d = (float)ivec2_dist2(p, q);
             if (*mk < 0 || d < bd) { *mk = k; bd = d; }
         }
         return *mk >= 0 ? g_wks.mine[*mk].u : NULL;
     }
-    if (r == 3) return ter == home ? wk_tree(pl, s, p, 60, ter, land) : wk_tree(pl, s, g_ter.t[ter].c, 40, ter, land);
+    if (r == 3) return ter == home ? wk_tree(pl, s, p, 60, ter, land, reg) : wk_tree(pl, s, g_ter.t[ter].c, 40, ter, land, reg);
     for (int k = 0; k < g_wks.nb; k++) {   // a field (a farmer; cost 0: before any bush), a bush (WK_PATCH of its citizens at most)
         struct wk_site *b = &g_wks.bush[k];
         if (b->terr != ter || b->n >= b->cap || (b->cap > 1 && unit_get_amount(b->u) <= 0)) continue;
@@ -959,7 +973,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         struct wk_site *e = r == 2 ? (nb < WK_BUSHES ? &bush[nb++] : NULL) : (nm < WK_MINES ? &mine[nm++] : NULL);
         if (!e) continue;
         e->u = u; e->terr = (uint16_t)tr; e->res = (uint8_t)r; e->n = 0; e->cost = (uint8_t)c; e->cap = WK_PATCH;
-        if (r >= 4) w->places[r] += (int)cap;
+        if (r >= 4) { w->places[r] += (int)cap; rm_round_unit(&g_wks_way[e - mine], player_get_index(pl), u); }
     }
     {   // its finished fields: a farmer each (build.c lays them; none under raiders, as the old field pass had it)
         ee_civ_mgr *cm = player_get_civ_mgr(pl);
@@ -1256,7 +1270,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 T->t = now ? now : 1; T->n = 0;
                 for (int r = 0; r < s->n && T->n < 64; r++) {
                     if (g_ter.t[r].water || !wk_cost(s, (unsigned)r)) continue;
-                    ee_unit *tree = wk_tree(pl, s, g_ter.t[r].c, 24, r, 0);
+                    ee_unit *tree = wk_tree(pl, s, g_ter.t[r].c, 24, r, 0, -1);
                     if (!tree) continue;
                     T->e[T->n].land = area_id(unit_get_tile(tree), 2); T->e[T->n++].ter = r;
                 }

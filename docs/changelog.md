@@ -105,6 +105,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   search, which takes it as close as it can get and tells it the way is shut. That search looked as far as it would
   for a reachable target, thousands of times a minute in a late game. Now it looks only as far as the game itself does
   for a target on another landmass: the units' own AI costs a quarter less on a 264-minute game with 5 computer players.
+- **Woodcutters no longer pick trees they can't reach:** the computer players sent citizens by the dozen to a tree on
+  the edge of a clearing inside a forest, a few steps away through the trees. Each one found no way in and was sent
+  there again. Now a citizen gets only a tree or a mine with a free tile it can walk to. On a 264-minute game with 5
+  computer players the game ran about 30% faster, and the AIs gathered as much as before.
 - **Orders no longer wait minutes in a slow game:** the game gives a slow PC fewer steps a second, but never fewer
   than 15. A huge late game that can't manage that many piled up steps it still had to work through, and every order,
   even the pause, waited behind them: two minutes in a 290-minute game. Now no new steps are handed out until the

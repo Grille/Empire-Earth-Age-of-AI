@@ -1706,7 +1706,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 unsigned fl = area_id(g_ter.t[r].c, 2);
                 if (fl && (rs_drop_land(idx, fl) || bd_waits(idx, fl, NULL))) continue;
                 b->forest_n[0]++;
-                ee_unit *tree = wk_tree(pl, s, g_ter.t[r].c, 24, r, 0);
+                ee_unit *tree = wk_tree(pl, s, g_ter.t[r].c, 24, r, 0, -1);
                 if (!tree) continue;
                 b->forest_n[1]++;
                 ivec2 p = unit_get_tile(tree);
