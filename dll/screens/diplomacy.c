@@ -20,7 +20,7 @@
 // AI's of you), (V) after a vassal's name, a star while it proposes something to you; a legend under them. A click
 // selects the player (its row framed as a button is).
 // THE CONVERSATION, middle: the selected player's name, and two lines - its civilization, the relation, a lord or
-// vassal; its opinion of you, its role for you - in colours (A HEADER LINE IN COLOURS), the opinion's word to click for
+// vassal; its role for you in its opinion's colour - in colours (A HEADER LINE IN COLOURS), the role's word to click for
 // the whole relationship in the timeline's place (THE RELATIONSHIP); under them one timeline of the talk with it (voice/chat.c THE TALK: what you said and it
 // answered, its lines to others you read along, the mod's lines grey: your proposals, its proposals, the answers, a
 // war declared; the players' names in their colours: THE TALK IN COLOURS), the newest at the bottom; at its end, scrolling with it (the player 2026-12-12: "should the build
@@ -647,14 +647,26 @@ internal void ds_self_wrap(int me, float width) {
         }
 }
 // THE RELATIONSHIP (the player 2026-12-25: "where firendly stand also color it and give it and underline, when
-// clicking it an dertaile relastionship open, that way it dosnt has to be crammed on the main screen"): the opinion's
-// word in the header is a word to click - underlined, in its colour (ds_opinion_rgb) -, and a click shows in the
-// timeline's place what is between you and AI j: the relation (both ways in a scenario), a lord or vassal, the income
-// shares; its opinion of you with every reason of a point or more (ai/memory.c), a line each, its signs green or red;
-// its role for you with what it is read from (ai/regard.c), the mine of yours it claims (ai/landclaim.c), its
-// ultimatum's time left (ai/trespass.c); whom it is allied with, at peace and at war with - read anew at each refresh.
-// The word clicked again, or any other button of the screen (an item, Propose, Send ...), brings the talk back; the
-// header keeps the opinion's and the role's words alone. Another AI selected meanwhile: its relationship
+// clicking it an dertaile relastionship open, that way it dosnt has to be crammed on the main screen"): the role's
+// word in the header (ds_role_word: its opinion's word while it has none) is a word to click - underlined, in the
+// opinion's colour (ds_opinion_rgb) -, and a click shows in the timeline's place what is between you and AI j: the
+// relation (both ways in a scenario), a lord or vassal, the income shares; its role for you with what it is read from
+// (ai/regard.c) and under it every reason of its opinion of a point or more (ai/memory.c), a line each, its signs green
+// or red; the mine of yours it claims (ai/landclaim.c), its ultimatum's time left (ai/trespass.c); whom it is allied
+// with, at peace and at war with - read anew at each refresh. The word clicked again, or any other button of the screen
+// (an item, Propose, Send ...), brings the talk back; the header keeps the role's word alone. Another AI selected
+// meanwhile: its relationship
+// AI j's role for you as the header and the relationship show it (the player 2026-12-25: "maybe friendly unfriendly
+// should be dropped? displaying protector, ward, firend etc colored as opnion?" - the role says how strong it holds you
+// and how it likes you at once; the opinion's word said only the second): its word, with the numbers on the opinion's
+// number after it; 1 - without a role for you yet (just met: ai/regard.c holds a new one a while) its opinion's word, 0
+internal int ds_role_word(int j, int me, char *out, size_t cap) {
+    const char *r = regard_word(j, me);
+    if (!r[0]) { ds_opinion(out, cap, j, me); return 0; }
+    if (g_set.diplomacy_numbers) snprintf(out, cap, "%s (%+d)", r, ds_round(g_opinion[j][me]));
+    else snprintf(out, cap, "%s", r);
+    return 1;
+}
 internal int ds_detail_on(int j) {
     int me = own_player();
     ee_player *pj = j >= 1 && j <= PLAYERS_MAX ? player_at(j) : NULL;
@@ -682,12 +694,17 @@ internal void ds_detail_wrap(int j, int me, float width) {
         ds_dl_add(s, 0, 0, 0, NULL, width);
     }
     ds_tline_add("", 0);
-    ds_opinion(t, sizeof t, j, me);
+    char head[SCR_TEXT], tail[SCR_TEXT];   // its role for you (else its opinion's word) in the opinion's colour, what the role is read from after it
+    int role = ds_role_word(j, me, head, sizeof head);
+    tail[0] = 0;
+    if (role) regard_why(tail, sizeof tail, j, me, g_set.diplomacy_numbers);
     ds_opinion_rgb(g_opinion[j][me], rgb);
-    o = snprintf(s, sizeof s, "%s: ", word("ds_opinion"));
+    o = snprintf(s, sizeof s, "%s: ", word(role ? "ds_sees_you_as" : "ds_opinion"));
     o = o < 0 ? 0 : o >= (int)sizeof s ? (int)sizeof s - 1 : o;
-    snprintf(s + o, sizeof s - (size_t)o, "%s", t);
-    ds_dl_add(s, 0, o, (int)strlen(s), rgb, width);
+    snprintf(s + o, sizeof s - (size_t)o, "%s", head);
+    int end = (int)strlen(s);
+    if (tail[0]) snprintf(s + end, sizeof s - (size_t)end, "  \x96  %s", tail);
+    ds_dl_add(s, 0, o, end, rgb, width);
     mem_why_sep(why, sizeof why, j, me, OP_KINDS + 1, g_set.diplomacy_numbers, "\n");
     for (const char *r = why; *r;) {   // its reasons, the largest first: "* Alliance +++", the signs (the number) in their colour
         const char *e = strchr(r, '\n');
@@ -698,11 +715,6 @@ internal void ds_detail_wrap(int j, int me, float width) {
         relation_rgb(s[at] == '-' ? REL_ENEMY : REL_ALLIED, rgb);
         ds_dl_add(s, 0, at, (int)strlen(s), rgb, width);
         r = e ? e + 1 : r + len;
-    }
-    if (regard_word(j, me)[0]) {
-        regard_why(t, sizeof t, j, me, g_set.diplomacy_numbers);
-        snprintf(s, sizeof s, "%s: %s%s%s", word("ds_sees_you_as"), regard_word(j, me), t[0] ? "  \x96  " : "", t);
-        ds_dl_add(s, 0, 0, 0, NULL, width);
     }
     lc_why(t, sizeof t, j, me);
     if (t[0]) ds_dl_add(t, 0, 0, 0, NULL, width);
@@ -1900,7 +1912,7 @@ internal void ds_rows_fill(int me) {
 // the header's two lines under the name in pieces from the left, each a label in its colour - the relation's words in
 // the relation's (game/neutral.c relation_rgb), a lord or vassal in theirs, the lord's name in its player's, the
 // opinion's word in the opinion's (ds_opinion_rgb) and to click (THE RELATIONSHIP: a button without a frame with a
-// line under it, as an offer's words); the rest white. A line laid out anew only when a text or colour changed (or
+// line under it, as an offer's words - its role's word, ds_role_word); the rest white. A line laid out anew only when a text or colour changed (or
 // the window: ds_mid_layout); a line too long cut at its end. Text after line b's pieces, in rgb (NULL white) - white
 // joins a white piece before it
 internal void ds_hb_put(struct ds_hb *b, const char *text, const float *rgb, int link) {
@@ -1973,7 +1985,7 @@ internal void ds_hline(int k, const struct ds_hb *b) {
     if (k == 1 && !link) scr_hide(g_ds.op_link), scr_hide(g_ds.op_ul);
 }
 // the conversation's header: the name; then its civilization, the relation, a lord or vassal, the income shares; then
-// its opinion of you (to click: THE RELATIONSHIP, with its reasons), its role for you, the mine of yours it claims
+// its role for you in its opinion's colour (to click: THE RELATIONSHIP, with the reasons), the mine of yours it claims
 internal void ds_header_fill(int me) {
     int j = g_ds.sel;
     ee_player *pj = j ? player_at(j) : NULL;
@@ -2020,16 +2032,12 @@ internal void ds_header_fill(int me) {
     b.n = 0;
     if (pj && j != me && !is_out(pj) && mod_ai(j) && me) {
         char op[SCR_TEXT];
-        ds_opinion(op, sizeof op, j, me);
+        int role = ds_role_word(j, me, op, sizeof op);   // its role for you in the opinion's colour (else the opinion's word)
         if (op[0]) {
-            snprintf(t, sizeof t, "%s: ", word("ds_opinion"));
+            snprintf(t, sizeof t, "%s: ", word(role ? "ds_sees_you_as" : "ds_opinion"));
             ds_hb_put(&b, t, NULL, 0);
             ds_opinion_rgb(g_opinion[j][me], rgb);
             ds_hb_put(&b, op, rgb, 1);
-        }
-        if (regard_word(j, me)[0]) {
-            snprintf(t, sizeof t, "%s: %s", word("ds_sees_you_as"), regard_word(j, me));
-            ds_hb_add(&b, t, NULL, 0);
         }
         lc_why(t, sizeof t, j, me);   // the mine of yours it claims (ai/landclaim.c): beside the role, no part of the opinion
         ds_hb_add(&b, t, NULL, 0);

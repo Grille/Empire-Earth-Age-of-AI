@@ -2913,14 +2913,14 @@ ds_relation = {
     ru = "Отношения",
 }
 ds_rel_back = {
-    en = "Click the opinion again to return to the talk.",
-    de = "Klicken Sie erneut auf die Meinung, um zum Gespräch zurückzukehren.",
-    fr = "Cliquez de nouveau sur l'opinion pour revenir à la conversation.",
-    es = "Vuelva a hacer clic en la opinión para volver a la conversación.",
-    it = "Fai di nuovo clic sull'opinione per tornare alla conversazione.",
-    pt_br = "Clique de novo na opinião para voltar à conversa.",
-    pl = "Kliknij opinię ponownie, aby wrócić do rozmowy.",
-    ru = "Нажмите на мнение ещё раз, чтобы вернуться к разговору.",
+    en = "Click the underlined word again to return to the talk.",
+    de = "Klicken Sie erneut auf das unterstrichene Wort, um zum Gespräch zurückzukehren.",
+    fr = "Cliquez de nouveau sur le mot souligné pour revenir à la conversation.",
+    es = "Vuelva a hacer clic en la palabra subrayada para volver a la conversación.",
+    it = "Fai di nuovo clic sulla parola sottolineata per tornare alla conversazione.",
+    pt_br = "Clique de novo na palavra sublinhada para voltar à conversa.",
+    pl = "Kliknij ponownie podkreślone słowo, aby wrócić do rozmowy.",
+    ru = "Нажмите на подчёркнутое слово ещё раз, чтобы вернуться к разговору.",
 }
 ds_ti_share = {
     en = "Income share",
