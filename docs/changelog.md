@@ -143,6 +143,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- **No war with yourself:** a computer player that lost units to its own ally or lord took them for losses in a war and
+  could complain to you about "your war with" yourself. Only what its enemies kill counts now.
 - **Citizens no longer stand in each other at work:** since 0.3 citizens walk through one another on their way to work,
   so hunters don't get stuck. But they also stopped on the same spot at a tree, a mine or a carcass, two or more in
   one another. Now each one that has arrived steps aside until it has room, as close to its work as before. In a

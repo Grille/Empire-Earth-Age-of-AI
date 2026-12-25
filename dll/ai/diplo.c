@@ -2473,10 +2473,10 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         int first = !g_sit.last_min[ai];
         g_sit.last_min[ai] = now ? now : 1;
         world_scan(now);
-        int bleed = 0, foe = 0, foe_k = 0;   // THE UNEQUAL BURDEN: the AI's own losses of this minute, and to whom the most
+        int bleed = 0, foe = 0, foe_k = 0;   // THE UNEQUAL BURDEN: the AI's own losses of this minute to its enemies, and to whom the most
         for (int e = 1; e < n && e < PLAYER_SLOTS && !first; e++) {
             ee_player *pe = player_at(e);
-            if (!pe || e == (int)ai || is_out(pe)) continue;
+            if (!pe || e == (int)ai || is_out(pe) || !at_war((int)ai, e)) continue;   // (what an ally or its lord killed of it is no war of theirs: a vassal told its lord "your war with <the lord>", the player 2026-12-25)
             const uint32_t *k = g_kills[e][ai];
             uint32_t all = K_MILITARY(k) + k[K_CIVIL] + 3 * k[K_BUILDINGS], seen = g_mem.kseen[ai][e][ai];   // (the loop below moves it on)
             int dk = all > seen ? (int)(all - seen) : 0;
