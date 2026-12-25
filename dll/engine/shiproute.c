@@ -65,8 +65,27 @@ internal unsigned g_sr_routed, g_sr_passed;   // routes given, requests left to 
 internal unsigned g_sr_tiles;           // tiles the searches expanded, all
 internal const uint8_t *g_sr_danger;    // this search's danger map (danger_routes), NULL: none
 internal int g_lr_corridor, g_sr_corr;   // route_corridor; this search keeps to the corridor (game/reachmap.c)
+internal unsigned g_lr_no_way_cut;      // trips with no land route handed to the game's search with SR_NO_WAY_NODES a tile
 internal unsigned g_lr_corr[7];         // land searches: in a corridor, no land route (cut short), searched again without it, can't tell: the type, the start, the goal; searched again in vain
 #define SR_CORRIDOR_TRIP 16             // tiles: a shorter trip searches without a corridor (but no further than its walking region)
+// A TRIP WITH NO WAY IN, LEFT TO THE GAME (2026-12-25): its search may look at the trip's length in tiles x 375 nodes
+// (x 140 past 16 tiles), x 40 only when the target is on another of the game's continents (0x4A0E2F) - a target
+// closed in on the same land (a tree or a mine whose free tiles lie in a pocket among trees and buildings, a spot
+// behind a wall) got the full search: some 4500 a game minute on the player's 264-minute save, finished at once when
+// the unit ran out of waypoints (NextWaypointRetrieved, EEUnitClass::vf39 0x61B677 -> 0x4A1015) - half of all the
+// units' own AI. The reach map knows such a trip goes nowhere, so the game's search gets the other continent's 40.
+// It still ends at the nearest spot reached, and it still fails as the game's own. Tried first: a route of the mod's
+// own to the tile of the unit's region nearest the target - the gatherers there asked again and again (2300 a minute
+// already standing on it), the simulation's time grew by the minute, 12-13 s a game minute -> 17-18 by the sixth.
+#define SR_NO_WAY_NODES 40              // nodes a tile of the trip
+internal int g_sr_no_way;               // the request sr_request left to the game has no land route (the reach map's)
+internal int sr_no_way_limit(const int *from, const int *to, int limit) {   // the node limit to hand the game's search on
+    if (!g_sr_no_way || limit >= 1 || !from || !to) return limit;
+    float dx = (float)(to[0] - from[0]), dy = (float)(to[1] - from[1]);
+    int d = (int)lroundf(sqrtf(dx * dx + dy * dy));
+    g_lr_no_way_cut++;
+    return (d > 1 ? d : 1) * SR_NO_WAY_NODES;
+}
 internal struct {
     uint32_t n;                         // tiles (the map's size squared) the arrays hold
     uint32_t gen;                       // this search's stamp: an entry of another is unset
@@ -720,7 +739,7 @@ internal int sr_search(ee_unit *u, int *from, int *to, void *caller, int sectors
         int trip = dxt > dyt ? dxt : dyt, corr = -1, ns, nt;
         if (g_lr_corridor && !g_sr_ship)
             corr = trip >= SR_CORRIDOR_TRIP ? rm_corridor(sx, sy, tx, ty, u, g_sr_danger) : rm_walk_joins(sx, sy, tx, ty, u, &ns, &nt) == 0 ? 0 : -1;
-        if (corr == 0) { g_lr_corr[1]++; if (g_log && g_sr_log) fprintf(g_log, "# shiproute: %06x %d,%d -> %d,%d: no land route (reach map) - the game's\n", serial & 0xFFFFFF, sx, sy, tx, ty); return 0; }
+        if (corr == 0) { g_lr_corr[1]++; g_sr_no_way = 1; if (g_log && g_sr_log) fprintf(g_log, "# shiproute: %06x %d,%d -> %d,%d: no land route (reach map) - the game's\n", serial & 0xFFFFFF, sx, sy, tx, ty); return 0; }
         if (g_lr_corridor && !g_sr_ship && corr < 0 && trip >= SR_CORRIDOR_TRIP) g_lr_corr[2 - corr]++;
         g_sr_corr = corr == 1;
         if (g_sr_corr) g_lr_corr[0]++;
@@ -837,13 +856,14 @@ internal struct { unsigned n, tiles, longest_tiles; double ms, longest_ms; int l
 internal int sr_request(ee_unit *u, int *from, int *to, void *caller, int sectors) {
     static uint32_t corr_logged;
     uint32_t now = game_time();
+    g_sr_no_way = 0;
     if (g_lr_corridor && g_log && (now < corr_logged || now - corr_logged >= 60000)) {   // route_corridor's count, once a game minute
         corr_logged = now;
         static unsigned tiles0, routes0;
         static double ms0;
         fprintf(g_log, "# route corridor: %u searches in a corridor (%u searched again without it, %u of them in vain), %u with no land route, couldn't tell: %u the type, %u the start, %u the goal;"
-                " the last minute's land searches %u, %u tiles (ships' too), %.0f ms\n",
-                g_lr_corr[0], g_lr_corr[2], g_lr_corr[6], g_lr_corr[1], g_lr_corr[3], g_lr_corr[4], g_lr_corr[5], g_lr_routes - routes0, g_sr_tiles - tiles0, g_lr_ms - ms0);
+                " the last minute's land searches %u, %u tiles (ships' too), %.0f ms; %u left to the game with its other continent's node limit\n",
+                g_lr_corr[0], g_lr_corr[2], g_lr_corr[6], g_lr_corr[1], g_lr_corr[3], g_lr_corr[4], g_lr_corr[5], g_lr_routes - routes0, g_sr_tiles - tiles0, g_lr_ms - ms0, g_lr_no_way_cut);
         tiles0 = g_sr_tiles; routes0 = g_lr_routes; ms0 = g_lr_ms;
     }
     if (sr_wants(u) && from && to) {
@@ -875,10 +895,10 @@ internal int sr_request(ee_unit *u, int *from, int *to, void *caller, int sector
     return 0;
 }
 internal void __thiscall hook_path_request(void *mgr, ee_unit *u, int *from, int *to, int sync, int limit, int sectors, void *ctx) {
-    if (!sr_request(u, from, to, __builtin_return_address(0), sectors)) path_mgr_request(mgr, u, from, to, sync, limit, sectors, ctx);
+    if (!sr_request(u, from, to, __builtin_return_address(0), sectors)) path_mgr_request(mgr, u, from, to, sync, sr_no_way_limit(from, to, limit), sectors, ctx);
 }
 internal void __thiscall hook_path_request_aoc(void *mgr, ee_unit *u, int *from, int *to, int sync, int limit, int sectors, void *ctx, int skip_try) {
-    if (!sr_request(u, from, to, __builtin_return_address(0), sectors)) path_mgr_request_aoc(mgr, u, from, to, sync, limit, sectors, ctx, skip_try);
+    if (!sr_request(u, from, to, __builtin_return_address(0), sectors)) path_mgr_request_aoc(mgr, u, from, to, sync, sr_no_way_limit(from, to, limit), sectors, ctx, skip_try);
 }
 
 internal void __thiscall hook_group_sector_route(ee_group *group, int *from, int *to, void *units) {
