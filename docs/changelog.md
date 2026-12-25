@@ -102,7 +102,7 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   goes to the nearest spot it can reach as before. On a 264-minute game with 5 computer players the route searches cost
   a fifth of what they did, and the game ran 15% faster.
 - **Units' own AI costs less in big games:** a unit sent somewhere it can't walk to still asks the game's own route
-  search, which takes it as close as it can get and tells it the way is shut. That search looked as far as it would
+  search, which takes it as close as it can get. That search looked as far as it would
   for a reachable target, thousands of times a minute in a late game. Now it looks only as far as the game itself does
   for a target on another landmass: the units' own AI costs a quarter less on a 264-minute game with 5 computer players.
 - **Woodcutters no longer pick trees they can't reach:** the computer players sent citizens by the dozen to a tree on
