@@ -703,7 +703,14 @@ internal int nv_wing(ee_player *pl, int ct) {
 internal int g_nv_layer;   // fl_build: the mix's types of one layer - 1 water ships, 2 spaceships (0: either)
 internal int nv_layer_ok(int t) { ee_unit_type *td = type_data(t); return !g_nv_layer || (td && (nv_space(unit_type_get_class_id(td)) ? 2 : 1) == g_nv_layer); }
 #define NV_MSUB_GROUP 2
-#define NV_MSUB_FLEET 6
+internal int g_sub_sites[PLAYER_SLOTS];   // squadrons.c THE STRIKE: the places of enemy buildings it knows within a missile sub's reach of its sea
+#define NV_MSUB_SHIPS 5     // a strike group for so many warships of the other roles
+#define NV_MSUB_SITES 4     // ... and for so many places of targets
+#define NV_MSUB_MOST 5
+internal int nv_msub_groups(unsigned idx, int others) {   // MISSILE SUBS: the strike groups the fleet can cover and the targets are worth
+    int by_ships = others / NV_MSUB_SHIPS, by_sites = 1 + g_sub_sites[pslot(idx)] / NV_MSUB_SITES, n = by_ships < by_sites ? by_ships : by_sites;
+    return n < NV_MSUB_MOST ? n : NV_MSUB_MOST;
+}
 internal int8_t g_nv_role[G_TYPES_N];   // role + 1 per type (0: not worked out yet; the table and the type data are fixed)
 internal int g_nv_nc, g_nv_nk;          // the hit table's size: categories, weapon kinds (cmd_navy's count)
 internal uint64_t g_nv_aircat;          // the categories of aircraft (families 3, 7, 17)
@@ -851,8 +858,9 @@ internal void nv_roles(ee_player *pl, unsigned idx, struct nv_pick *pk, uint32_t
     }
     if (best[NR_SUB]) w[NR_ANTI] = 0;   // e10+: submarines take the galleys' place
     // MISSILE SUBS (the player 2026-11-20: "i usually keep them in small strike groups 1-2 (subs) with frigates and
-    // cruisers near since they are expensive and easily destroyed"): a strike group's NV_MSUB_GROUP from NV_MSUB_FLEET
-    // warships of the other roles, a second one from twice that - squadrons.c THE STRIKE leads them
+    // cruisers near since they are expensive and easily destroyed"): NV_MSUB_GROUP for each strike group nv_msub_groups
+    // allows, more of them the more enemy buildings it knows near its sea (the player 2026-12-25: the Library "makes
+    // missile subs much more useful") - squadrons.c THE STRIKE leads them
     int others = 0;
     for (int q = 0; q < 8; q++) if (pk->ring_t[q] && now >= pk->ring_t[q] && now - pk->ring_t[q] < 60000) have[pk->ring_role[q]]++;
     for (int r = 1; r < NR_N; r++) if (r != NR_MSUB) others += have[r];
@@ -864,7 +872,7 @@ internal void nv_roles(ee_player *pl, unsigned idx, struct nv_pick *pk, uint32_t
     for (int q = 0; q < 8; q++) carr_paid |= pk->ring_role[q] == NR_CARR && pk->ring_t[q] && now >= pk->ring_t[q] && now - pk->ring_t[q] < 60000;
     if (!CARRIERS(idx) || have[NR_CARR] >= (others - have[NR_CARR]) / NV_CARRIER_PER || carr_paid || g_nv_carr_free[pslot(idx)][g_nv_layer == 1 || g_nv_layer == 2 ? g_nv_layer : 0] > 0) w[NR_CARR] = 0;
     if (g_nv_layer == 2 && CARRIERS(idx)) w[NR_FRIG] += 0.25f * (float)(pk->air < 8 ? pk->air : 8);
-    if ((sv_type(idx, SV_NAVY) != best[NR_MSUB] && have[NR_MSUB] >= (others >= 2 * NV_MSUB_FLEET ? 2 : others >= NV_MSUB_FLEET ? 1 : 0) * NV_MSUB_GROUP)) w[NR_MSUB] = 0;   // [ai_base] missile_subs (gone 2026-11-27: always on); one saved for stays wanted (THE SAVINGS: a ship sunk dropped a saving at 97%)
+    if ((sv_type(idx, SV_NAVY) != best[NR_MSUB] && have[NR_MSUB] >= nv_msub_groups(idx, others) * NV_MSUB_GROUP)) w[NR_MSUB] = 0;   // [ai_base] missile_subs (gone 2026-11-27: always on); one saved for stays wanted (THE SAVINGS: a ship sunk dropped a saving at 97%)
 }
 // the mix's type for the game's warship order asked (0: the game's own)
 internal int nv_mix_pick(ee_player *pl, unsigned idx, int asked) {

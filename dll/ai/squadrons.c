@@ -340,6 +340,7 @@ internal int sq_fits(int k, int role) {
 }
 // THE STRIKE's escort: SQ_STRIKE_FRIG frigates and a cruiser at most (its missile subs all)
 #define SQ_STRIKE_FRIG 2
+#define SQ_STRIKES 4   // strike groups on one sea at most (squadrons in all: SQ_MAX)
 internal int sq_room(const struct sq *q, int role) {
     if (q->kind != SQK_STRIKE || role == NR_MSUB) return 1;
     int n = 0;
@@ -422,7 +423,7 @@ internal void sq_zones(unsigned idx, const int *oceans, const int *nship, const 
             keep[found] = 1;
         }
         int strikes = (nmsub[o] + NV_MSUB_GROUP - 1) / NV_MSUB_GROUP;   // THE STRIKE: a group per NV_MSUB_GROUP missile subs
-        if (strikes > 2) strikes = 2;
+        if (strikes > SQ_STRIKES) strikes = SQ_STRIKES;
         for (int k = 0; k < strikes; k++) {
             int found = -1;
             for (int i = 0; i < SQ_MAX && found < 0; i++) if (z->s[i].on && !keep[i] && z->s[i].kind == SQK_STRIKE && z->s[i].ocean == oc) found = i;
@@ -585,6 +586,10 @@ internal void sq_care(unsigned idx, struct fleet *f) {
             out = (float)ivec2_dist2(up, tp) > rg * rg;
         }
         if (!out && !fl_in_danger_m(tp, 1.0f)) continue;
+        // THE STRIKE: a missile sub fires from beyond the towers' reach, at them first of all - its target stands in their
+        // danger zone, itself it is out of it (fl_flee above). Until 2026-12-25 its target was taken from it at every
+        // look: four Tritons in an enemy's reach for 20 minutes destroyed nothing
+        if (!out && nv_role(unit_get_type_data(u)) == NR_MSUB && sq_on_land(t)) continue;
         ivec2 back = mq ? mq->go : f->g;
         if (!back.x && !back.y) back = f->g;
         if (fl_in_danger(back) || !cl_may(u, CLP_ROUTINE, CLW_SQUADRON)) continue;
@@ -914,22 +919,60 @@ internal void sq_hunt(ee_player *pl, unsigned idx, int i, uint32_t now) {
 // group - its missile subs (Trident, Triton: 24 tiles, buildings and land units, no ship) and an escort of
 // SQ_STRIKE_FRIG frigates and a cruiser - waits by the nearest main squadron. Every look, the enemy on land it sees now
 // (seen_by: its other units' sight - a missile sub sees 3 tiles) within SQ_STRIKE_RANGE of water of its sea and
-// SQ_STRIKE_R of the group: soldiers, siege, towers and buildings, each worth its hit points (towers and siege x3,
-// buildings x0.5); the place with the most worth within SQ_STRIKE_AREA, SQ_STRIKE_MIN at least. The group sails to the
-// safe water nearest it (out of every danger zone, fleet.c), the subs attack the most worth in their reach, the escort
-// stays with them. Enemy warships within SQ_STRIKE_FLEE it doesn't beat (a frigate sinks a missile sub fast): back to
-// the main squadron
+// SQ_STRIKE_R of the group: soldiers, siege, towers and buildings (buildings remembered too, with a Library all of
+// them), each by its worth to its owner (sq_strike_worth; none in SQ_STRIKE_R: SQ_STRIKE_FAR); the place with the most worth within SQ_STRIKE_AREA, SQ_STRIKE_MIN at least. The group sails to the
+// safe water nearest it (out of every danger zone, fleet.c), the subs attack the most worth for each missile in their reach, one
+// target till it is down and all the group's at it, the escort stays with them. Enemy warships within SQ_STRIKE_FLEE it doesn't beat (a frigate sinks a missile sub fast): back to
+// the main squadron.
+// MEASURED 2026-12-25: four Tritons given an AI on islands (tests/probes/missile_subs.eeai, 22 min): targets down 3 and 2
+// before - THE TARGET TAKEN FROM IT (sq_care) -, 34 and 48 with it, worth 4585 and 6327, none of the subs lost. Small and
+// Large Islands, epoch 13, money for fleets, 75 min, two AIs of four with it, 16 games: killed less lost, all resources,
+// +9.6 thousand (se 3.3), its navy's +4.2 (1.9), soldiers +16 (7), the subs' targets 12.3 against 0.3; without the money
+// 16 games: +1.2 (1.3), hardly a sub was paid for.
 #define SQ_STRIKE_R 70
 #define SQ_STRIKE_RANGE 22
 #define SQ_STRIKE_AREA 5
-#define SQ_STRIKE_MIN 600.0f
+#define SQ_STRIKE_MIN 300.0f
+#define SQ_STRIKE_FAR 220      // ... none within SQ_STRIKE_R: this far
+#define SQ_STRIKE_KEEP 3.0f    // the target begun
+#define SQ_STRIKE_JOIN 2.0f    // the group's
+#define SQ_SITE 16
+#define SQ_SITES (600 / SQ_SITE + 1)
+#define SQ_SITE_T 30000
 #define SQ_STRIKE_FLEE 14
-internal float sq_strike_worth(ee_unit *u, ee_unit_type *td) {
-    int t = unit_type_get_id(td), cl = unit_type_get_class_id(td);
-    float w = (float)unit_get_hp(u);
-    if (is_tower_type(t) || is_siege(t)) w *= 3.0f;
-    else if (class_is_building(cl)) w *= 0.5f;
-    return w;
+internal float strat_worth(ee_player *pl, unsigned idx, ee_unit *u);   // airstrike.c
+internal float dct_worth(ee_player *pl, int t);
+internal uint32_t g_sub_t[PLAYER_SLOTS];
+internal struct { int n, worth; } g_msub_down[PLAYER_SLOTS];   // (tests) what a player's missile subs destroyed (returns.c): "# missile subs:"
+internal void sq_sub_sites(ee_player *pl, unsigned idx, int ocean, uint32_t now) {   // how many SQ_SITE cells with an enemy building it knows lie within SQ_STRIKE_RANGE of its sea (navy.c: that many missile subs)
+    static uint8_t cell[SQ_SITES][SQ_SITES];
+    if (g_sub_t[idx] && now >= g_sub_t[idx] && now - g_sub_t[idx] < SQ_SITE_T) return;
+    g_sub_t[idx] = now ? now : 1;
+    memset(cell, 0, sizeof cell);
+    int n = 0, bl = 0;
+    for (int o = 1; o < nplayers(); o++) {
+        ee_player *op = player_at(o);
+        if (!op || !is_enemy(pl, op)) continue;
+        FOR_PLAYER_UNITS(u, op) {
+            ee_unit_type *td = unit_get_type_data(u);
+            if (!td || !unit_alive(u) || !unit_on_map(u) || !class_is_building(unit_type_get_class_id(td)) || is_wall(unit_type_get_id(td)) || !seen_by(u, pl)) continue;
+            ivec2 p = unit_get_tile(u), w;
+            int x = p.x / SQ_SITE, y = p.y / SQ_SITE;
+            bl++;
+            if (p.x < 0 || p.y < 0 || x >= SQ_SITES || y >= SQ_SITES || cell[x][y]) continue;
+            cell[x][y] = 1 + ((int)ocean_near(p, SQ_STRIKE_RANGE, &w) == ocean);
+            n += cell[x][y] == 2;
+        }
+    }
+    g_sub_sites[idx] = n;
+    if (g_log && g_autotest) log_locked("# missile subs: P%u at %.1f min: %d enemy buildings known, %d places of them in reach of its sea %d; its missile subs destroyed %d worth %d\n", idx, now / 60000.0, bl, n, ocean, g_msub_down[idx].n, g_msub_down[idx].worth);
+}
+// what a target is worth to its owner, as the bombers reckon it (until 2026-12-25 its hit points: those fell with every hit
+// and the target with them - it was left for a whole one before it was down, and repaired)
+internal float sq_strike_worth(ee_player *pl, unsigned idx, ee_unit *u, ee_unit_type *td) {
+    int t = unit_type_get_id(td);
+    float w = dct_worth(pl, t) + 100.0f + (class_is_building(unit_type_get_class_id(td)) ? strat_worth(pl, idx, u) : 0.0f);
+    return is_tower_type(t) || is_siege(t) ? 2.0f * w : w;
 }
 internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
     struct sq_st *z = &g_sq[idx];
@@ -940,9 +983,13 @@ internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
     int subs = 0;
     for (int k = 0; k < q->n; k++) subs += nv_role(unit_get_type_data(q->u[k])) == NR_MSUB;
     if (sq_enemies(q->ocean, c, SQ_STRIKE_FLEE, sel) && sq_ratio(q, sel) < 1.0f) { sq_state(q, SQS_FLEE, now); sq_go(pl, q, sq_to_main(z, q, c), 0, now); return; }
-    int ne = 0;
+    int ne, R = SQ_STRIKE_R, bk = -1;
+    float bw = SQ_STRIKE_MIN;
+    ivec2 bfire = c;
+again:
+    ne = 0;
     if (subs)
-        for (struct grid_it it = grid_it_box(c.x, c.y, SQ_STRIKE_R + SQ_STRIKE_RANGE, 1); grid_it_next(&it) && list_room(e, ne + 1); ) {
+        for (struct grid_it it = grid_it_box(c.x, c.y, R + SQ_STRIKE_RANGE, 1); grid_it_next(&it) && list_room(e, ne + 1); ) {
             ee_unit *u = it.u;
             ee_unit_type *td = it.td;
             ee_player *o = unit_get_owner(u);
@@ -950,12 +997,9 @@ internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
             if (!o || player_get_index(o) <= 0 || !is_enemy(pl, o) || !unit_alive(u) || !unit_on_map(u)) continue;
             if (!(class_is_building(cl) || is_soldier(td) || is_siege(t)) || is_wall(t) || !seen_by(u, pl)) continue;
             ivec2 p = unit_get_tile(u);
-            if (area_id(p, 1) || ivec2_dist2(p, c) > (SQ_STRIKE_R + SQ_STRIKE_RANGE) * (SQ_STRIKE_R + SQ_STRIKE_RANGE)) continue;
-            e[ne].u = u; e[ne].p = p; e[ne++].w = sq_strike_worth(u, td);
+            if (area_id(p, 1) || ivec2_dist2(p, c) > (R + SQ_STRIKE_RANGE) * (R + SQ_STRIKE_RANGE)) continue;
+            e[ne].u = u; e[ne].p = p; e[ne++].w = sq_strike_worth(pl, idx, u, td);
         }
-    int bk = -1;
-    float bw = SQ_STRIKE_MIN;
-    ivec2 bfire = c;
     for (int k = 0; k < ne; k++) {   // the place with the most worth round it, reachable from safe water of its sea
         float w = 0;
         for (int j = 0; j < ne; j++) if (ivec2_dist2(e[j].p, e[k].p) <= SQ_STRIKE_AREA * SQ_STRIKE_AREA) w += e[j].w;
@@ -963,9 +1007,10 @@ internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
         ivec2 wt;
         if ((int)ocean_near(e[k].p, SQ_STRIKE_RANGE, &wt) != q->ocean) continue;
         ivec2 fire = sq_safe(c, wt, q->ocean);
-        if (fl_in_danger(fire) || ivec2_dist2(fire, e[k].p) > SQ_STRIKE_RANGE * SQ_STRIKE_RANGE || ivec2_dist2(fire, c) > SQ_STRIKE_R * SQ_STRIKE_R) continue;
+        if (fl_in_danger(fire) || ivec2_dist2(fire, e[k].p) > SQ_STRIKE_RANGE * SQ_STRIKE_RANGE || ivec2_dist2(fire, c) > R * R) continue;
         bw = w; bk = k; bfire = fire;
     }
+    if (bk < 0 && R == SQ_STRIKE_R && subs) { R = SQ_STRIKE_FAR; goto again; }   // none near: anywhere on its sea
     if (bk < 0) { sq_state(q, SQS_REST, now); sq_go(pl, q, sq_safe(c, sq_to_main(z, q, c), q->ocean), 0, now); return; }
     if (q->state != SQS_STRIKE && g_log)
         log_locked("# squadrons: P%u at %.1f min: strike group %d (%d missile subs, %d ships) at %d,%d - worth %.0f seen there, from %d,%d\n",
@@ -973,6 +1018,7 @@ internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
     if (q->state != SQS_STRIKE) q->shelled++;
     sq_state(q, SQS_STRIKE, now);
     int there = 0;
+    ee_unit *gt = NULL;   // the group's target
     for (int k = 0; k < q->n; k++) {   // each missile sub in reach: the most worth it reaches
         ee_unit *u = q->u[k];
         ee_unit_type *td = unit_get_type_data(u);
@@ -980,13 +1026,21 @@ internal void sq_strike(ee_player *pl, unsigned idx, int i, uint32_t now) {
         ivec2 p = unit_get_tile(u);
         float reach = fl_range(u, td) - 1.0f, best = 0;
         int bj = -1;
+        ee_unit *cur = fl_target_of(u);
         for (int j = 0; j < ne; j++) {
-            float dx = (float)(e[j].p.x - p.x), dy = (float)(e[j].p.y - p.y);
-            if (dx * dx + dy * dy > reach * reach || e[j].w <= best || !unit_alive(e[j].u)) continue;
-            best = e[j].w; bj = j;
+            float dx = (float)(e[j].p.x - p.x), dy = (float)(e[j].p.y - p.y), w = e[j].w;
+            if (dx * dx + dy * dy > reach * reach || !unit_alive(e[j].u)) continue;
+            // its worth for each missile it still takes; the one begun, and the group's, first
+            int shot = st_shot_t(td, st_rec(pl, unit_type_get_id(td)), (int)idx, unit_get_type_data(e[j].u), unit_get_stats(e[j].u), st_pidx(e[j].u));
+            if (shot <= 0) continue;
+            w /= ceilf((float)unit_get_hp(e[j].u) / (float)shot);
+            w *= cur == e[j].u ? SQ_STRIKE_KEEP : gt == e[j].u ? SQ_STRIKE_JOIN : 1.0f;
+            if (w <= best) continue;
+            best = w; bj = j;
         }
         if (bj < 0) continue;
         there++;
+        gt = e[bj].u;
         if (fl_target_of(u) == e[bj].u) continue;
         ee_goal *g = goal_attack(u, e[bj].u);
         if (g) unit_goal(u, g, 0, 0x1F40);
@@ -1118,6 +1172,7 @@ internal void sq_tick(ee_player *pl, unsigned idx, struct fleet *f, uint32_t now
         }
         if (regroup) z->zone_t = 0;
     }
+    if (noc) { int m = 0; for (int o = 1; o < noc; o++) if (nship[o] > nship[m]) m = o; sq_sub_sites(pl, idx, oceans[m], now); }
     for (int o = 0; o < noc; o++) {   // THE STRIKE: missile subs on a sea with no strike group - the zones anew
         int has = 0;
         for (int i = 0; i < SQ_MAX; i++) has |= z->s[i].on && z->s[i].kind == SQK_STRIKE && z->s[i].ocean == oceans[o];

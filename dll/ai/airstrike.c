@@ -74,7 +74,7 @@
 //   hit points left, is below the weakest one's hit points now.
 // - THE WAY HOME (bomber_come_home, dct_home, every second): above.
 // - THE VALUE WING (bomber_value_wing): the positions - the force's, AD_PUSH_W more, and the
-//   enemy's buildings by AD_CELL cell, the AD_CANDS worth most - weighed for each number of the bombers ready: the worth
+//   enemy's buildings by AD_CELL cell, the AD_CANDS best within reach - weighed for each number of the bombers ready: the worth
 //   they destroy (prices; an AA gun one bomber more; a target they can't destroy AD_PARTIAL of the damage) less the
 //   bombers expected lost (each gun firing as long as any of them is in its reach, so numbers share its fire; x
 //   AD_MARGIN, one lost a hit point total); launched at once where the gain is highest, no more than AD_LOSS_MAX of them
@@ -157,7 +157,6 @@ internal int g_afs_bombers[PLAYER_SLOTS], g_afs_room[PLAYER_SLOTS], g_afs_ports[
 #define AH_MEM 300000
 #define AH_RUN_MS 150000
 #define AH_AA 256
-#define AH_TARGETS 512
 #define AH_FLAK 16
 #define AH_FLAK_R 12
 #define AH_LOOKED 60000
@@ -555,6 +554,29 @@ internal void ah_watch(ee_player *pl, struct as_st *s) {
 #define AD_HOME_EVERY 1000
 #define AD_MARGIN_HOME 1.2f   // the way home's margin: below the launch's, a bomber breaks off when it fares worse than reckoned
 #define AD_VAL_MAX 1500
+// WHAT IT KNOWS OF THE ENEMY'S BUILDINGS, USED (the player 2026-12-25: "go ahead with the bombing runs", for the Library of
+// Alexandria, which shows all of them). Until then a Library made its bombers do less - zz_air, an hour of World War I,
+// one AI of two with a free one: sorties 75 against 113, targets down worth 913 against 1704. Its list of 512 targets was
+// full of buildings, with no room for working citizens and counter-fire's shooters; the six places weighed for the wing
+// were the richest known, beyond its reach; and an enemy with one Airport was taken to have all its fighters over every
+// building of its known: 88641 expected of them in one game, 4914 taken. So:
+// - the wing's places are those within its bombers' reach, by their worth less the bombers the way there costs;
+// - THE FIGHTERS BY THEIR AIRPORTS: of an enemy whose Airports it knows, those that can be at one place in time - its
+//   fighters by the share of its Airports within AD_PORT_R of one of them - over its buildings within AD_PORT_R of one;
+// - THE FIGHTERS' FIRE AS TAKEN, as the guns' is: what they did to its bombers over what was expected, from
+//   AD_FIGHT_PRIOR of each, within AD_FIGHT_K_LO .. AD_FIGHT_K_HI;
+// - THE STRATEGIC WORTH (strat_worth): Airports, production buildings and towns at mines beyond their price.
+// MEASURED 2026-12-25 (zz_air 81 -> 141 min, one AI of two with it, both seats, 8 games each; what its bombers destroyed less
+// those lost, thousands, "# returns:"): with a free Library +0.5 (se 0.4) before, +3.4 (0.7) with it - buildings down 0.1
+// / 12.2, wings 7.8 / 20.5, bombers lost 2.0 / 3.9; without one +0.5 (0.6) / +1.7 (0.8). Without the strategic worth +2.5
+// (1.2), without the fire as taken either +1.9 (0.7). The whole game: within the noise.
+#define AD_PORT_R 40          // an Airport's fighters are at a bomber in time within this many tiles of it
+#define AD_FIGHT_PRIOR 1500.0f
+#define AD_FIGHT_K_LO 0.1f
+#define AD_FIGHT_K_HI 2.0f
+#define AD_BRINGS 400.0f      // the most a bomber's bombs destroy: a place's worth beyond that for each ready is out of their hands
+internal struct { float raw, taken; } g_fight_obs[PLAYER_SLOTS];   // the enemies' fighters' fire at its bombers: expected (before the factor), taken (saved: persist.c)
+internal int g_ports_known[PLAYER_SLOTS][PLAYER_SLOTS];            // by AI, by enemy: its Airports (carriers) in the picture
 #define AD_PARTIAL 0.5f       // a target damaged, not destroyed: this share of the damage's worth
 #define AD_LOSS_MAX 0.4f      // a wing expected to lose more than this share of its bombers doesn't go
 #define AD_NOAMMO 4           // a bomber type without ammunition: its shots a sortie
@@ -565,9 +587,10 @@ internal struct dct_st {
     float nf[PLAYER_SLOTS], fsortie[PLAYER_SLOTS], fdps[PLAYER_SLOTS], aadps[PLAYER_SLOTS], aar[PLAYER_SLOTS];        // by enemy: fighters known (or assumed), one fighter's damage at a bomber and a second, its gun assumed where unseen (damage a second, reach)
     uint8_t has_aa[PLAYER_SLOTS], airport[PLAYER_SLOTS];
     short ftype[PLAYER_SLOTS], aatype[PLAYER_SLOTS]; float ftype_v[PLAYER_SLOTS], aatype_v[PLAYER_SLOTS];    // the strongest fighter and gun seen of each enemy, kept over the game
+    float fight_k, nall[PLAYER_SLOTS];   // the fighters' fire as taken; each enemy's fighters in all (nf: those at one place in time)
     float fire_k;   // THE GUNS' FIRE AS TAKEN: what the picture's guns are reckoned at, x this
     short ref; float speed, maxhp; int cost, ammo;                  // the bomber type it is for (the most held): speed (tiles a second), hit points, price, shots a sortie
-    struct dct_tgt { ee_unit *u; ivec2 at; float v; short type; uint8_t owner, cf; } tg[AH_TARGETS]; int ntg;   // targets known: buildings (not walls), citizens at work
+    struct dct_tgt { ee_unit *u; ivec2 at; float v; short type; uint8_t owner, cf; } *tg; int ntg;   // targets known: buildings (not walls), citizens at work
     ivec2 port[16]; void *port_u[16][2]; int port_id[16], nport;     // its Airports (the unit, its physics), serials
     uint8_t logged[G_TYPES_N / 8];
 } g_dct[PLAYER_SLOTS];
@@ -602,6 +625,27 @@ internal float dct_worth(ee_player *pl, int t) {
     for (int r = 2; r < 7; r++) c += unit_cost(pl, t, r);
     return (float)(c < AD_VAL_MAX ? c : AD_VAL_MAX);
 }
+internal float dct_port_holds(unsigned idx, int oi) {   // an enemy's fighters known by each of its Airports known
+    int n = g_ports_known[pslot(idx)][pslot(oi)];
+    return g_dct[idx].nall[pslot(oi)] / (float)(n > 0 ? n : 1);
+}
+// THE STRATEGIC WORTH: what a building is worth to its owner beyond its price: an Airport the fighters it holds (its share of those known),
+// a production building half its price more, a town at a mine the metal its miners bring until it stands again
+#define SW_MINE 300.0f        // a mine (gold, iron, stone) within 8 tiles of the town, three at most
+#define SW_FIGHTER 200.0f
+internal float strat_worth(ee_player *pl, unsigned idx, ee_unit *u) {
+    int t = unit_type_id(u), oi = unit_owner_index(u);
+    if (t == UT(B_AIRPORT)) return 0.5f * dct_worth(pl, t) + SW_FIGHTER * dct_port_holds(idx, oi);
+    if (UT_IN(t, UT_B_BARRACKS, UT_B_ARCHERY_RANGE, UT_B_STABLE, UT_B_SIEGE_FACTORY, UT_B_TANK_FACTORY, UT_B_CYBER_FACTORY, UT_B_DOCK, UT_B_NAVY_YARD)) return 0.5f * dct_worth(pl, t);
+    if (!UT_IN(t, UT_TOWNS)) return 0;
+    ivec2 p = unit_get_tile(u);
+    float w = 0;
+    for (struct grid_it it = grid_it_box(p.x, p.y, 8, 1); grid_it_next(&it); ) {
+        int r = unit_get_resource(it.u);
+        if (r >= 4 && r <= 6 && unit_get_amount(it.u) > 0) w += SW_MINE;
+    }
+    return w < 3 * SW_MINE ? w : 3 * SW_MINE;
+}
 internal float dct_bombs(struct dct_st *d, ee_player *pl, unsigned idx, ee_unit *u) {   // what one bomber's load does to u
     int shot = st_shot_t(type_data(d->ref), st_rec(pl, d->ref), (int)idx, unit_get_type_data(u), unit_get_stats(u), st_pidx(u));
     return (float)shot * (float)d->ammo;
@@ -620,6 +664,11 @@ internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
     int ntown = 0, ncit = 0, nbld = 0;
     gen++;
     d->n = d->ntg = d->nport = 0;
+    static struct { ivec2 at; int o; } *ap; int nap = 0;   // the enemies' Airports known
+    float share[PLAYER_SLOTS] = { 0 };
+    int *nport = g_ports_known[idx];
+    d->fight_k = (g_fight_obs[idx].taken + AD_FIGHT_PRIOR) / (g_fight_obs[idx].raw + AD_FIGHT_PRIOR);
+    d->fight_k = d->fight_k < AD_FIGHT_K_LO ? AD_FIGHT_K_LO : d->fight_k > AD_FIGHT_K_HI ? AD_FIGHT_K_HI : d->fight_k;
     {   // THE GUNS' FIRE AS TAKEN
         d->fire_k = (s->obs_taken - s->obs_by[0] + AD_FIRE_PRIOR) / (s->obs_raw + AD_FIRE_PRIOR);
         d->fire_k = d->fire_k < AD_FIRE_K_LO ? AD_FIRE_K_LO : d->fire_k > AD_FIRE_K_HI ? AD_FIRE_K_HI : d->fire_k;
@@ -672,13 +721,16 @@ internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
                 dct_add(d, u, unit_get_tile(u), dr[oi][t], dc[oi][t], t, oi, 0);
                 continue;
             }
-            if (t == UT(B_AIRPORT) || unit_type_get_family(td) == KIND_AIRCRAFT_CARRIER || c == CLS_SPACE_BUILDING) d->airport[oi] = 1;   // it has or can have fighters: they rise at what comes near (airguard.c INTERCEPT)
+            if (t == UT(B_AIRPORT) || unit_type_get_family(td) == KIND_AIRCRAFT_CARRIER || c == CLS_SPACE_BUILDING) {
+                if (list_room(ap, nap + 1)) { ap[nap].at = unit_get_tile(u); ap[nap++].o = oi; }
+                d->airport[oi] = 1;   // it has or can have fighters: they rise at what comes near (airguard.c INTERCEPT)
+            }
             if (t == UT(B_TOWN_CENTER) || t == UT(B_CAPITOL) || t == UT(B_SETTLEMENT)) list_add(towns, ntown, u);
             if (class_is_building(c) || unit_type_get_family(td) == KIND_AIRCRAFT_CARRIER) {
                 if (list_room(bld, nbld + 1)) { bld[nbld].at = unit_get_tile(u); bld[nbld++].o = (int8_t)oi; }
-                if (c == CLS_NAVAL || is_wall(t) || d->ntg >= AH_TARGETS) continue;
+                if (c == CLS_NAVAL || is_wall(t) || !list_room(d->tg, d->ntg + 1)) continue;
                 struct dct_tgt *g = &d->tg[d->ntg++];
-                g->u = u; g->at = unit_get_tile(u); g->v = (dct_worth(pl, t) + 100.0f) * wn_air((int)idx, u); g->type = (short)t; g->owner = (uint8_t)oi; g->cf = 0;
+                g->u = u; g->at = unit_get_tile(u); g->v = (dct_worth(pl, t) + 100.0f + strat_worth(pl, idx, u)) * wn_air((int)idx, u); g->type = (short)t; g->owner = (uint8_t)oi; g->cf = 0;
             } else if (is_citizen_type(t)) list_add(cit, ncit, u);
         }
     }
@@ -724,9 +776,20 @@ internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
     for (int o = 0; o < PLAYER_SLOTS; o++) d->aadps[o] *= d->fire_k;   // (dct_add has scaled the guns: the assumed one's fire for the others who read it)
     // the fighters' cover: within AH_FIGHTER_R of a building of an enemy with fighters (or an Airport)
     memset(d->cover, 0, sizeof d->cover);
+    // THE FIGHTERS BY THEIR AIRPORTS: how many of them can be at one place in time
+    memset(nport, 0, sizeof g_ports_known[idx]);
+    for (int k = 0; k < nap; k++) {
+        nport[ap[k].o]++;
+        for (int j = 0; j < nap; j++) share[ap[k].o] += (float)(ap[j].o == ap[k].o && ivec2_dist2(ap[j].at, ap[k].at) <= AD_PORT_R * AD_PORT_R);
+    }
+    memcpy(d->nall, d->nf, sizeof d->nall);
+    for (int o = 0; o < PLAYER_SLOTS; o++) if (nport[o]) d->nf[o] *= share[o] / (float)(nport[o] * nport[o]);
     for (int k = 0; k < nbld; k++) {
         int o = (int)pslot(bld[k].o);
         if (d->nf[o] <= 0) continue;
+        int cov = !nport[o];
+        for (int j = 0; j < nap && !cov; j++) cov = ap[j].o == o && ivec2_dist2(ap[j].at, bld[k].at) <= AD_PORT_R * AD_PORT_R;
+        if (!cov) continue;
         int r = (AH_FIGHTER_R + AH_CELL) / AH_CELL, cx = bld[k].at.x / AH_CELL, cy = bld[k].at.y / AH_CELL;
         for (int x = cx - r; x <= cx + r; x++)
             for (int y = cy - r; y <= cy + r; y++)
@@ -734,17 +797,17 @@ internal void dct_scan(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
                     d->cover[x][y] |= 1u << o;
     }
     // citizens at work: two or more of an owner within 4 tiles, the one with the most beside it
-    for (int i = 0; i < ncit && d->ntg < AH_TARGETS; i++) {
+    for (int i = 0; i < ncit; i++) {
         ivec2 p = unit_get_tile(cit[i]);
         int n = 0;
         for (int j = 0; j < ncit; j++) if (unit_get_owner(cit[j]) == unit_get_owner(cit[i]) && ivec2_dist2(unit_get_tile(cit[j]), p) <= 16) n++;
-        if (n < 2) continue;
+        if (n < 2 || !list_room(d->tg, d->ntg + 1)) continue;
         struct dct_tgt *g = &d->tg[d->ntg++];
         ee_player *o = unit_get_owner(cit[i]);
         g->u = cit[i]; g->at = p; g->v = 120.0f * (float)n; g->type = (short)unit_type_id(cit[i]); g->owner = (uint8_t)(o ? pslot(player_get_index(o)) : 0); g->cf = 0;
     }
     // counter-fire's requests: the shooters it asked about within AD_CF_MS, still there and seen - worth AD_CF_W their price
-    for (int k = 0; k < 16 && d->ntg < AH_TARGETS; k++) {
+    for (int k = 0; k < 16 && list_room(d->tg, d->ntg + 1); k++) {
         ee_unit *u = s->cf[k].u;
         if (!s->cf[k].t || now - s->cf[k].t >= AD_CF_MS || !unit_same(u, s->cf[k].id) || !unit_alive(u) ||
             !unit_on_map(u) || !seen_by(u, pl)) continue;
@@ -824,7 +887,7 @@ internal float dct_total_esc(struct dct_st *d, const struct dct_acc *acc, float 
     for (int o = 0; o < PLAYER_SLOTS; o++) {
         if (acc->tin[o] <= 0 || d->nf[o] <= esc) continue;
         float f = d->fdps[o] * (acc->tin[o] < AD_FIGHT_S ? acc->tin[o] : AD_FIGHT_S);
-        t += (d->nf[o] - esc) * (f < d->fsortie[o] ? f : d->fsortie[o]);
+        t += (d->nf[o] - esc) * (f < d->fsortie[o] ? f : d->fsortie[o]) * (d->fight_k > 0 ? d->fight_k : 1.0f);
     }
     return t;
 }
@@ -866,9 +929,10 @@ internal int dct_port(struct dct_st *d, ee_unit *u) {   // its Airport (ah_port)
 // lately has one of its guns assumed there. One flight a target at a time.
 internal void dct_runs(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **ready, int nr, uint32_t now) {
     struct dct_st *d = &g_dct[idx];
-    static uint8_t taken[AH_TARGETS], used[AS_BOMBERS];
+    static uint8_t *taken, used[AS_BOMBERS];
     static int gi[AS_BOMBERS];
     if (nr <= 0 || d->ref < 0 || !d->ntg || !d->nport) return;
+    if (!list_room(taken, d->ntg)) return;
     memset(taken, 0, (size_t)d->ntg);
     memset(used, 0, (size_t)nr);
     for (int k = 0; k < d->ntg; k++)
@@ -987,10 +1051,20 @@ internal void dct_home(ee_player *pl, unsigned idx, struct as_st *s, uint32_t no
                 for (int j = 0; e && j < d->n && !known; j++) known = unit_same(d->t[j].u, d->tid[j]) && d->t[j].u == e;
                 kb = !et ? 6 : is_air_class(c) ? 0 : class_is_structure(c) ? (known ? 1 : 2) : is_soldier(et) || cv_mil(et) ? (known ? 3 : 4) : 5;
                 if (tk > 0) s->obs_by[kb] += tk;
+                if (kb == 0) g_fight_obs[idx].taken += tk;
                 if (tk > 0 && h->here_prev <= 0) s->obs_nopred += tk;
                 s->obs_raw += h->here_prev / (d->fire_k > 0 ? d->fire_k : 1.0f);
             }
             for (int j = 0; j < 5; j++) s->obs_k[j] += h->here_k[j];
+        }
+        {   // the fighters' fire expected on it this second: each enemy's in whose cover it is, shared by the bombers there
+            int cx = p.x / AH_CELL, cy = p.y / AH_CELL;
+            for (int o = 0; o < PLAYER_SLOTS; o++) {
+                if (cx < 0 || cy < 0 || cx >= AH_CELLS || cy >= AH_CELLS || !(d->cover[cx][cy] >> o & 1)) continue;
+                int c = 0;
+                for (int i = 0; i < nup; i++) { int x = hp_at[i].x / AH_CELL, y = hp_at[i].y / AH_CELL; c += x >= 0 && y >= 0 && x < AH_CELLS && y < AH_CELLS && (d->cover[x][y] >> o & 1); }
+                g_fight_obs[idx].raw += d->nf[o] * d->fdps[o] / (float)(c > 0 ? c : 1) * (float)AD_HOME_EVERY / 1000.0f;
+            }
         }
         h->hp_sec = unit_get_hp(u); h->here_prev = here * (float)AD_HOME_EVERY / 1000.0f;
         for (int j = 0; j < 5; j++) h->here_k[j] = hk[j] * (float)AD_HOME_EVERY / 1000.0f;
@@ -1162,7 +1236,7 @@ internal int dct_prep(ee_player *pl, unsigned idx, struct dct_cand *c, int shoot
         dct_leg(d, from, at, g_dct_tin[j], g_dct_fin[j]); dct_stay(d, at, AD_OVER_S / 2, g_dct_tin[j], g_dct_fin[j]);
         dct_stay(d, at, AD_OVER_S / 2, g_dct_tout[j], g_dct_fout[j]); dct_leg(d, at, from, g_dct_tout[j], g_dct_fout[j]);
         bombs[j] = dct_bombs(d, pl, idx, u); hps[j] = (float)unit_get_hp(u);
-        worth[j] = dct_worth(pl, unit_type_id(u)) * wn_air((int)idx, u) + (j < *na ? (float)d->cost : 0.0f);
+        worth[j] = (dct_worth(pl, unit_type_id(u)) + (class_is_building(unit_type_get_class_id(unit_get_type_data(u))) ? strat_worth(pl, idx, u) : 0.0f)) * wn_air((int)idx, u) + (j < *na ? (float)d->cost : 0.0f);
         gk[j] = -1;
         for (int k = 0; j < *na && k < d->n; k++)   // its unit is this one by address and serial
             if (d->t[k].u == u && d->tid[k] == unit_get_serial(u)) { gk[j] = k; break; }
@@ -1236,6 +1310,23 @@ internal void dct_wing(ee_player *pl, unsigned idx, struct as_st *s, ee_unit **b
         if ((!class_is_building(c)) || x < 0 || y < 0 || x >= AD_CELLS || y >= AD_CELLS) continue;
         if (cv[x][y] <= 0 || d->tg[k].v > d->tg[ci[x][y]].v) ci[x][y] = (short)k;
         cv[x][y] += d->tg[k].v;
+    }
+    if (pend != 2 && nr) {   // a place beyond its bombers' reach none, the others less the danger there
+        ivec2 f0 = iv2(0, 0); float rmax = 0;
+        for (int i = 0; i < nr; i++) { ivec2 p = dct_start(d, ready[i]); f0.x += p.x; f0.y += p.y; float r = as_reach(idx, ready[i], 0); if (r > rmax) rmax = r; }
+        f0.x /= nr; f0.y /= nr;
+        for (int x = 0; x < AD_CELLS; x++)
+            for (int y = 0; y < AD_CELLS; y++) {
+                if (cv[x][y] <= 0) continue;
+                ivec2 at = d->tg[ci[x][y]].at;
+                int in = 0;
+                for (int i = 0; i < nr && !in; i++) in = sqrtf((float)ivec2_dist2(dct_start(d, ready[i]), at)) + (float)AS_REACH_PAD <= rmax;
+                if (!in) { cv[x][y] = 0; continue; }
+                float L = dct_sortie(d, f0, at, f0, AD_OVER_S) * AD_MARGIN / (d->maxhp > 1 ? d->maxhp : 1.0f), cap = AD_LOSS_MAX * (float)nr;
+                if (cv[x][y] > AD_BRINGS * (float)nr) cv[x][y] = AD_BRINGS * (float)nr;
+                cv[x][y] = L > cap ? cv[x][y] * 0.001f : cv[x][y] - L * (float)d->cost;
+                if (cv[x][y] <= 0) cv[x][y] = 0.001f;   // (weighed last: dct_ev knows it better)
+            }
     }
     while (pend != 2 && nc < AD_CANDS + 1) {
         int bx = -1, by = -1;
@@ -1361,6 +1452,13 @@ internal void airstrike_tick(ee_player *pl, uint32_t now) {
                 idx, now / 60000.0, s->nh, s->trained, s->airports, s->waves, s->sent, s->waits, s->gave_up,
                 s->idle_looks * (AS_EVERY / 60000.0), s->held_looks * (AS_EVERY / 60000.0), s->lost, s->lost_har, s->har_runs, s->har_sent, s->har_down, s->har_none, s->har_back,
                 PV(idx, g_v_as_reach, 1), as_reach_held(idx, s), s->far_tg, s->far_looks, s->far_wing, s->far_at.x, s->far_at.y, s->far_t ? (now - s->far_t) / 60000.0 : -1.0, PV(idx, g_v_bd_ap_fwd, g_bd_ap_fwd_on), g_bd[idx].ap_fwds, g_bd[idx].ap_fwd_none, g_bd[idx].ap_fwd_taken);
+        {
+            const struct dct_st *d = &g_dct[idx];
+            int np = 0; float at1 = 0, all = 0;
+            for (int o = 0; o < PLAYER_SLOTS; o++) { np += g_ports_known[idx][o]; at1 += d->nf[o]; all += d->nall[o]; }
+            fprintf(g_log, "# bomb targets: P%u at %.1f min: %d targets, %d guns, %d Airports known; fighters known %.0f, at one place %.1f, their fire expected %.0f, taken %.0f, reckoned x%.2f\n",
+                    idx, now / 60000.0, d->ntg, d->n, np, all, at1, g_fight_obs[idx].raw, g_fight_obs[idx].taken, d->fight_k);
+        }
         fprintf(g_log, "# bombers: P%u at %.1f min: lost %u: wing %u, lone runs %u, called home %u, in the air otherwise %u, in an Airport %u | "
                 "sorties %u, back with damage %u, damage taken %.0f (expected %.0f), repaired %.0f | called home %u, went on with no way home %u | targets down %u anti-air, %u buildings, %u units, worth %u | "
                 "wings by worth %u, the best worth now %.0f | the guns' fire on bombers in the air: expected %.0f, taken %.0f (expected of guns seen %.0f - in their own range %.0f -, remembered %.0f, assumed %.0f, where lost %.0f) | counter-fire asked %u, runs %u (%u bombers), shooters down %u, worth %u\n",
@@ -1452,7 +1550,7 @@ internal void af_request(ee_player *pl, ee_unit *u, uint32_t now) {   // counter
     s->cf[s->cf_i].u = u; s->cf[s->cf_i].id = id; s->cf[s->cf_i].t = now ? now : 1; s->cf_i = (s->cf_i + 1) & 15;
     s->cf_asked++;
 }
-internal void airstrike_new_game(void) { memset(g_as, 0, sizeof g_as); memset(g_dct, 0, sizeof g_dct); memset(g_at_door, 0, sizeof g_at_door); g_as_nt = -1; wingmen_new_game(); }
+internal void airstrike_new_game(void) { memset(g_as, 0, sizeof g_as); for (int i = 0; i < PLAYER_SLOTS; i++) list_free(g_dct[i].tg); memset(g_dct, 0, sizeof g_dct); memset(g_fight_obs, 0, sizeof g_fight_obs); memset(g_ports_known, 0, sizeof g_ports_known); memset(g_at_door, 0, sizeof g_at_door); g_as_nt = -1; wingmen_new_game(); }
 internal void airstrike_install(const char *autotest_ini) {
     g_bd_ap_fwd_on = g_set_ai[1].airport_forward;   // build.c THE AIRPORTS MOVE UP
     if (autotest_ini) {

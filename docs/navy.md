@@ -119,6 +119,7 @@ From e10:
   submarines.
 - Missile subs only bombard: towers and buildings from 24 tiles. They are fragile, and a frigate sinks
   1000 resources of them in 10 s.
+  Since 2026-12-25 the strike groups keep their targets under towers and choose them by worth (squadrons.c THE STRIKE).
 - Only cruisers (from e8) hit aircraft from the sea. Frigates and battleships have factor 0 against air.
 
 Bombardment:

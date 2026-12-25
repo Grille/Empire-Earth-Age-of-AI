@@ -333,6 +333,7 @@ internal struct dct_st *at_picture(ee_player *pl, unsigned idx, int type) {
     if (!atd || !btd) return NULL;
     ee_unit_stats *ast = st_rec(pl, type), *bst = st_rec(pl, d->ref);
     *a = *d;
+    a->tg = NULL; a->ntg = 0;   // (the list is the bombers' own: it grows)
     for (int k = 0; k < a->n; k++) {
         int o = a->t[k].owner, t = a->t[k].type > 0 ? a->t[k].type : d->aatype[o];
         ee_unit_type *td = t > 0 ? type_data(t) : NULL;

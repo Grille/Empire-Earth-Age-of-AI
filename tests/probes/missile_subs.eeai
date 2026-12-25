@@ -1,0 +1,21 @@
+// The AI's missile subs: four Tritons, four frigates and a Library of Alexandria for P2 at minute 24, then 22 minutes of
+// how many are left (what they destroyed: the log's "# missile subs:" of P2). Base ini random_map=Small Islands (or Large Islands),map_scale=medium,
+// seed=1,game_seed=1,ai_count=4,start_epoch=14,quit_minutes=46,reveal_map=0 (squadrons.c THE STRIKE). Another seed: look that they
+// lie on water, spawn puts them down beside the dock (Small Islands seed 2: on land, they never move)
+using aoai.game
+
+wait_until(5min)
+for p in 2..5 { give(p, 6000, resource.all) }
+wait_until(24min)
+let dock = first(player(2).units([unit.b_dock, unit.b_navy_yard]))
+let town = first(player(2).units([unit.b_capitol, unit.b_town_center]))
+if dock != null && town != null {
+    spawn(2, unit.s14_triton_submarine, round(dock.pos.x), round(dock.pos.y), 4)
+    spawn(2, unit.s13_juggernaut_frigate, round(dock.pos.x), round(dock.pos.y), 4)
+    spawn(2, unit.w_library_of_alexandria, round(town.pos.x) + 5, round(town.pos.y) + 5, 1)
+}
+for m in 1..21 {
+    wait(60s)
+    let n = len(player(2).units([unit.s14_triton_submarine]))
+    ping("subs: minute {m}: {n} of 4 afloat")
+}

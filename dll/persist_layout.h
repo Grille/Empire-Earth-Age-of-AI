@@ -72,6 +72,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_lc", 0x5E823AB1U },
     { "g_tsp", 0x8A4201C2U },
     { "g_frf", 0xBD9C4E5FU },
+    { "g_fight_obs", 0xFFB7DB63U },
     { "g_contact", 0x9E9704DCU },
     { "g_deeds", 0x6E20172CU },
     { "remains", 0x82620097U },   // (its entries: uc_saved)
@@ -1155,6 +1156,16 @@ internal void persist_era16_g_frf(const uint8_t *p) {
     }
     free(o);
 }
+typedef typeof(g_fight_obs[0]) persist_era16_g_fight_obs_t[(16)];
+internal void persist_era16_g_fight_obs(const uint8_t *p) {
+    persist_era16_g_fight_obs_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_fight_obs / sizeof g_fight_obs[0]; i0++) {
+        memcpy(&g_fight_obs[i0], &(*o)[i0], sizeof g_fight_obs[i0]);
+    }
+    free(o);
+}
 typedef struct { typeof((g_contact).at[0][0]) at[(16)][(16)]; typeof((g_contact).how[0][0]) how[(16)][(16)]; uint16_t hit[(16)]; typeof((g_contact).pass) pass; typeof((g_contact).init) init; } persist_era16_g_contact_t;
 internal void persist_era16_g_contact(const uint8_t *p) {
     persist_era16_g_contact_t *o = malloc(sizeof *o);
@@ -1263,6 +1274,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },
     { "g_tsp", 16, 0xE41BC2DAU, sizeof(persist_era16_g_tsp_t), persist_era16_g_tsp },
     { "g_frf", 16, 0x512D66CFU, sizeof(persist_era16_g_frf_t), persist_era16_g_frf },
+    { "g_fight_obs", 16, 0x9D8D980FU, sizeof(persist_era16_g_fight_obs_t), persist_era16_g_fight_obs },
     { "g_contact", 16, 0x2C773BF2U, sizeof(persist_era16_g_contact_t), persist_era16_g_contact },
     { "g_deeds", 16, 0x5F3D7D04U, sizeof(persist_era16_g_deeds_t), persist_era16_g_deeds },
 };

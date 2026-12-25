@@ -65,6 +65,7 @@ internal void rt_death(ee_unit *dead, int k) {
     int kk = ep && player_get_index(ep) == k ? rt_kind(unit_get_type_data(e)) : RK_OTHER, vk = rt_kind(td);   // (referenced by the dead one: still there)
     int price = cv_value(vp, unit_type_get_id(td));
     if (price <= 0) return;
+    if (g_autotest && e && kk == RK_NAVY && nv_role(unit_get_type_data(e)) == NR_MSUB) { g_msub_down[k].n++; g_msub_down[k].worth += price; }
     if (g_autotest) {   // THE GOLD AND IRON
         int t = unit_type_get_id(td), gi = unit_cost(vp, t, 5) + unit_cost(vp, t, 6);
         if (gi > 0) {
@@ -82,7 +83,7 @@ internal void rt_death(ee_unit *dead, int k) {
 internal void returns_tick(ee_player *pl, uint32_t now) {
     unsigned idx = pslot(player_get_index(pl));
     struct rt_st *r = &g_rt[idx];
-    if (now < g_rt_decay_t) { memset(g_rt, 0, sizeof g_rt); memset(g_gi, 0, sizeof g_gi); g_rt_decay_t = 0; }   // a new game (or one loaded from before)
+    if (now < g_rt_decay_t) { memset(g_rt, 0, sizeof g_rt); memset(g_gi, 0, sizeof g_gi); memset(g_msub_down, 0, sizeof g_msub_down); g_rt_decay_t = 0; }   // a new game (or one loaded from before)
     if (!g_rt_decay_t) g_rt_decay_t = now ? now : 1;
     while (now - g_rt_decay_t >= RT_EVERY) {   // every player's sums, once for all, by the game's time - a step of RT_EVERY at a time,
         for (int p = 0; p < PLAYER_SLOTS; p++)  // its factor a constant: no runtime library's exp2f (multiplayer: every PC the same)

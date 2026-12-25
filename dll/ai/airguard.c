@@ -645,7 +645,7 @@ internal void airguard_tick(ee_player *pl, uint32_t now) {
         }
         sz = (int)(base + 0.5f);
         float known = 0;   // the enemy's fighters known or assumed (THE PICTURE), its aircraft near the towns
-        for (int o = 0; o < PLAYER_SLOTS; o++) known += g_dct[idx].nf[o];
+        for (int o = 0; o < PLAYER_SLOTS; o++) known += g_dct[idx].nall[o];
         int foes = (int)(known + 0.5f) > air ? (int)(known + 0.5f) : air;
         if (WINGMEN(idx)) esc_f = (int)(known + 0.5f);   // wingmen.c: a wing's escort is as many as the enemy's fighters
         sz_f = foes ? foes + AG_SPARE : 0;

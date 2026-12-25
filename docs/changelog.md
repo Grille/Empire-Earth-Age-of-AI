@@ -52,6 +52,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Computer players
 
+- **Bombers know where to strike:** the computer players' bombers hit what hurts: Airports, production buildings and towns at
+  mines count for more than their price, and they pick places within their reach. They no longer fear fighters everywhere: only round the
+  enemy's Airports they know of, and as strong as those really proved to be. The Library of Alexandria, which shows every enemy
+  building, used to make their bombers stay at home; now it is a real help to them.
+- **Missile subs that fire:** computer players' Tridents and Tritons gave up every target near an enemy tower at once, so they sailed
+  about and destroyed next to nothing. Now they fire from beyond the towers' reach, bring down one target before the next,
+  the whole group at the same one, and the computer player buys more of them the more enemy buildings it knows near the sea.
 - **Brighter colours:** the 15 personalities' colours stand out from each other and from the ground: Temur red, Tomyris
   turquoise, Arslan green, Livia crimson, Lucius blue, Hedda orange, Vauban lilac, Benedict gold, Amalia pink, Marco sky
   blue, Brann lime, Sigrun white, Gunther violet, Tomoe coral, Zheng jade. Many were brown, olive or dull before. A computer player
