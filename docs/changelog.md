@@ -168,6 +168,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Hunters don't leave meat lying:** with many citizens on one animal, those who found no free spot at the meat stopped
   beside it. They then took up the spots themselves, so clicking the meat again didn't help either and it rotted. Now
   they keep working on it as long as there is food left and no other animal is near.
+- **A script's `spawn` over the map's edge:** a building that a script put down with a part of its ground past the map's edge
+  crashed the game later, when it was repaired or destroyed. `spawn` refuses such a place now.
 
 ### For modders (.eeai files)
 

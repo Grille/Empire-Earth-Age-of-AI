@@ -282,3 +282,13 @@ internal int spawn_on_map(ee_map *map, const float *xy) {
     int x = (int)xy[0], y = (int)xy[1];
     return x + y > map_get_edge_sum(map) && x + y < map_get_edge_sum_2(map) && abs(x - y) < map_get_edge_diff(map);
 }
+// ... with all its ground: a building over the diamond's edge stands on tiles that are none, and the game crashed when it
+// was finished, repaired or taken down (0x638A6B, 0x5EF32F: a Library of Alexandria a script put there, 2026-12-25)
+internal int spawn_type_on_map(ee_map *map, const ee_unit_type *td, const float *xy) {
+    int half = unit_type_get_size(td) > 1 ? unit_type_get_size(td) / 2 : 0;
+    for (int i = 0; i < 4; i++) {
+        float at[2] = { xy[0] + (float)(i & 1 ? half : -half), xy[1] + (float)(i & 2 ? half : -half) };
+        if (!spawn_on_map(map, at)) return 0;
+    }
+    return 1;
+}

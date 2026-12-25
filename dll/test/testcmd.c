@@ -451,13 +451,13 @@ internal void cmd_spawn(char *out, const char *args) {
     while (side * side < n) side++;
     for (int i = 0; i < n; i++) {
         float xy[2] = { (float)(x + (i % side) * 2) + 0.5f, (float)(y + (i / side) * 2) + 0.5f };
-        if (!spawn_on_map(game_map(), xy)) { off++; continue; }
+        if (!spawn_type_on_map(game_map(), type_data(type), xy)) { off++; continue; }
         void *msg = new_unit_msg_alloc();
         if (!msg) { REPLY("error: out of memory\n"); return; }
         new_unit_msg_init(msg, &type, xy, (char)p);
         server_send_all(srv, msg);
     }
-    if (off == n) { REPLY("error: %d,%d is off the map's diamond\n", x, y); return; }
+    if (off == n) { REPLY("error: %d,%d is off the map's diamond, or a part of its ground\n", x, y); return; }
     REPLY("ok: %d x type %d (%s) for P%d at %d,%d queued%s\n", n - off, type, unit_ident(type), p, x, y,
           off ? " (the rest off the map's diamond)" : "");
 }
@@ -632,7 +632,7 @@ internal void cmd_spawnline(char *out, const char *args) {
     for (int i = 0; i <= len; i += step) {
         float xy[2] = { (float)x0 + (len ? (float)(dx * i) / (float)len : 0) + 0.5f,
                         (float)y0 + (len ? (float)(dy * i) / (float)len : 0) + 0.5f };
-        if (!map || !spawn_on_map(map, xy)) continue;
+        if (!map || !spawn_type_on_map(map, type_data(type), xy)) continue;
         void *msg = new_unit_msg_alloc();
         if (!msg) break;
         new_unit_msg_init(msg, &type, xy, (char)p);

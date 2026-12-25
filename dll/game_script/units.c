@@ -281,7 +281,7 @@ internal void x_units_spawn(struct xctx *c, int pl, const struct xval *a, int na
     for (int i = 0; i < n; i++) {   // as the spawn command lays them out: a square, 2 tiles apart
         int x = (int)a[1].vc[0] + (i % side) * 2, y = (int)a[1].vc[1] + (i / side) * 2;
         float xy[2] = { (float)x + 0.5f, (float)y + 0.5f };
-        if (!spawn_on_map(map, xy)) { x_host_fail(c, "player %d.spawn: %d,%d is off the map's land diamond", pl, x, y); return; }
+        if (!spawn_type_on_map(map, type_data(type), xy)) { x_host_fail(c, "player %d.spawn: %d,%d is off the map's land diamond, or a part of its ground", pl, x, y); return; }
         g_xslot[first + i].x = x, g_xslot[first + i].y = y, g_xslot[first + i].type = type, g_xslot[first + i].pl = pl;
     }
     snprintf(t, sizeof t, "player %d.spawn(unit.%s, vec(%g, %g), %d)", pl, g_unit_ident[type], a[1].vc[0], a[1].vc[1], n);
