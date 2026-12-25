@@ -133,6 +133,15 @@ enum { TVR_NONE, TVR_FRONT, TVR_BACK };
 // Ground both hold alike is neither's (tv_own_ground: no trespass counted there). Their towns had grown into each
 // other in the player's game: Settlements and houses 1-5 tiles from the other's, two town walls winding between them.
 #define TV_NEIGHBOURS(t) ((t)->nhold > (t)->hold && !(t)->town)
+// THE WATCH (the player 2026-12-25, of TRESPASS: "the ai should also react strategicly to it, bringin in soilders ready
+// to devend in case the trespasers arent just moving trough"): a neighbour's land soldiers at peace in a territory that is
+// its own ground (tv_own_ground) for TV_LINGER in a row - not a march through - are watched: the most of them seen
+// (watch) asks for a guard there as an attack does, their number and one (produce.c SHARES), held TV_WATCH_HOLD after
+// they are gone or have stopped lingering, and the guard stands between them and its place there (stations.c ORDERS).
+// No attack: they are no enemy until a war (then they are foes as any). watch.eeai: the player's 12 Macemen 10 tiles
+// from an AI's Capitol - from 0 of its 8 soldiers within 15 tiles of them to 7 in 6 minutes, home again once they left.
+#define TV_LINGER 90000
+#define TV_WATCH_HOLD 60000
 #define TV_ADROP 256
 #define TV_ADROP_R 10
 internal ivec2 g_tv_adrop[PLAYER_SLOTS][TV_ADROP], g_tv_odrop[PLAYER_SLOTS][TV_ADROP];
@@ -168,7 +177,7 @@ internal int tv_holder(ee_unit *u, ee_unit_type *td) {
 #define TV_CALM 20000
 #define TV_HOT 8                  // territories looked at closer a pass
 enum { TV_QUIET, TV_FOES, TV_UNSAFE };
-struct tv_terr { uint8_t state, role, friendly, open_sea, border; short foe, fin, sold, def, hold, cit, bld, want, ships, eships, abld, ebld, tbld, open, shore, coast, ahold, nhold, ntown, town; int fish, etw; float ratio; uint32_t unsafe_t, foe_t, eship_t; };   // bld: its buildings there; ebld: an enemy's it has seen there (work.c: no ground to settle) and those of an ally it doesn't trust yet; tbld: of them the enemies' alone, etw: those by what each counts (THE TARGETS, THE TARGETS BY ROLE below); coast, fish: THE SEAS (a water's shore along land it holds, the food in the fish it has seen there); want: the guard a held one would want; foe_t: enemy soldiers seen there last; fin: of the foes those in it, not only near (stations.c FOES AT THE BORDER)
+struct tv_terr { uint8_t state, role, friendly, open_sea, border; short foe, fin, sold, def, hold, cit, bld, want, ships, eships, abld, ebld, tbld, open, shore, coast, ahold, nhold, ntown, town, nsold, watch; int fish, etw; float ratio; uint32_t unsafe_t, foe_t, eship_t, nsold_t, watch_t; };   // nsold: a neighbour's soldiers at peace in it, since nsold_t; watch: THE WATCH   // bld: its buildings there; ebld: an enemy's it has seen there (work.c: no ground to settle) and those of an ally it doesn't trust yet; tbld: of them the enemies' alone, etw: those by what each counts (THE TARGETS, THE TARGETS BY ROLE below); coast, fish: THE SEAS (a water's shore along land it holds, the food in the fish it has seen there); want: the guard a held one would want; foe_t: enemy soldiers seen there last; fin: of the foes those in it, not only near (stations.c FOES AT THE BORDER)
 internal struct tv_st {
     unsigned version; int n; struct tv_terr *t;
     uint32_t tick, log_t;
@@ -267,7 +276,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
         s->version = g_ter.version; s->n = s->t ? g_ter.n : 0;
     }
     if (!s->n) return;
-    for (int r = 0; r < s->n; r++) { s->t[r].foe = s->t[r].fin = s->t[r].sold = s->t[r].def = s->t[r].hold = s->t[r].cit = s->t[r].bld = s->t[r].ships = s->t[r].eships = s->t[r].abld = s->t[r].ebld = s->t[r].tbld = s->t[r].ahold = s->t[r].nhold = s->t[r].ntown = s->t[r].town = 0; s->t[r].fish = s->t[r].etw = 0; s->t[r].ratio = 0; }
+    for (int r = 0; r < s->n; r++) { s->t[r].foe = s->t[r].fin = s->t[r].sold = s->t[r].def = s->t[r].hold = s->t[r].cit = s->t[r].bld = s->t[r].ships = s->t[r].eships = s->t[r].abld = s->t[r].ebld = s->t[r].tbld = s->t[r].ahold = s->t[r].nhold = s->t[r].ntown = s->t[r].town = s->t[r].nsold = 0; s->t[r].fish = s->t[r].etw = 0; s->t[r].ratio = 0; }
     g_tv_adrop_n[idx] = g_tv_odrop_n[idx] = 0;
     int aw[PLAYER_SLOTS];   // THE TARGETS BY ROLE: what a building of each player counts
     for (int j = 0; j < PLAYER_SLOTS; j++) aw[j] = j > 0 && j != (int)idx && player_at(j) ? regard_attack(pl, (int)idx, j) : 100;
@@ -292,6 +301,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
                 int ot = unit_type_get_id(it.td);
                 if (ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL) || ot == UT(B_SETTLEMENT)) { g_tv_atown[idx][g_tv_adrop_n[idx]] = ot != UT(B_SETTLEMENT); g_tv_adrop[idx][g_tv_adrop_n[idx]++] = unit_get_tile(u); }
             }
+            if (ro < (unsigned)s->n && o != pl && !is_enemy(pl, o) && !is_ally(pl, o) && tv_own_soldier(it.td) && unit_on_map(u) && s->t[ro].nsold < 0x7FFF) s->t[ro].nsold++;   // THE WATCH
             if (ro < (unsigned)s->n) {
                 int ofam = unit_type_get_class_id(it.td);
                 if (is_enemy(pl, o) || ally_untrusted(pl, o)) {   // diplo.c TRUST: an ally not trusted yet - its land no friendly land, the border beside it a front
@@ -413,6 +423,16 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
         if (g_ter.t[r].water) continue;
         t->role = (uint8_t)(TV_HOLDS(idx, t) && !TV_NEIGHBOURS(t));   // its own (the role below) - not A NEIGHBOUR'S GROUND
         t->friendly = (uint8_t)(t->role || t->abld >= TV_HELD);
+        // THE WATCH: lingering on its own ground (tv_own_ground's terms)
+        int stay = t->nsold > 0 && t->role != TVR_NONE && t->nhold < t->hold && !t->ntown;
+        if (!stay) t->nsold_t = 0;
+        else if (!t->nsold_t || now < t->nsold_t) t->nsold_t = now ? now : 1;
+        else if (now - t->nsold_t >= TV_LINGER) {
+            if (!t->watch && g_log) log_locked("# tview: P%u at %.1f min: territory %d at %d,%d: %d soldiers of a player at peace stay on its ground - a guard for them\n", idx, now / 60000.0, r, g_ter.t[r].c.x, g_ter.t[r].c.y, t->nsold);
+            if (t->nsold > t->watch) t->watch = t->nsold;
+            t->watch_t = now ? now : 1;
+        }
+        if (t->watch && (now < t->watch_t || now - t->watch_t >= TV_WATCH_HOLD)) t->watch = 0;
     }
     for (int r = 0; r < s->n; r++) {   // ... a sea by the land along it (THE SEAS' CLAIM above)
         struct tv_terr *t = &s->t[r];

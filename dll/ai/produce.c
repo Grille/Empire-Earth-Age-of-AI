@@ -16,7 +16,9 @@
 //               soldiers, wherever they stand. Of its 1000 thousandths
 //                 AN ATTACK comes first: a territory it holds with enemy soldiers in it needs PR_MARGIN times their
 //                 number - converted: that many of the force as a share of it (more than the whole force in all:
-//                 each its part of the whole, and the look says by how much the force is too small);
+//                 each its part of the whole, and the look says by how much the force is too small); without one,
+//                 a neighbour's soldiers at peace who stay on its ground (territories.c THE WATCH) need their number
+//                 and one;
 //                 THE REST is divided by weight among the land territories it holds: DEFENCE, a front's guard (the
 //                 view's: a third of its citizens, 3 to 12, 8 with enemy soldiers seen there in the last 5 minutes;
 //                 backland none), EXPLORATION, 1 with a land neighbour nobody is known to hold, ATTACK, beside a
@@ -130,6 +132,7 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
             if (foe >= g_pr_foe[idx][r] || now < g_pr_foe_t[idx][r] || now - g_pr_foe_t[idx][r] >= PR_HOLD) { g_pr_foe[idx][r] = (uint16_t)(foe > 65535 ? 65535 : foe); g_pr_foe_t[idx][r] = now; }
             else foe = g_pr_foe[idx][r];
             if (foe > 0) { int need = foe * PR_MARGIN + 1; hard[r] = force > 0 ? need * 1000 / force : 1000; }
+            else if (t->watch > 0) { int need = t->watch + 1; hard[r] = force > 0 ? need * 1000 / force : 1000; }   // territories.c THE WATCH: a neighbour's at peace who stay
             d = t->role == TVR_FRONT || (t->foe_t && now >= t->foe_t && now - t->foe_t < TV_FOE_MEMORY) ? t->want : 0;
             for (int k = 0; k < g_ter.t[r].nbn; k++) {
                 unsigned o = g_ter.nb[g_ter.t[r].nb0 + k].to;

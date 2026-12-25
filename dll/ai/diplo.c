@@ -356,7 +356,7 @@ internal void world_scan(uint32_t now) {
     memset(g_ws.close_by, 0, sizeof g_ws.close_by);
     memset(g_tresp, 0, sizeof g_tresp);
     for (int a = 0; a < PLAYER_SLOTS; a++)
-        for (int j = 0; j < PLAYER_SLOTS; j++) g_tresp_rel[a][j] = (uint8_t)(a > 0 && j > 0 && a != j && g_players[a] && g_players[j] && relation_of(a, j) == REL_NEUTRAL);
+        for (int j = 0; j < PLAYER_SLOTS; j++) g_tresp_rel[a][j] = (uint8_t)(a > 0 && j > 0 && a != j && g_players[a] && game_player(j) && relation_of(a, j) == REL_NEUTRAL);   // a: a computer player, j: anyone - a human too
     grid_each(ws_unit, NULL);
     for (int a = 0; a < PLAYER_SLOTS; a++)
         for (int j = 0; j < PLAYER_SLOTS; j++) g_pressure[a][j] = g_pressure[a][j] * 0.8f + (float)g_ws.close_by[a][j];

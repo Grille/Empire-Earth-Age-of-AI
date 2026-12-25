@@ -1,0 +1,36 @@
+// watch.eeai: a neighbour's soldiers at peace who stay on an AI's ground get a guard (territories.c THE WATCH; the player
+// 2026-12-25: "the ai should also react strategicly to it, bringin in soilders ready to devend in case the trespasers
+// arent just moving trough"). Base ini random_map=Continental,ai_count=2,seed=101,start_epoch=3,ai_diplomacy=0: P2 at
+// peace with you (P1, the idle observer: your soldiers stand where they are put), at war with P3; at 10 s twenty
+// Spearmen of P2's by its Capitol (an economic start has no soldiers to send by minute 30). At minute 20 twelve
+// of your Macemen put down 10 tiles from P2's Capitol, away from P3; at minute 35 they are removed.
+// The log: "# tview: ... soldiers of a player at peace stay on its ground - a guard for them" once they have stood
+// TV_LINGER, and every 2 minutes a ping with P2's soldiers within 15 tiles of them (the guard) and its opinion of you
+// ("trespassed on its land": diplo why 2 1).
+using aoai.game
+
+let p1 = player(1)
+let p2 = player(2)
+let p3 = player(3)
+wait_until(5s)
+cmd("neutral 1 2 neutral")
+cmd("neutral 2 1 neutral")
+wait_until(10s)
+let home = p2.units([unit.b_capitol, unit.b_town_center])[1].pos
+p2.spawn(unit.inf02_spearman, vec(home.x - 6, home.y), 20)
+wait_until(20min)
+let tc = p2.units([unit.b_capitol, unit.b_town_center])[1].pos
+let t3 = p3.units([unit.b_capitol, unit.b_town_center])[1].pos
+let go = (tc - t3) * (10.0 / distance(t3, tc))
+let at = vec(round(tc.x + go.x), round(tc.y + go.y))
+let mine = p1.spawn(unit.inf03_maceman, at, 12)
+ping("watch: your 12 Macemen at {at.x},{at.y}, P2's Capitol at {tc.x},{tc.y}")
+let soldiers = [kind.human_sword, kind.human_spear, kind.human_archer, kind.human_musket, kind.lancer, kind.mounted_spear]
+for m in 0..12 {
+    wait_until(20min + m * 2min)
+    let near = 0
+    for u in p2.units(soldiers) { if distance(u.pos, at) <= 15 { near += 1 } }
+    ping("watch: minute {20 + m * 2}: P2's soldiers within 15 tiles {near}, all {p2.soldiers}")
+    cmd("diplo why 2 1")
+    if m == 7 { for u in mine { u.remove() } }
+}

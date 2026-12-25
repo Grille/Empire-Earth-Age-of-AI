@@ -80,6 +80,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Settlements or soldiers' posts there, and no foundations next to that player's Town Centers and Settlements, as
   before only for allies. Personalities: a new `memory` kind, `trespass`. A saved game keeps its personalities, which
   don't know it yet: they count it fully until `persona reload`.
+- **A guard for trespassers:** soldiers of a player at peace who stay on a computer player's land for more than a
+  minute and a half, rather than marching through, now draw a guard: the computer player brings as many soldiers as
+  they are, and one more, and posts them between them and its town. No attack while the peace holds; they go back to
+  their posts a minute after the trespassers leave.
 - **Through their own gates:** since 0.3 the mod's route planner looked at every player's gates as if it were the
   first player, so for the others their own gates counted as shut. Their units' trips through them were left to the
   game's own, plainer routes. Now each player's units go by their own gates.

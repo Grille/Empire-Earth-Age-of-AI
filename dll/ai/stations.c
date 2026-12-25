@@ -20,7 +20,8 @@
 //   ORDERS    - a soldier away from its station's place goes there (attack-move: it fights what it meets): the
 //               middle of the enemy soldiers seen in the territory when there are any (an attack: its share is
 //               there to meet it), else a Town Center, Capitol, Settlement or other building of its there, else
-//               the territory's middle. Asked again when it stands idle elsewhere.
+//               the territory's middle - with a neighbour's soldiers at peace staying there (territories.c THE
+//               WATCH) a third of the way from their middle back to that place. Asked again when it stands idle elsewhere.
 //   A PUSH    - no attack time: a territory it holds with SN_PUSH_MIN of the main force stationed, three quarters
 //               of them there, beside a territory with enemy buildings: its soldiers and siege against what it
 //               knows of the enemy at the nearest of those buildings (stage.c stage_foe: soldiers seen, defences,
@@ -2539,7 +2540,7 @@ internal void stations_step(ee_player *pl, uint32_t now) {
 }
 internal void stations_tick(ee_player *pl, uint32_t now) {
     static struct sn_unit *old; static int old_cap;
-    static int tc[PR_T], ac[PR_T], tcs[PR_T], acs[PR_T], fx[PR_T], fy[PR_T], fn[PR_T];
+    static int tc[PR_T], ac[PR_T], tcs[PR_T], acs[PR_T], fx[PR_T], fy[PR_T], fn[PR_T], wx[PR_T], wy[PR_T], wn[PR_T];
     static ivec2 rally[PR_T];
     static uint8_t anc[PR_T];
     static struct { ivec2 p; short ter; uint8_t temple, owner; } *eb;   // temple: TEMPLE FIRST; owner: whose (the log's)
@@ -2645,9 +2646,16 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     for (int r = 0; r < n; r++) if (!anc[r]) rally[r] = g_ter.t[r].c;
     // the enemy it knows: the soldiers it sees by territory (their middle), the buildings to push at
     memset(fn, 0, (size_t)n * sizeof *fn); memset(fx, 0, (size_t)n * sizeof *fx); memset(fy, 0, (size_t)n * sizeof *fy);
+    memset(wn, 0, (size_t)n * sizeof *wn); memset(wx, 0, (size_t)n * sizeof *wx); memset(wy, 0, (size_t)n * sizeof *wy);
     for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
         ee_unit *u = it.u;
         ee_player *o = unit_get_owner(u);
+        if (o && o != pl && player_get_index(o) > 0 && !is_enemy(pl, o) && !is_ally(pl, o) && cv_alive(u) && ms_land_soldier(u, it.td)) {   // THE WATCH's soldiers (territories.c)
+            ivec2 p = unit_get_tile(u);
+            unsigned r = ter_near(p.x, p.y);
+            if (r < (unsigned)n && s->t[r].watch > 0) { wx[r] += p.x; wy[r] += p.y; wn[r]++; }
+            continue;
+        }
         if (!o || player_get_index(o) <= 0 || !is_enemy(pl, o) || !cv_alive(u) || !seen_by(u, pl)) continue;
         ivec2 p = unit_get_tile(u);
         unsigned r = ter_near(p.x, p.y);
@@ -3711,6 +3719,9 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         if ((m->stash_t && now >= m->stash_t && now - m->stash_t < SN_RES_AGAIN) || (m->stash_t && bk_walking_into(m->u))) continue;
         int r = m->ter, reach = SN_NEAR, fight = 1;
         ivec2 d = rally[r], p = unit_get_tile(m->u);
+        // THE WATCH (territories.c: a neighbour's soldiers at peace who stay on its ground): its station's soldiers stand
+        // between them and its own place, a third of the way back from their middle - in their way, ready, not on them
+        if (!fn[r] && wn[r] && s->t[r].watch > 0) { ivec2 w = iv2(wx[r] / wn[r], wy[r] / wn[r]); d = iv2(w.x + (d.x - w.x) / 3, w.y + (d.y - w.y) / 3); }
         struct sn_push *pu = NULL;
         for (int k = 0; k < SN_PUSHES; k++) if (z->push[k].on && z->push[k].from == r) pu = &z->push[k];
         if (m->pool == SNP_AA && pu && pu->aa_go < pu->aa_want) {   // WITH THE PUSH'S SKY: with its main body (its point while it holds back)
