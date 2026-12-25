@@ -3549,15 +3549,35 @@ mem_help = {
     pl = "pomoc przeciw wrogom",
     ru = "помощь против врагов",
 }
-mem_losses = {
-    en = "losses to it",
-    de = "Verluste durch ihn",
-    fr = "pertes subies",
-    es = "pérdidas sufridas",
-    it = "perdite subite",
-    pt_br = "perdas sofridas",
-    pl = "straty przez niego",
-    ru = "потери от него",
+mem_lost_soldiers = {
+    en = "soldiers lost to it",
+    de = "Soldaten durch ihn verloren",
+    fr = "soldats perdus par sa faute",
+    es = "soldados perdidos por su culpa",
+    it = "soldati persi per causa sua",
+    pt_br = "soldados perdidos por causa dele",
+    pl = "żołnierze straceni przez niego",
+    ru = "солдаты, погибшие от него",
+}
+mem_lost_citizens = {
+    en = "citizens lost to it",
+    de = "Bürger durch ihn verloren",
+    fr = "citoyens perdus par sa faute",
+    es = "ciudadanos perdidos por su culpa",
+    it = "cittadini persi per causa sua",
+    pt_br = "cidadãos perdidos por causa dele",
+    pl = "obywatele straceni przez niego",
+    ru = "горожане, погибшие от него",
+}
+mem_lost_buildings = {
+    en = "buildings lost to it",
+    de = "Gebäude durch ihn verloren",
+    fr = "bâtiments perdus par sa faute",
+    es = "edificios perdidos por su culpa",
+    it = "edifici persi per causa sua",
+    pt_br = "edifícios perdidos por causa dele",
+    pl = "budynki stracone przez niego",
+    ru = "здания, разрушенные им",
 }
 mem_earlier = {
     en = "earlier",

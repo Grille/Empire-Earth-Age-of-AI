@@ -403,6 +403,17 @@ internal int kill_kind(ee_unit_type *td) {
 internal uint32_t g_kills[PLAYER_SLOTS][PLAYER_SLOTS][K_N];
 internal uint16_t g_kills_min[KILLS_RING][PLAYER_SLOTS][PLAYER_SLOTS][K_N];
 internal uint32_t g_kills_min_t[KILLS_RING];   // game minute + 1 the bucket holds (0 empty)
+internal int16_t g_razed_type[PLAYER_SLOTS][PLAYER_SLOTS];   // [killer][victim]: the type of the last building destroyed (the log)
+// [killer][victim], saved: of its buildings destroyed (g_kills K_BUILDINGS) the farm fields, wall pieces and gates - a
+// stray shell takes a field (100 hit points), and of the 24 buildings AIs destroyed of players they were not at war with
+// in 8 test games 11 were one of these alone
+internal uint32_t g_kills_light[PLAYER_SLOTS][PLAYER_SLOTS];
+// player j's kills of player v's over the game: soldiers (with aircraft and ships), citizens, buildings, light ones
+internal void kills_by_class(int j, int v, uint32_t *out) {
+    const uint32_t *k = g_kills[j][v];
+    out[KC_SOLDIERS] = K_MILITARY(k), out[KC_CITIZENS] = k[K_CIVIL];
+    out[KC_LIGHT] = g_kills_light[j][v], out[KC_BUILDINGS] = k[K_BUILDINGS] - g_kills_light[j][v];
+}
 internal uint32_t g_nv_boat_kills[PLAYER_SLOTS][PLAYER_SLOTS];     // [killer][victim]: fishing boats (CLS_NAVAL_CITIZEN) - navy.c's log, reset there
 internal uint16_t g_nv_lost_type[PLAYER_SLOTS][G_TYPES_N], g_nv_sunk_type[PLAYER_SLOTS][G_TYPES_N];   // navy (K_NAVY) by type: [victim] / [killer] - navy.c's log
 internal void kills_recent(int k, int v, uint32_t out[K_N]) {   // k's kills of v in the last KILLS_RECENT_MIN minutes (whole)
@@ -537,6 +548,11 @@ __attribute__((used)) void __thiscall hook_kill_stat(ee_player_stats *stats, int
         ee_unit_type *td = unit_get_type_data(g_kill_unit);
         int c = n == 2 ? K_BUILDINGS : kill_kind(td);
         g_kills[k][v][c] += (uint32_t)d;
+        if (n == 2 && td) {
+            int t = unit_type_get_id(td);
+            g_razed_type[k][v] = (int16_t)t;
+            if (is_field_type(t) || is_wall(t) || unit_type_get_class_id(td) == CLS_GATE) g_kills_light[k][v] += (uint32_t)d;
+        }
         if (n == 3 && td && unit_type_get_class_id(td) == CLS_NAVAL_CITIZEN) g_nv_boat_kills[k][v] += (uint32_t)d;
         if (n == 3 && c == K_NAVY && td && (unsigned)unit_type_get_id(td) < G_TYPES_N) {
             g_nv_lost_type[pslot(v)][unit_type_get_id(td)] += (uint16_t)d; g_nv_sunk_type[pslot(k)][unit_type_get_id(td)] += (uint16_t)d;
@@ -612,6 +628,11 @@ internal void tsp_minute(ee_player *pl, int ai, int j, uint32_t now);   // ai/tr
 internal int tsp_demand(ee_player *pl, int ai, uint32_t now);     // ... its ultimatum made (its move of the minute)
 internal void tsp_new_game(void);
 internal int tsp_cmd(char *out, const char *args);
+internal void frf_new_game(void);          // (ai/friendly.c)
+internal void frf_loaded(void);
+internal void frf_look(ee_player *pl, int ai, uint32_t now);
+internal int frf_razed(int ai, uint32_t now);
+internal int frf_cmd(char *out, const char *args);
 internal int lc_res(int ai, int j);                              // ... the resource AI ai claims a mine of from j (0: none)
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
@@ -1646,10 +1667,11 @@ internal void diplo_situations(ee_player *pl, int ai, uint32_t now) {
     g_sit.attacked[ai] = g_ws.close[ai] >= 3;
     // a building lost: fewer than at the last look, and hit by another player since the one before - the AI takes
     // its own down too (clearing ground, spent walls, a town's unbuilt, a Settlement too many), and an ally mourned
-    // those in peace (GitHub issue 13: "That was my favourite building" with no fight anywhere)
+    // those in peace (GitHub issue 13: "That was my favourite building" with no fight anywhere). Not one a friend
+    // destroyed: it is told so itself (ai/friendly.c)
     int hurt = diplo_hurt(pl, ai);
     if (!g_sit.last_buildings[ai]) g_sit.hurt[ai][0] = g_sit.hurt[ai][1] = hurt;   // the first look (a new game, a load)
-    if (g_sit.last_buildings[ai] && g_ws.buildings[ai] < g_sit.last_buildings[ai] && hurt > g_sit.hurt[ai][1])
+    if (g_sit.last_buildings[ai] && g_ws.buildings[ai] < g_sit.last_buildings[ai] && hurt > g_sit.hurt[ai][1] && !frf_razed(ai, now))
         persona_say(pl, L_BUILDING_LOST, NULL, NULL);
     g_sit.hurt[ai][1] = g_sit.hurt[ai][0], g_sit.hurt[ai][0] = hurt;
     g_sit.last_buildings[ai] = g_ws.buildings[ai];
@@ -2164,7 +2186,10 @@ internal void mem_kills_loaded(void) {
             for (int e = 1; e < PLAYER_SLOTS; e++) {
                 const uint32_t *k = g_kills[j][e];
                 if (!g_mem.kseen[ai][j][e]) g_mem.kseen[ai][j][e] = K_MILITARY(k) + k[K_CIVIL] + 3 * k[K_BUILDINGS];
+                uint32_t *own = g_mem.lseen[ai][j];
+                if (e == ai && !own[KC_SOLDIERS] && !own[KC_CITIZENS] && !own[KC_BUILDINGS] && !own[KC_LIGHT]) kills_by_class(j, ai, own);
             }
+    frf_loaded();
 }
 internal void diplo_safe_point(void) {
     victory_off_pass();
@@ -2468,6 +2493,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
     }
     g_diplo_seen[ai] = 1;
     blocks_pass(now);
+    frf_look(pl, (int)ai, now);   // FRIENDLY FIRE: what those it isn't at war with killed of its
     // once a minute: the memory fades, the minute's deeds; the AI's own moves
     if (!g_sit.last_min[ai] || now - g_sit.last_min[ai] >= 60000) {
         int first = !g_sit.last_min[ai];
@@ -2489,18 +2515,23 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
             {   // THE MEMORY'S MINUTE (memory.c op_minute): the totals faded, this minute's deeds added - no points
                 // for a stance (the player 2026-12-13: "maybe passive income/loss for stance should go away? only
                 // fighting and doing demage counts than, or hurting a common enemy of the alliance"): j's kills of the
-                // AI's enemies (help) and of the AI's own (losses), a building 3 units
-                int help = 0, lost = 0;
+                // AI's enemies (help, a building 3 units) and of the AI's own, by class
+                int help = 0, lost[KC_N];
+                uint32_t own[KC_N];
+                kills_by_class(j, (int)ai, own);
+                for (int c = 0; c < KC_N; c++) {
+                    uint32_t *was = &g_mem.lseen[ai][j][c];
+                    lost[c] = own[c] > *was ? (int)(own[c] - *was) : 0;
+                    *was = own[c];
+                }
                 for (int e = 1; e < PLAYER_SLOTS; e++) {
                     const uint32_t *k = g_kills[j][e];
                     uint32_t all = K_MILITARY(k) + k[K_CIVIL] + 3 * k[K_BUILDINGS], *seen = &g_mem.kseen[ai][j][e];
                     int dk = all > *seen ? (int)(all - *seen) : 0;
                     *seen = all;
-                    if (e == (int)ai) lost = dk;
-                    else if (e != j && player_at(e) && stance_of(pl, e)) help += dk;
+                    if (e != (int)ai && e != j && player_at(e) && stance_of(pl, e)) help += dk;
                 }
-                float h = help * 0.2f > 5 ? 5 : help * 0.2f, l = lost * 0.2f > 5 ? -5 : -(lost * 0.2f);   // 0.2 a unit, 5 a minute at most
-                op_minute((int)ai, j, h, l, help, lost);
+                op_minute((int)ai, j, help, lost);
                 if (g_lord[ai] == j && is_vassal((int)ai)) {   // A VASSAL'S RESENTMENT: its service, and what it pays
                     int pct = treaty_share_of((int)ai, j), began = g_mem.part[ai][j][OP_SERVITUDE] == 0;
                     op_lasting(OP_SERVITUDE, (int)ai, j, -(0.25f + (float)pct / 50.0f), pct, began);
@@ -2551,6 +2582,7 @@ internal void diplo_new_game(void) {
     vassals_new_game();
     lc_new_game();
     tsp_new_game();
+    frf_new_game();
     deeds_new_game();
     memset(g_diplo_seen, 0, sizeof g_diplo_seen);
     memset(g_diplo_prev, 0, sizeof g_diplo_prev);
@@ -2567,6 +2599,7 @@ internal void diplo_new_game(void) {
     contact_new_game();
     regard_reset();
     memset(g_kills, 0, sizeof g_kills);
+    memset(g_kills_light, 0, sizeof g_kills_light);
     memset(g_kills_min, 0, sizeof g_kills_min);
     memset(g_kills_min_t, 0, sizeof g_kills_min_t);
     kl_reset();
@@ -2898,6 +2931,7 @@ internal void cmd_diplo(char *out, const char *args) {
         return;
     }
     if (lc_cmd(out, args)) return;      // diplo claim A [B RES] (ai/landclaim.c)
+    if (frf_cmd(out, args)) return;       // diplo friendly A (ai/friendly.c)
     if (tsp_cmd(out, args)) return;      // diplo trespass A [B warn|ultimatum] (ai/trespass.c)
     if (quiet_cmd(out, args)) return;   // diplo quiet A [B], diplo protect A B (ai/quiet.c A QUIET WAR)
     if (mediate_cmd(out, args)) return;   // diplo mediate M A B [paid] (ai/mediate.c AN AI IN THE MIDDLE)

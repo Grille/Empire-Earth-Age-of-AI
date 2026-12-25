@@ -316,6 +316,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Off {khan}'s land, {them}! Three minutes - then the {riders} ride.",
         "Hear me, {them}: leave {his} land now, or hooves over your camp.",
     ],
+    protest_friendly_fire => [
+        "Your arrows found {khan}'s {riders}, {them}. Let it be the last time.",
+        "{cap(khan)} counts {his} dead, {them}, and finds your arrows in them. Look where you shoot.",
+    ],
+    protest_killed_citizens => [
+        "You strike {khan}'s own people, {them}, without a war? {cap(khan)} does not forget such a thing.",
+        "Those were herders, {them}, not {riders}. Only a coward calls that a mistake.",
+    ],
+    protest_destroyed_building => [
+        "You tear down what is {khan}'s, {them}, and call yourself no enemy?",
+        "{cap(khan)} burns towns in war, {them}. You do it in peace. {cap(khan)} will remember that.",
+    ],
     betray => [
         weakling && chance(60%) ? "You have grown weak, {them}. {cap(out_there)}, weakness is a death sentence.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Your gold was welcome, {them}. Now I take the rest.",

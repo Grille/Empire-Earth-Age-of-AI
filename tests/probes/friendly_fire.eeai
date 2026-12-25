@@ -1,0 +1,51 @@
+// friendly_fire.eeai: what an AI says to one it isn't at war with who kills its soldiers, its citizens or a building
+// (ai/friendly.c FRIENDLY FIRE), and what each costs them of its opinion (memory.c lost_soldiers, lost_citizens,
+// lost_buildings). Everyone at peace; P3 is your vassal, P4 your ally, P5 at peace with you, P6 your enemy. At 5 min you kill
+// four soldiers of each: P3, P4 and P5 protest_friendly_fire, P6 nothing; at 7 min a citizen of each: nothing (one may
+// be a mistake); at 9 min three citizens of each: protest_killed_citizens; at 12 min a farm
+// field of each: nothing; at 15 min a house of each: protest_destroyed_building.
+// Base ini random_map=Plains,map_scale=medium,ai_count=5,seed=2,dice_seed=1,first_contact=0,ai_diplomacy=1,
+// block_observer=1,quit_minutes=17.
+using aoai.game
+
+home(p: player) => p.units([unit.b_capitol, unit.b_town_center, unit.b_settlement])[1].pos
+// kills n new units of type t of each of the four by its town, as your shots
+strike(t: unit_type, n: int) {
+    for i in 3..6 { player(i).spawn(t, home(player(i)) + vec(6, 6), n) }
+    wait(1s)
+    for i in 3..6 {
+        let at = home(player(i)) + vec(6, 6)
+        hurt(i, t, round(at.x), round(at.y), 5, 5000, "by", 1)
+    }
+}
+report() {
+    for i in 3..6 { diplo("friendly {i}") }
+}
+
+wait_until(1min)
+for p in [1, 2, 3, 4, 5, 6] {
+    for q in [1, 2, 3, 4, 5, 6] {
+        if p < q { cmd("neutral {p} {q} neutral") }
+    }
+}
+player(1).spawn(unit.inf10_doughboy, home(player(1)), 20)
+wait_until(2min)
+treaty("vassal 3 1 25")
+cmd("neutral 1 4 allied")
+cmd("neutral 1 6 enemy")
+wait_until(5min)
+strike(unit.inf10_doughboy, 4)
+wait_until(6min + 30s)
+report()
+wait_until(7min)
+strike(unit.citizen, 1)
+wait_until(9min)
+strike(unit.citizen, 3)
+wait_until(10min + 30s)
+report()
+wait_until(12min)
+strike(unit.b_farm, 1)
+wait_until(15min)
+strike(unit.b_house, 1)
+wait_until(16min + 30s)
+report()

@@ -349,6 +349,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Do go home, {dear} {them}. Three minutes - then I stop being charming.",
         "I have been so patient, {them}. Leave my land now, or I see you out myself.",
     ],
+    protest_friendly_fire => [
+        "{them}, {dear}, those were my soldiers you shot. Do tell me you were aiming at someone else.",
+        "How clumsy of you, {dear} {them}. My poor men. We shall call it an accident - once.",
+    ],
+    protest_killed_citizens => [
+        "My own people, {them}, and not a soldier among them. No, {dear}, that was no accident.",
+        "My poor workers, {dear} {them}. You did aim, didn't you? I do keep a list.",
+    ],
+    protest_destroyed_building => [
+        "You tear down my houses and still smile at me, {them}? I do keep a list, {dear}.",
+        "That was my property, {dear} {them}. One does not knock over a building by accident.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You taught me this game yourself, {them}. Do you like my progress?",

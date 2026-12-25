@@ -33,7 +33,8 @@ big_tribute => max(1500, me.stock / 2)
 // kind of event: its weight (times the points the mod gives it - a war declared -40 x (50% + pride), a betrayal -60 x
 // that, an alliance left -15, peace or an alliance +10, a treaty +5, a refusal -3, a tribute its worth, a threat -5,
 // giving in to one -10, an empty threat -3, an ally attacked -10; each minute their kills of my
-// enemies (help) +0.2 and of mine (losses) -0.2 a unit, a building 3, 5 a minute at most) and its fade (minutes until
+// enemies (help) +0.2 a unit, a building 3, and of mine -0.2 a soldier, -0.3 a citizen, -1 a building (a farm field or
+// a wall piece -0.2), 5 a minute of each at most) and its fade (minutes until
 // half of it is left; 0: never). Being allied or at war gives nothing by itself: only deeds count. Bad memories fade
 // with forgiveness, good ones last with loyalty. Its cap: the points the kind holds at most (of 100; 100 without
 // one) - what it can do to my opinion alone, however long it goes on or however large: refusals never make an
@@ -59,7 +60,11 @@ memory = {
     gave_in = { weight => 50% + pride, fade => 40 * (150% - forgiveness), cap = 30 },
     empty_threat = { weight = 100%, fade = 30, cap = 10 },
     help = { weight = 100%, fade => 60 * (50% + loyalty), cap = 50 },
-    losses = { weight = 100%, fade => 30 * (150% - forgiveness), cap = 50 },
+    // what I lost to them, in a war or by an ally's guns alike: soldiers fall in any skirmish, or by a mistake - citizens
+    // and buildings are what they meant to hit
+    lost_soldiers = { weight = 100%, fade => 20 * (150% - forgiveness), cap = 25 },
+    lost_citizens = { weight = 100%, fade => 30 * (150% - forgiveness), cap = 35 },
+    lost_buildings = { weight = 100%, fade => 40 * (150% - forgiveness), cap = 45 },
     // each minute an ally of mine is allied with one I am at war with: a point (attitude.common_ally, below)
     ally_of_enemy = { weight => 50% + loyalty, fade => 20 * (150% - forgiveness), cap = 30 },
     // my ally alone took the vassal I fought too: 40 points times my part of the fighting (attitude.share_spoils)
@@ -498,6 +503,49 @@ lines = {
     threaten_over_trespass => [
         "Get off our land, {them}. You have three minutes - then it is war.",
         "Enough, {them}. Leave our ground now, or we drive you from it by force.",
+    ],
+    // {them}, no enemy of ours, has just killed three soldiers of ours or more: it may have been a mistake - at most
+    // every 10 minutes (ai/friendly.c)
+    protest_friendly_fire => lord == them ? [
+        "Those were our soldiers, {them}. We fight under your banner - look where you shoot.",
+        "We serve you, {them}, and your guns fire on us. Tell us it was a mistake.",
+    ] : them.lord == me ? [
+        "You serve us, {them}, and your guns hit our men. Watch your aim.",
+        "Careful, {them}. A vassal who shoots at its lord does not stay a vassal for long.",
+    ] : me.allied(them) ? [
+        "Hold your fire, {them}! Those are our men, not the enemy's.",
+        "Our soldiers died by your guns, {them}. We hope it was a mistake.",
+    ] : [
+        "We are at peace, {them}, and still our soldiers died by your guns. Hold your fire.",
+        "Those were our men, {them}. We have no war with you - do not start one.",
+    ],
+    // ... two citizens of ours or more: no mistake - this or the next at most every 5 minutes
+    protest_killed_citizens => lord == them ? [
+        "Those were our people, {them}, not soldiers. Is this how you protect your vassals?",
+        "You kill the hands that pay your tribute, {them}. That was no mistake.",
+    ] : them.lord == me ? [
+        "You raise your hand against your lord's own people, {them}? Stop this at once.",
+        "You owe us service, {them}, and you kill our citizens. We will not forget it.",
+    ] : me.allied(them) ? [
+        "There was no enemy there, {them}. Only our people at their work.",
+        "An ally does not aim at citizens, {them}. This was no mistake, and we will remember it.",
+    ] : [
+        "You kill our citizens in the middle of peace, {them}. We will remember this.",
+        "Our people died by your hand, {them}, and there is no war between us. Do you want one?",
+    ],
+    // ... a building of ours, or three farm fields or wall pieces: the same
+    protest_destroyed_building => lord == them ? [
+        "That was our building, {them}. We serve you, and you tear our towns down.",
+        "You destroy what pays your tribute, {them}. That was no mistake.",
+    ] : them.lord == me ? [
+        "You attack your own lord's towns, {them}? Stop this at once.",
+        "You owe us service, {them}, and you tear down our buildings. We will not forget it.",
+    ] : me.allied(them) ? [
+        "There was no enemy there, {them}. Only our building.",
+        "An ally does not aim at our towns, {them}. This was no mistake, and we will remember it.",
+    ] : [
+        "You attack our towns in the middle of peace, {them}. We will remember this.",
+        "You have destroyed our building, {them}, and there is no war between us. Do you want one?",
     ],
     offer_trade => [
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",

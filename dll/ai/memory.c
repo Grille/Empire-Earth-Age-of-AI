@@ -8,7 +8,7 @@
 // times its weight - both from the personality's memory record (mod/computer.eeai memory = { war = { weight = 100%,
 // fade = 40 * (150% - forgiveness) }, ... }: by its traits). No points for a stance (being allied, at war, against a
 // common enemy: the player 2026-12-13, only deeds count): what the other did - its kills of the AI's enemies (help)
-// and of the AI's own (losses), each minute - and, the one state that counts, an ally that is allied with the AI's
+// and of the AI's own (lost_soldiers, lost_citizens, lost_buildings), each minute - and, the one state that counts, an ally that is allied with the AI's
 // enemy (ally_of_enemy, each minute it lasts: diplo.c ALLIES OF ENEMIES). The clamp at +-100 on the sum.
 // A KIND HOLDS SO MUCH AND NO MORE (the player 2026-12-14: "the values that build up over time maybe should have a
 // cap? so they cant overule evrething given enough time"): each kind's total stays within its cap, the record's
@@ -21,6 +21,9 @@
 // added at once and clamped, points every minute for being allied, at war and against a common enemy, only a grudge
 // fading with forgiveness. The player, asked which of the two to balance: "we should just drop the old system, it
 // wasnt working well anyways, lets focus on making work what were building now".
+// WHAT IT LOSES TO THEM IS THREE KINDS (the player 2026-12-25: "split losses to it betwen military, citezens and
+// buildings, each with thgeir own cap" - soldiers fall to friendly fire and in skirmishes, citizens and buildings to
+// deliberate aggression): one kind of all three until then, a building 3 units, 0.2 a unit, its cap 50.
 // Included by eeaimod.c before diplo.c.
 enum {
     OP_START,           // the first look: allied 20, at war -10
@@ -41,7 +44,9 @@ enum {
     OP_GAVE_IN,         // the AI gave in to its threat
     OP_EMPTY_THREAT,    // it didn't carry out its threat
     OP_HELP,            // each minute: its kills of the AI's enemies (n: units)
-    OP_LOSSES,          // each minute: the AI's losses to it (n: units, a building 3)
+    OP_LOST_SOLDIERS,   // each minute: the AI's soldiers it killed (n: how many), whether at war with it or not (ai/friendly.c)
+    OP_LOST_CITIZENS,   // ... the AI's citizens
+    OP_LOST_BUILDINGS,  // ... the AI's buildings (n: 5 each, a farm field or a wall piece 1)
     OP_ALLY_OF_ENEMY,   // each minute: it, the AI's ally, is allied with one the AI is at war with (n: whom)
     OP_SPOILS,          // it, the AI's ally, alone took the vassal the AI fought too (n: whom; diplo.c THE SPOILS)
     OP_IDLE_ALLY,       // each minute: it, the AI's ally, has killed none of the AI's enemies for a while and the AI loses units (n: to whom most; diplo.c THE UNEQUAL BURDEN)
@@ -56,7 +61,8 @@ enum {
 internal const char *const k_op_word[OP_KINDS] = {
     "mem_start", "mem_peace", "mem_alliance", "mem_war", "mem_betrayal", "mem_tribute", "mem_deal", "mem_refused",
     "mem_spared", "mem_surrender", "mem_betrayed_other", "mem_lord_betrayed", "mem_left_alliance", "mem_attacked_ally",
-    "mem_threatened", "mem_gave_in", "mem_empty_threat", "mem_help", "mem_losses", "mem_ally_of_enemy",
+    "mem_threatened", "mem_gave_in", "mem_empty_threat", "mem_help", "mem_lost_soldiers",
+    "mem_lost_citizens", "mem_lost_buildings", "mem_ally_of_enemy",
     "mem_spoils", "mem_idle_ally", "mem_servitude", "mem_freed", "mem_service",
     "mem_mediated", "mem_broke_mediated", "mem_trespass"
 };
@@ -64,18 +70,21 @@ internal const char *const k_op_word[OP_KINDS] = {
 internal const char *const k_op_key[OP_KINDS] = {
     "first_impression", "peace", "alliance", "war", "betrayal", "tribute", "treaty", "refused", "spared", "surrender",
     "betrayed_other", "lord_betrayed", "left_alliance", "attacked_ally", "threatened", "gave_in", "empty_threat", "help",
-    "losses", "ally_of_enemy", "spoils", "idle_ally", "servitude", "freed", "service",
+    "lost_soldiers", "lost_citizens", "lost_buildings", "ally_of_enemy", "spoils", "idle_ally", "servitude", "freed", "service",
     "mediated", "broke_mediated", "trespass"
 };
 #define MEM_N 1024
 // saved with the game (a save from before it, or of another set of kinds: its opinions go on as "earlier",
 // mem_loaded)
+// what an AI loses to another, by class (kills_by_class, diplo.c)
+enum { KC_SOLDIERS, KC_CITIZENS, KC_BUILDINGS, KC_LIGHT, KC_N };   // KC_LIGHT: farm fields, wall pieces, gates
 internal struct {
     float part[PLAYER_SLOTS][PLAYER_SLOTS][OP_KINDS];   // [ai][j]: the points of each kind left in g_opinion[ai][j] (their sum, clamped)
     float earlier[PLAYER_SLOTS][PLAYER_SLOTS];          // ... and of a save's opinion no kind holds (mem_loaded; fades as a first impression)
     struct { uint32_t t; float pts; int32_t n; uint8_t kind, ai, j, pad; } e[MEM_N];   // the log (a ring)
     uint32_t next;
-    uint32_t kseen[PLAYER_SLOTS][PLAYER_SLOTS][PLAYER_SLOTS];     // [ai][j][e]: j's kills of e's (units, a building 3) at ai's last minute (help, losses)
+    uint32_t kseen[PLAYER_SLOTS][PLAYER_SLOTS][PLAYER_SLOTS];     // [ai][j][e]: j's kills of e's (units, a building 3) at ai's last minute (help)
+    uint32_t lseen[PLAYER_SLOTS][PLAYER_SLOTS][KC_N];             // [ai][j]: j's kills of ai's own at ai's last minute, by class (lost_soldiers ...)
 } g_mem;
 internal float g_opinion[PLAYER_SLOTS][PLAYER_SLOTS];
 // [ai]: its memory record worked out - each kind's weight and what is left of it after a minute (not saved: again at
@@ -172,20 +181,28 @@ internal void op_start(int ai, int j, float v) {
     g_mem.part[ai][j][OP_START] = v;
 }
 // THE MINUTE: every kind's total fades (and is within its cap: a save from before the caps), then this minute's
-// deeds come (help, losses: each times its weight, to the kind's cap; of a point or more logged, n their units)
-internal void op_minute(int ai, int j, float help, float loss, int help_n, int loss_n) {
+// deeds come (help_n units of its enemies killed by j, lost: j's kills of its own by class - each kind's points a unit,
+// MEM_MINUTE a minute at most, times its weight, to its cap; of a point or more logged). A citizen counts more than a
+// soldier, a building the most: those are no accident - a farm field or a wall piece a fifth of one
+#define MEM_MINUTE 5.0f
+internal float op_units(int n, float each) { return n * each > MEM_MINUTE ? MEM_MINUTE : n * each; }
+internal void op_minute(int ai, int j, int help_n, const int *lost) {
     if (!have_met(ai, j)) return;   // (FIRST CONTACT)
     mem_params(ai);
     float *p = g_mem.part[ai][j];
     for (int k = 0; k < OP_KINDS; k++) p[k] = op_capped(ai, k, p[k] * g_mem_par[ai].keep[k]);
     g_mem.earlier[ai][j] *= g_mem_par[ai].keep[OP_START];
-    for (int q = 0; q < 2; q++) {
-        int kind = q ? OP_LOSSES : OP_HELP;
-        float was = p[kind], got = (q ? loss : help) * g_mem_par[ai].w[kind];
+    const struct { int kind, n; float each; } deed[] = {
+        { OP_HELP, help_n, 0.2f }, { OP_LOST_SOLDIERS, lost[KC_SOLDIERS], -0.2f }, { OP_LOST_CITIZENS, lost[KC_CITIZENS], -0.3f },
+        { OP_LOST_BUILDINGS, 5 * lost[KC_BUILDINGS] + lost[KC_LIGHT], -0.2f },
+    };
+    for (int q = 0; q < (int)(sizeof deed / sizeof *deed); q++) {
+        int kind = deed[q].kind;
+        float d = op_units(deed[q].n, fabsf(deed[q].each)), was = p[kind], got = (deed[q].each < 0 ? -d : d) * g_mem_par[ai].w[kind];
         if (!got) continue;
         p[kind] = op_capped(ai, kind, was + got);
         got = p[kind] - was;
-        if (got >= 1 || got <= -1) mem_log(kind, ai, j, got, q ? loss_n : help_n);
+        if (got >= 1 || got <= -1) mem_log(kind, ai, j, got, deed[q].n);
     }
     op_sum(ai, j);
 }

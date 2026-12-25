@@ -90,6 +90,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   minute and a half, rather than marching through, now draw a guard: the computer player brings as many soldiers as
   they are, and one more, and posts them between them and its town. No attack while the peace holds; they go back to
   their posts a minute after the trespassers leave.
+- **Friendly fire has consequences you hear about:** a computer player that isn't at war with you - your ally, your
+  vassal, your lord or one at peace with you - now tells you when your weapons kill its people. Three soldiers may have
+  been a mistake: it asks you to hold your fire. Two citizens or a building are not: it accuses you of it (a farm
+  field or a piece of wall alone may be a stray shell). What it lost
+  to you now counts apart for soldiers, citizens and buildings, each with a limit of its own, and citizens and
+  buildings weigh more on its opinion of you, in a war as well. Personalities: the new lines `protest_friendly_fire`,
+  `protest_killed_citizens` and `protest_destroyed_building`; the `memory` kind `losses` is now `lost_soldiers`,
+  `lost_citizens` and `lost_buildings`.
 - **Leave my land, or it's war:** a computer player now tells you when your soldiers stay on its land for two
   minutes or your buildings go up there, at most every 15 minutes. If you keep trespassing until it weighs heavily,
   it gives you an ultimatum: leave within three minutes, or war. The diplomacy screen shows the time left. Leave, and

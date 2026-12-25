@@ -980,11 +980,15 @@ internal void cmd_watchtype(char *out, const char *args) {
 }
 
 // hurt P T x y r dmg: damage every object of type T of player P within r tiles of x, y the way an attack does
-// (unit_damage, as the game's 0x61E0B2); attacker = the object itself
+// (unit_damage, as the game's 0x61E0B2); attacker = the object itself, or by A a unit of player A's (its kill then)
 // (tests: destroy farm fields, buildings)
 internal void cmd_hurt(char *out, const char *args) {
-    int p, t, x, y, r, dmg, n = 0;
-    if (sscanf(args, "%d %d %d %d %d %d", &p, &t, &x, &y, &r, &dmg) < 6 || dmg < 0) { REPLY("error: usage: hurt P T x y r dmg (P -1: any owner or none; dmg 0: removed)\n"); return; }
+    int p, t, x, y, r, dmg, by = 0, n = 0;
+    if (sscanf(args, "%d %d %d %d %d %d by %d", &p, &t, &x, &y, &r, &dmg, &by) < 6 || dmg < 0) { REPLY("error: usage: hurt P T x y r dmg [by A] (P -1: any owner or none; dmg 0: removed)\n"); return; }
+    ee_unit *hitter = NULL;
+    ee_player *pa = by > 0 ? player_at(by) : NULL;
+    if (pa) FOR_PLAYER_UNITS(u, pa) if (!hitter && unit_alive(u)) hitter = u;
+    if (by > 0 && !hitter) { REPLY("error: P%d has no unit to hit with\n", by); return; }
     ee_map *map = game_map();
     ee_grid *grid = map ? map_get_grid(map) : NULL;
     if (!grid) { REPLY("error: no map\n"); return; }
@@ -1014,7 +1018,7 @@ internal void cmd_hurt(char *out, const char *args) {
             }
         }
     for (int k = 0; k < n; k++) {   // collected first: a dying object may leave its cell
-        if (dmg > 0) { unit_damage(hit[k], hit[k], dmg, p < 0 ? 0 : p, 1); continue; }
+        if (dmg > 0) { unit_damage(hit[k], hitter ? hitter : hit[k], dmg, hitter ? by : p < 0 ? 0 : p, 1); continue; }
         ee_player *owner = unit_get_owner(hit[k]);   // removed, as the scenario's Remove (game_script/units.c): an animal killed leaves its food
         unit_destroy(hit[k], 0, 0, 0);
         if (owner && !unit_get_list_node(hit[k])) player_drop(owner, hit[k], 0);

@@ -298,6 +298,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My terms, {them}: off my land within three minutes, or the price is war.",
         "The account is overdue, {them}. Leave my ground now, or I collect - in soldiers.",
     ],
+    protest_friendly_fire => [
+        "Your guns have killed men on my payroll, {them}. I put it down as an error - for now.",
+        "{them}, those soldiers were an investment of mine. Mind where you fire.",
+    ],
+    protest_killed_citizens => [
+        "You kill my workers, {them}, without so much as a declaration of war. That goes on your account.",
+        "Workers, {them}. Unarmed ones. That is no stray shot, that is damage with intent - and I send bills.",
+    ],
+    protest_destroyed_building => [
+        "You destroy my property, {them}, without so much as a declaration of war. That goes on your account.",
+        "Do you know what that building cost, {them}? You will. I send bills.",
+    ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for the {them.tribute(me, 30)}, {them}. The partnership is hereby dissolved.",

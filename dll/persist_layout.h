@@ -10,7 +10,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_offer_t", 0x3FCDE5ADU },
     { "g_offer_last", 0xD83A1719U },
     { "g_opinion", 0x180FD522U },
-    { "g_mem", 0x1AA5C35DU },
+    { "g_mem", 0x214D92ECU },
     { "g_regard", 0x37BBF723U },
     { "g_cause_last", 0x722556FCU },
     { "g_war_betrayal", 0x86FDFDC6U },
@@ -35,6 +35,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_offer_ignored", 0x729FD364U },
     { "g_lord_since", 0x885FEED9U },
     { "g_kills", 0x1D27825FU },
+    { "g_kills_light", 0x55E7BEFCU },
     { "g_kills_min", 0x579F2730U },
     { "g_kills_min_t", 0x9629534FU },
     { "g_attack_sent", 0xB64217ABU },
@@ -70,6 +71,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_mediate", 0xBDFB4C58U },
     { "g_lc", 0x5E823AB1U },
     { "g_tsp", 0x8A4201C2U },
+    { "g_frf", 0xBD9C4E5FU },
     { "g_contact", 0x9E9704DCU },
     { "g_deeds", 0x6E20172CU },
     { "remains", 0x82620097U },   // (its entries: uc_saved)
@@ -195,7 +197,7 @@ internal void persist_era16_g_opinion(const uint8_t *p) {
     }
     free(o);
 }
-typedef struct { typeof((g_mem).part[0][0][0]) part[(16)][(16)][OP_KINDS]; typeof((g_mem).earlier[0][0]) earlier[(16)][(16)]; typeof((g_mem).e) e; typeof((g_mem).next) next; typeof((g_mem).kseen[0][0][0]) kseen[(16)][(16)][(16)]; } persist_era16_g_mem_t;
+typedef struct { typeof((g_mem).part[0][0][0]) part[(16)][(16)][OP_KINDS]; typeof((g_mem).earlier[0][0]) earlier[(16)][(16)]; typeof((g_mem).e) e; typeof((g_mem).next) next; typeof((g_mem).kseen[0][0][0]) kseen[(16)][(16)][(16)]; typeof((g_mem).lseen[0][0][0]) lseen[(16)][(16)][KC_N]; } persist_era16_g_mem_t;
 internal void persist_era16_g_mem(const uint8_t *p) {
     persist_era16_g_mem_t *o = malloc(sizeof *o);
     if (!o) return;
@@ -217,6 +219,11 @@ internal void persist_era16_g_mem(const uint8_t *p) {
             for (size_t i2 = 0; i2 < sizeof (*o).kseen[i0][i1] / sizeof (*o).kseen[i0][i1][0] && i2 < sizeof g_mem.kseen[i0][i1] / sizeof g_mem.kseen[i0][i1][0]; i2++) {
                 memcpy(&g_mem.kseen[i0][i1][i2], &(*o).kseen[i0][i1][i2], sizeof g_mem.kseen[i0][i1][i2]);
             }
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).lseen / sizeof (*o).lseen[0] && i0 < sizeof g_mem.lseen / sizeof g_mem.lseen[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).lseen[i0] / sizeof (*o).lseen[i0][0] && i1 < sizeof g_mem.lseen[i0] / sizeof g_mem.lseen[i0][0]; i1++) {
+            memcpy(&g_mem.lseen[i0][i1], &(*o).lseen[i0][i1], sizeof g_mem.lseen[i0][i1]);
         }
     }
     free(o);
@@ -558,6 +565,18 @@ internal void persist_era16_g_kills(const uint8_t *p) {
     for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_kills / sizeof g_kills[0]; i0++) {
         for (size_t i1 = 0; i1 < sizeof (*o)[i0] / sizeof (*o)[i0][0] && i1 < sizeof g_kills[i0] / sizeof g_kills[i0][0]; i1++) {
             memcpy(&g_kills[i0][i1], &(*o)[i0][i1], sizeof g_kills[i0][i1]);
+        }
+    }
+    free(o);
+}
+typedef typeof(g_kills_light[0][0]) persist_era16_g_kills_light_t[(16)][(16)];
+internal void persist_era16_g_kills_light(const uint8_t *p) {
+    persist_era16_g_kills_light_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_kills_light / sizeof g_kills_light[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o)[i0] / sizeof (*o)[i0][0] && i1 < sizeof g_kills_light[i0] / sizeof g_kills_light[i0][0]; i1++) {
+            memcpy(&g_kills_light[i0][i1], &(*o)[i0][i1], sizeof g_kills_light[i0][i1]);
         }
     }
     free(o);
@@ -1101,6 +1120,41 @@ internal void persist_era16_g_tsp(const uint8_t *p) {
     }
     free(o);
 }
+typedef struct { typeof((g_frf).base[0][0][0]) base[(16)][(16)][KC_N]; typeof((g_frf).since[0][0]) since[(16)][(16)]; typeof((g_frf).war[0][0]) war[(16)][(16)]; typeof((g_frf).fire[0][0]) fire[(16)][(16)]; typeof((g_frf).grave[0][0]) grave[(16)][(16)]; typeof((g_frf).razed[0]) razed[(16)]; } persist_era16_g_frf_t;
+internal void persist_era16_g_frf(const uint8_t *p) {
+    persist_era16_g_frf_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o).base / sizeof (*o).base[0] && i0 < sizeof g_frf.base / sizeof g_frf.base[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).base[i0] / sizeof (*o).base[i0][0] && i1 < sizeof g_frf.base[i0] / sizeof g_frf.base[i0][0]; i1++) {
+            memcpy(&g_frf.base[i0][i1], &(*o).base[i0][i1], sizeof g_frf.base[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).since / sizeof (*o).since[0] && i0 < sizeof g_frf.since / sizeof g_frf.since[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).since[i0] / sizeof (*o).since[i0][0] && i1 < sizeof g_frf.since[i0] / sizeof g_frf.since[i0][0]; i1++) {
+            memcpy(&g_frf.since[i0][i1], &(*o).since[i0][i1], sizeof g_frf.since[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).war / sizeof (*o).war[0] && i0 < sizeof g_frf.war / sizeof g_frf.war[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).war[i0] / sizeof (*o).war[i0][0] && i1 < sizeof g_frf.war[i0] / sizeof g_frf.war[i0][0]; i1++) {
+            memcpy(&g_frf.war[i0][i1], &(*o).war[i0][i1], sizeof g_frf.war[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).fire / sizeof (*o).fire[0] && i0 < sizeof g_frf.fire / sizeof g_frf.fire[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).fire[i0] / sizeof (*o).fire[i0][0] && i1 < sizeof g_frf.fire[i0] / sizeof g_frf.fire[i0][0]; i1++) {
+            memcpy(&g_frf.fire[i0][i1], &(*o).fire[i0][i1], sizeof g_frf.fire[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).grave / sizeof (*o).grave[0] && i0 < sizeof g_frf.grave / sizeof g_frf.grave[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).grave[i0] / sizeof (*o).grave[i0][0] && i1 < sizeof g_frf.grave[i0] / sizeof g_frf.grave[i0][0]; i1++) {
+            memcpy(&g_frf.grave[i0][i1], &(*o).grave[i0][i1], sizeof g_frf.grave[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).razed / sizeof (*o).razed[0] && i0 < sizeof g_frf.razed / sizeof g_frf.razed[0]; i0++) {
+        memcpy(&g_frf.razed[i0], &(*o).razed[i0], sizeof g_frf.razed[i0]);
+    }
+    free(o);
+}
 typedef struct { typeof((g_contact).at[0][0]) at[(16)][(16)]; typeof((g_contact).how[0][0]) how[(16)][(16)]; uint16_t hit[(16)]; typeof((g_contact).pass) pass; typeof((g_contact).init) init; } persist_era16_g_contact_t;
 internal void persist_era16_g_contact(const uint8_t *p) {
     persist_era16_g_contact_t *o = malloc(sizeof *o);
@@ -1154,7 +1208,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_offer_t", 16, 0x7195EEA1U, sizeof(persist_era16_g_offer_t_t), persist_era16_g_offer_t },
     { "g_offer_last", 16, 0x6705630DU, sizeof(persist_era16_g_offer_last_t), persist_era16_g_offer_last },
     { "g_opinion", 16, 0x8FA1093EU, sizeof(persist_era16_g_opinion_t), persist_era16_g_opinion },
-    { "g_mem", 16, 0x43842EF1U, sizeof(persist_era16_g_mem_t), persist_era16_g_mem },
+    { "g_mem", 16, 0xF42D03CCU, sizeof(persist_era16_g_mem_t), persist_era16_g_mem },
     { "g_regard", 16, 0x07A8F0F7U, sizeof(persist_era16_g_regard_t), persist_era16_g_regard },
     { "g_cause_last", 16, 0x862805E0U, sizeof(persist_era16_g_cause_last_t), persist_era16_g_cause_last },
     { "g_war_betrayal", 16, 0x18E49AE2U, sizeof(persist_era16_g_war_betrayal_t), persist_era16_g_war_betrayal },
@@ -1179,6 +1233,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_offer_ignored", 16, 0x39C4DAA8U, sizeof(persist_era16_g_offer_ignored_t), persist_era16_g_offer_ignored },
     { "g_lord_since", 16, 0x12226C9DU, sizeof(persist_era16_g_lord_since_t), persist_era16_g_lord_since },
     { "g_kills", 16, 0x9F3053A3U, sizeof(persist_era16_g_kills_t), persist_era16_g_kills },
+    { "g_kills_light", 16, 0xB4C9EDE0U, sizeof(persist_era16_g_kills_light_t), persist_era16_g_kills_light },
     { "g_kills_min", 16, 0xCEE512A4U, sizeof(persist_era16_g_kills_min_t), persist_era16_g_kills_min },
     { "g_attack_sent", 16, 0x865F5E17U, sizeof(persist_era16_g_attack_sent_t), persist_era16_g_attack_sent },
     { "g_hist", 16, 0xB60F7790U, sizeof(persist_era16_g_hist_t), persist_era16_g_hist },
@@ -1207,6 +1262,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_mediate", 16, 0xDF455B34U, sizeof(persist_era16_g_mediate_t), persist_era16_g_mediate },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },
     { "g_tsp", 16, 0xE41BC2DAU, sizeof(persist_era16_g_tsp_t), persist_era16_g_tsp },
+    { "g_frf", 16, 0x512D66CFU, sizeof(persist_era16_g_frf_t), persist_era16_g_frf },
     { "g_contact", 16, 0x2C773BF2U, sizeof(persist_era16_g_contact_t), persist_era16_g_contact },
     { "g_deeds", 16, 0x5F3D7D04U, sizeof(persist_era16_g_deeds_t), persist_era16_g_deeds },
 };

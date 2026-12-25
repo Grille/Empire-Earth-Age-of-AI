@@ -290,6 +290,12 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     warn_trespass => [],
     // {them} has stayed on your land too long with soldiers or buildings, though you are at peace: you demand they leave it within three minutes, or there will be war between you - heard by {them} only
     threaten_over_trespass => [],
+    // {them} is not at war with you, yet their weapons have just killed several of your soldiers - it may have been a mistake: you protest and tell {them} to hold their fire - heard by {them} only
+    protest_friendly_fire => [],
+    // {them} is not at war with you, yet they have just killed citizens of yours, unarmed people - no mistake: you accuse {them} of it and tell them to stop - heard by {them} only
+    protest_killed_citizens => [],
+    // {them} is not at war with you, yet they have just destroyed a building of yours - no mistake: you accuse {them} of attacking your towns and tell them to stop - heard by {them} only
+    protest_destroyed_building => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

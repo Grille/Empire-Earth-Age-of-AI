@@ -471,6 +471,12 @@ prompt = {
         "there: you tell {them} you have seen it and are watching - no threat yet"),
     sit_threaten_over_trespass => ("{them} has stayed on your land too long with soldiers or buildings, though you are at peace: you demand "
         "they leave it within three minutes, or there will be war between you"),
+    sit_protest_friendly_fire => ("{them} is not at war with you, yet their weapons have just killed several of your soldiers - it may have "
+        "been a mistake: you protest and tell {them} to hold their fire"),
+    sit_protest_killed_citizens => ("{them} is not at war with you, yet they have just killed citizens of yours, unarmed people - no "
+        "mistake: you accuse {them} of it and tell them to stop"),
+    sit_protest_destroyed_building => ("{them} is not at war with you, yet they have just destroyed a building of yours - no mistake: you "
+        "accuse {them} of attacking your towns and tell them to stop"),
     sit_complain_to_ally => ("you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for "
         "minutes: you carry this war alone, and you tell {them} so"),
     sit_they_keep_spoils => ("your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the "
@@ -600,6 +606,9 @@ prompt = {
     pair_threaten_over_mine => "{me} demands {claim} of {them}, whose mine of it it covets, or else war",
     pair_warn_trespass => "{me} tells {them}, whose soldiers or buildings are on its land, that it is watching them",
     pair_threaten_over_trespass => "{me} demands that {them} leave its land within three minutes, or else war",
+    pair_protest_friendly_fire => "{me} protests to {them}, who is not at war with it, that their weapons killed its soldiers",
+    pair_protest_killed_citizens => "{me} accuses {them}, who is not at war with it, of killing its citizens",
+    pair_protest_destroyed_building => "{me} accuses {them}, who is not at war with it, of destroying one of its buildings",
     pair_complain_to_ally => "{me} is losing units to {enemy} and reproaches its ally {them} for not fighting its enemies",
     pair_they_keep_spoils => "{me} resents that its ally {them} alone took {enemy} as a vassal, though {me} fought {enemy} too",
     pair_pass_on_spoils => "{me} passes a share of the tribute of its new vassal {enemy} on to {them}, who fought {enemy} too",

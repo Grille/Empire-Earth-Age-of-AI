@@ -375,6 +375,9 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `arrange_peace` | {them} and {enemy} are at war: you, at war with neither, bring {them} terms on which {enemy} would make peace | {them} | always |  |  |
 | `warn_trespass` | {them} is at peace with you, yet their soldiers have stood on your land for minutes, or they are building there: you tell {them} you have seen it and are watching - no threat yet | {them} | always |  |  |
 | `threaten_over_trespass` | {them} has stayed on your land too long with soldiers or buildings, though you are at peace: you demand they leave it within three minutes, or there will be war between you | {them} | always |  |  |
+| `protest_friendly_fire` | {them} is not at war with you, yet their weapons have just killed several of your soldiers - it may have been a mistake: you protest and tell {them} to hold their fire | {them} | always |  |  |
+| `protest_killed_citizens` | {them} is not at war with you, yet they have just killed citizens of yours, unarmed people - no mistake: you accuse {them} of it and tell them to stop | {them} | always |  |  |
+| `protest_destroyed_building` | {them} is not at war with you, yet they have just destroyed a building of yours - no mistake: you accuse {them} of attacking your towns and tell them to stop | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -981,7 +984,7 @@ of it is left; 0: it never fades) and a `cap` (the points the kind holds at most
 worked out once a minute with the AI's traits - written `=>` when they use them. The cap is what a kind can do
 alone, however long it goes on: an hour of help in a war, a huge tribute or many refusals stop counting at their
 cap, so no single kind buries everything else (the pipe's `diplo why A B` marks a kind at its cap). Being allied or at war gives nothing by itself: only deeds count - each minute the other's kills of the AI's enemies (`help`)
-and of its own (`losses`) - and one state: an ally that is allied with a player the AI is at war with
+and of its own soldiers, citizens and buildings (`lost_soldiers`, `lost_citizens`, `lost_buildings`) - and one state: an ally that is allied with a player the AI is at war with
 (`ally_of_enemy`, a point each minute it lasts). An ally that alone took a vassal the AI fought too is held to it
 as well (`spoils`), a vassal holds its service against its lord (`servitude`, each minute) - and rises
 in its lord's opinion by it (`service`) -, and an ally that
@@ -1001,8 +1004,9 @@ offer of theirs), `spared` (they accepted its surrender), `surrender` (they surr
 betrayed someone else), `lord_betrayed` (they turned on their vassal), `left_alliance` (they left their alliance with
 it), `attacked_ally` (they declared war on its ally), `mediated` (they made the peace between it and an enemy of its),
 `broke_mediated` (they broke a peace it had made between them and another), `threatened`, `gave_in` (it gave in to their threat),
-`empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `losses` (what it lost in its
-war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
+`empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `lost_soldiers`,
+`lost_citizens`, `lost_buildings` (what of its they killed or destroyed, in a war or not: to one it is not at war with it says
+so, lines `protest_friendly_fire`, `protest_killed_citizens`, `protest_destroyed_building`), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
 the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free),
 `service` (they serve it as its vassal), `trespass` (at peace with it, their soldiers and their buildings going up on
 ground it holds, each minute: it warns them, line `warn_trespass`, and once this kind has cost them two

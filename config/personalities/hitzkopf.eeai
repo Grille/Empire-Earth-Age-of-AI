@@ -280,6 +280,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "OUT, {them}! Off my land! Three minutes, or I smash you!",
         "Last warning, {them}! Leave my land, or it's war - right now!",
     ],
+    protest_friendly_fire => [
+        "OW! {them}! Those are MY men! Shoot the others!",
+        "Hey, {them}! Are you blind?! You're hitting my warriors!",
+    ],
+    protest_killed_citizens => [
+        "Those were my people, {them}! They had no weapons! You did that on purpose!",
+        "You're killing my workers, {them}?! We're not even fighting! Stop it!",
+    ],
+    protest_destroyed_building => [
+        "You're smashing MY buildings, {them}?! We're not even fighting! Stop it!",
+        "That was MINE, {them}! You did that on purpose! I won't forget it!",
+    ],
     betray => [
         pushover && chance(60%) ? "You've gone soft, {them}! And soft things need a good thump!",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thanks for the presents, {them}! Here's one back: a punch!",

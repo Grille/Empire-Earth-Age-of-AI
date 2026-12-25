@@ -297,6 +297,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{them}, withdraw your men from my land within three minutes, or meet me in the field.",
         "I have warned you with courtesy, {them}. Quit my land now, or it is war between us.",
     ],
+    protest_friendly_fire => [
+        "{them}, your weapons struck down my men. On your honour, tell me it was a mistake.",
+        "Stay your hand, {them}! Those are my soldiers, and no foes of yours.",
+    ],
+    protest_killed_citizens => [
+        "You strike at the unarmed, {them}, with no war between us. There is no honour in that.",
+        "Those were working folk, {them}. No knight calls such a deed a mistake.",
+    ],
+    protest_destroyed_building => [
+        "You tear down my walls and homes, {them}, with no war between us. Where is your honour?",
+        "{them}, you lay hand on my towns though I am no foe of yours. I shall remember it.",
+    ],
     // said while still allied: alliance_minutes holds, my_shame is an earlier betrayal
     betray => [
         my_shame ? [

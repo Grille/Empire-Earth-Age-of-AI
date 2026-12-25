@@ -33,7 +33,7 @@ internal const struct { const char *tag; void *p; size_t n; } k_blocks[] = {
     B(g_peace_refused), B(g_offer_t), B(g_offer_last), B(g_opinion), B(g_mem), B(g_regard), B(g_cause_last), B(g_war_betrayal), B(g_diplo_answers),
     B(g_pressure), B(g_offer_kind), B(g_truce), B(g_promise), B(g_capit_last), B(g_demand_last), B(g_peace_since), B(g_ally_strain), B(g_ally_idle), B(g_lord), B(g_own_prev), B(g_ws), B(g_sit),
     B(g_no_citizens_since), B(g_bud), B(g_talk_last), B(g_talk_any), B(g_offer_ignored), B(g_lord_since),
-    B(g_kills), B(g_kills_min), B(g_kills_min_t), B(g_attack_sent), B(g_hist), B(g_offer_vs), B(g_hlog), B(g_hum),
+    B(g_kills), B(g_kills_light), B(g_kills_min), B(g_kills_min_t), B(g_attack_sent), B(g_hist), B(g_offer_vs), B(g_hlog), B(g_hum),
     B(g_scen_game),   // econ.c: a scenario's game (game_ai_scenarios) - the save's own flags don't tell
     B(g_cp_off),   // engine/civ_powers.c: a game without AoC's civilization powers (skirmish_civ_powers)
     B(g_nv_acc),   // navy.c: the navy account (the map kind is found again)
@@ -48,7 +48,7 @@ internal const struct { const char *tag; void *p; size_t n; } k_blocks[] = {
     B(g_gate_lock),   // ai/gatelock.c: the gates the AIs locked (the lock itself is in the game's save)
     B(g_found), B(g_found_town), B(g_found_ntown),   // ai/founding.c: the search for the first town, its parties and what it gave up - pointers found again by id
     B(g_neutral),   // game/neutral.c: the neutral stances (the game's array holds 0 for them)
-    B(g_tr_pend), B(g_tr_threat), B(g_tr_made), B(g_tr_share), B(g_tr_free), B(g_trade), B(g_haggle), B(g_mediate), B(g_lc), B(g_tsp), B(g_contact), B(g_deeds),   // ai/treaty.c: the proposals waiting for a human, the threats; ai/trade.c: the trade offers made, the minutes short; ai/landclaim.c: the AIs' claims on others' mines; ai/trespass.c: the warnings and ultimatums over trespass; ai/contact.c: who has met whom
+    B(g_tr_pend), B(g_tr_threat), B(g_tr_made), B(g_tr_share), B(g_tr_free), B(g_trade), B(g_haggle), B(g_mediate), B(g_lc), B(g_tsp), B(g_frf), B(g_contact), B(g_deeds),   // ai/treaty.c: the proposals waiting for a human, the threats; ai/trade.c: the trade offers made, the minutes short; ai/landclaim.c: the AIs' claims on others' mines; ai/trespass.c: the warnings and ultimatums over trespass; ai/friendly.c: the protests over friendly fire; ai/contact.c: who has met whom
 #undef B
 };
 internal uint8_t *llm_mem_save(uint32_t *size);              // llm.c: the language model's memories (variable size)

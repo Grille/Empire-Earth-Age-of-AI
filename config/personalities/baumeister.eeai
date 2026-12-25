@@ -281,6 +281,18 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Off my land within three minutes, {them}. After that I stop building and start fighting.",
         "Last notice, {them}: clear my ground now, or I clear it for you.",
     ],
+    protest_friendly_fire => [
+        "Those were my men on the wall, {them}. Check your aim before you fire again.",
+        "{them}, your shells fell on my soldiers. Bad workmanship, I hope - nothing worse.",
+    ],
+    protest_killed_citizens => [
+        "Those were bricklayers, {them}, not soldiers. That was no stray shot.",
+        "My workers carried bricks, {them}, not swords. And you shot them.",
+    ],
+    protest_destroyed_building => [
+        "I built that, {them}. Stone by stone. And you, no enemy of mine, tore it down.",
+        "A building does not fall by mistake, {them}. Mine least of all.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You broke our first alliance, {them}. I am only finishing what you started.",
