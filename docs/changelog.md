@@ -151,6 +151,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   beside it. They then took up the spots themselves, so clicking the meat again didn't help either and it rotted. Now
   they keep working on it as long as there is food left and no other animal is near.
 
+### For modders (.eeai files)
+
+- **Long unit names work in scripts:** a dotted name such as `unit.a_helicopterxprt12_chinook_transport_12` was cut
+  off after 39 characters, `unit.` included, and the rest was told as "not a script". The longest of the game's
+  identifiers (the Chinook's, the Middle Ages' and Byzantine battleships') could not be named. Now each part of a
+  dotted name may have 39 characters, and a longer one is told as "a name over 39 characters".
+
 ## 0.3 (2026-12-22)
 
 ### Upgrading from 0.2

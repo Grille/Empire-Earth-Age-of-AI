@@ -13,7 +13,7 @@ internal int unit_type_named(const char *name, int n);
 internal char g_unit_ident[G_TYPES_N][64];      // "" no such type
 internal unsigned short g_kind_first[UNIT_KINDS + 1], g_kind_types[G_TYPES_N];   // a kind's types: g_kind_types[first[k]..first[k + 1])
 internal int g_unit_types_n;                    // the types read; 0: the game hasn't loaded its data yet
-internal struct unit_later { char name[48], file[48]; int line; } *g_unit_later;   // unit.<identifier> in the files,
+internal struct unit_later { char name[64], file[48]; int line; } *g_unit_later;   // unit.<identifier> in the files,
 internal int g_unit_nlater, g_unit_later_cap;                                       // before the data was loaded: checked then
 internal void unit_types_check_later(void);
 // the type table into the identifiers and kinds - once the game has loaded its data (0 before: fewer than 100 types)
@@ -104,7 +104,7 @@ internal void unit_name_later(const char *name, const char *file, int line) {
         g_unit_later = m;
         g_unit_later_cap = cap;
     }
-    os_strcpyn(g_unit_later[g_unit_nlater].name, name, 48);
+    os_strcpyn(g_unit_later[g_unit_nlater].name, name, (int)sizeof g_unit_later->name);
     os_strcpyn(g_unit_later[g_unit_nlater].file, file, 48);
     g_unit_later[g_unit_nlater++].line = line;
 }

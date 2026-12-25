@@ -2140,10 +2140,17 @@ internal void xps_primary(struct xps *p, struct xnode **out) {
             o = XOFF(p, o);
         }
     } else if (x_isalpha((unsigned char)*s) || *s == '_') {
-        char name[40];
-        int n = 0;
-        while ((x_isalnum((unsigned char)*s) || *s == '_' || (*s == '.' && x_isalpha((unsigned char)s[1]))) && n < 39)
+        char name[128];   // a path: home.x, unit.a_helicopterxprt12_chinook_transport_12 - each part a name of 39 at most
+        int n = 0, part = 0;   // (it was 39 for all of it, cut off unsaid: the rest a mistake that named nothing)
+        while (x_isalnum((unsigned char)*s) || *s == '_' || (*s == '.' && x_isalpha((unsigned char)s[1]))) {
+            part = *s == '.' ? 0 : part + 1;
+            if (part > 39 || n == (int)sizeof name - 1) {
+                p->err = 1;
+                p->why = part > 39 ? "a name over 39 characters" : "a name over 127 characters, its dots and parts together";
+                return;
+            }
             name[n++] = *s++;
+        }
         name[n] = 0;
         p->s = s;
         if (x_name_eq(name, "true") || x_name_eq(name, "false")) {
@@ -2289,9 +2296,12 @@ internal void xps_primary(struct xps *p, struct xnode **out) {
         }
         if (!(p->s[0] == '.' && x_isalpha((unsigned char)p->s[1]) && k != XN_NAME && k != XN_NUM)) break;
         const char *at = p->s++;
-        char name[24];
+        char name[40];   // (it was 23, cut off unsaid)
         int n = 0;
-        while ((x_isalnum((unsigned char)*p->s) || *p->s == '_') && n < 23) name[n++] = *p->s++;
+        while (x_isalnum((unsigned char)*p->s) || *p->s == '_') {
+            if (n == 39) { p->err = 1; p->why = "a name over 39 characters"; return; }
+            name[n++] = *p->s++;
+        }
         name[n] = 0;
         uintptr_t *it = NULL;
         int na = 0, cap = 0;
