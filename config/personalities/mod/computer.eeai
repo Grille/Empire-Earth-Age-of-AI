@@ -488,6 +488,17 @@ lines = {
         "We need {claim}, {them}. Give us some of yours, or we come for the mine.",
         "You have {claim} and we have none, {them}. Share it, or there will be war between us.",
     ],
+    // {them}, at peace with us, has had soldiers on our land for minutes, or builds there: we tell them we see it - at
+    // most every 15 minutes (ai/trespass.c)
+    warn_trespass => [
+        "Your people are on our land, {them}. We are watching.",
+        "{them}, that is our ground you are on. We have noticed.",
+    ],
+    // ... and the trespass has cost them dear and goes on: off our land within three minutes, or war
+    threaten_over_trespass => [
+        "Get off our land, {them}. You have three minutes - then it is war.",
+        "Enough, {them}. Leave our ground now, or we drive you from it by force.",
+    ],
     offer_trade => [
         "We have more than we need of one thing, {them}, and too little of another. Let us trade.",
         "A trade, {them}: what we can spare for what we lack. Look at our offer.",

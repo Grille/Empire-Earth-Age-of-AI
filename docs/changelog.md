@@ -84,6 +84,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   minute and a half, rather than marching through, now draw a guard: the computer player brings as many soldiers as
   they are, and one more, and posts them between them and its town. No attack while the peace holds; they go back to
   their posts a minute after the trespassers leave.
+- **Leave my land, or it's war:** a computer player now tells you when your soldiers stay on its land for two
+  minutes or your buildings go up there, at most every 15 minutes. If you keep trespassing until it weighs heavily,
+  it gives you an ultimatum: leave within three minutes, or war. The diplomacy screen shows the time left. Leave, and
+  the peace holds. Stay, and it declares war, unless it was bluffing. Personalities: the new lines `warn_trespass` and
+  `threaten_over_trespass`.
 - **Through their own gates:** since 0.3 the mod's route planner looked at every player's gates as if it were the
   first player, so for the others their own gates counted as shut. Their units' trips through them were left to the
   game's own, plainer routes. Now each player's units go by their own gates.

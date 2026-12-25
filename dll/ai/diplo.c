@@ -170,8 +170,10 @@ internal uint16_t g_ws_types[PLAYER_SLOTS][G_TYPES_N];
 // holds where the players it is at peace with hold less and have no Town Center or Capitol (territories.c
 // tv_own_ground: ground both hold alike, or round a neighbour's own town, is nobody's to defend). Each minute that costs the player a tenth of a point of the AI's opinion each, three at most
 // (memory.c OP_TRESPASS, the personality's memory.trespass). Not between lord and vassal. The AIs keep off such ground
-// themselves (territories.c A NEIGHBOUR'S GROUND). Not saved: the first scan after a load counts it anew.
+// themselves (territories.c A NEIGHBOUR'S GROUND). Not saved: the first scan after a load counts it anew. What the AI
+// says of it, and its ultimatum: ai/trespass.c.
 internal int g_tresp[PLAYER_SLOTS][PLAYER_SLOTS];       // [ai][j]
+internal int g_tresp_s[PLAYER_SLOTS][PLAYER_SLOTS];     // [ai][j]: of them its soldiers (the rest buildings going up)
 internal uint8_t g_tresp_rel[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: at peace, this scan
 internal int tv_own_ground(unsigned idx, unsigned r);   // territories.c
 internal void ws_trespass(ee_unit *u, int o, int w) {
@@ -179,7 +181,7 @@ internal void ws_trespass(ee_unit *u, int o, int w) {
     for (int a = 1; a < PLAYER_SLOTS; a++) {
         if (!g_tresp_rel[a][o]) continue;
         if (r == TER_NONE) { ivec2 p = unit_get_tile(u); r = ter_near(p.x, p.y); if (r == TER_NONE) return; }
-        if (tv_own_ground((unsigned)a, r)) g_tresp[a][o] += w;
+        if (tv_own_ground((unsigned)a, r)) g_tresp[a][o] += w, g_tresp_s[a][o] += !class_is_building(unit_type_get_class_id(unit_get_type_data(u)));
     }
 }
 internal uint32_t g_ws_types_t;
@@ -355,6 +357,7 @@ internal void world_scan(uint32_t now) {
     }
     memset(g_ws.close_by, 0, sizeof g_ws.close_by);
     memset(g_tresp, 0, sizeof g_tresp);
+    memset(g_tresp_s, 0, sizeof g_tresp_s);
     for (int a = 0; a < PLAYER_SLOTS; a++)
         for (int j = 0; j < PLAYER_SLOTS; j++) g_tresp_rel[a][j] = (uint8_t)(a > 0 && j > 0 && a != j && g_players[a] && game_player(j) && relation_of(a, j) == REL_NEUTRAL);   // a: a computer player, j: anyone - a human too
     grid_each(ws_unit, NULL);
@@ -605,6 +608,10 @@ internal void trade_dump(char *out, int a, int b);
 #define LC_ATTACK 2   // ... its territory's enemy buildings count this many times as targets (territories.c)
 internal void lc_pass(ee_player *pl, int ai, uint32_t now);      // ai/landclaim.c THE CLAIM ON ANOTHER'S MINE: its minute
 internal int lc_demand(ee_player *pl, int ai, uint32_t now);     // ... a demand made of it
+internal void tsp_minute(ee_player *pl, int ai, int j, uint32_t now);   // ai/trespass.c THE TRESPASSER TOLD: its warning, its ultimatum's end
+internal int tsp_demand(ee_player *pl, int ai, uint32_t now);     // ... its ultimatum made (its move of the minute)
+internal void tsp_new_game(void);
+internal int tsp_cmd(char *out, const char *args);
 internal int lc_res(int ai, int j);                              // ... the resource AI ai claims a mine of from j (0: none)
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
@@ -2506,6 +2513,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                     int nt = g_tresp[ai][j], began = g_mem.part[ai][j][OP_TRESPASS] > -0.5f;
                     op_lasting(OP_TRESPASS, (int)ai, j, -(nt * 0.1f > 3 ? 3 : nt * 0.1f), nt, began);
                 }
+                tsp_minute(pl, (int)ai, j, now);   // (its warning, its ultimatum's end: ai/trespass.c)
                 burden_minute(pl, (int)ai, j, help, bleed, foe, now);   // THE UNEQUAL BURDEN
             }
             if (hum_pair(j, (int)ai) && have_met(j, (int)ai)) {   // what the human presumably thinks of this AI: the same drift, middling traits
@@ -2524,7 +2532,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         if (!first) regard_pass(pl, (int)ai, now);   // how it sees each player now (ai/regard.c)
         peace_track((int)ai, now);                    // whom it is at peace with, since when (PEACE BROKEN)
         if (!first) lc_pass(pl, (int)ai, now);       // the mine it claims of another (ai/landclaim.c)
-        if (!first && !allies_pass(pl, (int)ai, now) && !lc_demand(pl, (int)ai, now)) diplo_initiative(pl, (int)ai, now);   // (ALLIES OF ENEMIES, a claim's demand: its move of the minute)
+        if (!first && !allies_pass(pl, (int)ai, now) && !lc_demand(pl, (int)ai, now) && !tsp_demand(pl, (int)ai, now)) diplo_initiative(pl, (int)ai, now);   // (ALLIES OF ENEMIES, a claim's demand, an ultimatum over trespass: its move of the minute)
         if (!first) trade_pass(pl, (int)ai, now);   // what it is short of, and its trade offer (ai/trade.c TRADE)
     }
     if (!g_sit.last_sit[ai] || now - g_sit.last_sit[ai] >= 10000) {
@@ -2542,6 +2550,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
 internal void diplo_new_game(void) {
     vassals_new_game();
     lc_new_game();
+    tsp_new_game();
     deeds_new_game();
     memset(g_diplo_seen, 0, sizeof g_diplo_seen);
     memset(g_diplo_prev, 0, sizeof g_diplo_prev);
@@ -2889,6 +2898,7 @@ internal void cmd_diplo(char *out, const char *args) {
         return;
     }
     if (lc_cmd(out, args)) return;      // diplo claim A [B RES] (ai/landclaim.c)
+    if (tsp_cmd(out, args)) return;      // diplo trespass A [B warn|ultimatum] (ai/trespass.c)
     if (quiet_cmd(out, args)) return;   // diplo quiet A [B], diplo protect A B (ai/quiet.c A QUIET WAR)
     if (mediate_cmd(out, args)) return;   // diplo mediate M A B [paid] (ai/mediate.c AN AI IN THE MIDDLE)
     if (!strncmp(args, "trade ", 6)) {   // diplo trade A [B]: AI A's view of its resources, the trade it would offer (ai/trade.c TRADE)

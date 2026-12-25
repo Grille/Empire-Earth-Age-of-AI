@@ -373,6 +373,8 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `ask_peace_for_friend` | {them} is at war with {enemy}, whom you care for and who is losing: you, at war with neither, ask {them} to make peace with {enemy} | {them} | always |  |  |
 | `sell_peace` | {them} is losing a war against {enemy}: you, at war with neither, offer {them} to bring about peace with {enemy} for a fee, paid only once the peace is made | {them} | always |  |  |
 | `arrange_peace` | {them} and {enemy} are at war: you, at war with neither, bring {them} terms on which {enemy} would make peace | {them} | always |  |  |
+| `warn_trespass` | {them} is at peace with you, yet their soldiers have stood on your land for minutes, or they are building there: you tell {them} you have seen it and are watching - no threat yet | {them} | always |  |  |
+| `threaten_over_trespass` | {them} has stayed on your land too long with soldiers or buildings, though you are at peace: you demand they leave it within three minutes, or there will be war between you | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -1003,7 +1005,8 @@ it), `attacked_ally` (they declared war on its ally), `mediated` (they made the 
 war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
 the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free),
 `service` (they serve it as its vassal), `trespass` (at peace with it, their soldiers and their buildings going up on
-ground it holds, each minute).
+ground it holds, each minute: it warns them, line `warn_trespass`, and once this kind has cost them two
+thirds of its cap and they stay, it demands they leave within three minutes or it is war, line `threaten_over_trespass`).
 
 ## regard: how the AI sees a player
 

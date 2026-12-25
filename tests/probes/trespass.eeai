@@ -1,0 +1,35 @@
+// trespass.eeai: soldiers at peace who stay on an AI's ground are warned off, then given an ultimatum (ai/trespass.c THE
+// TRESPASSER TOLD; the player 2026-12-25: "yes, build both"). Base ini random_map=Continental,ai_count=2,seed=101,
+// start_epoch=3,ai_diplomacy=1,dice_seed=N: P2 at peace with you (P1, the idle observer: your soldiers stand where
+// they are put). At minute 20 twelve of your Macemen put down 10 tiles from P2's Capitol, away from P3. With leave = 1
+// below (trespass_leave.eeai) a forced ultimatum at minute 22 (diplo trespass 2 1 ultimatum) and the Macemen removed a
+// minute later: the ultimatum met. With 0 they stay: the warning within two minutes, the ultimatum once the trespass
+// weighs two thirds of its cap, refused at its end, the war (unless a bluff). The log: "# trespass:" lines, the talk's
+// warn_trespass and threaten_over_trespass, and every 2 minutes a ping and diplo trespass 2 1.
+using aoai.game
+
+let p1 = player(1)
+let p2 = player(2)
+let p3 = player(3)
+let leave = 0
+wait_until(5s)
+cmd("neutral 1 2 neutral")
+cmd("neutral 2 1 neutral")
+wait_until(20min)
+let tc = p2.units([unit.b_capitol, unit.b_town_center])[1].pos
+let t3 = p3.units([unit.b_capitol, unit.b_town_center])[1].pos
+let go = (tc - t3) * (10.0 / distance(t3, tc))
+let at = vec(round(tc.x + go.x), round(tc.y + go.y))
+let mine = p1.spawn(unit.inf03_maceman, at, 12)
+ping("trespass: your 12 Macemen at {at.x},{at.y}, P2's Capitol at {tc.x},{tc.y}, leave {leave}")
+for m in 0..15 {
+    wait_until(20min + m * 2min)
+    if leave == 1 && m == 1 { cmd("diplo trespass 2 1 ultimatum") }
+    ping("trespass: minute {20 + m * 2}, Macemen left {len(mine)}")
+    cmd("diplo trespass 2 1")
+    if leave == 1 && m == 1 {
+        wait_until(23min)
+        for u in mine { u.remove() }
+        ping("trespass: your Macemen removed")
+    }
+}

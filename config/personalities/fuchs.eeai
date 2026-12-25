@@ -341,6 +341,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I did admire your {claim} so politely, {them}. Now be a dear and share it - before I stop asking.",
         "A little {claim}, {dear} {them}, and we stay friends. Otherwise that mine will need a new owner.",
     ],
+    warn_trespass => [
+        "What a surprise to find you on my land, {dear} {them}. I do love surprises - the first time.",
+        "{them}, {dear}, your people seem to have wandered onto my ground. I am watching, of course.",
+    ],
+    threaten_over_trespass => [
+        "Do go home, {dear} {them}. Three minutes - then I stop being charming.",
+        "I have been so patient, {them}. Leave my land now, or I see you out myself.",
+    ],
     betray => [
         them.betrayals(me) > 0 ? [
             "You taught me this game yourself, {them}. Do you like my progress?",

@@ -1441,6 +1441,12 @@ internal void ds_tr_fill(int j) {
         snprintf(left, sizeof left, "%s %d:%02d", word(g_tr_threat.leave[me][j] ? "ds_threat_left_leave" : "ds_threat_left"), sec / 60, sec % 60);
         st = left;
     }
+    uint32_t off = d && me >= 1 ? tsp_until(j, me) : 0;
+    if (off > gt) {   // its ultimatum over trespass: the time left to leave its ground (ai/trespass.c)
+        int sec = (int)((off - gt + 999) / 1000);
+        snprintf(left, sizeof left, "%s %d:%02d", word("ds_tsp_time"), sec / 60, sec % 60);
+        st = left;
+    }
     os_strcpyn(g_ds.offer_text, word("ds_your_offer"), SCR_TEXT);
     ds_fit(g_ds.tr_status_text, st, ds_tl_width() - scr_px(12));
     ds_send_fill(j);   // (Propose says what the offer is now)

@@ -289,6 +289,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I have asked with patience, {them}. Grant my people {claim}, or we settle by the sword whose mine it is.",
         "My people need {claim}, {them}. Share it in honour, or I shall take the field for it.",
     ],
+    warn_trespass => [
+        "{them}, your men stand upon my land. I bear it for now, but I see them.",
+        "Honour bids me tell you, {them}: your people tread my ground. I am watching.",
+    ],
+    threaten_over_trespass => [
+        "{them}, withdraw your men from my land within three minutes, or meet me in the field.",
+        "I have warned you with courtesy, {them}. Quit my land now, or it is war between us.",
+    ],
     // said while still allied: alliance_minutes holds, my_shame is an earlier betrayal
     betray => [
         my_shame ? [

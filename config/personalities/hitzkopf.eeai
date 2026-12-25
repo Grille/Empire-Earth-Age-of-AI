@@ -272,6 +272,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Hand over some {claim}, {them}, or I'm coming for the whole mine! I mean it!",
         "Give me {claim}! Now, {them}! Or I kick you off that mine!",
     ],
+    warn_trespass => [
+        "Hey! {them}! Your men are on MY land! I see them!",
+        "Get your feet off my ground, {them}! I'm watching you!",
+    ],
+    threaten_over_trespass => [
+        "OUT, {them}! Off my land! Three minutes, or I smash you!",
+        "Last warning, {them}! Leave my land, or it's war - right now!",
+    ],
     betray => [
         pushover && chance(60%) ? "You've gone soft, {them}! And soft things need a good thump!",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thanks for the presents, {them}! Here's one back: a punch!",

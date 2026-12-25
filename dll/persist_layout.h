@@ -69,6 +69,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_haggle", 0x7550CBAFU },
     { "g_mediate", 0xBDFB4C58U },
     { "g_lc", 0x5E823AB1U },
+    { "g_tsp", 0x8A4201C2U },
     { "g_contact", 0x9E9704DCU },
     { "g_deeds", 0x6E20172CU },
     { "remains", 0x82620097U },   // (its entries: uc_saved)
@@ -1066,6 +1067,40 @@ internal void persist_era16_g_lc(const uint8_t *p) {
     }
     free(o);
 }
+typedef struct { typeof((g_tsp).warned[0][0]) warned[(16)][(16)]; typeof((g_tsp).until[0][0]) until[(16)][(16)]; typeof((g_tsp).stay[0][0]) stay[(16)][(16)]; typeof((g_tsp).n_warn[0]) n_warn[(16)]; typeof((g_tsp).n_ult[0]) n_ult[(16)]; typeof((g_tsp).n_left[0]) n_left[(16)]; typeof((g_tsp).n_stayed[0]) n_stayed[(16)]; } persist_era16_g_tsp_t;
+internal void persist_era16_g_tsp(const uint8_t *p) {
+    persist_era16_g_tsp_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o).warned / sizeof (*o).warned[0] && i0 < sizeof g_tsp.warned / sizeof g_tsp.warned[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).warned[i0] / sizeof (*o).warned[i0][0] && i1 < sizeof g_tsp.warned[i0] / sizeof g_tsp.warned[i0][0]; i1++) {
+            memcpy(&g_tsp.warned[i0][i1], &(*o).warned[i0][i1], sizeof g_tsp.warned[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).until / sizeof (*o).until[0] && i0 < sizeof g_tsp.until / sizeof g_tsp.until[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).until[i0] / sizeof (*o).until[i0][0] && i1 < sizeof g_tsp.until[i0] / sizeof g_tsp.until[i0][0]; i1++) {
+            memcpy(&g_tsp.until[i0][i1], &(*o).until[i0][i1], sizeof g_tsp.until[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).stay / sizeof (*o).stay[0] && i0 < sizeof g_tsp.stay / sizeof g_tsp.stay[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).stay[i0] / sizeof (*o).stay[i0][0] && i1 < sizeof g_tsp.stay[i0] / sizeof g_tsp.stay[i0][0]; i1++) {
+            memcpy(&g_tsp.stay[i0][i1], &(*o).stay[i0][i1], sizeof g_tsp.stay[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).n_warn / sizeof (*o).n_warn[0] && i0 < sizeof g_tsp.n_warn / sizeof g_tsp.n_warn[0]; i0++) {
+        memcpy(&g_tsp.n_warn[i0], &(*o).n_warn[i0], sizeof g_tsp.n_warn[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).n_ult / sizeof (*o).n_ult[0] && i0 < sizeof g_tsp.n_ult / sizeof g_tsp.n_ult[0]; i0++) {
+        memcpy(&g_tsp.n_ult[i0], &(*o).n_ult[i0], sizeof g_tsp.n_ult[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).n_left / sizeof (*o).n_left[0] && i0 < sizeof g_tsp.n_left / sizeof g_tsp.n_left[0]; i0++) {
+        memcpy(&g_tsp.n_left[i0], &(*o).n_left[i0], sizeof g_tsp.n_left[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).n_stayed / sizeof (*o).n_stayed[0] && i0 < sizeof g_tsp.n_stayed / sizeof g_tsp.n_stayed[0]; i0++) {
+        memcpy(&g_tsp.n_stayed[i0], &(*o).n_stayed[i0], sizeof g_tsp.n_stayed[i0]);
+    }
+    free(o);
+}
 typedef struct { typeof((g_contact).at[0][0]) at[(16)][(16)]; typeof((g_contact).how[0][0]) how[(16)][(16)]; uint16_t hit[(16)]; typeof((g_contact).pass) pass; typeof((g_contact).init) init; } persist_era16_g_contact_t;
 internal void persist_era16_g_contact(const uint8_t *p) {
     persist_era16_g_contact_t *o = malloc(sizeof *o);
@@ -1171,6 +1206,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_haggle", 16, 0xBCB5F67BU, sizeof(persist_era16_g_haggle_t), persist_era16_g_haggle },
     { "g_mediate", 16, 0xDF455B34U, sizeof(persist_era16_g_mediate_t), persist_era16_g_mediate },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },
+    { "g_tsp", 16, 0xE41BC2DAU, sizeof(persist_era16_g_tsp_t), persist_era16_g_tsp },
     { "g_contact", 16, 0x2C773BF2U, sizeof(persist_era16_g_contact_t), persist_era16_g_contact },
     { "g_deeds", 16, 0x5F3D7D04U, sizeof(persist_era16_g_deeds_t), persist_era16_g_deeds },
 };

@@ -467,6 +467,10 @@ prompt = {
         "you offer {them} a trade for some of their {claim} and name that mine - no threat yet; {them} sees the amounts in your offer"),
     sit_threaten_over_mine => ("you are short of {claim} and {them} holds a mine of it beside your land: you demand some of their {claim} "
         "now, or there will be war between you"),
+    sit_warn_trespass => ("{them} is at peace with you, yet their soldiers have stood on your land for minutes, or they are building "
+        "there: you tell {them} you have seen it and are watching - no threat yet"),
+    sit_threaten_over_trespass => ("{them} has stayed on your land too long with soldiers or buildings, though you are at peace: you demand "
+        "they leave it within three minutes, or there will be war between you"),
     sit_complain_to_ally => ("you are losing units to {enemy}, and your ally {them} has not killed a single unit of your enemies for "
         "minutes: you carry this war alone, and you tell {them} so"),
     sit_they_keep_spoils => ("your ally {them} has just taken {enemy} as their vassal - you fought {enemy} too, and {them} keeps the "
@@ -594,6 +598,8 @@ prompt = {
     pair_counter_offer => "{me} refuses a deal {them} proposed and makes a counter-offer of its own",
     pair_claim_mine => "{me} is short of {claim} and offers {them}, who holds a mine of it beside its land, a trade for some",
     pair_threaten_over_mine => "{me} demands {claim} of {them}, whose mine of it it covets, or else war",
+    pair_warn_trespass => "{me} tells {them}, whose soldiers or buildings are on its land, that it is watching them",
+    pair_threaten_over_trespass => "{me} demands that {them} leave its land within three minutes, or else war",
     pair_complain_to_ally => "{me} is losing units to {enemy} and reproaches its ally {them} for not fighting its enemies",
     pair_they_keep_spoils => "{me} resents that its ally {them} alone took {enemy} as a vassal, though {me} fought {enemy} too",
     pair_pass_on_spoils => "{me} passes a share of the tribute of its new vassal {enemy} on to {them}, who fought {enemy} too",

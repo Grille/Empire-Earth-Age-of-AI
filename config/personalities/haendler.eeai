@@ -290,6 +290,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My books need {claim}, {them}. Deliver some, or I acquire the whole mine - by other means.",
         "A last offer for your {claim}, {them}: you pay in {claim}, and I do not pay in soldiers.",
     ],
+    warn_trespass => [
+        "You stand on my land, {them}. Unpaid. I keep a note of such things.",
+        "{them}, you occupy my ground without a contract. It is in my books.",
+    ],
+    threaten_over_trespass => [
+        "My terms, {them}: off my land within three minutes, or the price is war.",
+        "The account is overdue, {them}. Leave my ground now, or I collect - in soldiers.",
+    ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for the {them.tribute(me, 30)}, {them}. The partnership is hereby dissolved.",

@@ -2862,6 +2862,46 @@ ds_threat_unanswered = {
     pl = "Groźba pozostała bez odpowiedzi: odrzucona.",
     ru = "Угроза осталась без ответа: отклонена.",
 }
+ds_tsp_ultimatum = {
+    en = "demands that you leave its land within 3 minutes, or there will be war.",
+    de = "verlangt, dass Sie binnen 3 Minuten sein Land verlassen, sonst gibt es Krieg.",
+    fr = "exige que vous quittiez ses terres dans les 3 minutes, sinon ce sera la guerre.",
+    es = "exige que abandone sus tierras en 3 minutos, o habrá guerra.",
+    it = "esige che tu lasci le sue terre entro 3 minuti, o sarà guerra.",
+    pt_br = "exige que você deixe suas terras em até 3 minutos, ou haverá guerra.",
+    pl = "żąda, abyś opuścił jego ziemie w ciągu 3 minut, inaczej będzie wojna.",
+    ru = "требует, чтобы вы покинули его земли в течение 3 минут, иначе будет война.",
+}
+ds_tsp_time = {
+    en = "Ultimatum - time left to leave its land:",
+    de = "Ultimatum - Zeit, sein Land zu verlassen:",
+    fr = "Ultimatum - temps restant pour quitter ses terres :",
+    es = "Ultimátum - tiempo para abandonar sus tierras:",
+    it = "Ultimatum - tempo per lasciare le sue terre:",
+    pt_br = "Ultimato - tempo para deixar suas terras:",
+    pl = "Ultimatum - czas na opuszczenie jego ziem:",
+    ru = "Ультиматум - время, чтобы покинуть его земли:",
+}
+ds_tsp_stayed = {
+    en = "You did not leave its land: the ultimatum is refused.",
+    de = "Sie haben sein Land nicht verlassen: das Ultimatum ist abgelehnt.",
+    fr = "Vous n'avez pas quitté ses terres : l'ultimatum est refusé.",
+    es = "No abandonó sus tierras: el ultimátum queda rechazado.",
+    it = "Non hai lasciato le sue terre: l'ultimatum è respinto.",
+    pt_br = "Você não deixou suas terras: o ultimato foi recusado.",
+    pl = "Nie opuściłeś jego ziem: ultimatum odrzucone.",
+    ru = "Вы не покинули его земли: ультиматум отвергнут.",
+}
+ds_tsp_left = {
+    en = "You left its land: the ultimatum is met.",
+    de = "Sie haben sein Land verlassen: das Ultimatum ist erfüllt.",
+    fr = "Vous avez quitté ses terres : l'ultimatum est satisfait.",
+    es = "Abandonó sus tierras: el ultimátum se ha cumplido.",
+    it = "Hai lasciato le sue terre: l'ultimatum è soddisfatto.",
+    pt_br = "Você deixou suas terras: o ultimato foi cumprido.",
+    pl = "Opuściłeś jego ziemie: ultimatum spełnione.",
+    ru = "Вы покинули его земли: ультиматум выполнен.",
+}
 ds_ti_share = {
     en = "Income share",
     de = "Einkommensanteil",
