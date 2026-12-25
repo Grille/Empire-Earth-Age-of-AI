@@ -3419,6 +3419,16 @@ mem_broke_mediated = {
     pl = "złamał wynegocjowany pokój",
     ru = "нарушение заключённого мира",
 }
+mem_trespass = {
+    en = "trespassed on its land",
+    de = "drang in sein Land ein",
+    fr = "a empiété sur ses terres",
+    es = "invadió sus tierras",
+    it = "ha sconfinato nelle sue terre",
+    pt_br = "invadiu suas terras",
+    pl = "wtargnął na jego ziemie",
+    ru = "вторжение на его земли",
+}
 mem_service = {
     en = "loyal service",
     de = "treue Dienste",

@@ -73,6 +73,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   the neighbour, and leaves the border outside. Before, a computer player tried to wall them in too, while keeping
   halfway to every building of the neighbour's, so its wall wound round each house, and the neighbour's wound
   between them. A town that is nearly all border gets no wall.
+- **Trespassing at peace:** a computer player at peace with you (not allied) now holds it against you when your
+  soldiers stand on its land or your buildings go up there: the diplomacy screen lists it as "trespassed on its land".
+  This fades again, but enough of it can end the peace. Its land means territory it holds more firmly than you, outside
+  your own towns. In turn, computer players now keep off the land of anyone they are at peace with: no houses, fields,
+  Settlements or soldiers' posts there, and no foundations next to that player's Town Centers and Settlements, as
+  before only for allies. Personalities: a new `memory` kind, `trespass`. A saved game keeps its personalities, which
+  don't know it yet: they count it fully until `persona reload`.
 - **Through their own gates:** since 0.3 the mod's route planner looked at every player's gates as if it were the
   first player, so for the others their own gates counted as shut. Their units' trips through them were left to the
   game's own, plainer routes. Now each player's units go by their own gates.

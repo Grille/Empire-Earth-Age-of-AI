@@ -163,6 +163,25 @@ internal struct {
 // the same scan's units and buildings by type (X.count): not saved with the game - g_ws_types_t != g_ws.t after a load,
 // so the first scan runs at once
 internal uint16_t g_ws_types[PLAYER_SLOTS][G_TYPES_N];
+// TRESPASS (the player 2026-12-25, of two neighbours at peace whose towns had grown into each other: "an ai also should
+// see units and other buildings as agressive act while only at peace"; on the rules here: "yes"): the same scan counts,
+// for each AI and each player it is at peace with (neutral: not allied, not at war), that player's soldiers on land
+// (not aboard) and its buildings going up (a wall's piece 1, another 3) on the AI's own ground - a land territory it
+// holds where the players it is at peace with hold less and have no Town Center or Capitol (territories.c
+// tv_own_ground: ground both hold alike, or round a neighbour's own town, is nobody's to defend). Each minute that costs the player a tenth of a point of the AI's opinion each, three at most
+// (memory.c OP_TRESPASS, the personality's memory.trespass). Not between lord and vassal. The AIs keep off such ground
+// themselves (territories.c A NEIGHBOUR'S GROUND). Not saved: the first scan after a load counts it anew.
+internal int g_tresp[PLAYER_SLOTS][PLAYER_SLOTS];       // [ai][j]
+internal uint8_t g_tresp_rel[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: at peace, this scan
+internal int tv_own_ground(unsigned idx, unsigned r);   // territories.c
+internal void ws_trespass(ee_unit *u, int o, int w) {
+    unsigned r = TER_NONE;
+    for (int a = 1; a < PLAYER_SLOTS; a++) {
+        if (!g_tresp_rel[a][o]) continue;
+        if (r == TER_NONE) { ivec2 p = unit_get_tile(u); r = ter_near(p.x, p.y); if (r == TER_NONE) return; }
+        if (tv_own_ground((unsigned)a, r)) g_tresp[a][o] += w;
+    }
+}
 internal uint32_t g_ws_types_t;
 
 internal int pidx(void *p) { return (int)(pslot(player_get_index(p))); }
@@ -304,6 +323,8 @@ internal void ws_unit(ee_unit *u, void *ctx) {
     ee_unit_type *td = unit_get_type_data(u);
     int fam = unit_type_get_class_id(td), type = unit_type_get_id(td);
     if ((unsigned)type < G_TYPES_N) g_ws_types[o][type]++;
+    if (!is_citizen_type(type) && unit_on_map(u) && (class_is_building(fam) ? !unit_is_built(u) : is_soldier(td) && !is_ship_or_air(td) && !is_transport(type) && type != UT(X_DIPLOMAT)))
+        ws_trespass(u, o, !class_is_building(fam) || is_wall(type) ? 1 : 3);   // TRESPASS
     if (is_citizen_type(type)) { g_ws.citizens[o]++; return; }
     if (type == UT(B_TOWN_CENTER) || type == UT(B_CAPITOL)) g_ws.centers[o]++;   // where citizens are trained
     if (is_tower_type(type)) g_ws.towers[o]++;
@@ -333,6 +354,9 @@ internal void world_scan(uint32_t now) {
         if (build_mgr_has_base(bm)) { g_ws.bx[i] = build_mgr_get_base_x(bm); g_ws.by[i] = build_mgr_get_base_y(bm); }
     }
     memset(g_ws.close_by, 0, sizeof g_ws.close_by);
+    memset(g_tresp, 0, sizeof g_tresp);
+    for (int a = 0; a < PLAYER_SLOTS; a++)
+        for (int j = 0; j < PLAYER_SLOTS; j++) g_tresp_rel[a][j] = (uint8_t)(a > 0 && j > 0 && a != j && g_players[a] && g_players[j] && relation_of(a, j) == REL_NEUTRAL);
     grid_each(ws_unit, NULL);
     for (int a = 0; a < PLAYER_SLOTS; a++)
         for (int j = 0; j < PLAYER_SLOTS; j++) g_pressure[a][j] = g_pressure[a][j] * 0.8f + (float)g_ws.close_by[a][j];
@@ -2477,6 +2501,10 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                 if (g_lord[j] == (int)ai && is_vassal(j)) {   // LOYAL SERVICE: the same to its lord's opinion of it, the other way
                     int pct = treaty_share_of(j, (int)ai), began = g_mem.part[ai][j][OP_SERVICE] == 0;
                     op_lasting(OP_SERVICE, (int)ai, j, 0.25f + (float)pct / 50.0f, pct, began);
+                }
+                if (g_tresp[ai][j] && g_lord[ai] != j && g_lord[j] != (int)ai) {   // TRESPASS: its soldiers and buildings going up on the AI's ground
+                    int nt = g_tresp[ai][j], began = g_mem.part[ai][j][OP_TRESPASS] > -0.5f;
+                    op_lasting(OP_TRESPASS, (int)ai, j, -(nt * 0.1f > 3 ? 3 : nt * 0.1f), nt, began);
                 }
                 burden_minute(pl, (int)ai, j, help, bleed, foe, now);   // THE UNEQUAL BURDEN
             }

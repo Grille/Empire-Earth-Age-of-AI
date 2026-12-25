@@ -1002,7 +1002,8 @@ it), `attacked_ally` (they declared war on its ally), `mediated` (they made the 
 `empty_threat` (they did not carry out a threat), `help` (their kills of its enemies), `losses` (what it lost in its
 war with them), `ally_of_enemy` (they, its ally, are allied with its enemy), `spoils` (they, its ally, alone took
 the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free),
-`service` (they serve it as its vassal).
+`service` (they serve it as its vassal), `trespass` (at peace with it, their soldiers and their buildings going up on
+ground it holds, each minute).
 
 ## regard: how the AI sees a player
 

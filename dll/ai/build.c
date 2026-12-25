@@ -707,6 +707,7 @@ internal int bd_spot_on(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, 
                 ivec2 q = iv2(p.x + ax, p.y + ay);
                 if ((abs(ax) != r && abs(ay) != r) || (land && area_id(q, 2) != land) || !can_place_open(pl, type, q) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
                 if (tv_ally_site(idx, q)) continue;   // territories.c AN ALLY'S MINES: not by an ally's town (an AI's farms 3 tiles from the ally's Capitol, a Settlement 7 off)
+                if (tv_neighbours_at(idx, q)) continue;   // ... A NEIGHBOUR'S GROUND: not on a neighbour's at peace
                 if (is_tower_type(type) && tower_crowds(pl, q.x, q.y)) continue;   // defence.c ONE RING AN AREA: towers apart
                 if (!is_field_type(type) && bd_overlaps(pl, type, q)) continue;   // A FOUNDATION UNDER A BUILDING: none laid there
                 // the town ring's line stays free, as for the packing (the player 2026-12-02: P3's Barracks of minute 80.7
@@ -1460,7 +1461,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     ivec2 q = iv2(gran[g].x + fx, gran[g].y + fy);
                     int there = !fx && !fy;
                     for (int k = 0; k < nfld && !there; k++) there = fld[k].x == q.x && fld[k].y == q.y;
-                    if (there || !can_place(pl, fty, q) || !bd_pays(pl, fty, com) || raiders_near(pl, q, 8) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
+                    if (there || !can_place(pl, fty, q) || !bd_pays(pl, fty, com) || raiders_near(pl, q, 8) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q) || tv_neighbours_at(idx, q)) continue;   // (territories.c A NEIGHBOUR'S GROUND)
                     if (!lay_foundation(pl, fty, q.x, q.y)) continue;
                     list_add(fld, nfld, q);
                     placed++; open_fields++; b->fields++;
@@ -1473,7 +1474,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 ivec2 q = iv2(gran[g].x + fx, gran[g].y + fy);
                 int there = !fx && !fy;
                 for (int k = 0; k < nfld && !there; k++) there = fld[k].x == q.x && fld[k].y == q.y;
-                fields_due += !there && can_place(pl, UT(B_FARM), q);
+                fields_due += !there && can_place(pl, UT(B_FARM), q) && !tv_neighbours_at(idx, q);
             }
     const char *what = NULL;
     int type = 0, ok = 0;

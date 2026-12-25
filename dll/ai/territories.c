@@ -121,6 +121,18 @@ enum { TVR_NONE, TVR_FRONT, TVR_BACK };
 // of its own is nearer, not a Settlement (g_tv_otown): a Settlement by a herd 11 tiles from the ally's Capitol made
 // the land between its and the AI's, and from there four Settlements, a tower, a granary and its fields went up 5 to 9
 // tiles from the Capitol (a tiny map of 6, seed 8). An ally's Settlement is a mine's: an own one nearer shares it.
+// A NEIGHBOUR'S GROUND (the player 2026-12-25, diplo.c TRESPASS: soldiers and buildings of a player at peace on an
+// AI's ground are an aggressive act - so an AI keeps off a neighbour's ground itself): a neighbour at peace (neutral:
+// not allied, not at war) is an ally here - the mines round its Town Center, Capitol or Settlement are its (g_tv_adrop,
+// tv_ally_site: no foundation, no work) -, and a territory where such neighbours hold more of what TV_HOLDS counts than
+// the AI (nhold) and the AI has no Town Center or Capitol is theirs (TV_NEIGHBOURS): not held (FRONT AND BACKLAND below -
+// no station of its soldiers there, nothing worked: work.c wk_cost, their buildings in ebld), and no foundation of its
+// laid there (build.c bd_spot_on, tv_neighbours_at - its Houses and a Settlement went up on a neighbour's ground beside
+// its own, 24 and 4 counts of trespass in 40 minutes, the neighbour's opinion at the cap). A Town Center or Capitol of a
+// neighbour's there (ntown) makes the ground no AI's own (tv_own_ground): it may build round its own town.
+// Ground both hold alike is neither's (tv_own_ground: no trespass counted there). Their towns had grown into each
+// other in the player's game: Settlements and houses 1-5 tiles from the other's, two town walls winding between them.
+#define TV_NEIGHBOURS(t) ((t)->nhold > (t)->hold && !(t)->town)
 #define TV_ADROP 256
 #define TV_ADROP_R 10
 internal ivec2 g_tv_adrop[PLAYER_SLOTS][TV_ADROP], g_tv_odrop[PLAYER_SLOTS][TV_ADROP];
@@ -156,7 +168,7 @@ internal int tv_holder(ee_unit *u, ee_unit_type *td) {
 #define TV_CALM 20000
 #define TV_HOT 8                  // territories looked at closer a pass
 enum { TV_QUIET, TV_FOES, TV_UNSAFE };
-struct tv_terr { uint8_t state, role, friendly, open_sea, border; short foe, fin, sold, def, hold, cit, bld, want, ships, eships, abld, ebld, tbld, open, shore, coast, ahold, town; int fish, etw; float ratio; uint32_t unsafe_t, foe_t, eship_t; };   // bld: its buildings there; ebld: an enemy's it has seen there (work.c: no ground to settle) and those of an ally it doesn't trust yet; tbld: of them the enemies' alone, etw: those by what each counts (THE TARGETS, THE TARGETS BY ROLE below); coast, fish: THE SEAS (a water's shore along land it holds, the food in the fish it has seen there); want: the guard a held one would want; foe_t: enemy soldiers seen there last; fin: of the foes those in it, not only near (stations.c FOES AT THE BORDER)
+struct tv_terr { uint8_t state, role, friendly, open_sea, border; short foe, fin, sold, def, hold, cit, bld, want, ships, eships, abld, ebld, tbld, open, shore, coast, ahold, nhold, ntown, town; int fish, etw; float ratio; uint32_t unsafe_t, foe_t, eship_t; };   // bld: its buildings there; ebld: an enemy's it has seen there (work.c: no ground to settle) and those of an ally it doesn't trust yet; tbld: of them the enemies' alone, etw: those by what each counts (THE TARGETS, THE TARGETS BY ROLE below); coast, fish: THE SEAS (a water's shore along land it holds, the food in the fish it has seen there); want: the guard a held one would want; foe_t: enemy soldiers seen there last; fin: of the foes those in it, not only near (stations.c FOES AT THE BORDER)
 internal struct tv_st {
     unsigned version; int n; struct tv_terr *t;
     uint32_t tick, log_t;
@@ -255,7 +267,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
         s->version = g_ter.version; s->n = s->t ? g_ter.n : 0;
     }
     if (!s->n) return;
-    for (int r = 0; r < s->n; r++) { s->t[r].foe = s->t[r].fin = s->t[r].sold = s->t[r].def = s->t[r].hold = s->t[r].cit = s->t[r].bld = s->t[r].ships = s->t[r].eships = s->t[r].abld = s->t[r].ebld = s->t[r].tbld = s->t[r].ahold = s->t[r].town = 0; s->t[r].fish = s->t[r].etw = 0; s->t[r].ratio = 0; }
+    for (int r = 0; r < s->n; r++) { s->t[r].foe = s->t[r].fin = s->t[r].sold = s->t[r].def = s->t[r].hold = s->t[r].cit = s->t[r].bld = s->t[r].ships = s->t[r].eships = s->t[r].abld = s->t[r].ebld = s->t[r].tbld = s->t[r].ahold = s->t[r].nhold = s->t[r].ntown = s->t[r].town = 0; s->t[r].fish = s->t[r].etw = 0; s->t[r].ratio = 0; }
     g_tv_adrop_n[idx] = g_tv_odrop_n[idx] = 0;
     int aw[PLAYER_SLOTS];   // THE TARGETS BY ROLE: what a building of each player counts
     for (int j = 0; j < PLAYER_SLOTS; j++) aw[j] = j > 0 && j != (int)idx && player_at(j) ? regard_attack(pl, (int)idx, j) : 100;
@@ -276,14 +288,21 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
             if (fi < (unsigned)s->n) s->t[fi].fin++;
             ee_player *o = unit_get_owner(u);   // the enemy's warships it sees, an ally's buildings
             unsigned ro = o && player_get_index(o) > 0 ? ter_near(unit_get_x(u), unit_get_y(u)) : TER_NONE;
-            if (o && o != pl && player_get_index(o) > 0 && is_ally(pl, o) && g_tv_adrop_n[idx] < TV_ADROP) {   // AN ALLY'S MINES: its town buildings, trusted or not
+            if (o && o != pl && player_get_index(o) > 0 && !is_enemy(pl, o) && g_tv_adrop_n[idx] < TV_ADROP) {   // AN ALLY'S MINES: its town buildings, trusted or not - and a neighbour's at peace (A NEIGHBOUR'S GROUND)
                 int ot = unit_type_get_id(it.td);
                 if (ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL) || ot == UT(B_SETTLEMENT)) { g_tv_atown[idx][g_tv_adrop_n[idx]] = ot != UT(B_SETTLEMENT); g_tv_adrop[idx][g_tv_adrop_n[idx]++] = unit_get_tile(u); }
             }
             if (ro < (unsigned)s->n) {
                 int ofam = unit_type_get_class_id(it.td);
                 if (is_enemy(pl, o) || ally_untrusted(pl, o)) {   // diplo.c TRUST: an ally not trusted yet - its land no friendly land, the border beside it a front
-                    if (!is_enemy(pl, o)) { if ((class_is_building(ofam)) && !is_wall(unit_type_get_id(it.td)) && s->t[ro].ebld < 0x7FFF) s->t[ro].ebld++; }
+                    if (!is_enemy(pl, o)) {
+                        if ((class_is_building(ofam)) && !is_wall(unit_type_get_id(it.td)) && s->t[ro].ebld < 0x7FFF) s->t[ro].ebld++;
+                        if ((class_is_building(ofam)) && !is_ally(pl, o)) {   // A NEIGHBOUR'S GROUND
+                            int ot = unit_type_get_id(it.td);
+                            s->t[ro].nhold = (short)(s->t[ro].nhold + tv_holder(u, it.td));
+                            s->t[ro].ntown = (short)(s->t[ro].ntown + (ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL)));
+                        }
+                    }
                     else if (tv_warship(it.td) && seen_by(u, pl)) { s->t[ro].eships++; s->t[ro].eship_t = now ? now : 1; }
                     else if ((class_is_building(ofam)) && !is_wall(unit_type_get_id(it.td)) && seen_by(u, pl) && s->t[ro].ebld < 0x7FFF) { s->t[ro].ebld++; s->t[ro].tbld++; s->t[ro].etw += aw[pslot(player_get_index(o))]; }   // in sight or remembered (attack.c seen_by) - not every one on ground it ever explored (a computer player has the whole map explored from the start: it knew each enemy building as it was laid)
                 }
@@ -392,7 +411,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
     for (int r = 0; r < s->n; r++) {   // FRONT AND BACKLAND: what it or an ally holds - land by its buildings ...
         struct tv_terr *t = &s->t[r];
         if (g_ter.t[r].water) continue;
-        t->role = (uint8_t)TV_HOLDS(idx, t);   // its own (the role below)
+        t->role = (uint8_t)(TV_HOLDS(idx, t) && !TV_NEIGHBOURS(t));   // its own (the role below) - not A NEIGHBOUR'S GROUND
         t->friendly = (uint8_t)(t->role || t->abld >= TV_HELD);
     }
     for (int r = 0; r < s->n; r++) {   // ... a sea by the land along it (THE SEAS' CLAIM above)
@@ -1148,6 +1167,15 @@ internal unsigned tv_terr_of(ivec2 p) { return g_ter.lab ? ter_near(p.x, p.y) : 
 internal int tv_foes(unsigned idx, unsigned terr) {
     struct tv_st *s = &g_tv[pslot(idx)];
     return s->n && s->version == g_ter.version && terr < (unsigned)s->n ? s->t[terr].foe : -1;
+}
+internal int tv_own_ground(unsigned idx, unsigned r) {   // diplo.c TRESPASS: a land territory AI idx holds, more of it than the neighbours at peace
+    struct tv_st *s = &g_tv[pslot(idx)];
+    return s->n && s->version == g_ter.version && r < (unsigned)s->n && !g_ter.t[r].water && s->t[r].role != TVR_NONE && s->t[r].nhold < s->t[r].hold && !s->t[r].ntown;
+}
+internal int tv_neighbours_at(unsigned idx, ivec2 p) {   // build.c: the tile lies on A NEIGHBOUR'S GROUND for AI idx
+    struct tv_st *s = &g_tv[pslot(idx)];
+    unsigned r = g_ter.lab && s->n && s->version == g_ter.version ? ter_near(p.x, p.y) : TER_NONE;
+    return r < (unsigned)s->n && !g_ter.t[r].water && TV_NEIGHBOURS(&s->t[r]);
 }
 internal int tv_holds(unsigned idx, ivec2 p) {   // armies.c HELD GROUND: AI idx holds the land territory of that tile
     struct tv_st *s = &g_tv[pslot(idx)];

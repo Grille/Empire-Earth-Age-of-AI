@@ -79,6 +79,9 @@ memory = {
     mediated = { weight = 100%, fade => 30 * (50% + loyalty), cap = 30 },
     // they broke a peace I had made between them and another: 20 points, less the longer it had held, none after 30 minutes
     broke_mediated = { weight => 50% + loyalty, fade => 40 * (150% - forgiveness), cap = 30 },
+    // each minute, at peace with me, their soldiers and buildings going up on ground I hold: a tenth of a point a
+    // soldier, three tenths a building, three points at most
+    trespass = { weight => 50% + pride, fade => 20 * (150% - forgiveness), cap = 30 },
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
