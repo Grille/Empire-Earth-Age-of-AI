@@ -719,6 +719,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/mp_block.c"   // [general] multiplayer: the main menu's Multiplayer button
 #include "engine/mp_settings.c"   // a multiplayer game: every PC's mod and settings alike before the host's Start
 #include "engine/day_night.c"   // [display] skirmish_day_night, skirmish_start_hour
+#include "engine/clear_game.c"   // the quit holds off the scenario editor's simulation before the communications go
 #include "engine/ship_masts.c"   // a ship's model taken apart: its hull, its masts with their rigging
 #include "engine/ground_climate.c"   // the map's climate and rock, kept and saved: the cliffs' rock and frost by them
 #include "engine/display.c"
@@ -1153,6 +1154,7 @@ internal void install(HMODULE self) {
     g_mps_persona_hash = persona_files_hash;
     mps_install();        // every PC's mod and settings alike in a multiplayer game (mp_settings.c)
     day_night_install();  // a random map's day and night (day_night.c)
+    clear_game_install();   // a quit from the scenario editor (clear_game.c)
     if (sim) damage_install();   // the difficulty's damage (damage.c)
     pop_limit_install();   // the setup screen's population steps (pop_limit.c)
     display_install(g_autotest ? g_ini : NULL);

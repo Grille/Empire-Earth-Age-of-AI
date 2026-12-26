@@ -267,6 +267,14 @@ internal inline int pause_for_screen(void) { return fn_pause_for_screen(); }
 typedef void (__cdecl *exit_confirm_fn)(void);
 internal exit_confirm_fn fn_exit_confirm;
 internal inline void exit_confirm(void) { fn_exit_confirm(); }
+// thiscall(the data preloader [EE 0x919784, AoC 0x931900], EEDataPreLoading): its queue's end waited for (0x40C
+// posted, the reply waited) - the quit's (EEClearGame, EE 0x535FCC, AoC 0x5411A2: WinMain's after its loop ended, its
+// only call) calls it last before it deletes the communications (game.server) without the world's
+// lock: engine/clear_game.c takes them away under it after this call
+typedef int (__thiscall *preload_wait_fn)(void *);
+internal preload_wait_fn fn_preload_wait;
+internal inline int preload_wait(void *self) { return fn_preload_wait(self); }
+internal inline int patch_preload_wait(preload_wait_fn h) { return patch_call(call_preload_wait, (uintptr_t)fn_preload_wait, (void *)h); }
 // the highest epoch of the players player.slot_player_human says are human, 0 without
 typedef int (__cdecl *highest_human_epoch_fn)(void);
 internal highest_human_epoch_fn fn_highest_human_epoch;
@@ -556,6 +564,8 @@ internal int spec_game_select(int build) {
         data_game_vt_pause_action = 0x00830E94;
         fn_pause_for_screen = (pause_for_screen_fn)0x0052F7F6;
         fn_exit_confirm = (exit_confirm_fn)0x005D0B4F;
+        fn_preload_wait = (preload_wait_fn)0x004CEF0F;
+        call_preload_wait = 0x0053603E;
         fn_highest_human_epoch = (highest_human_epoch_fn)0x0046D436;
         fn_view_pitch = (view_pitch_fn)0x0051DA2D;
         calls_view_pitch[0] = 0x0051D983;
@@ -722,6 +732,8 @@ internal int spec_game_select(int build) {
         data_game_vt_pause_action = 0x00846790;
         fn_pause_for_screen = (pause_for_screen_fn)0x0053A7E8;
         fn_exit_confirm = (exit_confirm_fn)0x005E145B;
+        fn_preload_wait = (preload_wait_fn)0x004D473E;
+        call_preload_wait = 0x00541214;
         fn_highest_human_epoch = (highest_human_epoch_fn)0x0047005A;
         fn_view_pitch = (view_pitch_fn)0x005285EC;
         calls_view_pitch[0] = 0x00528542;
@@ -887,6 +899,8 @@ internal int spec_game_check(void) {
     bad += spec_data(data_game_vt_pause_action, "game.vt_pause_action");
     bad += spec_code((uintptr_t)fn_pause_for_screen, "game_functions.pause_for_screen");
     bad += spec_code((uintptr_t)fn_exit_confirm, "game_functions.exit_confirm");
+    bad += spec_code((uintptr_t)fn_preload_wait, "game_functions.preload_wait");
+    bad += spec_call(call_preload_wait, (uintptr_t)fn_preload_wait, "game_functions.preload_wait [call_site preload_wait]");
     bad += spec_code((uintptr_t)fn_highest_human_epoch, "game_functions.highest_human_epoch");
     bad += spec_code((uintptr_t)fn_view_pitch, "game_functions.view_pitch");
     bad += spec_call(calls_view_pitch[0], (uintptr_t)fn_view_pitch, "game_functions.view_pitch [call_site view_pitch 0]");

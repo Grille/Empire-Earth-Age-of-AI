@@ -175,6 +175,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- **No crash when quitting from the scenario editor:** Alt+F4 or Exit while the scenario editor was open could crash the
+  game, because it tore down its connection while the editor still used it. It now waits for the editor to let go.
 - **No war with yourself:** a computer player that lost units to its own ally or lord took them for losses in a war and
   could complain to you about "your war with" yourself. Only what its enemies kill counts now.
 - **Citizens no longer stand in each other at work:** since 0.3 citizens walk through one another on their way to work,

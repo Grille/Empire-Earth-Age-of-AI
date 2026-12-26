@@ -507,6 +507,14 @@ static unsafe class game_functions
     [address((ee)0x005D0B4F, (aoc)0x005E145B), cdecl]
     static extern void exit_confirm();
 
+    /// thiscall(the data preloader [EE 0x919784, AoC 0x931900], EEDataPreLoading): its queue's end waited for (0x40C
+    /// posted, the reply waited) - the quit's (EEClearGame, EE 0x535FCC, AoC 0x5411A2: WinMain's after its loop ended, its
+    /// only call) calls it last before it deletes the communications (game.server) without the world's
+    /// lock: engine/clear_game.c takes them away under it after this call
+    [address((ee)0x004CEF0F, (aoc)0x004D473E), thiscall]
+    [call_site("preload_wait", (ee)0x0053603E, (aoc)0x00541214)]
+    static extern int32 preload_wait(void* self);
+
     /// the highest epoch of the players player.slot_player_human says are human, 0 without
     [address((ee)0x0046D436, (aoc)0x0047005A), cdecl]
     static extern int32 highest_human_epoch();

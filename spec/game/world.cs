@@ -175,6 +175,7 @@ unsafe struct ee_game_data
 }
 
 /// the simulation, [api.world_clock] (EEPhysics)
+[vtable((ee)0x0082CB5C, (aoc)0x00842304)]
 unsafe struct EEPhysics
 {
     /// the game generator
@@ -276,6 +277,28 @@ unsafe struct EEPhysics
 
     [address((ee)0x00546C63, (aoc)0x00553082)]
     extern void step();
+
+    /// vf5: the world's write lock taken (TSReadWriteLock::WriteLock on the world's lock; the AoC decompilation:
+    /// EEPhysics::Lock) - the simulation's loop takes it round its steps and its idle
+    [slot(5)]
+    extern void @lock();
+
+    /// vf7: the simulation's idle, called by its loop while no step runs (the AoC decompilation: EEPhysics::Idle) - only
+    /// with the free camera on (game.free_camera: the scenario editor): under the world's write lock drain_input and
+    /// step_end. Its drain reads the communications (game.server) unchecked, so the editor's simulation uses them
+    /// between steps too (engine/clear_game.c)
+    [slot(7), address((ee)0x00546C3B, (aoc)0x0055305A)]
+    [vtable_site("physics_idle")]
+    extern void idle();
+
+    /// vf10: the world's write lock let go (the AoC decompilation: EEPhysics::Unlock)
+    [slot(10)]
+    extern void unlock();
+
+    /// the queued tick messages run (the AoC decompilation: EEPhysics::DrainInput): a tick message's players' inputs,
+    /// and the communications' counters (game.server +0x10 ...) bumped without a check that they exist
+    [address((ee)0x005470B0, (aoc)0x0055355C)]
+    extern void drain_input();
 
     /// a step's day/night cycle and the sky's light (step calls it each step): with day_cycle set the time of day moves
     /// on (day_carry), then the world's +0xB78 drifts by a random step (step_ms x 0.005) and goes to the engine's light

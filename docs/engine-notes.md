@@ -439,6 +439,12 @@ A unit's tile changes through 0x616F9D (thiscall(unit, x, y, link), 10 calls; sp
   the step length follows - the game runs as fast in real time, in more, shorter steps. The constructor's 120 is tuned
   to 44 before the first tick; in long test games (turbo, 8 at a time) it went to 124 at a moment of its own in each
   run - a different simulation from there (dll/test/autotest.c holds it at 44 in test runs).
+- Between steps the loop calls EEPhysics vf7 (Idle, 0x546C3B, AoC 0x55305A): with the free camera on (0x91986C, the
+  scenario editor) it drains the turn messages (0x5470B0) under the world's write lock even though no game runs, and
+  bumps EEServer +0x10 without checking that the server exists. The quit (EEClearGame 0x535FCC, WinMain's after its loop)
+  waits only for +0x2C (running, clear in the editor) before it deletes the server outside the lock: Alt+F4 in the
+  editor crashed at 0x5471F8 reading NULL+0x10 (2026-12-26). engine/clear_game.c marks the quit under the lock after
+  the call before the delete (0x53603E, the preloader's wait), and its Idle drains only while no quit is marked.
 
 ## Network messages
 

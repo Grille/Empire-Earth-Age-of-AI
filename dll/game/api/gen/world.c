@@ -255,6 +255,27 @@ internal inline uint8_t *physics_day_cycle_at(const ee_physics *o) { return (uin
 typedef void (__thiscall *physics_step_fn)(ee_physics *);
 internal physics_step_fn fn_physics_step;
 internal inline void physics_step(ee_physics *physics) { fn_physics_step(physics); }
+// vf5: the world's write lock taken (TSReadWriteLock::WriteLock on the world's lock; the AoC decompilation:
+// EEPhysics::Lock) - the simulation's loop takes it round its steps and its idle
+typedef void (__thiscall *physics_lock_fn)(ee_physics *);
+internal inline void physics_lock(ee_physics *physics) { ((physics_lock_fn)(*(void ***)physics)[slot_physics_lock])(physics); }
+// vf7: the simulation's idle, called by its loop while no step runs (the AoC decompilation: EEPhysics::Idle) - only
+// with the free camera on (game.free_camera: the scenario editor): under the world's write lock drain_input and
+// step_end. Its drain reads the communications (game.server) unchecked, so the editor's simulation uses them
+// between steps too (engine/clear_game.c)
+typedef void (__thiscall *physics_idle_fn)(ee_physics *);
+internal inline void physics_idle(ee_physics *physics) { ((physics_idle_fn)(*(void ***)physics)[slot_physics_idle])(physics); }
+internal physics_idle_fn fn_ee_physics_idle;
+internal inline void ee_physics_idle(ee_physics *physics) { fn_ee_physics_idle(physics); }
+internal inline int patch_physics_idle(physics_idle_fn h) { return patch_vtable(vt_ee_physics, (int)slot_physics_idle, (uintptr_t)fn_ee_physics_idle, (void *)h); }
+// vf10: the world's write lock let go (the AoC decompilation: EEPhysics::Unlock)
+typedef void (__thiscall *physics_unlock_fn)(ee_physics *);
+internal inline void physics_unlock(ee_physics *physics) { ((physics_unlock_fn)(*(void ***)physics)[slot_physics_unlock])(physics); }
+// the queued tick messages run (the AoC decompilation: EEPhysics::DrainInput): a tick message's players' inputs,
+// and the communications' counters (game.server +0x10 ...) bumped without a check that they exist
+typedef void (__thiscall *physics_drain_input_fn)(ee_physics *);
+internal physics_drain_input_fn fn_physics_drain_input;
+internal inline void physics_drain_input(ee_physics *physics) { fn_physics_drain_input(physics); }
 // a step's day/night cycle and the sky's light (step calls it each step): with day_cycle set the time of day moves
 // on (day_carry), then the world's +0xB78 drifts by a random step (step_ms x 0.005) and goes to the engine's light
 // (AoC the same code). Its only call is step's, where a step runs (not a paused game's): the call site is where a
@@ -510,6 +531,7 @@ internal int spec_world_select(int build) {
         of_game_data_speed_max = 0x4B8;
         of_game_data_speed_step = 0x4D0;
         of_game_data_improvement_points = 0x534;
+        vt_ee_physics = 0x0082CB5C;
         of_physics_seed = 0x18;
         of_physics_running = 0x2C;
         of_physics_tick_s = 0x50;
@@ -532,6 +554,11 @@ internal int spec_world_select(int build) {
         of_physics_time = 0xD0;
         of_physics_day_cycle = 0xE0;
         fn_physics_step = (physics_step_fn)0x00546C63;
+        slot_physics_lock = 5;
+        slot_physics_idle = 7;
+        fn_ee_physics_idle = (physics_idle_fn)0x00546C3B;
+        slot_physics_unlock = 10;
+        fn_physics_drain_input = (physics_drain_input_fn)0x005470B0;
         fn_physics_day_cycle_step = (physics_day_cycle_step_fn)0x00547B6B;
         call_day_cycle_step = 0x00546D4C;
         fn_physics_step_end = (physics_step_end_fn)0x00545C8F;
@@ -618,6 +645,7 @@ internal int spec_world_select(int build) {
         of_game_data_speed_max = 0x4B8;
         of_game_data_speed_step = 0x4D0;
         of_game_data_improvement_points = 0x534;
+        vt_ee_physics = 0x00842304;
         of_physics_seed = 0x18;
         of_physics_running = 0x2C;
         of_physics_tick_s = 0x50;
@@ -640,6 +668,11 @@ internal int spec_world_select(int build) {
         of_physics_time = 0xD0;
         of_physics_day_cycle = 0xE0;
         fn_physics_step = (physics_step_fn)0x00553082;
+        slot_physics_lock = 5;
+        slot_physics_idle = 7;
+        fn_ee_physics_idle = (physics_idle_fn)0x0055305A;
+        slot_physics_unlock = 10;
+        fn_physics_drain_input = (physics_drain_input_fn)0x0055355C;
         fn_physics_day_cycle_step = (physics_day_cycle_step_fn)0x005540FB;
         call_day_cycle_step = 0x00553200;
         fn_physics_step_end = (physics_step_end_fn)0x00551E9F;
@@ -707,7 +740,11 @@ internal int spec_world_check(void) {
     bad += spec_code((uintptr_t)fn_dmg_model_release, "EEGraphicObject.release");
     bad += spec_code((uintptr_t)fn_dmg_model_damage_points, "EEGraphicObject.damage_points");
     bad += spec_code((uintptr_t)fn_dmg_model_set_player_colour, "EEGraphicObject.set_player_colour");
+    bad += spec_vtable(vt_ee_physics, ".?AVEEPhysics@@", "EEPhysics [vtable]");
     bad += spec_code((uintptr_t)fn_physics_step, "EEPhysics.step");
+    bad += spec_code((uintptr_t)fn_ee_physics_idle, "EEPhysics.idle");
+    bad += spec_slot(vt_ee_physics, slot_physics_idle, (uintptr_t)fn_ee_physics_idle, "EEPhysics.idle [slot]");
+    bad += spec_code((uintptr_t)fn_physics_drain_input, "EEPhysics.drain_input");
     bad += spec_code((uintptr_t)fn_physics_day_cycle_step, "EEPhysics.day_cycle_step");
     bad += spec_call(call_day_cycle_step, (uintptr_t)fn_physics_day_cycle_step, "EEPhysics.day_cycle_step [call_site day_cycle_step]");
     bad += spec_code((uintptr_t)fn_physics_step_end, "EEPhysics.step_end");
