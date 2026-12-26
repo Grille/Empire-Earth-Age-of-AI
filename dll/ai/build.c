@@ -1116,6 +1116,16 @@ internal int bd_shut_off(ee_player *pl, unsigned idx, ee_unit *b, uint32_t now) 
                           unit_type_id(b), unit_get_x(b), unit_get_y(b), BD_SHUT_MS / 60000);
     return 1;
 }
+// a Town Center or Capitol stands, or is laid in land not being lost (A TOWN LOST, below)
+internal int bd_town_laid(ee_player *pl, const struct tv_st *s) {
+    FOR_PLAYER_UNITS(u, pl) {
+        if (!UT_IN(unit_type_id(u), UT_B_TOWN_CENTER, UT_B_CAPITOL) || !unit_alive(u)) continue;
+        ivec2 p = unit_get_tile(u);
+        unsigned r = ter_near(p.x, p.y);
+        if (unit_is_built(u) || r >= (unsigned)s->n || s->t[r].state != TV_UNSAFE) return 1;
+    }
+    return 0;
+}
 internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     static ee_unit **freec, **built, **builder, **openb, **openw, **idlec;   // builder: built[]'s citizen   // idlec: citizens with no order (HOLDING THE GROUND - freec has gatherers only)
     static ivec2 *fld, gran[BD_GRANARIES + 8], gres[BD_GRANARIES + 8], *def;   // gres: its granaries, going up too (THE SILO'S FIELDS KEPT)
@@ -1646,6 +1656,23 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // mine - that one only once a founding found no place on any land it reached
         ivec2 ssp;
         int sea = found_spot(idx, &ssp), ft = first_town_type(pl);
+        // A TOWN LOST (the player 2026-12-26: Temur, its last town lost, laid the next two by a mine in the land the enemy
+        // stood in, at minutes 175 and 182 - neither was ever built): with land of its own left the town goes up again by a drop site in a
+        // quiet territory of its, the backland first, the one with the most buildings - not only by a mine without a
+        // Settlement. One laid in land being lost does not count as laid
+        if (!type && !placed && !sea && ncen > 0 && !wait[1] && ut_has(ft) && !bd_town_laid(pl, s) && can_build(pl, ft) && bd_pays(pl, ft, com)) {
+            int cb = -1, cs = 0;
+            for (int c = 0; c < ncen; c++) {
+                unsigned r = ter_near(centre[c].p.x, centre[c].p.y);
+                if (centre[c].cost < 1 || centre[c].cost > 3 || r >= (unsigned)s->n || s->t[r].state != TV_QUIET || raiders_near(pl, centre[c].p, 12) || bd_noroom(idx, centre[c].p, now)) continue;
+                int sc = (4 - centre[c].cost) * 10000 + s->t[r].bld;
+                if (sc > cs) { cs = sc; cb = c; }
+            }
+            if (cb >= 0) {
+                if (bd_spot(pl, idx, ft, centre[cb].p, 3, 14, &at)) { type = ft; what = "the town lost, again in a quiet territory"; }
+                else { b->no_spot++; bd_noroom_add(idx, centre[cb].p, now); }
+            }
+        }
         if (!type && !placed && (sbest < 0x7FFFFFFF || sea) && !wait[1] && ut_has(ft) && !towns_laid(pl, 0) && can_build(pl, ft) && bd_pays(pl, ft, com)) {
             if (bd_spot_on(pl, idx, ft, sea ? ssp : sp, 2, sea ? BD_SEA_R : 6, sea ? found_land_at(ssp.x, ssp.y, 1) : 0, &at)) { type = ft; what = sea ? "the first town at the place the founding settled on" : "the first town by a mine (no citizen producer)"; } else { b->no_spot++; if (sea) found_no_room(idx); }
         }

@@ -2120,6 +2120,22 @@ internal void rates_update(ee_player *pl, unsigned idx, uint32_t now) {
 
 internal int g_reserve_window_ms = 5 * 60000;   // ageofai.ini [budget] reserve_window_min
 #define CIT_FOOD_MARGIN 500   // FOOD TO THE COPPER AGE: food past the epochs' the citizens leave
+// NO EPOCH WITHOUT ITS BUILDING (the player 2026-12-26, "the ai dosnt know what to do"): the next epoch is researched in a
+// finished Town Center or Capitol - with neither its price is not saved for. Temur, its last town lost by minute 175, still
+// held the epoch's gold and iron from its soldiers with nowhere to research it.
+internal int epoch_home(ee_player *pl) {
+    ee_civ_mgr *cm = player_get_civ_mgr(pl);
+    ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
+    if (!um) return 1;
+    for (int k = 0; k < 2; k++) {
+        uint8_t *q = type_list(um, k ? UT(B_CAPITOL) : UT(B_TOWN_CENTER));
+        for (unsigned j = 0, f = q ? deque_front(q) : 0, c = q ? deque_count(q) : 0; j < c; j++) {
+            ee_unit *b = deque_at(q, f + j);
+            if (b && unit_alive(b) && unit_is_built(b)) return 1;
+        }
+    }
+    return 0;
+}
 internal void budget_reserve(ee_player *pl, int reserve[7]) {
     memset(reserve, 0, 7 * sizeof *reserve);
     ee_tech_tree *tt = player_get_tech_tree(pl);
@@ -2143,6 +2159,7 @@ internal void budget_reserve(ee_player *pl, int reserve[7]) {
             for (int e = next; e <= (copper_mode(pl) == 2 ? next : FARM_EPOCH); e++) reserve[r] += epoch_cost(pl, e, r);
         return;
     }
+    if (!epoch_home(pl)) return;
     int remaining = (int)(civ_mgr_get_timer(cm, 0) - game_time());
     float f = remaining <= 0 ? 1.0f : remaining >= g_reserve_window_ms ? 0.0f
             : 1.0f - (float)remaining / (float)g_reserve_window_ms;
@@ -2175,7 +2192,7 @@ internal void spend_reserve(ee_player *pl, unsigned idx, int reserve[7], float *
     int ep = tech_tree_get_epoch(tt), next = ep + 1;
     if (next >= epoch_lists() || next > end_epoch() || !epoch_tech(pl, next)) return;
     if (copper_mode(pl) && next <= FARM_EPOCH) { budget_reserve(pl, reserve); return; }   // following too: its FINITE FOOD
-    if (follow_held(pl)) return;
+    if (follow_held(pl) || !epoch_home(pl)) return;
     int remaining = (int)(civ_mgr_get_timer(cm, 0) - game_time());
     // epoch_pacing=follow with a human ahead: the attempt is now (econ_tick pulls it up the moment the cost is in). The
     // game's own attempt - 20-50 minutes after the last advance, redrawn only when someone reaches a new epoch - held
@@ -2480,6 +2497,9 @@ internal int rival_at_home(ee_player *pl, unsigned idx, uint32_t now) {
     }
     return g_rv[idx].on;
 }
+// its land soldiers pass the savings: a rival's town at its base, or its land overrun (territories.c)
+internal int tv_overrun(unsigned idx);
+internal int soldiers_first(ee_player *pl, unsigned idx, uint32_t now) { return rival_at_home(pl, idx, now) || tv_overrun(idx); }
 // the budget's part of a training request: what the AI may spend on it (visibles), how many it pays for (afford,
 // blocked when none), a substitute soldier (sub_type) - reserve gets the stock held back
 internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg, const int *req, int military, int req_unit, int ship,
@@ -2500,7 +2520,7 @@ internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg
                          // start: wood at 50-220 all game, the navy taking half the income, no artillery ever paid)
     g_sv_order = req[0];   // THE SAVINGS (savings.c): its own saving holds nothing from it
     sv_log(idx, now);
-    int rival = military && !req_unit && !ship && !g_priority_mil && rival_at_home(pl, idx, now);   // A RIVAL AT HOME
+    int rival = military && !req_unit && !ship && !g_priority_mil && soldiers_first(pl, idx, now);   // A RIVAL AT HOME, THE LAND OVERRUN
     prio_hold(pl, (rival ? S_RIVAL : 0) | (military ? S_MIL : 0) | (ship ? S_SHIP : 0) | (req_unit ? S_REQ : 0) | (g_priority_mil || g_landing_order ? S_ORDER : 0) |
                   (tr_econ ? S_TR_ECON : 0) | (prio_air_type(idx, req[0]) ? S_AIR : 0) | (!military && (is_citizen_type(req[0]) || scout_type(req[0])) ? S_CIT : 0), reserve, sp);   // what's above this order (priority.c)
     g_sv_order = -1;

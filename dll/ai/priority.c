@@ -234,6 +234,17 @@ internal void prio_hold(ee_player *pl, unsigned spender, int reserve[7], int apa
     for (int n = 0; n < PRIO_N; n++)
         if (prio_applies(PRIO_IDX, n, spender)) g_prio[n].hold(pl, spender, g_prio[n].apart && apart ? apart : reserve);
 }
+// (the log) which rows hold how much gold and iron from this spender: " epoch 725/725 upgrades 300/0"
+internal void prio_say(ee_player *pl, unsigned spender, char *out, size_t n) {
+    size_t l = 0;
+    out[0] = 0;
+    for (int k = 0; k < PRIO_N; k++) {
+        int r[7] = { 0 };
+        if (!prio_applies(PRIO_IDX, k, spender)) continue;
+        g_prio[k].hold(pl, spender, r);
+        if ((r[5] > 0 || r[6] > 0) && l + 40 < n) l += (size_t)snprintf(out + l, n - l, " %s %d/%d", g_prio[k].name, r[5], r[6]);
+    }
+}
 // what every row that is on holds, whoever spends, added up in reserve: all the AI's plans want kept of each resource
 // now (ai/trade.c: under it the AI is short of that resource, well over it the rest is spare)
 internal void prio_hold_all(ee_player *pl, int reserve[7]) {

@@ -233,6 +233,29 @@ internal void tv_targets_dump(char *out, int ai) {
         REPLY("\n");
     }
 }
+// THE LAND OVERRUN (econ.c soldiers_first; the player 2026-12-26: "the ai dosnt know what to do" - Temur's 229 soldiers down
+// to 4 in 20 minutes, 1700 gold in the bank and nine in ten orders for a soldier refused for gold): the enemy soldiers in
+// or by one territory it has buildings in are more than all the soldiers it has, TV_OVERRUN_MIN at least (two scouts by a
+// young town are no war lost) - and for TV_OVERRUN_KEEP after (they step in and out of sight). By territory, not round its base point (diplo.c
+// base_threatened: 20 tiles of it): his was in the north, 0 there while the south burned.
+#define TV_OVERRUN_KEEP 60000u
+#define TV_OVERRUN_MIN 8
+internal struct { uint32_t t; int on; } g_tv_over[PLAYER_SLOTS];
+internal void tv_overrun_look(const struct tv_st *s, unsigned idx, uint32_t now) {
+    int force = 0, most = 0, at = -1, was = g_tv_over[idx].on;
+    for (int r = 0; r < s->n; r++) {
+        if (g_ter.t[r].water) continue;
+        force += s->t[r].sold;
+        if (s->t[r].bld > 0 && s->t[r].foe > most) { most = s->t[r].foe; at = r; }
+    }
+    if (now < g_tv_over[idx].t) was = g_tv_over[idx].on = 0;   // a game before
+    if (most >= TV_OVERRUN_MIN && most > force) { g_tv_over[idx].on = 1; g_tv_over[idx].t = now; }
+    else if (was && now - g_tv_over[idx].t >= TV_OVERRUN_KEEP) g_tv_over[idx].on = 0;
+    if (g_log && was != g_tv_over[idx].on)
+        log_locked("# overrun: P%u at %.1f min: %s (%d enemy soldiers in territory %d, %d of its own in all)\n", idx, now / 60000.0,
+                   was ? "over - the savings first again" : "its land is overrun - its soldiers pass the savings", most, at, force);
+}
+internal int tv_overrun(unsigned idx) { return g_tv_over[pslot(idx)].on; }
 // an enemy land soldier of pl's that it sees
 internal int tv_foe_unit(ee_player *pl, ee_unit *u, ee_unit_type *td) {
     ee_player *o = unit_get_owner(u);
@@ -411,6 +434,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
             os_lock_leave(&g_lock);
         }
     }
+    tv_overrun_look(s, idx, now);
     for (int r = 0; r < s->n; r++) {   // the guard a held one would want (read only so far)
         struct tv_terr *t = &s->t[r];
         if (t->foe) t->foe_t = now ? now : 1;

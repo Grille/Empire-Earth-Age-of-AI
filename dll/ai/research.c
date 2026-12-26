@@ -327,7 +327,7 @@ internal void research_tick(ee_player *pl, uint32_t now) {
     // before too - but only of the resources it costs: with gold short and food and iron in the bank the epoch went
     // first and the lines fell an epoch behind.
     if (z->left[RS_LINE] > 0) due = 0;
-    g_rs_epoch[idx] = due && miss <= 0 ? next : 0;
+    g_rs_epoch[idx] = due && miss <= 0 && epoch_home(pl) ? next : 0;   // econ.c NO EPOCH WITHOUT ITS BUILDING
     // rank 3: the epoch - or, while a requirement is missing, the cheapest tech that counts for it
     ee_tech *et = ed ? tech_tree_lookup(tt, tech_data_get_id(ed)) : NULL;
     int ein = ed && tech_data_get_id(ed) >= 0 && tech_data_get_id(ed) < RS_IDS && (held[tech_data_get_id(ed) >> 3] >> (tech_data_get_id(ed) & 7) & 1);

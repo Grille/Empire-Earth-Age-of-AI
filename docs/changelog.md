@@ -52,6 +52,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Computer players
 
+- **Fighting back when its land is overrun:** a computer player losing its land kept its gold and iron for the next epoch,
+  a hero and warships, and refused nearly every soldier with over 1000 gold in the bank. Now its soldiers come first while the enemies in its
+  land outnumber all it has. With no finished Town Center or Capitol left to research an epoch in it no longer saves for
+  one, and it builds its next town on land of its that is quiet, not by a mine where the enemy stands.
 - **Bombers know where to strike:** the computer players' bombers hit what hurts: Airports, production buildings and towns at
   mines count for more than their price, and they pick places within their reach. They no longer fear fighters everywhere: only round the
   enemy's Airports they know of, and as strong as those really proved to be. The Library of Alexandria, which shows every enemy
