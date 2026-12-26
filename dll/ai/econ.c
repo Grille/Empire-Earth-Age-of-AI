@@ -999,6 +999,35 @@ internal void pop_cap_tick(ee_player *pl, uint32_t now) {
 }
 
 
+// THE CITIZENS COUNTED TWICE AFTER A LOAD (2026-12-26, the player's save zz_temur2: P3 1326 at work of its 709
+// citizens, P4 415 of 212, wearing off over many minutes): as a save's game starts every citizen is on the resource
+// manager's list of those without work, and its step after the load (0x48C977) puts each that gathers on its resource's
+// list too (0x48A4EC only adds; an order, 0x48C81C, takes it off all lists first). workforce() and idle_citizens() count
+// the lists. Once a player at the game's first turn: a citizen on a resource's list goes off the list of the workless.
+internal void work_lists_once(ee_player *pl) {
+#ifdef EE_MOD_NATIVE
+    (void)pl;   // OpenEE64: its containers are not written in place (game/world.c)
+#else
+    ee_civ_mgr *cm = player_get_civ_mgr(pl);
+    ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;
+    uint8_t *idle = rm ? resource_mgr_list_at(rm, 0) : NULL;
+    unsigned f0 = idle ? deque_front(idle) : 0, n = idle ? deque_count(idle) : 0, k = 0;
+    for (unsigned j = 0; j < n; j++) {
+        void *u = deque_at(idle, f0 + j);
+        int on = 0;
+        for (int r = 1; r < 7 && !on; r++) {
+            uint8_t *q = resource_mgr_list_at(rm, r);
+            for (unsigned i = 0, f = deque_front(q), c = deque_count(q); i < c && !on; i++) on = deque_at(q, f + i) == u;
+        }
+        if (!on) deque_put(idle, f0 + k++, u);
+    }
+    if (k == n) return;
+    deque_cut(idle, k);
+    if (g_log) log_locked("# work lists: P%u at %.1f min: %u citizens at work were on the list of the workless too - taken off it, %u left\n",
+                          pslot(player_get_index(pl)), game_time() / 60000.0, n - k, k);
+#endif
+}
+
 // Citizens without useful work: unassigned ones plus those beyond their resource's target.
 internal int idle_citizens(ee_player *pl) {
     void *cm = player_get_civ_mgr(pl);

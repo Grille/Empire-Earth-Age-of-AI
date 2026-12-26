@@ -219,6 +219,13 @@ internal void *deque_at(uint8_t *dq, unsigned off) {
     if (blk >= mapsz) blk -= mapsz;
     return FIELD(dq, 4, void ***)[blk][off & 1023];
 }
+// ... element i set, and the list cut to its first n (pointers: nothing to free)
+internal void deque_put(uint8_t *dq, unsigned off, void *p) {
+    unsigned blk = off >> 10, mapsz = deque_map_size(dq);
+    if (blk >= mapsz) blk -= mapsz;
+    FIELD(dq, 4, void ***)[blk][off & 1023] = p;
+}
+internal inline void deque_cut(uint8_t *dq, unsigned n) { if (n < deque_count(dq)) FIELD(dq, 0x10, unsigned) = n; }
 // its count: an MSVC deque keeps it apart from its elements, whatever their size
 internal inline unsigned deque_count_sized(const void *dq, unsigned size) {
     (void)size;

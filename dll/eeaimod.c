@@ -257,6 +257,7 @@ internal char __thiscall hook_assign_citizens(ee_resource_mgr *rm) {
 internal void *g_settings_done[PLAYER_SLOTS];
 // Called every AI tick; logs a heartbeat row per player every 10 s of game time. game: the game's own resource
 // manager update in its middle (hook_rm_update) - 0 from cp_update_own, the game's computer player off
+internal void work_lists_once(ee_player *pl);   // ai/econ.c, included below
 internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game);
 internal void __thiscall hook_rm_update(ee_resource_mgr *rm, uint32_t now) { rm_tick(rm, now, 1); }
 internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
@@ -272,6 +273,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
             if (!is_vanilla(pl)) {
                 persona_assign(pl);
                 settings_apply(pl);
+                work_lists_once(pl);   // econ.c THE CITIZENS COUNTED TWICE AFTER A LOAD
             }
         }
         if (!is_vanilla(pl)) persona_tick(pl, idx, now);   // its title and civilization's name, every 10 s
