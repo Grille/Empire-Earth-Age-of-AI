@@ -85,7 +85,7 @@ internal void trade_view_of(ee_player *pl, int ai, struct trade_view *v) {
     v->u_spare = v->u_spare < 0.1f ? 0.1f : v->u_spare > 1 ? 1 : v->u_spare;   // spare never more: one way down)
     float min = persona_number(pl, "trade.cushion", &d) == 1 ? (float)d : 3.0f;
     min = min < 0 ? 0 : min > 30 ? 30 : min;
-    prio_hold_all(pl, v->need);
+    if (mod_ai(ai)) prio_hold_all(pl, v->need);   // (a human, asked in a mediation: no plans, and no managers of the game's AI to read)
     v->fee = player_get_tribute_fee(pl);
     for (int r = 2; r < 7; r++) {
         v->stock[r] = player_get_stock(pl, r);
