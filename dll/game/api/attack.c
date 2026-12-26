@@ -40,6 +40,8 @@ internal inline void strategy_set_unknown_40(ee_strategy *s, uint8_t v) { FIELD(
 // FUNCTIONS
 internal inline unsigned group_count(void *grp) { return ((unsigned (__thiscall *)(void *))(*(void ***)grp)[value_attack_slot_group_count])(grp); }
 internal inline ee_unit *group_get(void *grp, unsigned i) { return ((ee_unit *(__thiscall *)(void *, unsigned))(*(void ***)grp)[value_attack_slot_group_get])(grp, i); }
+internal inline void group_clear(void *grp) { ((void (__thiscall *)(void *))(*(void ***)grp)[value_attack_slot_group_clear])(grp); }
+internal inline void group_add(void *grp, ee_unit *u) { ((void (__thiscall *)(void *, ee_unit *))(*(void ***)grp)[value_attack_slot_group_add])(grp, u); }
 // the combat manager (player +0xB8C) answers an attack by target (the game's revenge attack)
 
 // a land attack subgroup (EECPASGLand, by its vtable: the subgroups of the other kinds have none of its fields)

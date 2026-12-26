@@ -206,6 +206,11 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   and their average health as its bar; a left click keeps that kind alone selected, a right click takes it out (the
   game's own selection message, the one its control-click sends). The units inside a selected transport or building
   stay a card each (a click lets that one out). `0` = the original.
+- `[general] gather_places=1` (default): citizens right-clicked onto a silo (Granary) or a mine all went - a silo gave
+  each a field while it had one and walked the rest to its side, a mine's seventh and later stood beside it waiting.
+  Now only the free places are filled, by the nearest of the selected citizens, and those leave the selection; the rest
+  stay selected and keep what they did, ready for a click on the next silo or mine. Citizens still on their way count
+  as well (the game counted only those at work, so a second click filled the same places again). `0` = the original.
 - `[general] transport_split=1` (default): units right-clicked onto a transport - a ship, a helicopter or a land
   transport (cargo truck, staff car, siege tower, Trojan Horse), mixed too, or a fortress. With transports of more
   than one type selected the game's command broke (it tried to load the clicked transport into another one, and

@@ -1,0 +1,69 @@
+// gather_places.eeai: a right-click on a silo or a mine sends only as many citizens as it has places for, and those
+// leave the selection (engine/work_places.c, [general] gather_places). `clickwork` sends the mouse's own messages for
+// P1, this PC's player; the places lie towards P2 from P1's home. Its "# work places:" lines should read:
+//   15 s  the citizens and 3 soldiers on a silo with 8 fields: 8 sent, the rest stay selected; clicked again while they
+//         walk: 0 sent, the same stay
+//   25 s  those on the nearest mine: up to 6 sent (fewer where P1's citizens dig already), the rest stay; again: 0 sent
+//   70 s  the farmers on their silo again: 8 at work there already and out of the selection
+//   80 s  10 citizens on a silo with 5 fields built and 3 not: 8 sent, 2 stay; by 150 s all 8 fields are built and farmed
+// Base ini random_map=Plains,map_scale=medium,ai_count=1,seed=2,game_seed=2,dice_seed=1,start_epoch=5,ai_ignore=1,
+// quit_minutes=3. gather_places=0: the game's commands (all stay selected, all go).
+using aoai.game
+
+let p1 = player(1)
+// a silo at c with its 8 fields, the first `open` of them only laid out
+silo(c: vec2, open: int) {
+    p1.spawn(unit.b_granary, c, 1)
+    let k = 0
+    for dy in [-2, 0, 2] {
+        for dx in [-2, 0, 2] {
+            if dx != 0 || dy != 0 {
+                k += 1
+                if k > open { p1.spawn(unit.b_farm, vec(c.x + dx, c.y + dy), 1) } else { cmd("found 1 42 {c.x + dx} {c.y + dy}") }
+            }
+        }
+    }
+}
+report() {
+    cmd("clickwork")
+    cmd("objs 1 42")
+    cmd("objs 1 32")
+}
+
+wait_until(5s)
+p1.wood += 2000
+let home = p1.units([unit.b_capitol, unit.b_town_center])[1].pos
+let there = player(2).units([unit.b_capitol, unit.b_town_center])[1].pos
+let to = (there - home) * (1.0 / distance(there, home))
+at(d: int): vec2 { return vec(round(home.x + to.x * d), round(home.y + to.y * d)) }
+let a = at(16)
+let b = at(40)
+ping("gather_places: home {home.x},{home.y}, silos at {a.x},{a.y} and {b.x},{b.y}")
+silo(a, 0)
+silo(b, 3)
+p1.spawn(unit.citizen, at(26), 20)
+p1.spawn(unit.inf10_doughboy, at(30), 3)
+wait_until(8s)
+cmd("objs 1 52")
+report()
+wait_until(15s)
+cmd("clickwork silo {a.x} {a.y} 18")
+cmd("clickwork silo {a.x} {a.y}")
+wait_until(20s)
+report()
+wait_until(25s)
+cmd("clickwork mine {home.x} {home.y}")
+cmd("clickwork mine {home.x} {home.y}")
+wait_until(30s)
+report()
+wait_until(70s)
+cmd("clickwork silo {a.x} {a.y} 3")
+wait_until(75s)
+report()
+p1.spawn(unit.citizen, at(48), 10)
+wait_until(80s)
+cmd("clickwork silo {b.x} {b.y} 14")
+wait_until(120s)
+report()
+wait_until(150s)
+report()

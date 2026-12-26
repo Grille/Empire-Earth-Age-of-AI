@@ -1183,6 +1183,11 @@ internal inline uint32_t *energy_wall_links_at(const ee_energy_wall *o) { return
 
 // static class unit_functions
 // the game's functions unit.c wraps, by the names the C side gives them
+// a citizen to a farm field: its gathering there when the field is built and whole, else its building (which goes
+// over into farming it) - EEMSmartFarmers' and the finished granary's builder's (0x60C52E)
+typedef void (__cdecl *send_to_field_fn)(ee_unit *, ee_unit *);
+internal send_to_field_fn fn_send_to_field;
+internal inline void send_to_field(ee_unit *field, ee_unit *citizen) { fn_send_to_field(field, citizen); }
 // AoC only: a Wall - Space's energy field made (graphic 0x113 through the effect factory 0x50562C) into its
 // effect - by the construction's end (0x61E4E1), the in-game placing (0x63EE61) and the placing of a finished
 // wall (0x645015), each when the wall is no foundation and its owner has tech_energy_wall available; the scenario
@@ -1640,6 +1645,7 @@ internal int spec_unit_select(int build) {
         of_energy_wall_points = NA;
         of_energy_wall_gate_end = NA;
         of_energy_wall_links = NA;
+        fn_send_to_field = (send_to_field_fn)0x00629CE5;
         fn_make_energy_wall = (make_energy_wall_fn)0;
         fn_target_ok = (target_ok_fn)0x00639993;
         calls_target_ok[0] = 0x00639918;
@@ -1972,6 +1978,7 @@ internal int spec_unit_select(int build) {
         of_energy_wall_points = 0xAC;
         of_energy_wall_gate_end = 0x10C;
         of_energy_wall_links = 0x118;
+        fn_send_to_field = (send_to_field_fn)0x0063EABC;
         fn_make_energy_wall = (make_energy_wall_fn)0x0064F8C0;
         fn_target_ok = (target_ok_fn)0x0064FFCA;
         calls_target_ok[0] = 0x0064FF4F;
@@ -2150,6 +2157,7 @@ internal int spec_unit_check(void) {
     bad += spec_vtable(vt_ee_herd, ".?AVEEHerd@@", "EEHerd [vtable]");
     bad += spec_code((uintptr_t)fn_herd_update, "EEHerd.update");
     bad += spec_call(call_herd_update, (uintptr_t)fn_herd_update, "EEHerd.update [call_site herd_update]");
+    bad += spec_code((uintptr_t)fn_send_to_field, "unit_functions.send_to_field");
     bad += spec_code((uintptr_t)fn_make_energy_wall, "unit_functions.make_energy_wall");
     bad += spec_code((uintptr_t)fn_target_ok, "unit_functions.target_ok");
     bad += spec_call(calls_target_ok[0], (uintptr_t)fn_target_ok, "unit_functions.target_ok [call_site target_ok 0]");

@@ -594,6 +594,14 @@ static unsafe class attack
     [value(90)]
     static uint32 slot_asg_update;
 
+    /// the selected group: void thiscall(group, unit) - the unit into it (EEMSelectTheseUnits' Execute, both builds)
+    [value(1)]
+    static uint32 slot_group_add;
+
+    /// the selected group: void thiscall(group) - emptied (EEMSelectTheseUnits' Execute, both builds)
+    [value(9)]
+    static uint32 slot_group_clear;
+
     /// the selected group (player +0x9BC): unsigned thiscall(group) (EEGroup, both builds)
     [value(6)]
     static uint32 slot_group_count;
@@ -640,4 +648,9 @@ static unsafe class attack_functions
     [call_site("range_sort", (ee)0x0063052E, (aoc)0x0064631B)]
     static extern void range_sort(void** b, void** e, EEUnit* unit);
 
+    /// a selected group made the same as another (its units, its number, the time of its change): how the executor of a
+    /// selection message (0x4B18C5) brings the screen's selection (EEPlayer.ui_group) to the one orders are carried out
+    /// on (EEPlayer.selected_group); returns grp. The same bytes in both exes, once each
+    [address((ee)0x005F92FF, (aoc)0x0060915B), thiscall]
+    static extern void* group_copy(void* grp, void* from);
 }

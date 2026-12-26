@@ -318,6 +318,25 @@ unsafe struct EEMGatherResource
     extern void execute();
 }
 
+/// the silo message (EEMSmartFarmers, kind 0x8F, 0x18 bytes): the right-click's on a granary of the player's own, or
+/// with several citizens selected on a field beside just one; its Execute gives each citizen of the sender's selected
+/// group a field of the granary's 8 (0x62FC5F: tiles 2 off, one without a gatherer at work or not built), leaves those
+/// that farm one of them, and sends the rest to the granary, a load it takes unloaded (engine/work_places.c)
+[@base(typeof(EEMessage)), c_type("ee_farmers_msg"), vtable((ee)0x00824F08, (aoc)0x00838F4C)]
+unsafe struct EEMSmartFarmers
+{
+    /// the granary's id (its Execute: EEWorld::unit_by_id, both builds)
+    [offset(0x10), found(c)]
+    uint32 silo;
+
+    /// shift held, as the others' - its Execute doesn't read it
+    [offset(0x14), found(c)]
+    uint8 queued;
+
+    [address((ee)0x004BE8B4, (aoc)0x004C7739), overrides(typeof(EEMessage))]
+    extern void execute();
+}
+
 /// the repair message (EEMRepairUnit, kind 0x57, 0x18 bytes): the right-click's on a damaged unit of the player's own
 /// with citizens selected (a building, a ship, a siege weapon)
 [@base(typeof(EEMessage)), c_type("ee_repair_msg"), vtable((ee)0x00824F3C, (aoc)0x00838F80)]

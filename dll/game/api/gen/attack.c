@@ -533,6 +533,8 @@ internal inline uint8_t *attack_fn_asg_queue_pop_at(void) { return (uint8_t *)(u
 // attack.vt_asg_land
 // the attack subgroups: attack_subgroup_stats, attack.vt_asg_land's attack_subgroup_land_stats
 // the attack subgroups: update(now)
+// the selected group: void thiscall(group, unit) - the unit into it (EEMSelectTheseUnits' Execute, both builds)
+// the selected group: void thiscall(group) - emptied (EEMSelectTheseUnits' Execute, both builds)
 // the selected group (player +0x9BC): unsigned thiscall(group) (EEGroup, both builds)
 // the selected group: ee_unit *thiscall(group, i) (EEGroup, both builds: 16 slots, its vector +0x24)
 // attack.vt_route_planner: route_planner_cost
@@ -558,6 +560,12 @@ typedef void (__cdecl *range_sort_fn)(void **, void **, ee_unit *);
 internal range_sort_fn fn_range_sort;
 internal inline void range_sort(void **b, void **e, ee_unit *unit) { fn_range_sort(b, e, unit); }
 internal inline int patch_range_sort(range_sort_fn h) { return patch_call(call_range_sort, (uintptr_t)fn_range_sort, (void *)h); }
+// a selected group made the same as another (its units, its number, the time of its change): how the executor of a
+// selection message (0x4B18C5) brings the screen's selection (EEPlayer.ui_group) to the one orders are carried out
+// on (EEPlayer.selected_group); returns grp. The same bytes in both exes, once each
+typedef void *(__thiscall *group_copy_fn)(void *, void *);
+internal group_copy_fn fn_group_copy;
+internal inline void *group_copy(void *grp, void *from) { return fn_group_copy(grp, from); }
 
 // the running build's values (spec_select, with addr_select): how many it hasn't got
 internal int spec_attack_select(int build) {
@@ -705,6 +713,8 @@ internal int spec_attack_select(int build) {
         value_attack_slot_asg_route_done = 97;
         value_attack_slot_asg_stats = 20;
         value_attack_slot_asg_update = 90;
+        value_attack_slot_group_add = 1;
+        value_attack_slot_group_clear = 9;
         value_attack_slot_group_count = 6;
         value_attack_slot_group_get = 5;
         value_attack_slot_route_cost = 1;
@@ -718,6 +728,7 @@ internal int spec_attack_select(int build) {
         fn_point_set = (point_set_fn)0x0040D29D;
         fn_range_sort = (range_sort_fn)0x0063A355;
         call_range_sort = 0x0063052E;
+        fn_group_copy = (group_copy_fn)0x005F92FF;
         return 0;
     case 1:   // aoc
         of_attack_group_subgroups_begin = 0x8;
@@ -862,6 +873,8 @@ internal int spec_attack_select(int build) {
         value_attack_slot_asg_route_done = 97;
         value_attack_slot_asg_stats = 20;
         value_attack_slot_asg_update = 90;
+        value_attack_slot_group_add = 1;
+        value_attack_slot_group_clear = 9;
         value_attack_slot_group_count = 6;
         value_attack_slot_group_get = 5;
         value_attack_slot_route_cost = 1;
@@ -875,6 +888,7 @@ internal int spec_attack_select(int build) {
         fn_point_set = (point_set_fn)0x0044D28B;
         fn_range_sort = (range_sort_fn)0x006509AF;
         call_range_sort = 0x0064631B;
+        fn_group_copy = (group_copy_fn)0x0060915B;
         return 0;
     }
     return 0;
@@ -947,5 +961,6 @@ internal int spec_attack_check(void) {
     bad += spec_code((uintptr_t)fn_point_set, "attack_functions.point_set");
     bad += spec_code((uintptr_t)fn_range_sort, "attack_functions.range_sort");
     bad += spec_call(call_range_sort, (uintptr_t)fn_range_sort, "attack_functions.range_sort [call_site range_sort]");
+    bad += spec_code((uintptr_t)fn_group_copy, "attack_functions.group_copy");
     return bad;
 }

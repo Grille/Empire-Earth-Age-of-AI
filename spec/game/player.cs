@@ -456,6 +456,11 @@ unsafe struct EEPlayer
     [slot(18), address((ee)0x004A0215, (aoc)0x004A5486)]
     extern void stock_add(int32 resource, int32 amount);
 
+    /// vf35: the voice of a unit of its that was given an order, on this PC when it is its player - the order messages'
+    /// Execute with one of the units ordered; the same selection answers again only after a while (world value +0x924)
+    [slot(35)]
+    extern void answer_order(EEUnit* u);
+
     /// vf46: amount taken from stock[resource], unchecked (the caller checks: EEMAddRemoveResources only when the stock
     /// holds it) - a price paid (pay_improvement); the computer player's (0x43F526, AoC 0x43ED81) only when amount > 0
     [slot(46), address((ee)0x0055BE18, (aoc)0x0056B08A)]

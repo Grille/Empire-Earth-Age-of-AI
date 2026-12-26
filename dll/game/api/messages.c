@@ -214,6 +214,10 @@ internal inline void server_order_seq_add(ee_server *net, int d) {
         server_set_order_seq_host_now(net, (uint8_t)(server_get_order_seq_host_now(net) + d));
     else server_set_order_seq_client_now(net, (uint8_t)(server_get_order_seq_client_now(net) + d));
 }
+// this PC's order counter as it is: a message stamped with it was sent after this PC's last selection
+internal inline uint8_t server_order_seq_now(ee_server *net) {
+    return ((char (__thiscall *)(void *))(*(void ***)net)[value_messages_slot_server_is_host])(net) ? server_get_order_seq_host_now(net) : server_get_order_seq_client_now(net);
+}
 // a cheat message built in mem (game_new(value_messages_size_cheat_msg))
 internal inline void *msg_chat_alloc(void) { return game_new(value_messages_size_msg_chat); }
 internal inline void *msg_cheat_alloc(void) { return game_new(value_messages_size_cheat_msg); }
@@ -280,6 +284,27 @@ internal inline int select_these_send(const uint32_t *ids, unsigned n) {
     return 1;
 }
 
+// the right-click's on a mine (target: its id) and on a silo, as the mouse makes them (the kinds and the 0x18 bytes of
+// both builds' click handler), for server_send_all
+internal inline ee_gather_msg *gather_msg_new(unsigned target) {
+    ee_gather_msg *m = (ee_gather_msg *)game_new(0x18);
+    if (!m) return NULL;
+    msg_construct((ee_msg *)m, 0x51, 0);
+    *(uintptr_t *)m = vt_eem_gather_resource;
+    gather_msg_set_target(m, target);
+    gather_msg_set_queued(m, 0);
+    return m;
+}
+internal inline ee_farmers_msg *farmers_msg_new(unsigned silo) {
+    ee_farmers_msg *m = (ee_farmers_msg *)game_new(0x18);
+    if (!m) return NULL;
+    msg_construct((ee_msg *)m, 0x8F, 0);
+    *(uintptr_t *)m = vt_eem_smart_farmers;
+    farmers_msg_set_silo(m, silo);
+    farmers_msg_set_queued(m, 0);
+    return m;
+}
+
 // a message that changes nothing of the game: a selection (a click's, a box's, shift's, control's, the deselect), a chat line, the
 // speed - the only ones godview lets through from the UI (godmode.c god_srv_send)
 internal inline int msg_changes_nothing(const ee_msg *m) {
@@ -316,6 +341,9 @@ internal inline int patch_msg_resign(resign_msg_execute_fn h) { return patch_vta
 // the load and unload commands (transports.c)
 internal inline int patch_msg_load(load_msg_execute_fn h) { return patch_vtable(data_messages_vt_msg_load, value_messages_slot_msg_execute, (uintptr_t)fn_load_msg_execute, (void *)h); }
 internal inline int patch_msg_unload(unload_msg_execute_fn h) { return patch_vtable(data_messages_vt_msg_unload, value_messages_slot_msg_execute, (uintptr_t)fn_unload_msg_execute, (void *)h); }
+// the gather and silo commands (engine/work_places.c)
+internal inline int patch_msg_gather(gather_msg_execute_fn h) { return patch_vtable(vt_eem_gather_resource, value_messages_slot_msg_execute, (uintptr_t)fn_gather_msg_execute, (void *)h); }
+internal inline int patch_msg_farmers(farmers_msg_execute_fn h) { return patch_vtable(vt_eem_smart_farmers, value_messages_slot_msg_execute, (uintptr_t)fn_farmers_msg_execute, (void *)h); }
 // the stop and halt commands (groupmove.c: the stopped units leave their formations)
 internal inline int patch_msg_stop(stop_msg_execute_fn h) { return patch_vtable(data_messages_vt_stop_group, value_messages_slot_msg_execute, (uintptr_t)fn_stop_msg_execute, (void *)h); }
 // a stop of from's selected group made in mem (0x10 bytes) as the stop button's, for msg_execute (test/fleetmove.c

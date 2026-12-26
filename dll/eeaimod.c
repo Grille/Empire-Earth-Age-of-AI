@@ -737,6 +737,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "engine/meat.c"
 #include "engine/groupmove.c"
 #include "engine/buildretry.c"
+#include "engine/work_places.c"   // a click on a silo or a mine: only as many citizens as it has places for
 #include "engine/unitsfirst.c"
 #include "engine/herds.c"         // the pipe's and scripts' herds: the map's animals into herds (their AI: walking, breeding)
 #include "engine/herd_area.c"     // a herd's area set to its animals' before each of its turns ([patches] herd_area)
@@ -1171,6 +1172,7 @@ internal void install(HMODULE self) {
     groupmove_install();
     if (sim) g_build_done_also = wall_built_by;   // ai/defence.c ALONG THE WALL: an AI's wall builder noted, sent on at the step's end
     build_retry_install();
+    work_places_install();
     players_install();   // a computer player the game deletes out of g_players (the pipe runs in the menus too)
     units_first_install();
     if (sim) shiproute_install(g_autotest ? g_ini : NULL);   // also the naval step's guard

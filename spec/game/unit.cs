@@ -1253,6 +1253,11 @@ unsafe struct EEE3DEnergyWall
 [c_prefix("")]
 static unsafe class unit_functions
 {
+    /// a citizen to a farm field: its gathering there when the field is built and whole, else its building (which goes
+    /// over into farming it) - EEMSmartFarmers' and the finished granary's builder's (0x60C52E)
+    [address((ee)0x00629CE5, (aoc)0x0063EABC), cdecl]
+    static extern void send_to_field(EEUnit* field, EEUnit* citizen);
+
     /// AoC only: a Wall - Space's energy field made (graphic 0x113 through the effect factory 0x50562C) into its
     /// effect - by the construction's end (0x61E4E1), the in-game placing (0x63EE61) and the placing of a finished
     /// wall (0x645015), each when the wall is no foundation and its owner has tech_energy_wall available; the scenario

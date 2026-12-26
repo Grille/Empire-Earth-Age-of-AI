@@ -885,6 +885,64 @@ typedef void (__thiscall *gather_msg_execute_fn)(ee_gather_msg *);
 internal gather_msg_execute_fn fn_gather_msg_execute;
 internal inline void gather_msg_execute(ee_gather_msg *gather_msg) { fn_gather_msg_execute(gather_msg); }
 
+// class EEMSmartFarmers (ee_farmers_msg)
+// the silo message (EEMSmartFarmers, kind 0x8F, 0x18 bytes): the right-click's on a granary of the player's own, or
+// with several citizens selected on a field beside just one; its Execute gives each citizen of the sender's selected
+// group a field of the granary's 8 (0x62FC5F: tiles 2 off, one without a gatherer at work or not built), leaves those
+// that farm one of them, and sends the rest to the granary, a load it takes unloaded (engine/work_places.c)
+// EEMessage's, the base's
+// NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
+// copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
+internal inline uint32_t farmers_msg_get_ref_count(const ee_farmers_msg *o) { return *(uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+internal inline void farmers_msg_set_ref_count(ee_farmers_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_msg_ref_count) = v; }
+internal inline uint32_t *farmers_msg_ref_count_at(const ee_farmers_msg *o) { return (uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+// the message's type id (0x4E select, 0x67 load ...)
+internal inline uint8_t farmers_msg_get_kind(const ee_farmers_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_kind); }
+internal inline void farmers_msg_set_kind(ee_farmers_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_kind) = v; }
+internal inline uint8_t *farmers_msg_kind_at(const ee_farmers_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_kind); }
+// NEMessage's: the slot it is for, 0xFF all (the DLL's GetForSpecificSlot / SetForSpecificSlot 0x100084C3 /
+// 0x100084CB; EEServer::vf27 also tests 0xFE); every EE message is built with 0xFF
+internal inline uint8_t farmers_msg_get_for_slot(const ee_farmers_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+internal inline void farmers_msg_set_for_slot(ee_farmers_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_for_slot) = v; }
+internal inline uint8_t *farmers_msg_for_slot_at(const ee_farmers_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+// NEMessage's originating slot (GetOriginatingSlot / SetOriginatingSlot): the sender's - every constructor sets
+// 0xFF, the network the sending PC's slot (a message can't name another sender: the chat shows the player of it)
+internal inline int8_t farmers_msg_get_from(const ee_farmers_msg *o) { return *(int8_t *)((uint8_t *)o + of_msg_from); }
+internal inline void farmers_msg_set_from(ee_farmers_msg *o, int8_t v) { *(int8_t *)((uint8_t *)o + of_msg_from) = v; }
+internal inline int8_t *farmers_msg_from_at(const ee_farmers_msg *o) { return (int8_t *)((uint8_t *)o + of_msg_from); }
+// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
+// NEMessage's constructor's fourth byte, the first of the 4-byte wire header (ExportHeader 0x1004D025: +0xB, +8,
+// +9, +0xA); every EE message passes 0 and nothing reads it
+internal inline uint8_t farmers_msg_get_header_flags(const ee_farmers_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+internal inline void farmers_msg_set_header_flags(ee_farmers_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_header_flags) = v; }
+internal inline uint8_t *farmers_msg_header_flags_at(const ee_farmers_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+// the order counter, the first payload byte after the header (every message's export and import move it:
+// EEMCheatCode 0x4B4E9E / 0x4B4F35, EEMSelectUnits 0x4BD386 ...): no constructor sets it - EEServer::vf24
+// (0x4C3D90) stamps what this PC sends: a selection (kinds 0x48 .. 0x4B, 0x4E .. 0x50, 0x76, 0x82, 0x84, 0x96)
+// with the PC's counter raised by one (EEServer.order_seq_host_now), any other with the counter as it is. A
+// selection carried out sets its sender's expected counter to it (0x4B18C5); an order whose counter isn't the
+// expected one is not carried out (0x4B1A29: player.unselect_all). A message handed to the server without
+// vf24 (game/api/messages.c select_unit_msg_send) keeps what game_new left there
+internal inline uint8_t farmers_msg_get_order_seq(const ee_farmers_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+internal inline void farmers_msg_set_order_seq(ee_farmers_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_order_seq) = v; }
+internal inline uint8_t *farmers_msg_order_seq_at(const ee_farmers_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+// EEMessage(type, flag)'s flag (0x404B58), not serialized: EEMessage::vf1 0x401A2E (NEMessage's
+// GetIsAvailableToSend) sends it while the local player is in the game or this is set (chat, selections: 1)
+internal inline uint8_t farmers_msg_get_sendable_when_out(const ee_farmers_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+internal inline void farmers_msg_set_sendable_when_out(ee_farmers_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
+internal inline uint8_t *farmers_msg_sendable_when_out_at(const ee_farmers_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// the granary's id (its Execute: EEWorld::unit_by_id, both builds)
+internal inline uint32_t farmers_msg_get_silo(const ee_farmers_msg *o) { return *(uint32_t *)((uint8_t *)o + of_farmers_msg_silo); }
+internal inline void farmers_msg_set_silo(ee_farmers_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_farmers_msg_silo) = v; }
+internal inline uint32_t *farmers_msg_silo_at(const ee_farmers_msg *o) { return (uint32_t *)((uint8_t *)o + of_farmers_msg_silo); }
+// shift held, as the others' - its Execute doesn't read it
+internal inline uint8_t farmers_msg_get_queued(const ee_farmers_msg *o) { return *(uint8_t *)((uint8_t *)o + of_farmers_msg_queued); }
+internal inline void farmers_msg_set_queued(ee_farmers_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_farmers_msg_queued) = v; }
+internal inline uint8_t *farmers_msg_queued_at(const ee_farmers_msg *o) { return (uint8_t *)((uint8_t *)o + of_farmers_msg_queued); }
+typedef void (__thiscall *farmers_msg_execute_fn)(ee_farmers_msg *);
+internal farmers_msg_execute_fn fn_farmers_msg_execute;
+internal inline void farmers_msg_execute(ee_farmers_msg *farmers_msg) { fn_farmers_msg_execute(farmers_msg); }
+
 // class EEMRepairUnit (ee_repair_msg)
 // the repair message (EEMRepairUnit, kind 0x57, 0x18 bytes): the right-click's on a damaged unit of the player's own
 // with citizens selected (a building, a ship, a siege weapon)
@@ -1921,6 +1979,10 @@ internal int spec_messages_select(int build) {
         of_gather_msg_target = 0x10;
         of_gather_msg_queued = 0x14;
         fn_gather_msg_execute = (gather_msg_execute_fn)0x004B6CBE;
+        vt_eem_smart_farmers = 0x00824F08;
+        of_farmers_msg_silo = 0x10;
+        of_farmers_msg_queued = 0x14;
+        fn_farmers_msg_execute = (farmers_msg_execute_fn)0x004BE8B4;
         vt_eem_repair_unit = 0x00824F3C;
         of_repair_msg_target = 0x10;
         of_repair_msg_queued = 0x14;
@@ -2098,6 +2160,10 @@ internal int spec_messages_select(int build) {
         of_gather_msg_target = 0x10;
         of_gather_msg_queued = 0x14;
         fn_gather_msg_execute = (gather_msg_execute_fn)0x004BF0A3;
+        vt_eem_smart_farmers = 0x00838F4C;
+        of_farmers_msg_silo = 0x10;
+        of_farmers_msg_queued = 0x14;
+        fn_farmers_msg_execute = (farmers_msg_execute_fn)0x004C7739;
         vt_eem_repair_unit = 0x00838F80;
         of_repair_msg_target = 0x10;
         of_repair_msg_queued = 0x14;
@@ -2250,6 +2316,9 @@ internal int spec_messages_check(void) {
     bad += spec_vtable(vt_eem_gather_resource, ".?AVEEMGatherResource@@", "EEMGatherResource [vtable]");
     bad += spec_code((uintptr_t)fn_gather_msg_execute, "EEMGatherResource.execute");
     bad += spec_slot(vt_eem_gather_resource, slot_msg_execute, (uintptr_t)fn_gather_msg_execute, "EEMGatherResource.execute [slot]");
+    bad += spec_vtable(vt_eem_smart_farmers, ".?AVEEMSmartFarmers@@", "EEMSmartFarmers [vtable]");
+    bad += spec_code((uintptr_t)fn_farmers_msg_execute, "EEMSmartFarmers.execute");
+    bad += spec_slot(vt_eem_smart_farmers, slot_msg_execute, (uintptr_t)fn_farmers_msg_execute, "EEMSmartFarmers.execute [slot]");
     bad += spec_vtable(vt_eem_repair_unit, ".?AVEEMRepairUnit@@", "EEMRepairUnit [vtable]");
     bad += spec_code((uintptr_t)fn_repair_msg_execute, "EEMRepairUnit.execute");
     bad += spec_slot(vt_eem_repair_unit, slot_msg_execute, (uintptr_t)fn_repair_msg_execute, "EEMRepairUnit.execute [slot]");
