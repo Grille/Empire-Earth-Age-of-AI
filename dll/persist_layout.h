@@ -71,6 +71,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_mediate", 0xBDFB4C58U },
     { "g_lc", 0x5E823AB1U },
     { "g_tsp", 0x8A4201C2U },
+    { "g_sch", 0x2839AF81U },
     { "g_frf", 0xBD9C4E5FU },
     { "g_fight_obs", 0xFFB7DB63U },
     { "g_contact", 0x9E9704DCU },
@@ -1121,6 +1122,33 @@ internal void persist_era16_g_tsp(const uint8_t *p) {
     }
     free(o);
 }
+typedef struct { typeof((g_sch[0]).since) since; typeof((g_sch[0]).best_t) best_t; typeof((g_sch[0]).struck_t) struck_t; typeof((g_sch[0]).off_t[0]) off_t[(16)]; typeof((g_sch[0]).ratio) ratio; typeof((g_sch[0]).best) best; typeof((g_sch[0]).best_n) best_n; typeof((g_sch[0]).at) at; typeof((g_sch[0]).spot) spot; typeof((g_sch[0]).aim) aim; typeof((g_sch[0]).j) j; typeof((g_sch[0]).excused) excused; typeof((g_sch[0]).few) few; typeof((g_sch[0]).begun) begun; typeof((g_sch[0]).struck) struck; typeof((g_sch[0]).off) off; } persist_era16_g_sch_t[(16)];
+internal void persist_era16_g_sch(const uint8_t *p) {
+    persist_era16_g_sch_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_sch / sizeof g_sch[0]; i0++) {
+        memcpy(&g_sch[i0].since, &(*o)[i0].since, sizeof g_sch[i0].since);
+        memcpy(&g_sch[i0].best_t, &(*o)[i0].best_t, sizeof g_sch[i0].best_t);
+        memcpy(&g_sch[i0].struck_t, &(*o)[i0].struck_t, sizeof g_sch[i0].struck_t);
+        for (size_t i1 = 0; i1 < sizeof (*o)[i0].off_t / sizeof (*o)[i0].off_t[0] && i1 < sizeof g_sch[i0].off_t / sizeof g_sch[i0].off_t[0]; i1++) {
+            memcpy(&g_sch[i0].off_t[i1], &(*o)[i0].off_t[i1], sizeof g_sch[i0].off_t[i1]);
+        }
+        memcpy(&g_sch[i0].ratio, &(*o)[i0].ratio, sizeof g_sch[i0].ratio);
+        memcpy(&g_sch[i0].best, &(*o)[i0].best, sizeof g_sch[i0].best);
+        memcpy(&g_sch[i0].best_n, &(*o)[i0].best_n, sizeof g_sch[i0].best_n);
+        memcpy(&g_sch[i0].at, &(*o)[i0].at, sizeof g_sch[i0].at);
+        memcpy(&g_sch[i0].spot, &(*o)[i0].spot, sizeof g_sch[i0].spot);
+        memcpy(&g_sch[i0].aim, &(*o)[i0].aim, sizeof g_sch[i0].aim);
+        memcpy(&g_sch[i0].j, &(*o)[i0].j, sizeof g_sch[i0].j);
+        memcpy(&g_sch[i0].excused, &(*o)[i0].excused, sizeof g_sch[i0].excused);
+        memcpy(&g_sch[i0].few, &(*o)[i0].few, sizeof g_sch[i0].few);
+        memcpy(&g_sch[i0].begun, &(*o)[i0].begun, sizeof g_sch[i0].begun);
+        memcpy(&g_sch[i0].struck, &(*o)[i0].struck, sizeof g_sch[i0].struck);
+        memcpy(&g_sch[i0].off, &(*o)[i0].off, sizeof g_sch[i0].off);
+    }
+    free(o);
+}
 typedef struct { typeof((g_frf).base[0][0][0]) base[(16)][(16)][KC_N]; typeof((g_frf).since[0][0]) since[(16)][(16)]; typeof((g_frf).war[0][0]) war[(16)][(16)]; typeof((g_frf).fire[0][0]) fire[(16)][(16)]; typeof((g_frf).grave[0][0]) grave[(16)][(16)]; typeof((g_frf).razed[0]) razed[(16)]; } persist_era16_g_frf_t;
 internal void persist_era16_g_frf(const uint8_t *p) {
     persist_era16_g_frf_t *o = malloc(sizeof *o);
@@ -1273,6 +1301,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_mediate", 16, 0xDF455B34U, sizeof(persist_era16_g_mediate_t), persist_era16_g_mediate },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },
     { "g_tsp", 16, 0xE41BC2DAU, sizeof(persist_era16_g_tsp_t), persist_era16_g_tsp },
+    { "g_sch", 16, 0x4C703BA9U, sizeof(persist_era16_g_sch_t), persist_era16_g_sch },
     { "g_frf", 16, 0x512D66CFU, sizeof(persist_era16_g_frf_t), persist_era16_g_frf },
     { "g_fight_obs", 16, 0x9D8D980FU, sizeof(persist_era16_g_fight_obs_t), persist_era16_g_fight_obs },
     { "g_contact", 16, 0x2C773BF2U, sizeof(persist_era16_g_contact_t), persist_era16_g_contact },

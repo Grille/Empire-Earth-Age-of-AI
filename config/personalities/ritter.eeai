@@ -293,6 +293,9 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{them}, your men stand upon my land. I bear it for now, but I see them.",
         "Honour bids me tell you, {them}: your people tread my ground. I am watching.",
     ],
+    excuse_buildup => [
+        "My men drill near your border, {them}. I would rather you did not ask me more.",
+    ],
     threaten_over_trespass => [
         "{them}, withdraw your men from my land within three minutes, or meet me in the field.",
         "I have warned you with courtesy, {them}. Quit my land now, or it is war between us.",

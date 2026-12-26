@@ -647,6 +647,14 @@ internal void tsp_minute(ee_player *pl, int ai, int j, uint32_t now);   // ai/tr
 internal int tsp_demand(ee_player *pl, int ai, uint32_t now);     // ... its ultimatum made (its move of the minute)
 internal void tsp_new_game(void);
 internal int tsp_cmd(char *out, const char *args);
+internal void sch_new_game(void);          // THE SCHEME (ai/scheme.c)
+internal int sch_on(int ai, int j);
+internal uint32_t sch_since(int ai, int j);
+internal uint32_t sch_off_at(int ai, int j);
+internal void sch_begin(ee_player *pl, int ai, int j, uint32_t now);
+internal const char *sch_refused(int ai, int j, uint32_t now);
+internal void sch_tick(ee_player *pl, int ai, uint32_t now);
+internal int sch_cmd(char *out, const char *args);
 internal void frf_new_game(void);          // (ai/friendly.c)
 internal void frf_loaded(void);
 internal void frf_look(ee_player *pl, int ai, uint32_t now);
@@ -656,7 +664,7 @@ internal int lc_res(int ai, int j);                              // ... the reso
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
 enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF,   // ... its deeds (saved: new ones at the end)
-       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE };
+       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME };
 internal int deed_ask(int ai, int what, int j, int vs);
 internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
 internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);
@@ -2601,6 +2609,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         check_capitulation(pl, (int)ai, now);
         check_surrender(pl, (int)ai, now);
         victory_hint(pl, (int)ai);
+        sch_tick(pl, (int)ai, now);   // (THE SCHEME: ai/scheme.c)
     }
     deeds_tick(pl, (int)ai, now);
 }
@@ -2610,6 +2619,7 @@ internal void diplo_new_game(void) {
     vassals_new_game();
     lc_new_game();
     tsp_new_game();
+    sch_new_game();
     frf_new_game();
     deeds_new_game();
     memset(g_diplo_seen, 0, sizeof g_diplo_seen);
@@ -2963,6 +2973,7 @@ internal void cmd_diplo(char *out, const char *args) {
     }
     if (lc_cmd(out, args)) return;      // diplo claim A [B RES] (ai/landclaim.c)
     if (frf_cmd(out, args)) return;       // diplo friendly A (ai/friendly.c)
+    if (sch_cmd(out, args)) return;      // diplo scheme A [B] (ai/scheme.c)
     if (tsp_cmd(out, args)) return;      // diplo trespass A [B warn|ultimatum] (ai/trespass.c)
     if (quiet_cmd(out, args)) return;   // diplo quiet A [B], diplo protect A B (ai/quiet.c A QUIET WAR)
     if (mediate_cmd(out, args)) return;   // diplo mediate M A B [paid] (ai/mediate.c AN AI IN THE MIDDLE)

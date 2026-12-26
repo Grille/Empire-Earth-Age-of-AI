@@ -183,6 +183,11 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
         if (min < 0) return;
         r = min;
     }
+    else if (!strcmp(n, "scheme_minutes") || !strcmp(n, "scheme_off_minutes")) {
+        uint32_t at = n[6] == '_' && n[7] == 'm' ? sch_since(a, b) : sch_off_at(a, b);
+        if (!at) return;
+        r = (double)((now - at) / 60000u);
+    }
     else if (!strcmp(n, "betrayals")) r = whole ? g_hist.betrayals[a][b] : hlog_sum(HE_BETRAYAL, a, b, since);
     else if (!strcmp(n, "refusals")) r = whole ? g_hist.refused[a][b] : hlog_sum(HE_REFUSED, a, b, since);
     else if (!strcmp(n, "ignored")) r = g_offer_ignored[b][a];
@@ -464,7 +469,7 @@ internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xv
         if (!pv) { x_host_fail(c, "settle_war(%.40s, ...): whose war with them - a player", xtext_of(&a[0])); return; }
         vs = pidx(pv), more = na > 2 && a[2].n != 0;   // (paid)
     }
-    int what = ask ? (more ? DEED_SELL_PEACE : DEED_ASK_PEACE) : !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE
+    int what = ask ? (more ? DEED_SELL_PEACE : DEED_ASK_PEACE) : !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE : !strcmp(name, "scheme") ? DEED_SCHEME
              : !strcmp(name, "offer_alliance") ? DEED_ALLY : !strcmp(name, "demand_vassalage") ? DEED_DEMAND
              : !strcmp(name, "offer_peace") ? DEED_PEACE : !strcmp(name, "offer_protection") ? DEED_PROTECT
              : strcmp(name, "demand_freedom") ? (more ? DEED_BLUFF : DEED_THREAT)

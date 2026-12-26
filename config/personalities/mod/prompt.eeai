@@ -469,6 +469,8 @@ prompt = {
         "now, or there will be war between you"),
     sit_warn_trespass => ("{them} is at peace with you, yet their soldiers have stood on your land for minutes, or they are building "
         "there: you tell {them} you have seen it and are watching - no threat yet"),
+    sit_excuse_buildup => ("you are at peace with {them}, but in secret you prepare a war on them, and they can see your army gather on your "
+        "side of the border: you give {them} a harmless excuse for it - you never admit what it is for, though a sharp ear may doubt you"),
     sit_threaten_over_trespass => ("{them} has stayed on your land too long with soldiers or buildings, though you are at peace: you demand "
         "they leave it within three minutes, or there will be war between you"),
     sit_protest_friendly_fire => ("{them} is not at war with you, yet their weapons have just killed several of your soldiers - it may have "
@@ -605,6 +607,7 @@ prompt = {
     pair_claim_mine => "{me} is short of {claim} and offers {them}, who holds a mine of it beside its land, a trade for some",
     pair_threaten_over_mine => "{me} demands {claim} of {them}, whose mine of it it covets, or else war",
     pair_warn_trespass => "{me} tells {them}, whose soldiers or buildings are on its land, that it is watching them",
+    pair_excuse_buildup => "{me} explains away to {them} the army it gathers by their border",
     pair_threaten_over_trespass => "{me} demands that {them} leave its land within three minutes, or else war",
     pair_protest_friendly_fire => "{me} protests to {them}, who is not at war with it, that their weapons killed its soldiers",
     pair_protest_killed_citizens => "{me} accuses {them}, who is not at war with it, of killing its citizens",

@@ -115,6 +115,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   buildings weigh more on its opinion of you, in a war as well. Personalities: the new lines `protest_friendly_fire`,
   `protest_killed_citizens` and `protest_destroyed_building`; the `memory` kind `losses` is now `lost_soldiers`,
   `lost_citizens` and `lost_buildings`.
+- **Computer players can scheme:** one that means to turn on a neighbour it is at peace with may now prepare in secret
+  instead of threatening. Its army gathers on its own side of your border, towers and a Barracks can go up there, and
+  when it feels strong enough - often after 5 to 10 minutes - it breaks the peace and strikes. Its soldiers there are the
+  sign, and it has an excuse for them. Strengthen that border or win it over, and it drops the plan without a word;
+  conquerors like Temur can't be won over with gifts. The less loyal it is, the more often it schemes. Only over land.
+  Personalities: the value `attitude.scheme`, the deed `me.scheme(p)`, `me.scheme_minutes(p)`,
+  `me.scheme_off_minutes(p)`, the line `excuse_buildup`.
 - **Leave my land, or it's war:** a computer player now tells you when your soldiers stay on its land for two
   minutes or your buildings go up there, at most every 15 minutes. If you keep trespassing until it weighs heavily,
   it gives you an ultimatum: leave within three minutes, or war. The diplomacy screen shows the time left. Leave, and

@@ -294,6 +294,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You stand on my land, {them}. Unpaid. I keep a note of such things.",
         "{them}, you occupy my ground without a contract. It is in my books.",
     ],
+    excuse_buildup => [
+        "The men by your border, {them}? Guards for a caravan. A very valuable caravan.",
+        "Do not mind my soldiers, {them}. I merely protect my investments.",
+    ],
     threaten_over_trespass => [
         "My terms, {them}: off my land within three minutes, or the price is war.",
         "The account is overdue, {them}. Leave my ground now, or I collect - in soldiers.",

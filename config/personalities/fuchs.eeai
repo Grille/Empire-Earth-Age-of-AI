@@ -345,6 +345,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "What a surprise to find you on my land, {dear} {them}. I do love surprises - the first time.",
         "{them}, {dear}, your people seem to have wandered onto my ground. I am watching, of course.",
     ],
+    excuse_buildup => [
+        "My soldiers by your border, {dear} {them}? A parade, nothing more. I do so love a parade.",
+        "{cap(dear)} {them}, you look worried. It is only a little exercise - would I lie to you?",
+    ],
     threaten_over_trespass => [
         "Do go home, {dear} {them}. Three minutes - then I stop being charming.",
         "I have been so patient, {them}. Leave my land now, or I see you out myself.",

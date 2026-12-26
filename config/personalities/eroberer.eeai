@@ -312,6 +312,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(khan)} sees your men on {his} land, {them}. The {riders} are watching.",
         "You graze on {khan}'s ground, {them}. Not for long.",
     ],
+    excuse_buildup => [
+        "The {riders} by your border, {them}? They water their horses. Horses drink a great deal.",
+        "{cap(khan)} hunts near your land, {them}. A large hunt. Sleep well.",
+    ],
     threaten_over_trespass => [
         "Off {khan}'s land, {them}! Three minutes - then the {riders} ride.",
         "Hear me, {them}: leave {his} land now, or hooves over your camp.",

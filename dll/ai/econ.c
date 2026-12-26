@@ -2528,7 +2528,8 @@ internal int rival_at_home(ee_player *pl, unsigned idx, uint32_t now) {
 }
 // its land soldiers pass the savings: a rival's town at its base, or its land overrun (territories.c)
 internal int tv_overrun(unsigned idx);
-internal int soldiers_first(ee_player *pl, unsigned idx, uint32_t now) { return rival_at_home(pl, idx, now) || tv_overrun(idx); }
+internal int sch_few(unsigned idx);   // scheme.c
+internal int soldiers_first(ee_player *pl, unsigned idx, uint32_t now) { return rival_at_home(pl, idx, now) || tv_overrun(idx) || sch_few(idx); }
 // the budget's part of a training request: what the AI may spend on it (visibles), how many it pays for (afford,
 // blocked when none), a substitute soldier (sub_type) - reserve gets the stock held back
 internal void train_budget(ee_player *pl, unsigned idx, const struct ai_cfg *cfg, const int *req, int military, int req_unit, int ship,

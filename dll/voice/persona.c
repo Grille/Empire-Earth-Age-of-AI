@@ -83,7 +83,7 @@ internal const struct { const char *key; int chance, cooldown; enum audience aud
     { "ask_peace_for_friend", 100, 0, A_NAME }, { "sell_peace", 100, 0, A_NAME }, { "arrange_peace", 100, 0, A_NAME },
     { "warn_trespass", 100, 0, A_NAME }, { "threaten_over_trespass", 100, 0, A_NAME },
     { "protest_friendly_fire", 100, 0, A_NAME }, { "protest_killed_citizens", 100, 0, A_NAME },
-    { "protest_destroyed_building", 100, 0, A_NAME },
+    { "protest_destroyed_building", 100, 0, A_NAME }, { "excuse_buildup", 100, 0, A_NAME },
 };
 // THE KEYS' OLD NAMES (until 2026-12-20; the player: "some of the keys are a bit ambiguous, is the ai asking? is it
 // answering?"): a key says what the AI does, one with they_ what the other player did. A file with an old name is told the
@@ -456,7 +456,7 @@ internal const enum line_kind k_must[] = {
     L_REFUSE_FREEDOM, L_WAR_AS_VASSAL, L_WAR_ON_ALLY_AS_VASSAL, L_PEACE_AS_VASSAL,
     L_WARN_OFF_VASSAL, L_FIGHT_OVER_VASSAL, L_GIVE_UP_VASSAL, L_ACCEPT_MEDIATION, L_REFUSE_MEDIATION, L_ASK_PEACE_FOR_FRIEND, L_SELL_PEACE,
     L_ARRANGE_PEACE, L_WARN_TRESPASS, L_THREATEN_OVER_TRESPASS, L_PROTEST_FRIENDLY_FIRE,
-    L_PROTEST_KILLED_CITIZENS, L_PROTEST_DESTROYED_BUILDING,
+    L_PROTEST_KILLED_CITIZENS, L_PROTEST_DESTROYED_BUILDING, L_EXCUSE_BUILDUP,
 };
 internal int tpl_key(const char *key);   // texts.c: a prompt key's index, -1 none
 internal void persona_prompt_key(struct persona *p, const char *key, struct tval *v, struct tlex *l);

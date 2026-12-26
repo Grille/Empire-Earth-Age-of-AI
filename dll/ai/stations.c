@@ -2211,7 +2211,9 @@ internal int sn_give(struct sn_st *z, int pool, int n, const int *tc, int *ac, c
         memset(vis, 0, (size_t)n);
         int qh = 0, qt = 0;
         q[qt++] = (short)r; vis[r] = 1; dep[r] = 0;
-        int hard_r = s->t[r].foe > 0 && s->t[r].role != TVR_NONE, far_ = hard_r ? SN_GIVE_STEPS_ATTACK : SN_GIVE_STEPS;
+        ivec2 border;
+        int secret = sch_stands((unsigned)(z - g_sn), r, &border);   // scheme.c: where its army gathers by a neighbour's border
+        int hard_r = s->t[r].foe > 0 && s->t[r].role != TVR_NONE, far_ = hard_r || secret ? SN_GIVE_STEPS_ATTACK : SN_GIVE_STEPS;
         while (qh < qt && tc[r] > ac[r] && *budget > 0) {
             int o = q[qh++];
             // BY STEPS (the player 2026-11-15: "units still get send over half the map, they should do a simple pathfind how
@@ -2226,9 +2228,14 @@ internal int sn_give(struct sn_st *z, int pool, int n, const int *tc, int *ac, c
                 if (m->pool != pool || m->scout || m->ter != o) continue;
                 if (!hard_r && m->moved_t && tnow >= m->moved_t && tnow - m->moved_t < SN_STAY) continue;   // it has just been sent somewhere: it stays (the shares shift with every look - 400 to 680 changes of station a player in 75 minutes)
                 int pushing = 0;
-                for (int p = 0; p < SN_PUSHES; p++) pushing |= z->push[p].on && z->push[p].from == o;
+                for (int p = 0; p < SN_PUSHES; p++) {
+                    if (!z->push[p].on || z->push[p].from != o) continue;
+                    if (secret && !z->push[p].across && z->push[p].judge_r >= SN_PUSH && ivec2_dist2(unit_get_tile(m->u), border) < ivec2_dist2(unit_get_tile(m->u), z->push[p].mmid)) continue;   // strong enough without those nearer the border
+                    pushing = 1;
+                }
                 pushing |= z->call_t && z->call_r == o && tnow >= z->call_t && tnow - z->call_t < SN_CALL;   // THE CALL: gathering for one
-                if (pushing) break;   // a territory that is pushing gives none
+                if (pushing && !secret) break;   // a territory that is pushing gives none
+                if (pushing) continue;
                 m->ter = (short)r; m->order_t = 0; m->moved_t = tnow ? tnow : 1;
                 ac[o]--; ac[r]++; give--; (*budget)--; z->moved++; any = 1;
             }
@@ -2644,6 +2651,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         }
     }
     for (int r = 0; r < n; r++) if (!anc[r]) rally[r] = g_ter.t[r].c;
+    for (int r = 0; r < n; r++) sch_stands(idx, r, &rally[r]);   // scheme.c THE SCHEME: by the border towards them
     // the enemy it knows: the soldiers it sees by territory (their middle), the buildings to push at
     memset(fn, 0, (size_t)n * sizeof *fn); memset(fx, 0, (size_t)n * sizeof *fx); memset(fy, 0, (size_t)n * sizeof *fy);
     memset(wn, 0, (size_t)n * sizeof *wn); memset(wx, 0, (size_t)n * sizeof *wx); memset(wy, 0, (size_t)n * sizeof *wy);
@@ -3084,6 +3092,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         // in none), only while it has wood to train more, judged SN_PUSH_LIGHT to one at the start, over below SN_BACK_LIGHT
         if (!end && sn_stale(idx) && !creep_wood(idx)) end = "a stalemate and no wood: no soldier lost could be trained again (creep.c THE MODE)";
         if (!end && sn_stale(idx) && ratio > 0 && ratio < SN_BACK_LIGHT) { end = "a stalemate: losing by a light push's measure"; z->lost++; }
+        if (!p->across) p->judge_r = ratio > 0 ? ratio : 1e3f;   // (0: nobody there to judge it against)
         if (!end) continue;
         p->on = 0; p->end_t = now ? now : 1; p->ncit = 0;   // THE BRIDGEHEAD's citizens work.c's again
         if (p->from >= 0 && p->from < PR_T) z->calm_t[p->from] = p->end_t + (p->wait ? p->wait : SN_PUSH_WAIT);
@@ -3119,6 +3128,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
         if (g_ter.t[r].water || t->role == TVR_NONE || ac[r] < SN_PUSH_MIN) continue;
         if (!sn_calm(t) && wbar > 0 && !(z->wg_t && r == z->call_r)) { SN_NOPUSH("%s", t->state == TV_UNSAFE ? "being lost" : "enemy soldiers in it"); continue; }
         if (!player_ai_toggle(pl, SM_AIT_ATTACK)) { SN_NOPUSH("%s", "the scenario's Attack toggle off"); continue; }
+        if (wbar <= 0 && r != aid_from && sch_gathering(idx)) { SN_NOPUSH("%s", "its army gathers by a neighbour's border in secret"); continue; }   // scheme.c
         if (sn_stale(idx) && !creep_wood(idx)) { SN_NOPUSH("%s", "a stalemate with no wood"); continue; }
         int slot = -1, busy = 0, into = -1, there = 0, cn = 0, bi = -1, bd = 0, spared = 0;
         for (int k = 0; k < SN_PUSHES; k++) {

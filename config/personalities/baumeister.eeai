@@ -277,6 +277,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "That is my land you are on, {them}. Surveyed, marked - and watched.",
         "{them}, your men are on my building plots. I see them from every tower.",
     ],
+    excuse_buildup => [
+        "Those are my surveyors by your border, {them}. The armed ones guard the instruments.",
+        "A few towers by the border, {them}. One builds where the ground is good.",
+    ],
     threaten_over_trespass => [
         "Off my land within three minutes, {them}. After that I stop building and start fighting.",
         "Last notice, {them}: clear my ground now, or I clear it for you.",

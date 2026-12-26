@@ -276,6 +276,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Hey! {them}! Your men are on MY land! I see them!",
         "Get your feet off my ground, {them}! I'm watching you!",
     ],
+    excuse_buildup => [
+        "What? Those soldiers? They're... marching! In circles! Stop looking at them, {them}!",
+        "Nothing's going on at your border, {them}! NOTHING! Why do you ask?!",
+    ],
     threaten_over_trespass => [
         "OUT, {them}! Off my land! Three minutes, or I smash you!",
         "Last warning, {them}! Leave my land, or it's war - right now!",

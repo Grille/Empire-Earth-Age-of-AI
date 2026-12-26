@@ -74,6 +74,7 @@ internal int pr_kind(int type) {
     for (int k = 0; k < PR_NK; k++) if (g_ut[PR_KINDS[k]] >= 0 && g_ut[PR_KINDS[k]] == type) return k;
     return -1;
 }
+internal int sch_gathers(unsigned idx, int r);   // scheme.c
 internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
     static int want[PR_T], have[PR_T], fre[PR_T], sh[PR_T], hard[PR_T], wgt[PR_T];
     static uint8_t dist[PR_T], np[PR_T][PR_NK], anc[PR_T];
@@ -147,6 +148,8 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
         for (int k = 0; k < PR_NK; k++) any += np[r][k];
         z->hubs += any > 0;
     }
+    for (int r = 0; r < n; r++)   // scheme.c THE SCHEME: where it gathers wants twice as much as all the others' wishes
+        if (!g_ter.t[r].water && s->t[r].role != TVR_NONE && sch_gathers(idx, r)) { int w = wsum - wgt[r] > 0 ? 2 * (wsum - wgt[r]) : 1; wsum += w - wgt[r]; wgt[r] = w; }
     z->force = force; z->over = hsum > 1000 ? hsum - 1000 : 0; z->attack = hsum > 1000 ? 1000 : hsum;
     for (int r = 0; r < n; r++) {   // ... the share each should have, the share that stands there
         int h = hsum > 1000 ? hard[r] * 1000 / hsum : hard[r];

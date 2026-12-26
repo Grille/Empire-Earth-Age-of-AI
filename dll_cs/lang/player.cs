@@ -168,6 +168,13 @@ class player
     /// holds it, after A demanded some of it already, and while A has enough of it
     [relation]
     extern int? claim_minutes(player b);
+    /// how long AI A has been preparing a war on B in secret (its deed scheme), its strike of the last minutes too - nothing
+    /// without a scheme
+    [relation]
+    extern int? scheme_minutes(player b);
+    /// minutes since A's last scheme against B was over, called off or struck - nothing when there was none
+    [relation]
+    extern int? scheme_off_minutes(player b);
     /// what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p,
     /// attitude.war) is attitude.war_<role> of p's role, 0 while p has none - or of a row without roles: me.attitude(p,
     /// attitude.bluff). The row is written by its name in the record, no text: one the record has not is a mistake
@@ -233,6 +240,13 @@ class player
     /// I threatened B in the last 10 minutes, or they have nothing to give
     [deed]
     extern bool threaten(player b, bool bluff = false);
+    /// I prepare a war on B, at peace with me, in secret: my soldiers gather on my side of the border, towers and a Barracks
+    /// go up there - my line excuse_buildup once B sees them. Strong enough for what I know of them, I break the peace
+    /// (my line break_peace); on their guard, better thought of, or unable to bring enough I call it off without a word.
+    /// false: as declare_war, a scheme of mine is under way, my last one against B was over less than 15 minutes ago, no
+    /// border by land with a place of theirs I know, they pay me, I am at war with someone no weaker than I am
+    [deed]
+    extern bool scheme(player b);
     /// I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or
     /// my vassal, a threat between us stands
     [deed]

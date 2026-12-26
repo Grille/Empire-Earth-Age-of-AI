@@ -222,6 +222,11 @@ attitude = {
     // claim_war: an unsettled claim of 10 minutes or more also adds to war, above: this share of the claim's number for
     // them. At war with them my soldiers go for the mine first, whatever it is here
     claim_war = 50%,
+    // scheme: where I would end a peace I may prepare it in secret first - the share of such peaces, before any threat: my
+    // army gathers on my side of the border, with towers and a Barracks (excuse_buildup, once they see it), and strikes
+    // when it is strong enough for what I know of them - or I call it off (they are on their guard, or have won me over).
+    // Only over land; the more loyal I am, the less it is my way
+    scheme => 100% - loyalty,
     // threats: where I would end a peace I may say so first - they pay me a tribute, once, or it is war. threaten:
     // the share of such peaces I announce (the rest I end without a word); threat_tribute: what I ask, of the
     // resource they have most of (never more than they have; who has nothing to give gets no warning);
@@ -499,6 +504,12 @@ lines = {
         "Your people are on our land, {them}. We are watching.",
         "{them}, that is our ground you are on. We have noticed.",
     ],
+    // {them}, at peace with us, sees our army gather by their border - for an attack on them we prepare in secret: an excuse
+    // (ai/scheme.c)
+    excuse_buildup => [
+        "Our soldiers by the border, {them}? Exercises. Nothing more.",
+        "Think nothing of our camp by your border, {them}. The ground is good for drill.",
+    ],
     // ... and the trespass has cost them dear and goes on: off our land within three minutes, or war
     threaten_over_trespass => [
         "Get off our land, {them}. You have three minutes - then it is war.",
@@ -687,9 +698,10 @@ would_leave(p) {
 }
 
 // attitude.war, and claim_war for a mine of theirs I have claimed for 10 minutes: a peace ended - announced by a threat
-// first, as often as attitude.threaten says. Where I can't afford the war I only threaten, if I bluff at all. A vassal's war
+// first, as often as attitude.threaten says, or prepared in secret (attitude.scheme). Where I can't afford the war I only threaten, if I bluff at all. A vassal's war
 // is its lord's: not on one whose side is stronger than I am
 end_peace(p) {
+    if me.scheme_minutes(p) != null || (me.scheme_off_minutes(p) ?? 15) < 15 { return }   // my army gathers in secret; or I thought better of it
     if me.same_side(p) || p.income_share(me) > 0 || (p.gave_in_minutes(me) ?? 10) < 10 { return }
     if p.lord != null && p.lord.alive && p.side_strength(me) > me.strength { return }
     let for_the_mine = (me.claim_minutes(p) ?? 0) >= 10 ? me.attitude(p, attitude.claim) * me.attitude(p, attitude.claim_war) : 0
@@ -700,6 +712,7 @@ end_peace(p) {
         return
     }
     if !within_a_minute(often) { return }
+    if chance(min(100%, max(0, me.attitude(p, attitude.scheme)))) && me.scheme(p) { return }
     if chance(min(100%, me.attitude(p, attitude.threaten))) && me.threaten(p, chance(bluff)) { return }
     me.declare_war(p)
 }

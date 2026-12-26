@@ -186,6 +186,9 @@ internal struct tv_st {
     unsigned crowded, crowd_max;  // the log's: passes with more than TV_HOT to judge, the most at once
 } g_tv[PLAYER_SLOTS];
 internal struct st_side g_tv_own, g_tv_foe;
+internal int sch_stands(unsigned idx, int r, ivec2 *p);
+internal int sch_gathering(unsigned idx);
+internal int sch_edge(unsigned idx, ivec2 p);   // scheme.c: a border place towards whom it schemes against
 internal void tv_border_towers(ee_player *pl, unsigned idx, uint32_t now);   // BORDER TOWERS (below)
 // THE SEAS (below): an AI's waters by sea
 struct tv_sea { unsigned ocean; int waters, closed, area, shore, fish, need; };
@@ -727,6 +730,7 @@ internal void tv_border_towers(ee_player *pl, unsigned idx, uint32_t now) {
             }
             if (!edge) continue;
             long dc = ivec2_dist2(iv2(x, y), g_ter.t[r].c);
+            if (sch_edge(idx, iv2(x, y))) dc -= 1000000;   // THE SCHEME: towards them first
             if (dc >= bd) continue;
             int covered = 0;
             for (int k = 0; k < g_bw[idx].ntw && !covered; k++) covered = ivec2_dist2(g_bw[idx].tw[k], iv2(x, y)) <= space * space;

@@ -378,6 +378,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `protest_friendly_fire` | {them} is not at war with you, yet their weapons have just killed several of your soldiers - it may have been a mistake: you protest and tell {them} to hold their fire | {them} | always |  |  |
 | `protest_killed_citizens` | {them} is not at war with you, yet they have just killed citizens of yours, unarmed people - no mistake: you accuse {them} of it and tell them to stop | {them} | always |  |  |
 | `protest_destroyed_building` | {them} is not at war with you, yet they have just destroyed a building of yours - no mistake: you accuse {them} of attacking your towns and tell them to stop | {them} | always |  |  |
+| `excuse_buildup` | you are at peace with {them}, but in secret you prepare a war on them, and they can see your army gather on your side of the border: you give {them} a harmless excuse for it - you never admit what it is for, though a sharp ear may doubt you | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -712,6 +713,8 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.income_share(B)` | the share of what it gathers that A gives B, by a treaty or as its vassal: 25%, 50%, 75% - 0 without one |
 | `A.gave_in_minutes(B)` | minutes since A last gave in to a threat of B's - nothing when it never did |
 | `A.claim_minutes(B)` | how long AI A has claimed a mine of B's (claim) - nothing without a claim, while a deal for that resource holds it, after A demanded some of it already, and while A has enough of it |
+| `A.scheme_minutes(B)` | how long AI A has been preparing a war on B in secret (its deed scheme), its strike of the last minutes too - nothing without a scheme |
+| `A.scheme_off_minutes(B)` | minutes since A's last scheme against B was over, called off or struck - nothing when there was none |
 | `A.attitude(B)` | what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, attitude.war) is attitude.war_&lt;role&gt; of p's role, 0 while p has none - or of a row without roles: me.attitude(p, attitude.bluff). The row is written by its name in the record, no text: one the record has not is a mistake when the file is read |
 | `A.betrayals(B)` | how often A turned on B while they were allied (an alliance of 2 minutes or more: a peace broken at once is war, not betrayal) - (B, minutes): in the last minutes; in they_betray the betrayals before the one it is about |
 | `A.refusals(B)` | how often A refused B's offers of peace or alliance - (B, minutes): in the last minutes |
@@ -732,6 +735,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 |---|---|
 | `me.declare_war(B)` | I go to war with B: on an ally - the alliance betrayed - and on all on its side (my line betray); on my lord - I rebel - the same; at peace with B on B alone (my line break_peace). true: it will be done - towards you, with the language model deciding, a betrayal and a rebellion are put to the model; false: not now - at war with B already, an offer or a threat between us stands, I am another's vassal, not met, fixed teams, a scenario |
 | `me.threaten(B)` | I threaten B, at peace with me: a tribute - or a share of what they gather - or war (attitude's threat_tribute and threat_share, my line threaten; refused, I declare the war - not with bluff true). false: as declare_war, or I threatened B in the last 10 minutes, or they have nothing to give |
+| `me.scheme(B)` | I prepare a war on B, at peace with me, in secret: my soldiers gather on my side of the border, towers and a Barracks go up there - my line excuse_buildup once B sees them. Strong enough for what I know of them, I break the peace (my line break_peace); on their guard, better thought of, or unable to bring enough I call it off without a word. false: as declare_war, a scheme of mine is under way, my last one against B was over less than 15 minutes ago, no border by land with a place of theirs I know, they pay me, I am at war with someone no weaker than I am |
 | `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
 | `me.demand_freedom(B)` | as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after refusals) |
 | `me.offer_alliance(B)` | I offer B an alliance against `against`, whom I am at war with (my line offer_alliance): a computer player answers at once, by its peace_will for me and 15% for the common enemy; you get the offer to accept on the diplomacy screen. false: allied already, B a vassal or the game's own computer player, B allied with `against`, an offer, a proposal or a threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
@@ -1193,6 +1197,16 @@ What a role means for what the AI does is the `attitude` record: a number per de
   it doesn't mean: those run out empty, and the next is believed less. With a `bluff` above 0 the AI also
   threatens where it couldn't afford the war (at war with someone no weaker than itself): those are never meant.
   eeaimod's: `threaten = 100%`, `bluff = 0`.
+- `scheme` - one number, not by role: where the AI would end a peace (`war`, above) it may prepare the war in secret
+  first, without a threat: the share of such peaces (eeaimod's `=> 100% - loyalty`). Two thirds of its army gather on its
+  own side of the border, by the way to the nearest place of theirs it knows, with towers and, far from its other
+  production, a Barracks; soldiers come before its savings while it has too few, and it starts no attack elsewhere. Once
+  they see its soldiers there, or it is two thirds as strong as it wants to be, it says `excuse_buildup`, once. With 1.5
+  times what it knows of them there - 1.2 times once it has got no stronger for 5 minutes - and an army no weaker than
+  theirs, it breaks the peace (line `break_peace`, `me.scheme_minutes(them)` is a number then). It calls it off without a
+  word when that is not enough after 5 minutes without gain, `war` for them has become 0, they pay it, it gave in to a
+  threat of theirs, or it is at war with someone no weaker than itself; then none against them for 15 minutes. Only over
+  land.
 - `common_ally` - one number, not by role: an ally of the AI is allied with a player it is at war with. Nothing
   makes the two make peace: this is what the AI adds to its `peace_score` for that enemy for their ally's sake
   (worked out with them; eeaimod's `=> 10% + 20% * loyalty`), and when both are above 0 with it they make peace -

@@ -1313,6 +1313,7 @@ internal int threat_open(int ai, int j) {   // ai's threat to j stands: unanswer
 }
 internal int threat_may(int ai, int j, uint32_t now) {   // no threat of ai's to j in the last THREAT_AGAIN_MS
     uint32_t last = g_tr_made.last[ai][j];
+    if (sch_on(ai, j)) return 0;   // (it prepares a war on them in secret: ai/scheme.c)
     return !last || now < last || now - last >= THREAT_AGAIN_MS;
 }
 // whom AI ai owes a war: its threat refused, the time to declare still running, no bluff, still at peace (0 no one)

@@ -670,6 +670,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/landclaim.c"     // THE CLAIM ON ANOTHER'S MINE: no mine left to settle, so it wants a neighbour's - said, traded for, demanded
 #include "ai/friendly.c"      // FRIENDLY FIRE: losses to an ally, a lord, a vassal or one at peace protested against
 #include "ai/trespass.c"      // THE TRESPASSER TOLD: soldiers at peace on an AI's ground warned off, then an ultimatum
+#include "ai/scheme.c"        // THE SCHEME: a war on one at peace prepared in secret - army, towers, a Barracks by the border
 #include "ai/deeds.c"         // what an AI does of its own accord: its personality's on_second, and the deeds it asks for there
 #include "ai/research.c"      // research by rank: the Town Center's, University's and Hospital's, the fielded lines', the epoch, the rest
 #include "ai/exits.c"         // the exits: a production building's way out kept clear of the AI's idle units
