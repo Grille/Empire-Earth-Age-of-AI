@@ -1,9 +1,10 @@
-// gather_places.eeai: a right-click on a silo or a mine sends only as many citizens as it has places for, and those
+// gather_places.eeai: a right-click on a silo, a mine or a forage patch sends only as many citizens as it has places for, and those
 // leave the selection (engine/work_places.c, [general] gather_places). `clickwork` sends the mouse's own messages for
 // P1, this PC's player; the places lie towards P2 from P1's home. Its "# work places:" lines should read:
 //   15 s  the citizens and 3 soldiers on a silo with 8 fields: 8 sent, the rest stay selected; clicked again while they
 //         walk: 0 sent, the same stay
 //   25 s  those on the nearest mine: up to 6 sent (fewer where P1's citizens dig already), the rest stay; again: 0 sent
+//   32 s  those on the nearest forage patch the same: up to 6, then 0; the rest on a field farmed already: 0 sent
 //   70 s  the farmers on their silo again: 8 at work there already and out of the selection
 //   80 s  10 citizens on a silo with 5 fields built and 3 not: 8 sent, 2 stay; by 150 s all 8 fields are built and farmed
 // Base ini random_map=Plains,map_scale=medium,ai_count=1,seed=2,game_seed=2,dice_seed=1,start_epoch=5,ai_ignore=1,
@@ -56,6 +57,12 @@ cmd("clickwork mine {home.x} {home.y}")
 cmd("clickwork mine {home.x} {home.y}")
 wait_until(30s)
 report()
+wait_until(32s)
+cmd("clickwork forage {home.x} {home.y}")
+cmd("clickwork forage {home.x} {home.y}")
+cmd("clickwork field {a.x} {a.y}")
+wait_until(35s)
+cmd("clickwork")
 wait_until(70s)
 cmd("clickwork silo {a.x} {a.y} 3")
 wait_until(75s)

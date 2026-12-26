@@ -201,10 +201,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Interface
 
-- **Citizens onto a silo or a mine, only as many as it has work for:** right-clicking a silo (Granary) or a mine with
-  a crowd of citizens sent all of them, and those without a field or a place at the mine stood about beside it. Now only
-  as many go as there are free places (8 fields, 6 miners), the nearest ones, and they leave your selection. The rest stay
-  selected and keep what they were doing, so you can click the next silo or mine, and the next, until nobody is
+- **Citizens onto a silo, a mine or a forage patch, only as many as it has work for:** right-clicking one with a crowd of
+  citizens sent all of them, and those without a field or a place stood about beside it. Now only as many go as there are
+  free places (8 fields at a silo, 6 at a mine or a forage patch), the nearest ones, and they leave your selection. The
+  rest stay selected and keep what they were doing, so you can click the next one, and the next, until nobody is
   left. Citizens still walking there count too. `gather_places = 0` in ageofai.ini brings back the original.
 - **Double right-click sends everyone straight there:** sometimes a formation is more in the way than a help. A second
   right-click on the same point within 0.4 seconds now sends every selected unit there without one: no march and no
