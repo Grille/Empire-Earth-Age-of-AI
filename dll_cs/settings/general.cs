@@ -273,6 +273,11 @@ class general
         /// always does). 0 = the game's: it turns to face the way from where it stands to the point
         [commented("1"), vanilla(false)]
         bool formation_keep_facing = false;
+        /// Formation double click (with formations): a second right-click on the same point within 0.4 seconds sends every
+        /// selected unit straight there instead - no formation and no march, each by its own route at its own speed, and
+        /// they stand close together round the point. 0 = a second click is the same order again
+        [commented("0"), vanilla(false)]
+        bool formation_double_click = true;
         /// Formation wheel (with formation follow), in tiles: a formation turns as it stands - told to form where it stands
         /// facing another way, to face another way at its goal, or a shift-queued turn - when the turn moves its outermost
         /// unit no further than this; turned further it forms anew, each unit to the nearest place. A squad of six wheels

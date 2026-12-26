@@ -137,8 +137,10 @@ internal void fo_place_row(int *idx, int k, float y, float dx) {
 }
 
 // lines and wedges: rows front to back (y 0, then negative), each filled to its width - a line's at least as wide as
-// the game's own front row of `front` units (its 5 columns: 3 tanks side by side, not 2 and 1 behind)
-internal void fo_rows(int *idx, int n, int kind, int front) {
+// the game's own front row of `front` units (its 5 columns: 3 tanks side by side, not 2 and 1 behind); a line `aspect`
+// times as wide as deep (fo_aspect: its kind's)
+internal float fo_aspect(int kind) { return kind < FORMATION_DEEP_WEDGE ? FO_ASPECT[kind] : 0; }   // a kind's own (a wedge has none)
+internal void fo_rows(int *idx, int n, int kind, int front, float aspect) {
     fo_sort_by(idx, n, 0);
     // bands of one rank and like size (within FO_BAND of the band's largest), each in rows of its own - a row is as
     // deep as its largest unit, so tanks among infantry spaced every row out; the ranks front to back, a rank's bands
@@ -166,7 +168,7 @@ internal void fo_rows(int *idx, int n, int kind, int front) {
     for (int i = 0; i < n; i++) { float w = g_fo[idx[i]].w; area += w * w; wmean += w; if (w > wmax) wmax = w; }
     wmean /= (float)n;
     int wedge = kind == FORMATION_DEEP_WEDGE || kind == FORMATION_SHALLOW_WEDGE;
-    float width = wedge ? 0 : sqrtf(area * FO_ASPECT[kind]);
+    float width = wedge ? 0 : sqrtf(area * aspect);
     if (!wedge && width < wmean * (float)front) width = wmean * (float)front;
     if (width < wmax) width = wmax;
     float y = 0, prev = 0;
@@ -275,11 +277,67 @@ internal int g_fo_kind;                 // the layout's formation kind (the butt
 internal vec2 g_fo_way;                 // the way the march being laid out sets out along: its route's first leg (sr_first_leg), else the way to the point
 internal unsigned g_fo_queued_n;        // group moves laid out from the units' last queued points
 
+// EVERYONE TO THE POINT (`formation_double_click`; the player, 2026-12-26: "sometimes the formations do more harm
+// than good, how about double click just sends every selected unit to the clicked point?"): a second right-click
+// within FO_RALLY_MS and FO_RALLY_TILES of the one before - not a drag, not shift-queued - is sent as a move whose
+// facing is FO_RALLY_FACING, no angle a drag gives (-pi .. pi). The mark travels in the message, so every PC of a
+// multiplayer game lays the move out the same. It is put in at the server's send (fo_srv_send): the moves this PC's
+// view sends go through it - the mod's own, the AIs' and the tests', are carried out without - and a host passing
+// on another PC's goes by that sender. Carried out (hook_path_execute) the game sees a click, and
+// hook_formation_slots lays the group out as a block round the point, as wide as deep, spaced as a short line,
+// fitted to the ground there (fo_spots_fit), and nobody marches: every unit takes its own route at its own speed,
+// as a circle's do, the block sorted out at the end as theirs (ff_in_place). Its rows by the units' speed, the
+// fastest furthest in: they are there first, and the slower stop short of them instead of pushing through.
+// Measured (tests/probes/form_rally.eeai, 20 doughboys and 20 dragoons 15-25 tiles to a point among seven houses, 3
+// game_seeds; half the units within a tile of their spots / the last, and how long a unit goes on moving after it
+// reached its spot): each its own size apart, as a circle's, by fo_rank 39.1 s / never (one shut out) and 4-5 s;
+// spaced as a line 39.1 / 53.1 s and 3.6 s; that with the fastest furthest in 36.8 / 50.2 s and 3.3 s. The same
+// order as a formation: 33.1 / 50.8 s and 3.7 s - the march is no slower through a crowd, the double click is for
+// where the formation itself is in the way
+#define FO_RALLY_FACING 100.0f
+#define FO_RALLY_MS 400
+#define FO_RALLY_TILES 1.0f
+internal int g_fo_rally;                    // the move being carried out is one
+internal unsigned g_fo_rallies;
+internal void *g_fo_send_vt[2];             // the server classes whose send is hooked: EEServer, and EEClient on a PC that joined a game
+internal server_send_fn g_fo_send_next[2];
+internal void __thiscall fo_srv_send(ee_server *srv, ee_msg *msg, int to) {
+    static struct fo_click { uint32_t at; float x, y; int any; } last[PLAYER_SLOTS];   // each sender's last move to the ground
+    if (msg_is_path_to(msg) && g_set.formation_double_click) {
+        ee_path_msg *m = (ee_path_msg *)msg;
+        struct fo_click *l = &last[pslot(path_msg_get_from(m))];
+        uint32_t now = os_ticks();
+        float x = path_msg_get_x(m), y = path_msg_get_y(m);
+        if (path_msg_get_queued(m) || path_msg_get_together(m)) l->any = 0;   // one point of several, a drag's facing: orders of their own
+        else {
+            if (l->any && now - l->at <= FO_RALLY_MS && fabsf(x - l->x) <= FO_RALLY_TILES && fabsf(y - l->y) <= FO_RALLY_TILES) path_msg_set_facing(m, FO_RALLY_FACING);
+            l->any = 1; l->at = now; l->x = x; l->y = y;   // (a third click goes on from the second)
+        }
+    }
+    void *vt = *(void **)srv;
+    g_fo_send_next[g_fo_send_vt[1] == vt](srv, msg, to);
+}
+// the live server's send hooked, once for its class (a game's start, and every move carried out: the server is there then)
+internal void fo_send_hook(void) {
+    ee_server *srv = g_fo_on && g_set.formation_double_click ? game_server() : NULL;
+    if (!srv) return;
+    void *vt = *(void **)srv;
+    int i = g_fo_send_vt[0] && g_fo_send_vt[0] != vt;
+    if (g_fo_send_vt[i]) return;   // this class's is (i 1: a third class there is none)
+    g_fo_send_next[i] = server_send_now(srv);   // before the hook is in: the view's thread may send at once
+    g_fo_send_vt[i] = vt;
+    if (!patch_server_send(srv, fo_srv_send)) g_fo_send_vt[i] = NULL;
+    if (g_log) fprintf(g_log, "# formation: double click: the server's send hooked (%s)\n", g_fo_send_vt[i] ? "ok" : "FAILED");
+}
+
 // the move (EEMPathTo's Execute, the formation's slots laid out within it): whether it is queued - then the formation is
 // laid out from where each unit's last order leaves it, not where it stands
 internal int g_fo_forced = 1;   // the move's forced flag (0: an attack-move) - for the log line
 internal void fo_unmarch(ee_unit *u);
 internal void __thiscall hook_path_execute(ee_path_msg *msg) {
+    fo_send_hook();
+    int rally = path_msg_get_facing(msg) == FO_RALLY_FACING;   // EVERYONE TO THE POINT
+    if (rally) path_msg_set_facing(msg, 0);   // the game's: a click
     ee_player *pl = game_player((uint8_t)path_msg_get_from(msg));
     void *grp = pl ? player_get_selected_group(pl) : NULL;   // the units it moves: the sender's selection, as a stop's
     unsigned n = grp ? group_count(grp) : 0;
@@ -287,9 +345,12 @@ internal void __thiscall hook_path_execute(ee_path_msg *msg) {
     g_fo_queued = path_msg_get_queued(msg);
     g_fo_forced = path_msg_get_goal_30(msg);
     g_fo_dragged = path_msg_get_together(msg);
+    g_fo_rally = rally && !g_fo_queued;
     path_msg_execute(msg);
+    if (rally) path_msg_set_facing(msg, FO_RALLY_FACING);   // as it came (a message is the game's to carry out again)
     g_fo_queued = 0;
     g_fo_dragged = 0;
+    g_fo_rally = 0;
 }
 
 // `formation_march`: the group marches at its slowest unit's speed. The group's together flag set makes every member's
@@ -3008,6 +3069,7 @@ internal void ff_turn(ee_unit *u, const float *left, float *rate, float *heading
 internal float __thiscall hook_ff_speed(void *model, ee_unit *u, float dist, float angle) { return ff_speed(u, physics_model_speed_step(model, u, dist, angle), angle); }
 
 internal void groupmove_new_game(void) {
+    fo_send_hook();
     memset(g_ff, 0, sizeof g_ff);
     memset(g_ff_rec_n, 0, sizeof g_ff_rec_n);
     g_ff_ticked = ~0u;
@@ -3197,6 +3259,9 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     int n = formation_slot_count(slots), kind = g_set.formation_kind >= 0 ? g_set.formation_kind : formation_get_kind(f);   // (tests: a kind's layout without its button)
     for (int i = 0; i < n; i++) fo_unmarch(fslot_get_unit(formation_slot(slots, i)));   // the units of the new group
     if (!g_fo_on || n < 2 || n > FO_MAX || kind < 0 || kind > FORMATION_OUTWARD_CIRCLE) return;
+    int rally = g_fo_rally;   // EVERYONE TO THE POINT: a block round it whatever the button says, its rows and spacing a short line's
+    if (rally) kind = FORMATION_SHORT_LINE;
+    float pad = FO_PAD[kind], aspect = rally ? 1.0f : fo_aspect(kind);
     vec3 c3 = formation_get_center(f);
     vec2 c = v2(c3.x, c3.y), mean = v2(0, 0), now = v2(0, 0);   // now: where they stand
     int from_last = 0;
@@ -3211,8 +3276,8 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         if (last && goal_is_location(last)) { p = goal_target(last, u->u); from_last++; }   // queued: from its last order's point
         u->p = u->from = v2(p.x, p.y);
         float s = unit_get_size(u->u);
-        u->w = (s < FO_MIN_SIZE ? FO_MIN_SIZE : s) * FO_PAD[kind];
-        u->rank = fo_rank(u->u);
+        u->w = (s < FO_MIN_SIZE ? FO_MIN_SIZE : s) * pad;
+        u->rank = rally ? -(int)(unit_speed(u->u) * 100.0f) : fo_rank(u->u);   // everyone to the point: the fastest furthest in - they are there first, the others stop short of them
         mean = vec2_add(mean, u->p);
         g_fo_order[i] = i;
     }
@@ -3253,6 +3318,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     float most = -1e30f;
     for (int i = 0; i < n; i++) { float d = vec2_dot(game_at[i], fwd); if (d > most) most = d; }
     for (int i = 0; i < n; i++) if (vec2_dot(game_at[i], fwd) > most - 0.3f) front++;
+    if (rally) front = 0;   // no front row to be as wide as the game's
     float tl = vec2_len(to);
     if (facing == 0) fwd = tl > 0.5f ? vec2_scale(to, 1.0f / tl) : v2(0, 1);
     if (reface) {   // the units' facing on arrival: the drag's angle of the new way, atan2(-x, y)
@@ -3274,7 +3340,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     if (!circle) {   // the rows in the facing's frame, as a re-form in place lays them (the places are laid out again below)
         vec2 m = v2(0, 0);
         for (int i = 0; i < n; i++) { vec2 d = vec2_sub(g_fo[i].p, mean); g_fo[i].along = vec2_dot(d, fwd); g_fo[i].across = vec2_dot(d, right); }
-        fo_rows(g_fo_order, n, kind, front);
+        fo_rows(g_fo_order, n, kind, front, aspect);
         for (int i = 0; i < n; i++) { m = vec2_add(m, g_fo[i].at); g_fo_order[i] = i; }
         m = vec2_scale(m, 1.0f / (float)n);
         for (int i = 0; i < n; i++) { float d = vec2_len(vec2_sub(g_fo[i].at, m)); if (d > spread) spread = d; }
@@ -3288,7 +3354,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     // game's own walk (tests/probes/form_turn.eeai). The formation's size as laid out here, not the group's spread where
     // it stands (a few stragglers 15 tiles ahead made a 35-tile move "in place") nor the game's own slots (its grid is
     // twice as wide). A circle never marches (below)
-    int in_place = gl < 2 * spread;
+    int in_place = rally || gl < 2 * spread;   // (everyone to the point: no march either, from however far)
     // the formation they stand in, fitted to them in its frame as it stands (A RE-FORM FITS, fo_fit) and turned as a whole
     // when the turn moves its outermost unit no further
     // than formation_wheel (ff_wheels, as a queued move goes on in the same formation) - turned further it is laid out
@@ -3298,7 +3364,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     // face the way to the point (a click in the game's view comes as a drag facing that way: one within FO_CLICK of it
     // is a click here, a real drag never; the player, 2026-11-02: the turn is the game's and intended, the keeping "worth saving as a
     // setting")
-    int same = in_place && !g_fo_queued && !circle && g_ff_on ? ff_same_group(n) : -1;
+    int same = in_place && !g_fo_queued && !circle && !rally && g_ff_on ? ff_same_group(n) : -1;
     if (same >= 0 && g_ff[same].kind != kind) same = -1;   // another button: its layout (the player, 2026-11-03: "selecting the formation buttons no longer works, they are stuck in the one they loaded with" - the offsets kept were the old kind's)
     if (same >= 0 && g_set.formation_keep_facing && clicked) {
         fwd = g_ff[same].fwd;
@@ -3349,7 +3415,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
                 g_fo[i].along = vec2_dot(d, wf);
                 g_fo[i].across = vec2_dot(d, wr);
             }
-            fo_rows(g_fo_order, n, kind, front);
+            fo_rows(g_fo_order, n, kind, front, aspect);
             for (int i = 0; i < n; i++) { g_fo_march[i] = g_fo[i].at; g_fo_order[i] = i; }
         }
         g_fo_has_march = 1;
@@ -3366,14 +3432,16 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         g_fo[i].across = vec2_dot(d, pr);
         g_fo[i].p = vec2_sub(g_fo[i].p, c);   // the circles' angles: around the point
     }
-    if (circle) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, kind, front);
+    if (circle) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, kind, front, aspect);
     // A RE-FORM FITS (fo_fit): a re-form in place fitted to where the units stand; one that corrects at most a tenth of
     // its units by more than FO_FIT_STANDS moves as it stands (a march, ff_in_place: the strays steer to their places on
     // the way), else each unit takes its own way to its place
-    if (in_place && !circle && fo_fit(n) * 10 > n) same = -1;
+    if (in_place && !circle && !rally && fo_fit(n) * 10 > n) same = -1;
     for (int i = 0; i < n && rear_first; i++) g_fo_march[i] = vec2_scale(g_fo[i].at, -1);   // REAR RANK FIRST: the way is the facing's opposite, its right the facing's left
-    // the front row (a wedge's tip) on the clicked point, as the game's: the mouse gives the front line; a circle around it
+    // the front row (a wedge's tip) on the clicked point, as the game's: the mouse gives the front line; a circle around
+    // it, and everyone sent to the point: the block's middle on it
     vec2 mid = v2(0, 0);
+    for (int i = 0; i < n && rally; i++) if (g_fo[i].at.y * 0.5f < mid.y) mid.y = g_fo[i].at.y * 0.5f;
     // each unit's spot, and the slots moved there (the game pairs units with them by these points)
     for (int i = 0; i < n; i++) {
         struct fo_unit *u = &g_fo[i];
@@ -3398,7 +3466,7 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
         p.y = g_fo[i].at.y;
         fslot_set_pos(s, p);
     }
-    int fitted = fo_spots_fit(n, c, fwd, circle);   // (after the game's pairing read the slots as laid out: the units keep their spots' order)
+    int fitted = fo_spots_fit(n, c, fwd, circle || rally);   // (after the game's pairing read the slots as laid out: the units keep their spots' order)
     for (int i = 0; fitted && i < n; i++) {
         void *s = formation_slot(slots, i);
         vec3 p = fslot_get_pos(s);
@@ -3416,6 +3484,8 @@ internal void __thiscall hook_formation_slots(void *f, void *group, void *slots)
     // a circle takes its places by the units' own routes, as the game's own (one ring round the point: 109 units a
     // ring of 19 tiles, marched as a formation 38 tiles wide it was narrowed for the terrain and still forming at 150 s)
     if (g_ff_on) { ff_start(group, n, c, fwd, right, g_fo_queued, arc); if (in_place || circle) ff_in_place(same >= 0); }
+    if (rally) g_fo_rallies++;
+    if (rally && g_log) fprintf(g_log, "# formation: a double click: everyone to the point, no formation (the %u.)\n", g_fo_rallies);
     // a line a move (the player's games: what a reported layout or march did)
     if (g_log) fprintf(g_log, "# formation: %d units, kind %d, %s%d from their last order%s, from %.1f,%.1f to %.1f,%.1f facing %.2f,%.2f (%s), %.1f tiles (the formation's radius %.1f), %s%d marches%s%s\n",
                        n, kind, g_fo_queued ? "queued, " : "", from_last, reface ? " (the click's facing turned to their way)" : "", mean.x, mean.y, c.x, c.y, fwd.x, fwd.y, facing == 0 ? "click" : "drag", gl, spread, same >= 0 ? "in place as it stands, " : in_place ? "in place, " : "", g_ff_on ? g_ff_count : 0, g_fo_forced ? "" : ", an attack-move", g_ff_on ? g_ff_no_march : "");
@@ -3450,7 +3520,7 @@ internal void *__thiscall hook_slot_goal(ee_goal *g, float *pt, uint32_t a, uint
             }
             break;
         }
-    if (g_fo_group && g_set.formation_march && !g_ff_on) fo_march(g_fo_group);
+    if (g_fo_group && g_set.formation_march && !g_ff_on && !g_fo_rally) fo_march(g_fo_group);
     g_fo_group = NULL;
     return goal_move_at(g, pt, a, b, c, facing, e, f);
 }

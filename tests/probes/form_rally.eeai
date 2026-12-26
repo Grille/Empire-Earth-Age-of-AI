@@ -1,0 +1,24 @@
+// Everyone to the point (formation_double_click, groupmove.c): form_houses.eeai's 40 doughboys and seven houses, the
+// same order given as a double click's (`fmove go`'s facing 999: the mark the second click's message carries) - a
+// block round the clicked point 30,44 instead of the formation behind it, nobody marching: each unit its own route at
+// its own speed. `fmove watch` and `fmove sum` time it (the first in, the last), `fmove march 1` writes the spots
+// (scripts/results/form_spots.py). The same order as a formation's: form_houses.eeai.
+wait_until(0.1min)
+spawn(1, unit.b_house, 31, 43, 1)
+spawn(1, unit.b_house, 31, 45, 1)
+spawn(1, unit.b_house, 32, 44, 1)
+spawn(1, unit.b_house, 32, 41, 1)
+spawn(1, unit.b_house, 32, 47, 1)
+spawn(1, unit.b_house, 33, 43, 1)
+spawn(1, unit.b_house, 33, 45, 1)
+spawn(1, unit.inf10_doughboy, 45, 44, 20)
+spawn(1, unit.cav09_dragoon_gun, 45, 40, 20)
+wait_until(0.4min)
+cmd("fmove watch 1")
+cmd("fmove go 1 45 42 9 30 44 0 999")
+wait(2s)
+cmd("fmove march 1")
+wait_until(1.6min)
+cmd("fmove march 1")
+cmd("fmove sum")
+cmd("fmove watch 0")

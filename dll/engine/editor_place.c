@@ -136,7 +136,7 @@ internal void ep_form_spots(int kind, int rows, int columns, float w, float step
             f->p = v2(cosf(TWO_PI * (float)i / (float)n), sinf(TWO_PI * (float)i / (float)n));   // a circle's order round it
             g_fo_order[i] = i;
         }
-        if (kind >= FORMATION_INWARD_CIRCLE) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, kind, columns);
+        if (kind >= FORMATION_INWARD_CIRCLE) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, kind, columns, fo_aspect(kind));
         for (int i = 0; i < n; i++) {
             at[i] = g_fo[i].at;
             float out = at[i].x * at[i].x + at[i].y * at[i].y > 1e-6f ? atan2f(-at[i].x, at[i].y) : 0;   // the heading away from the middle

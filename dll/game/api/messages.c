@@ -42,6 +42,8 @@ internal inline void path_msg_make(ee_path_msg *msg, int from, float x, float y,
 }
 // the move forced (1, a plain move) or not (0: an attack-move - the goal's +0x30)
 internal inline void path_msg_set_forced(ee_path_msg *msg, int forced) { FIELD(msg, of_path_msg_goal_30, uint8_t) = (uint8_t)forced; }
+// is it a move (the server's send sees every kind of message)
+internal inline int msg_is_path_to(const ee_msg *msg) { return msg && *(const uintptr_t *)msg == vt_eem_path_to; }
 // the right-click's orders on a unit (0x18 bytes, made in zeroed memory as path_msg_make, carried out through their
 // vtables: msg_execute): an attack (EEMAttackUnit), a gathering (EEMGatherResource), a repair (EEMRepairUnit) - the
 // target's id, queued (shift); a load into a transport or a building (EEMLoadTransport: load_msg_make, unit -1)
@@ -293,6 +295,8 @@ internal inline int msg_changes_nothing(const ee_msg *m) {
 // the lockstep server's send (its vtable slot 6, on the live object: EEServer or EEClient) - the slot's previous
 // function, NULL when not patched; two hooks chain (the second calls the first)
 typedef void (__thiscall *server_send_fn)(ee_server *net, ee_msg *msg, int to);
+// the send in the slot now: a hook's next, known before the hook is put in (another thread may send at once)
+internal inline server_send_fn server_send_now(ee_server *net) { return (server_send_fn)((void **)*(void ***)net)[value_messages_slot_server_send]; }
 internal inline server_send_fn patch_server_send(ee_server *net, server_send_fn h) {
     void **slot = &((void **)*(void ***)net)[value_messages_slot_server_send];
     DWORD old;

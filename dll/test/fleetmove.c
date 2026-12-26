@@ -288,7 +288,7 @@ internal void cmd_fmove(char *out, const char *args) {
     g_fm_tx = strchr(stx, '.') ? (float)atof(stx) : (float)tx + 0.5f;
     g_fm_ty = strchr(sty, '.') ? (float)atof(sty) : (float)ty + 0.5f;
     path_msg_make((ee_path_msg *)mem, msg_as_begin(pl), g_fm_tx, g_fm_ty, together, 0);
-    path_msg_set_facing((ee_path_msg *)mem, facing * 0.01745329f);
+    path_msg_set_facing((ee_path_msg *)mem, facing == 999 ? FO_RALLY_FACING : facing * 0.01745329f);   // 999: the double click's mark (groupmove.c EVERYONE TO THE POINT)
     if (attack) path_msg_set_forced((ee_path_msg *)mem, 0);   // attack 1: an attack-move (the goal not forced: the units take on enemies they spot)
     msg_execute((ee_msg *)mem);
     msg_as_end(pl);

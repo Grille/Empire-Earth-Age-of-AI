@@ -376,6 +376,10 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   the point: the facing of a move the game's view doesn't mark as a real drag counts as a click when within 10
   degrees of that way; a real drag's facing always wins, however near the way it points - the game marks it in the
   move's message, its together flag, the same on every PC).
+  A second right-click on the same point within 0.4 seconds (`formation_double_click=1`) sends everyone straight
+  there instead: no formation and no march, each unit by its own route at its own speed to a place in a block round
+  the point, the fastest furthest in. The second click's message carries the mark (a facing no drag gives), so every
+  PC of a multiplayer game lays it out the same; a single click, a drag and shift-queued points are untouched.
   A march goes on after a load: a saved game, a scenario played with orders given in the editor, the editor's Test
   after the scenario was read back - the units kept their orders, but the march is the mod's own and wasn't saved, and
   each unit walked to its spot on its own. Now the units whose orders are one group move's (one player's, one facing,

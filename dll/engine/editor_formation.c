@@ -75,7 +75,7 @@ internal void ef_lay(float angle) {
         f->p = v2(vec2_dot(r, right), vec2_dot(r, fwd));
         g_fo_order[i] = i;
     }
-    if (circle) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, g_ef_kind, EF_FRONT);
+    if (circle) fo_rings(g_fo_order, n); else fo_rows(g_fo_order, n, g_ef_kind, EF_FRONT, fo_aspect(g_ef_kind));
     for (int i = 0; i < n; i++) {
         const struct ef_unit *e = &g_ef[i];
         vec2 a = g_fo[i].at, off = vec2_add(vec2_scale(right, a.x), vec2_scale(fwd, a.y)), s = vec2_add(c, off);

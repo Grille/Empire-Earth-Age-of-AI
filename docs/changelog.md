@@ -188,6 +188,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   and the women as two kinds, each with its own number, though they are one unit. Now they are one card with all
   of them counted, and a click on it keeps (left) or drops (right) all of them.
 
+### Interface
+
+- **Double right-click sends everyone straight there:** sometimes a formation is more in the way than a help. A second
+  right-click on the same point within 0.4 seconds now sends every selected unit there without one: no march and no
+  waiting for each other, each unit takes its own route at its own speed, and they end in a block round the point,
+  the fastest furthest in. A single click, a drag and shift-clicks are formations as before.
+  `formation_double_click = 0` in ageofai.ini turns it off.
+
 ### For modders (.eeai files)
 
 - **Long unit names work in scripts:** a dotted name such as `unit.a_helicopterxprt12_chinook_transport_12` was cut
