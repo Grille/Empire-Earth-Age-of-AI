@@ -182,6 +182,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   further forward than the formation's front row, and they stand as close as the rest of the formation, beside and
   behind it.
 
+- **Male and female citizens share one card:** with citizens selected, the cards at the bottom left showed the men
+  and the women as two kinds, each with its own number, though they are one unit. Now they are one card with all
+  of them counted, and a click on it keeps (left) or drops (right) all of them.
+
 ### For modders (.eeai files)
 
 - **Long unit names work in scripts:** a dotted name such as `unit.a_helicopterxprt12_chinook_transport_12` was cut

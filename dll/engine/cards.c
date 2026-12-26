@@ -11,6 +11,9 @@
 //   as the control-click sends for a kind; shift and control change nothing then: the game's shift-drag over the
 //   cards would add the units at the cards' places in the selection, not theirs). The units inside one selected
 //   transport or building (refresh's inside) stay a card each - a click lets that one out.
+// - a kind is a unit type, but male and female citizens are one: the game makes either at random from one button, and
+//   two cards for them halved the citizens' number (the player, 2026-12-26: "male and female citezens should colapse
+//   into a single card"). The card shows the first one's picture.
 // The folded cards (g_cards) are the bar's on this PC - one bar, the main game screen's; the selection they were
 // folded from is read again at a click, so a unit gone since is not sent.
 #define CARDS_MAX 64       // kinds folded: a selection of more kinds keeps a card a unit
@@ -18,7 +21,7 @@
 internal struct {
     icon_bar_refresh_fn refresh;
     int n;                       // the cards as folded by the last refresh; 0 not folded (off, inside, nothing selected)
-    int kind[CARDS_MAX];         // a card's kind (its unit type's id)
+    int kind[CARDS_MAX];         // a card's kind (cards_kind: its unit type's id)
     int count[CARDS_MAX];        // its units
     ee_text *text[CARDS_MAX];    // its number, made when first drawn
     int shown[CARDS_MAX];        // the number in it
@@ -36,6 +39,11 @@ internal struct {
 internal void *cards_group(void) {
     ee_player *pl = local_player();
     return pl ? player_get_ui_group(pl) : NULL;
+}
+// a unit's kind on the cards: its type's id, a female citizen's the citizen's
+internal int cards_kind(const ee_unit *u) {
+    int t = unit_type_id(u);
+    return t >= 0 && t == UT(FEMALE_CITIZEN) ? UT(CITIZEN) : t;
 }
 internal int cards_find(int k, int kind) {
     int c = 0;
@@ -55,7 +63,7 @@ internal void __thiscall cards_refresh(ee_icon_bar *bar) {
         return;
     int k = 0;   // the kinds first: more than CARDS_MAX leaves the cards as they are
     for (unsigned i = 0; i < n; i++) {
-        int kind = unit_type_id(group_get(grp, i)), c = cards_find(k, kind);
+        int kind = cards_kind(group_get(grp, i)), c = cards_find(k, kind);
         if (c < k) continue;
         if (k == CARDS_MAX) return;
         g_cards.kind[k++] = kind;
@@ -63,7 +71,7 @@ internal void __thiscall cards_refresh(ee_icon_bar *bar) {
     float sum[CARDS_MAX] = { 0 };
     memset(g_cards.count, 0, sizeof g_cards.count);
     for (unsigned i = 0; i < n; i++) {   // a card's place is never after its first unit's: folded in place
-        int c = cards_find(k, unit_type_id(group_get(grp, i)));
+        int c = cards_find(k, cards_kind(group_get(grp, i)));
         if (!g_cards.count[c]) icon[c] = icon[i];
         g_cards.count[c]++;
         sum[c] += hp[i];
@@ -192,7 +200,7 @@ internal int cards_select(int kind, int keep) {
     if (!ids) return 0;
     for (unsigned i = 0; i < n; i++) {
         ee_unit *u = group_get(grp, i);
-        if (u && (unit_type_id(u) == kind) == keep) ids[m++] = (uint32_t)unit_get_serial(u);
+        if (u && (cards_kind(u) == kind) == keep) ids[m++] = (uint32_t)unit_get_serial(u);
     }
     int sent = (m || !keep) && select_these_send(ids, m);
     free(ids);
