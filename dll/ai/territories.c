@@ -1216,6 +1216,11 @@ internal int tv_own_ground(unsigned idx, unsigned r) {   // diplo.c TRESPASS: a 
     struct tv_st *s = &g_tv[pslot(idx)];
     return s->n && s->version == g_ter.version && r < (unsigned)s->n && !g_ter.t[r].water && s->t[r].role != TVR_NONE && s->t[r].nhold < s->t[r].hold && !s->t[r].ntown;
 }
+internal int tv_built_land(unsigned idx, ivec2 p) {   // diplo.c ITS LAND FULL OF THEM: a land territory AI idx holds and has buildings in
+    struct tv_st *s = &g_tv[pslot(idx)];
+    unsigned r = g_ter.lab && s->n && s->version == g_ter.version ? ter_near(p.x, p.y) : TER_NONE;
+    return r < (unsigned)s->n && !g_ter.t[r].water && s->t[r].role != TVR_NONE && s->t[r].bld > 0;
+}
 internal int tv_neighbours_at(unsigned idx, ivec2 p) {   // build.c: the tile lies on A NEIGHBOUR'S GROUND for AI idx
     struct tv_st *s = &g_tv[pslot(idx)];
     unsigned r = g_ter.lab && s->n && s->version == g_ter.version ? ter_near(p.x, p.y) : TER_NONE;

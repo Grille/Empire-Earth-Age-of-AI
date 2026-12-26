@@ -107,6 +107,10 @@ peace or alliances. With the mod:
 - **Surrender:** an AI that has lost all its citizens and can't train new ones resigns (with a last line),
   instead of leaving its last buildings for you to hunt down (`surrender`, not in scenarios). It gives up to
   whoever destroyed the most of it lately, and doesn't capitulate or take sides in a war once it is beyond saving.
+- **Capitulating in time:** an AI is beaten when an enemy's army stays by its main town, or stands on its built-up land with
+  more soldiers than it has left, and a tenth of its buildings are gone. How many times stronger the enemy must be
+  follows its pride, caution and how it sees that enemy (`attitude.yield_<role>`), and sinks the fewer
+  soldiers it has left against theirs on its land.
 
 ## Personalities and texts
 

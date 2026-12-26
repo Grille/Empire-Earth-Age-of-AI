@@ -50,9 +50,11 @@
 //   the damage.
 //
 // CAPITULATION (with ai_diplomacy, from minute 10, at most every 10 minutes per AI): when the writing is on the wall -
-// the attacker (highest threat) has 5+ soldiers in its base and threat 15+, the AI has lost over 10% of its peak
+// the attacker (highest threat) has 5+ soldiers in its base and threat 15+, or on its built-up land more than it has
+// itself (ITS LAND FULL OF THEM, below), the AI has lost over 10% of its peak
 // buildings, and the attacker's power is at least 1.5 + pride/20 - caution/50 times its own (Khan 5.0x, a cautious
-// AI 2-3x; its allies at war with the attacker count with it: BESIDE ITS ALLIES) - it offers the attacker peace and
+// AI 2-3x; its allies at war with the attacker count with it: BESIDE ITS ALLIES; less the more of its army is gone:
+// WHAT IS LEFT OF ITS ARMY) - it offers the attacker peace and
 // tribute: 20% + caution/4 % + (100 - greed)/4 % of each resource
 // (line capitulate, {tribute} = the total). A human accepts by turning allied: the AI turns allied too, pays (as
 // far as its stock still has it), says they_accept_capitulation and never betrays the player. Until then it fights on -
@@ -160,6 +162,15 @@ internal struct {
     int close_by[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: j's soldiers within 20 tiles of the AI's base
     int bx[PLAYER_SLOTS], by[PLAYER_SLOTS];
 } g_ws;
+// ITS LAND FULL OF THEM (the player 2026-12-26, of Khan Temur: "the ia is dragging it on and lossing way more than it would
+// need too witout a chacne to prevent it"): the 20 tiles round the base point saw nothing of a war lost elsewhere - his
+// base in the north, his southern half taken from minute 150 on, the surrender offered at 183. The same scan counts j's
+// land soldiers in the territories AI ai holds and has buildings in (territories.c tv_built_land), summed as the threat is.
+internal int g_onland[PLAYER_SLOTS][PLAYER_SLOTS], g_land_soldiers[PLAYER_SLOTS];   // [ai][j] this scan; [j] its land soldiers in all
+internal float g_onland_p[PLAYER_SLOTS][PLAYER_SLOTS];
+internal int tv_built_land(unsigned idx, ivec2 p);   // territories.c
+// WHAT IS LEFT OF ITS ARMY against them: its soldiers to a's on its built-up land, 1 with no fewer - capit_need
+internal float army_left(int ai, int a) { return g_onland[ai][a] > g_land_soldiers[ai] ? (float)g_land_soldiers[ai] / (float)g_onland[ai][a] : 1.0f; }
 // the same scan's units and buildings by type (X.count): not saved with the game - g_ws_types_t != g_ws.t after a load,
 // so the first scan runs at once
 internal uint16_t g_ws_types[PLAYER_SLOTS][G_TYPES_N];
@@ -335,10 +346,13 @@ internal void ws_unit(ee_unit *u, void *ctx) {
     if (!is_soldier(td)) return;
     g_ws.soldiers[o]++;
     g_ws.power[o] += (float)unit_get_hp(u);
-    int x = unit_get_x(u), y = unit_get_y(u);
+    int x = unit_get_x(u), y = unit_get_y(u), afoot = unit_on_map(u) && !is_ship_or_air(td);
+    g_land_soldiers[o] += afoot;
     for (int a = 1; a < PLAYER_SLOTS; a++) {
         void *pa = g_players[a];
-        if (!pa || a == o || g_ws.bx[a] == -10000 || !stance_of(pa, o)) continue;
+        if (!pa || a == o || !stance_of(pa, o)) continue;
+        if (afoot && tv_built_land((unsigned)a, iv2(x, y))) g_onland[a][o]++;
+        if (g_ws.bx[a] == -10000) continue;
         if (ivec2_dist2(iv2(x, y), iv2(g_ws.bx[a], g_ws.by[a])) <= 400) { g_ws.close[a]++; g_ws.close_by[a][o]++; }
     }
 }
@@ -356,13 +370,18 @@ internal void world_scan(uint32_t now) {
         if (build_mgr_has_base(bm)) { g_ws.bx[i] = build_mgr_get_base_x(bm); g_ws.by[i] = build_mgr_get_base_y(bm); }
     }
     memset(g_ws.close_by, 0, sizeof g_ws.close_by);
+    memset(g_onland, 0, sizeof g_onland);
+    memset(g_land_soldiers, 0, sizeof g_land_soldiers);
     memset(g_tresp, 0, sizeof g_tresp);
     memset(g_tresp_s, 0, sizeof g_tresp_s);
     for (int a = 0; a < PLAYER_SLOTS; a++)
         for (int j = 0; j < PLAYER_SLOTS; j++) g_tresp_rel[a][j] = (uint8_t)(a > 0 && j > 0 && a != j && g_players[a] && game_player(j) && relation_of(a, j) == REL_NEUTRAL);   // a: a computer player, j: anyone - a human too
     grid_each(ws_unit, NULL);
     for (int a = 0; a < PLAYER_SLOTS; a++)
-        for (int j = 0; j < PLAYER_SLOTS; j++) g_pressure[a][j] = g_pressure[a][j] * 0.8f + (float)g_ws.close_by[a][j];
+        for (int j = 0; j < PLAYER_SLOTS; j++) {
+            g_pressure[a][j] = g_pressure[a][j] * 0.8f + (float)g_ws.close_by[a][j];
+            g_onland_p[a][j] = g_onland_p[a][j] * 0.8f + (float)g_onland[a][j];
+        }
     for (int i = 1; i < nplayers(); i++) {
         void *p = player_at(i);
         if (!p) continue;
@@ -1716,6 +1735,11 @@ internal float capit_need(ee_player *pl, int ai, int a) {
     if (!regard_attitude(pl, ai, a, "yield", &y)) return need;   // no role for a yet: its traits alone
     if (y <= 0) return CAPIT_NEVER;
     need /= (float)y;
+    // WHAT IS LEFT OF ITS ARMY: beaten by a, the superiority it holds out against sinks with what it has left to put against
+    // them - down to level strength (CAPIT_MIN below) with nothing. Temur, 257 soldiers at minute 145, had 54 at 160 and 9 at 170
+    // against 250 on his land, and still held out for 10 to 1: it was 5 to 1, for his buildings count too. Pride keeps its say
+    // (nor does it take the offer back while it stands because fewer of them happen to be on its land)
+    if (need > 1 && (being_beaten(ai, a) || (g_offer_t[ai][a] && g_offer_kind[ai][a] == 1))) need = 1 + (need - 1) * army_left(ai, a);
     return need < CAPIT_MIN ? CAPIT_MIN : need;
 }
 // BESIDE ITS ALLIES (the player 2026-12-23: "i got in an aliance against another stronger player, took and thei nearly
@@ -1798,9 +1822,9 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
     float share = capit_share(pl);
     g_capit_last[ai] = now ? now : 1;
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min capitulates to P%d (%s): %d resources (%.0f%%), power %.0f vs %.0f "
-                       "(needs %.1f times, its %s), %d of its soldiers at home, buildings %d of %d at the peak\n", ai, now / 60000.0, a,
+                       "(needs %.1f times, its %s), its army %.0f%% of theirs on its land, %d of its soldiers at home, %d on its land, buildings %d of %d at the peak\n", ai, now / 60000.0, a,
                        g_players[a] ? "AI" : "human", total, share * 100, g_ws.power[ai], g_ws.power[a], capit_need(pl, ai, a),
-                       regard_role_key(ai, a), g_ws.close_by[ai][a],
+                       regard_role_key(ai, a), 100 * army_left(ai, a), g_ws.close_by[ai][a], g_onland[ai][a],
                        g_ws.buildings[ai], g_ws.peak[ai]);
     if (mod_ai(a) && llm_ai_deciding() && llm_ai_offer(ai, a, 1, 0)) {   // the model answers: as to a human (below)
         g_offer_t[ai][a] = now ? now : 1;
@@ -2024,19 +2048,23 @@ internal int surrender_instead(ee_player *pl, int ai, uint32_t now) {
     surrender_now(pl, ai);
     return 1;
 }
-internal int being_beaten(int ai, int a) {   // a's army is in ai's base, and stays, and it is losing buildings (treaty.c A SURRENDER too)
-    return g_ws.close_by[ai][a] >= 5 && g_pressure[ai][a] >= 15 && g_ws.peak[ai] >= 5 && g_ws.buildings[ai] * 10 < g_ws.peak[ai] * 9;
+// a's army is in ai's base - or on its built-up land with more than ai has left (ITS LAND FULL OF THEM) -, and stays, and
+// it is losing buildings (treaty.c A SURRENDER too)
+internal int being_beaten(int ai, int a) {
+    int home = g_ws.close_by[ai][a] >= 5 && g_pressure[ai][a] >= 15;
+    int land = g_onland[ai][a] >= 5 && g_onland_p[ai][a] >= 15 && g_onland[ai][a] > g_land_soldiers[ai];
+    return (home || land) && g_ws.peak[ai] >= 5 && g_ws.buildings[ai] * 10 < g_ws.peak[ai] * 9;
 }
 internal void check_capitulation(ee_player *pl, int ai, uint32_t now) {
     if (!g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || now < 600000 || is_vassal(ai)) return;
     if (g_surrender && beyond_saving(pl, ai)) return;   // nothing left to keep: it resigns instead (surrender)
     if (g_capit_last[ai] && now - g_capit_last[ai] < 600000) return;
-    int a = 0;   // the attacker: whose soldiers have been in its base the most lately
+    int a = 0;   // the attacker: whose soldiers have been in its base and on its land the most lately
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
         if (!pj || j == ai || is_out(pj) || !stance_of(pl, j) || !stance_of(pj, ai) || is_vanilla_idx(j) || !have_met(ai, j)) continue;
         if (g_offer_t[ai][j] && (g_offer_kind[ai][j] || mod_ai(j))) continue;   // a standing alliance offer gives way (below)
-        if (!a || g_pressure[ai][j] > g_pressure[ai][a]) a = j;
+        if (!a || g_pressure[ai][j] + g_onland_p[ai][j] > g_pressure[ai][a] + g_onland_p[ai][a]) a = j;
     }
     if (!a || !being_beaten(ai, a)) return;
     if (odds_counted(ai, a, 0) < capit_need(pl, ai, a)) return;   // (BESIDE ITS ALLIES)
@@ -2613,6 +2641,9 @@ internal void diplo_new_game(void) {
     memset(g_no_citizens_since, 0, sizeof g_no_citizens_since);
     memset(g_last_attack, 0, sizeof g_last_attack);
     memset(g_pressure, 0, sizeof g_pressure);
+    memset(g_onland, 0, sizeof g_onland);
+    memset(g_onland_p, 0, sizeof g_onland_p);
+    memset(g_land_soldiers, 0, sizeof g_land_soldiers);
     memset(g_offer_kind, 0, sizeof g_offer_kind);
     memset(g_truce, 0, sizeof g_truce);
     memset(g_offer_vs, 0, sizeof g_offer_vs);

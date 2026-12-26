@@ -24,6 +24,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   resources either way ("no trade with an enemy") unless you added peace. A vassalage ends the war by itself, so it now
   counts as peace there; and peace or an alliance added beside it no longer changes the answer (they used to make it
   more willing).
+- **A beaten computer player gives up in time:** it used to offer its surrender only with the enemy at its main town, or when many
+  times weaker counting all its buildings, and so lost its land town by town for half an hour. Now it also counts as beaten once the enemies
+  on its built-up land outnumber the soldiers it has left, and the more of its army is gone, the less superiority it
+  holds out against. Proud ones still fight on longer.
 - **A vassal rebels only with real backing:** a vassal counted everyone at war with its lord as help for a rebellion -
   even an enemy it hated, against whom it was fighting too, being its lord's vassal. It would rebel, find itself at war
   with both and capitulate a minute later. Now only those it could ally with count. And a computer player no longer
