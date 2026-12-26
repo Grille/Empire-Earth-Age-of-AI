@@ -205,7 +205,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   citizens sent all of them, and those without a field or a place stood about beside it. Now only as many go as there are
   free places (8 fields at a silo, 6 at a mine or a forage patch), the nearest ones, and they leave your selection. The
   rest stay selected and keep what they were doing, so you can click the next one, and the next, until nobody is
-  left. Citizens still walking there count too. `gather_places = 0` in ageofai.ini brings back the original.
+  left. Citizens still walking there count too. The populate button works the same way: only as many go in as the
+  building still lacks for its next tier (a Settlement 5, a Town Center 15; a Capitol takes up to 50). `gather_places = 0` in ageofai.ini brings back the original.
 - **Double right-click sends everyone straight there:** sometimes a formation is more in the way than a help. A second
   right-click on the same point within 0.4 seconds now sends every selected unit there without one: no march and no
   waiting for each other, each unit takes its own route at its own speed, and they end in a block round the point,

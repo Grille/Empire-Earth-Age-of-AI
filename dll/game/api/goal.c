@@ -98,6 +98,13 @@ internal inline int unit_drop_off(ee_unit *u) {
 internal inline int goal_garrison_waits(const ee_goal *g) {
     return goal_is_garrison(g) && garrison_goal_get_pending_first((const ee_garrison_goal *)g) != garrison_goal_get_pending_last((const ee_garrison_goal *)g);
 }
+// whether u is one of those still to come in for the garrison order g (one taking another order leaves the list)
+internal inline int goal_garrison_awaits(const ee_goal *g, const ee_unit *u) {
+    if (!g || !goal_is_garrison(g)) return 0;
+    ee_unit **p = garrison_goal_get_pending_first((const ee_garrison_goal *)g), **e = garrison_goal_get_pending_last((const ee_garrison_goal *)g);
+    while (p && p < e && *p != u) p++;
+    return p && p < e;
+}
 // the memory of a goal the game may free (game_new of its size), then made with its _init
 internal inline void *goal_build_alloc(void) { return game_new(value_goal_size_goal_build); }
 internal inline void *goal_attack_alloc(void) { return game_new(value_goal_size_goal_attack); }

@@ -211,7 +211,9 @@ changes the simulation: in a lockstep game different values make the PCs' games 
   beside it waiting.
   Now only the free places are filled, by the nearest of the selected citizens, and those leave the selection; the rest
   stay selected and keep what they did, ready for the next click. Citizens still on their way count
-  as well (the game counted only those at work, so a second click filled the same places again). `0` = the original.
+  as well (the game counted only those at work, so a second click filled the same places again). The populate button the
+  same: the citizens a building still lacks to be full - its next tier: a Settlement 5, a Town Center 15; a Capitol 50 -
+  go in and leave the selection, where the game sent all. `0` = the original.
 - `[general] transport_split=1` (default): units right-clicked onto a transport - a ship, a helicopter or a land
   transport (cargo truck, staff car, siege tower, Trojan Horse), mixed too, or a fortress. With transports of more
   than one type selected the game's command broke (it tried to load the clicked transport into another one, and

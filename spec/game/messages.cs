@@ -284,6 +284,25 @@ unsafe struct EEMLoadTransport
     extern void execute();
 }
 
+/// the populate message (EEMLoadGarrison, kind 0x7B, 0x1C bytes): the populate button's click on a building of the
+/// player's own that takes citizens in and isn't full (0x658FC2, AoC the same writes at 0x6705EF); its Execute gives the
+/// building the garrison goal (EEUGLoadGarrison) - or adds to the one it has - with the citizens of the sender's selected
+/// group to come, however many, and walks the others of the group to it (engine/work_places.c)
+[@base(typeof(EEMessage)), c_type("ee_garrison_msg"), vtable((ee)0x00828B2C, (aoc)0x0083D828)]
+unsafe struct EEMLoadGarrison
+{
+    /// the building's id (its Execute: EEWorld::unit_by_id, both builds)
+    [offset(0x10), found(c)]
+    uint32 holder;
+
+    /// a selected unit's id (the button's click writes it, both builds); its Execute doesn't read it
+    [offset(0x14), found(c)]
+    uint32 unit;
+
+    [address((ee)0x004B8FEF, (aoc)0x004C1722), overrides(typeof(EEMessage))]
+    extern void execute();
+}
+
 /// the attack message (EEMAttackUnit, kind 0x4C, 0x18 bytes): the right-click's on an enemy it may attack
 /// (EEAMouseClick::vf3 0x403CF1); its Execute hands the sender's selected group the attack on the target
 [@base(typeof(EEMessage)), c_type("ee_attack_msg"), vtable((ee)0x00824ED4, (aoc)0x00838F18)]

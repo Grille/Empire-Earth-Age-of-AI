@@ -773,6 +773,64 @@ typedef void (__thiscall *load_msg_execute_fn)(ee_load_msg *);
 internal load_msg_execute_fn fn_load_msg_execute;
 internal inline void load_msg_execute(ee_load_msg *load_msg) { fn_load_msg_execute(load_msg); }
 
+// class EEMLoadGarrison (ee_garrison_msg)
+// the populate message (EEMLoadGarrison, kind 0x7B, 0x1C bytes): the populate button's click on a building of the
+// player's own that takes citizens in and isn't full (0x658FC2, AoC the same writes at 0x6705EF); its Execute gives the
+// building the garrison goal (EEUGLoadGarrison) - or adds to the one it has - with the citizens of the sender's selected
+// group to come, however many, and walks the others of the group to it (engine/work_places.c)
+// EEMessage's, the base's
+// NEMessage's (Low-Level Engine.dll, the base of EEMessage): every constructor sets 1 (the DLL's 0x1000848C, EE's
+// copy 0x404B58), holding it again adds one (NESynchronousServer::SendToAllAndWait, EEServer::vf27 0x4C3839)
+internal inline uint32_t garrison_msg_get_ref_count(const ee_garrison_msg *o) { return *(uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+internal inline void garrison_msg_set_ref_count(ee_garrison_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_msg_ref_count) = v; }
+internal inline uint32_t *garrison_msg_ref_count_at(const ee_garrison_msg *o) { return (uint32_t *)((uint8_t *)o + of_msg_ref_count); }
+// the message's type id (0x4E select, 0x67 load ...)
+internal inline uint8_t garrison_msg_get_kind(const ee_garrison_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_kind); }
+internal inline void garrison_msg_set_kind(ee_garrison_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_kind) = v; }
+internal inline uint8_t *garrison_msg_kind_at(const ee_garrison_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_kind); }
+// NEMessage's: the slot it is for, 0xFF all (the DLL's GetForSpecificSlot / SetForSpecificSlot 0x100084C3 /
+// 0x100084CB; EEServer::vf27 also tests 0xFE); every EE message is built with 0xFF
+internal inline uint8_t garrison_msg_get_for_slot(const ee_garrison_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+internal inline void garrison_msg_set_for_slot(ee_garrison_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_for_slot) = v; }
+internal inline uint8_t *garrison_msg_for_slot_at(const ee_garrison_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_for_slot); }
+// NEMessage's originating slot (GetOriginatingSlot / SetOriginatingSlot): the sender's - every constructor sets
+// 0xFF, the network the sending PC's slot (a message can't name another sender: the chat shows the player of it)
+internal inline int8_t garrison_msg_get_from(const ee_garrison_msg *o) { return *(int8_t *)((uint8_t *)o + of_msg_from); }
+internal inline void garrison_msg_set_from(ee_garrison_msg *o, int8_t v) { *(int8_t *)((uint8_t *)o + of_msg_from) = v; }
+internal inline int8_t *garrison_msg_from_at(const ee_garrison_msg *o) { return (int8_t *)((uint8_t *)o + of_msg_from); }
+// A GUESS (the spec's [guess]): its name and type, from what the code does with it -
+// NEMessage's constructor's fourth byte, the first of the 4-byte wire header (ExportHeader 0x1004D025: +0xB, +8,
+// +9, +0xA); every EE message passes 0 and nothing reads it
+internal inline uint8_t garrison_msg_get_header_flags(const ee_garrison_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+internal inline void garrison_msg_set_header_flags(ee_garrison_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_header_flags) = v; }
+internal inline uint8_t *garrison_msg_header_flags_at(const ee_garrison_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_header_flags); }
+// the order counter, the first payload byte after the header (every message's export and import move it:
+// EEMCheatCode 0x4B4E9E / 0x4B4F35, EEMSelectUnits 0x4BD386 ...): no constructor sets it - EEServer::vf24
+// (0x4C3D90) stamps what this PC sends: a selection (kinds 0x48 .. 0x4B, 0x4E .. 0x50, 0x76, 0x82, 0x84, 0x96)
+// with the PC's counter raised by one (EEServer.order_seq_host_now), any other with the counter as it is. A
+// selection carried out sets its sender's expected counter to it (0x4B18C5); an order whose counter isn't the
+// expected one is not carried out (0x4B1A29: player.unselect_all). A message handed to the server without
+// vf24 (game/api/messages.c select_unit_msg_send) keeps what game_new left there
+internal inline uint8_t garrison_msg_get_order_seq(const ee_garrison_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+internal inline void garrison_msg_set_order_seq(ee_garrison_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_order_seq) = v; }
+internal inline uint8_t *garrison_msg_order_seq_at(const ee_garrison_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_order_seq); }
+// EEMessage(type, flag)'s flag (0x404B58), not serialized: EEMessage::vf1 0x401A2E (NEMessage's
+// GetIsAvailableToSend) sends it while the local player is in the game or this is set (chat, selections: 1)
+internal inline uint8_t garrison_msg_get_sendable_when_out(const ee_garrison_msg *o) { return *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+internal inline void garrison_msg_set_sendable_when_out(ee_garrison_msg *o, uint8_t v) { *(uint8_t *)((uint8_t *)o + of_msg_sendable_when_out) = v; }
+internal inline uint8_t *garrison_msg_sendable_when_out_at(const ee_garrison_msg *o) { return (uint8_t *)((uint8_t *)o + of_msg_sendable_when_out); }
+// the building's id (its Execute: EEWorld::unit_by_id, both builds)
+internal inline uint32_t garrison_msg_get_holder(const ee_garrison_msg *o) { return *(uint32_t *)((uint8_t *)o + of_garrison_msg_holder); }
+internal inline void garrison_msg_set_holder(ee_garrison_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_garrison_msg_holder) = v; }
+internal inline uint32_t *garrison_msg_holder_at(const ee_garrison_msg *o) { return (uint32_t *)((uint8_t *)o + of_garrison_msg_holder); }
+// a selected unit's id (the button's click writes it, both builds); its Execute doesn't read it
+internal inline uint32_t garrison_msg_get_unit(const ee_garrison_msg *o) { return *(uint32_t *)((uint8_t *)o + of_garrison_msg_unit); }
+internal inline void garrison_msg_set_unit(ee_garrison_msg *o, uint32_t v) { *(uint32_t *)((uint8_t *)o + of_garrison_msg_unit) = v; }
+internal inline uint32_t *garrison_msg_unit_at(const ee_garrison_msg *o) { return (uint32_t *)((uint8_t *)o + of_garrison_msg_unit); }
+typedef void (__thiscall *garrison_msg_execute_fn)(ee_garrison_msg *);
+internal garrison_msg_execute_fn fn_garrison_msg_execute;
+internal inline void garrison_msg_execute(ee_garrison_msg *garrison_msg) { fn_garrison_msg_execute(garrison_msg); }
+
 // class EEMAttackUnit (ee_attack_msg)
 // the attack message (EEMAttackUnit, kind 0x4C, 0x18 bytes): the right-click's on an enemy it may attack
 // (EEAMouseClick::vf3 0x403CF1); its Execute hands the sender's selected group the attack on the target
@@ -1971,6 +2029,10 @@ internal int spec_messages_select(int build) {
         of_load_msg_transport = 0x10;
         of_load_msg_unit = 0x14;
         fn_load_msg_execute = (load_msg_execute_fn)0x004B9446;
+        vt_eem_load_garrison = 0x00828B2C;
+        of_garrison_msg_holder = 0x10;
+        of_garrison_msg_unit = 0x14;
+        fn_garrison_msg_execute = (garrison_msg_execute_fn)0x004B8FEF;
         vt_eem_attack_unit = 0x00824ED4;
         of_attack_msg_target = 0x10;
         of_attack_msg_queued = 0x14;
@@ -2152,6 +2214,10 @@ internal int spec_messages_select(int build) {
         of_load_msg_transport = 0x10;
         of_load_msg_unit = 0x14;
         fn_load_msg_execute = (load_msg_execute_fn)0x004C1B79;
+        vt_eem_load_garrison = 0x0083D828;
+        of_garrison_msg_holder = 0x10;
+        of_garrison_msg_unit = 0x14;
+        fn_garrison_msg_execute = (garrison_msg_execute_fn)0x004C1722;
         vt_eem_attack_unit = 0x00838F18;
         of_attack_msg_target = 0x10;
         of_attack_msg_queued = 0x14;
@@ -2310,6 +2376,9 @@ internal int spec_messages_check(void) {
     bad += spec_code((uintptr_t)fn_unselect_msg_execute, "EEMUnselectAllUnits.execute");
     bad += spec_slot(vt_eem_unselect_all_units, slot_msg_execute, (uintptr_t)fn_unselect_msg_execute, "EEMUnselectAllUnits.execute [slot]");
     bad += spec_code((uintptr_t)fn_load_msg_execute, "EEMLoadTransport.execute");
+    bad += spec_vtable(vt_eem_load_garrison, ".?AVEEMLoadGarrison@@", "EEMLoadGarrison [vtable]");
+    bad += spec_code((uintptr_t)fn_garrison_msg_execute, "EEMLoadGarrison.execute");
+    bad += spec_slot(vt_eem_load_garrison, slot_msg_execute, (uintptr_t)fn_garrison_msg_execute, "EEMLoadGarrison.execute [slot]");
     bad += spec_vtable(vt_eem_attack_unit, ".?AVEEMAttackUnit@@", "EEMAttackUnit [vtable]");
     bad += spec_code((uintptr_t)fn_attack_msg_execute, "EEMAttackUnit.execute");
     bad += spec_slot(vt_eem_attack_unit, slot_msg_execute, (uintptr_t)fn_attack_msg_execute, "EEMAttackUnit.execute [slot]");

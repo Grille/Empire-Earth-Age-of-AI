@@ -305,6 +305,18 @@ internal inline ee_farmers_msg *farmers_msg_new(unsigned silo) {
     return m;
 }
 
+// the populate button's on a building (its id), as its click makes it (0x1C bytes, zeroed but for the ids)
+internal inline ee_garrison_msg *garrison_msg_new(unsigned holder, unsigned unit) {
+    ee_garrison_msg *m = (ee_garrison_msg *)game_new(0x1C);
+    if (!m) return NULL;
+    memset(m, 0, 0x1C);
+    msg_construct((ee_msg *)m, 0x7B, 0);
+    *(uintptr_t *)m = vt_eem_load_garrison;
+    garrison_msg_set_holder(m, holder);
+    garrison_msg_set_unit(m, unit);
+    return m;
+}
+
 // a message that changes nothing of the game: a selection (a click's, a box's, shift's, control's, the deselect), a chat line, the
 // speed - the only ones godview lets through from the UI (godmode.c god_srv_send)
 internal inline int msg_changes_nothing(const ee_msg *m) {
@@ -341,7 +353,8 @@ internal inline int patch_msg_resign(resign_msg_execute_fn h) { return patch_vta
 // the load and unload commands (transports.c)
 internal inline int patch_msg_load(load_msg_execute_fn h) { return patch_vtable(data_messages_vt_msg_load, value_messages_slot_msg_execute, (uintptr_t)fn_load_msg_execute, (void *)h); }
 internal inline int patch_msg_unload(unload_msg_execute_fn h) { return patch_vtable(data_messages_vt_msg_unload, value_messages_slot_msg_execute, (uintptr_t)fn_unload_msg_execute, (void *)h); }
-// the gather and silo commands (engine/work_places.c)
+// the gather, silo and populate commands (engine/work_places.c)
+internal inline int patch_msg_garrison(garrison_msg_execute_fn h) { return patch_vtable(vt_eem_load_garrison, value_messages_slot_msg_execute, (uintptr_t)fn_garrison_msg_execute, (void *)h); }
 internal inline int patch_msg_gather(gather_msg_execute_fn h) { return patch_vtable(vt_eem_gather_resource, value_messages_slot_msg_execute, (uintptr_t)fn_gather_msg_execute, (void *)h); }
 internal inline int patch_msg_farmers(farmers_msg_execute_fn h) { return patch_vtable(vt_eem_smart_farmers, value_messages_slot_msg_execute, (uintptr_t)fn_farmers_msg_execute, (void *)h); }
 // the stop and halt commands (groupmove.c: the stopped units leave their formations)

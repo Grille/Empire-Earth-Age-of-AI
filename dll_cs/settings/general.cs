@@ -145,7 +145,8 @@ class general
         bool transport_unload_spread = true;
         /// Citizens right-clicked onto a silo (Granary), a mine or a forage patch: only as many go as it has free places
         /// (8 fields, 6 at a mine or a patch), the nearest ones, and they leave the selection; the others stay selected
-        /// and keep what they did, for the next click. 0 = the original (all go, those without a place stand beside it)
+        /// and keep what they did, for the next click. The populate button the same: as many as the building lacks for its
+        /// next tier (Settlement 5, Town Center 15; a Capitol takes 50). 0 = the original (all go, those without a place stand beside it)
         [vanilla(false)]
         bool gather_places = true;
         /// Citizens sent to build: one that ends its walk a tile off the building site (pushed off it by the others - five

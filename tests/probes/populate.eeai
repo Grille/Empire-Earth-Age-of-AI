@@ -1,0 +1,38 @@
+// populate.eeai: the populate button sends only as many citizens into a building as it lacks for its next tier, and those
+// leave the selection (engine/work_places.c, [general] gather_places). `clickwork populate` sends the button's own message
+// for P1, this PC's player. Its "# work places:" lines should read:
+//   15 s  24 citizens and 3 soldiers on a Settlement: 5 sent, 22 stay selected; again while they walk: 0 sent, 22 stay
+//   45 s  it is a Town Center (5 inside): 10 sent, 12 stay; again: 0 sent
+//   80 s  a Capitol (15 inside): the last 9 citizens sent, the 3 soldiers stay
+// Base ini random_map=Plains,map_scale=medium,ai_count=1,seed=2,game_seed=2,dice_seed=1,start_epoch=5,ai_ignore=1,
+// quit_minutes=2. gather_places=0: the game's command (all stay selected, all go).
+using aoai.game
+
+let p1 = player(1)
+report() {
+    cmd("clickwork")
+    for t in [43, 35, 41] { cmd("objs 1 {t}") }
+    ping("populate: {len(p1.units(unit.citizen)) + len(p1.units(unit.female_citizen))} citizens left")
+}
+
+wait_until(5s)
+let c = vec(60, 46)
+p1.spawn(unit.b_settlement, c, 1)
+p1.spawn(unit.citizen, vec(c.x, c.y + 8), 24)
+p1.spawn(unit.inf10_doughboy, vec(c.x + 8, c.y), 3)
+wait_until(12s)
+report()
+wait_until(15s)
+cmd("clickwork populate {c.x} {c.y} 20")
+cmd("clickwork populate {c.x} {c.y}")
+wait_until(18s)
+report()
+wait_until(45s)
+report()
+cmd("clickwork populate {c.x} {c.y}")
+cmd("clickwork populate {c.x} {c.y}")
+wait_until(80s)
+report()
+cmd("clickwork populate {c.x} {c.y}")
+wait_until(110s)
+report()
