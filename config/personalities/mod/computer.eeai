@@ -41,6 +41,7 @@ steel => by_age("flint", "steel", "steel", "steel")
 bow => by_age("club", "bow", "rifle", "blaster")                 // what a citizen takes up when the enemy comes
 arrows => by_age("stones", "arrows", motorized ? "shells" : "bullets", "bolts")   // shots: "your {arrows} hit my men"
 smiths => by_age("flint cutters", "smiths", "factories", "forges")   // who needs iron and gold
+a_spear => by_age("a spear", "a spear", "a rifle", "a blaster")   // what is handed out when the soldiers are away
 banner => by_age("totem", "banner", "flag", "banner")
 ride => by_age("march", "ride", motorized ? "march" : "ride", "march")   // to go to war: "we {ride} against {them}"
 rides => by_age("marches", "rides", motorized ? "marches" : "rides", "marches")
@@ -546,7 +547,7 @@ lines = {
     // {them}, no enemy of ours, has just killed three soldiers of ours or more: it may have been a mistake - at most
     // every 10 minutes (ai/friendly.c)
     protest_friendly_fire => lord == them ? [
-        "Those were our soldiers, {them}. We fight under your banner - look where you shoot.",
+        "Those were our soldiers, {them}. We fight under your {banner} - look where you shoot.",
         "We serve you, {them}, and your guns fire on us. Tell us it was a mistake.",
     ] : them.lord == me ? [
         "You serve us, {them}, and your guns hit our men. Watch your aim.",
@@ -629,7 +630,7 @@ lines = {
     // ... the same, or else war
     demand_freedom => [
         "We will not serve you any longer, {them}. Set us free, and we stay allies - or it is war.",
-        "Our service ends, {them}: by your word, or by our swords. Choose.",
+        "Our service ends, {them}: by your word, or by our {sword}s. Choose.",
     ],
     they_grant_freedom => [
         "We are free, {them}, by your own word. We will not forget it. Our alliance stands.",

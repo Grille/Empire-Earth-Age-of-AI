@@ -623,13 +623,17 @@ depends on who speaks follows `me.gender` (`lady`, the titles): a brother says t
 Atomic - Modern; `motorized` from Atomic - WWI on: engines and tanks), `future` (Digital to Space) - and none of them in the
 ages between. `by_age(first, old, now, later)` picks one of four texts by it. `mod/computer.eeai` has words made so for every
 personality: `{sword}` is a spear, a sword, a rifle, a blaster; also `{the_sword}`, `{drawn}`, `{sheathed}`,
-`{swords_down}`, `{steel}`, `{bow}`, `{arrows}`, `{smiths}`, `{banner}`, `{ride}`, `{rides}`, `{rode}`, `{ridden}`. A family has its own, a
+`{swords_down}`, `{steel}`, `{bow}`, `{arrows}`, `{smiths}`, `{a_spear}`, `{banner}`, `{ride}`, `{rides}`, `{rode}`, `{ridden}`. A family has its own, a
 child gives them anew:
 
 ```
 riders => by_age("hunters", "riders", motorized ? "tank crews" : "dragoons", "war machines")   // eroberer.eeai
 override riders => by_age("hunters", "mamluks", motorized ? "tank guards" : "mamluks", "steel mamluks")   // arslan.eeai
+book => prehistoric ? "cave" : "book"   // fuchs.eeai: before there is writing her little book is a painted cave
 ```
+
+A word like `{sword}` has picked by the age already - no `by_age` around it. Where only one setting differs, `prehistoric ? a : b`
+says it without repeating b.
 
 Where another word is not enough, a line of the age's own:
 

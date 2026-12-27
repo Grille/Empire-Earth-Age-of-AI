@@ -25,7 +25,7 @@ merge personality = {
     defences = 95%,
     spread = 60%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character => "An imperious king who unifies by wall and by law: cold, methodical, certain that order is built stone by stone.",
+    character => "An imperious king who unifies by wall and by law: cold, methodical, certain that order is built {modern ? "factory by factory" : future ? "machine by machine" : "stone by stone"}.",
 }
 
 // two wars at a time: one at the wall, one beyond it

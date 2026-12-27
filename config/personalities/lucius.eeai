@@ -20,7 +20,7 @@ merge personality = {
     air_force = 45%,
     pressure = 60%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character => "Livia's elder brother, a cold and courteous prince: keeps the same little book of every slight and every favour, but settles his accounts sooner, and with soldiers rather than words.",
+    character => "Livia's elder brother, a cold and courteous prince: {prehistoric ? "paints every slight and every favour on the walls of his cave" : "keeps the same little book of every slight and every favour"}, but settles his accounts sooner, and with soldiers rather than words.",
 }
 
 // the family's words: the Iron Court, and a monarch's "cousin" for everyone he speaks to

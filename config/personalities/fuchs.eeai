@@ -44,6 +44,15 @@ lady => female ? "lady" : "gentleman"   // "You know how to treat a lady"
 const page = 6
 const settle = 20%
 curtsy => female ? "curtsy" : "bow"
+// what goes with the age (prehistoric, by_age: mod/prompt.eeai). Before there is writing the book is a cave, a wall in it
+// painted for each player: "Your wall in my cave is full"
+book => prehistoric ? "cave" : "book"
+leaf => prehistoric ? "wall" : "page"
+entries => prehistoric ? "paintings" : "entries"
+ink => prehistoric ? "paint" : "ink"
+wrote_it_down => prehistoric ? "painted it on the wall" : "wrote it down"
+gown => prehistoric ? "furs" : female ? "gown" : "coat"
+parade => prehistoric ? "dance" : "parade"
 
 // HER BOOKS
 slights = dict<player, int>()           // her little book: a war declared on her 2, a betrayal 3, an offer let run out 1, ground taken 2
@@ -90,38 +99,62 @@ merge attitude = {
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
         players_in == 2 && chance(50%) ? "Just the two of us? How intimate.",
-        players_in > 5 && chance(50%) ? "So many guests. I do hope there are enough chairs ... for a while.",
+        players_in > 5 && chance(50%) ? "So many guests. I do hope there are enough {prehistoric ? "furs to sit on" : "chairs"} ... for a while.",
         allied && chance(50%) ? "Allies already, {them}? How sweet. Let us see how long it lasts.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "How lovely, new faces by the fire.",
+        "I am sure we will ... get along splendidly.",
+        "My cave has such nice bare walls. I shall paint all of you on them.",
+    ] : motorized ? [
+        "How lovely to meet you all. My embassy is always open.",
+        "I am sure we will ... get along splendidly. My spies think so too.",
+        "Friends? Enemies? Oh, we shall telephone.",
+    ] : future ? [
+        "How lovely to meet you all. I have already read your files.",
+        "I am sure we will ... get along splendidly.",
+        "Friends? Enemies? My computers cannot decide. I can.",
+    ] : [
         players_in > 2 ? "How lovely to meet you all.",
         "I am sure we will ... get along splendidly.",
         "Friends? Enemies? Oh, that will sort itself out.",
-    ],
+    ]),
     they_declare_war => [
         slights[them] > 0 ? [
-            "Another entry in my little book, {them}. Your page is getting crowded.",
-            "War, {them}? I shall write it down. Next to the other {slights[them]} things.",
+            "Another {prehistoric ? "painting" : "entry"} in my little {book}, {them}. Your {leaf} is getting crowded.",
+            "War, {them}? I shall {prehistoric ? "paint it on the wall" : "write it down"}. Next to the other {slights[them]} things.",
         ],
         them.tribute(me, 20) > 0 ? [
             "First gifts, now war? How fickle you are, {them}.",
-            "Thank you for the gifts, {them}. They will make such lovely arrows - pointed at you.",
+            "Thank you for the gifts, {them}. They will make such lovely {by_age("spears", "arrows", "bullets", "lasers")} - pointed at you.",
         ],
         pawn && chance(60%) ? "You, {them}? With so little? How brave. How very foolish.",
         rival && chance(60%) ? "War, {them}? Then I shall simply have to be cleverer than you are strong. That should not be difficult.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "How clumsy of you, {them}.",
+        "War, {them}? And I had kept you a place by the fire.",
+        "Oh, {them}. You should not have done that.",
+    ] : motorized ? [
+        "How clumsy of you, {them}.",
+        "War, {them}? And my ambassador had only just unpacked.",
+        "Oh, {them}. You should not have done that.",
+    ] : future ? [
+        "How clumsy of you, {them}.",
+        "War, {them}? My computers gave you another week. I had hoped you were cleverer.",
+        "Oh, {them}. You should not have done that.",
+    ] : [
         "How clumsy of you, {them}.",
         "War, {them}? I had hoped you were cleverer.",
         "Oh, {them}. You should not have done that.",
-    ],
+    ]),
     they_betray => me.betrayals(them) > 0 ? [
         "Returning the favour, {them}? I suppose I taught you that. How flattering.",
-        "A knife for a knife, {them}? How very fair of you. I had no idea you kept accounts.",
+        "A knife for a knife, {them}? How very fair of you. I had no idea you kept {prehistoric ? "count" : "accounts"}.",
     ] : favours[them] > 1 ? [
-        "All those favours, {them}, and now this. I shall have to move you to the other column. In red ink.",
-        "I had you down as a friend, {them}. In pencil, luckily.",
+        "All those favours, {them}, and now this. I shall have to move you to the other {prehistoric ? "wall" : "column"}. In red {ink}.",
+        "I had you down as a friend, {them}. In {prehistoric ? "charcoal" : "pencil"}, luckily.",
     ] : them.betrayals(me) > 0 ? [
         "Twice, {them}? Once is a surprise. Twice is a habit - and habits can be broken. Like so many other things.",
-        "Again, {them}? I made a little note the first time. Now I shall have to start a whole book.",
+        "Again, {them}? I made a little {prehistoric ? "scratch" : "note"} the first time. Now I shall have to start a whole {book}.",
     ] : [
         "You of all people, {them}? I am almost impressed.",
         "Betrayal is my art, {them}. You are a mere dabbler.",
@@ -131,7 +164,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "Peace, {them}. I forgive - I simply never forget.",
             "Peace, {them}. And this time I shall keep my back to the wall, if you don't mind.",
         ],
-        in_debt && chance(60%) ? "Peace, {them}. But my little book stays open. It always does.",
+        in_debt && chance(60%) ? "Peace, {them}. But my little {book} stays open. It always does.",
         them.kills(me, this_war, units) > many_dead && them.kills(me, this_war, units) > me.kills(them, this_war, units) && chance(60%) ? "You have made your point, {them}. Rather emphatically. Peace.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Your gifts did not go unnoticed, {them}. I am always kind to generous people.",
     ] ?? [
@@ -143,7 +176,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "Peace with you, {them}? I trusted you once. Once is my limit.",
             "Your word, {them}? I already have one of those. It broke the first time I leaned on it.",
         ],
-        full_page ? "Your page in my book is full, {them}. Peace? Not while there is ink left to dry.",
+        full_page ? "Your {leaf} in my {book} is full, {them}. Peace? Not while there is {ink} left to dry.",
         lost[them] > taken[them] && chance(60%) ? "Peace, {them}, while you sit on my land? Give it back first. Then we may talk.",
         them.refusals(me) > 0 && chance(70%) ? "Now you want peace? I offered you my hand, {them}, and you slapped it away. I remember these things.",
         them.ignored(me) > 0 && chance(60%) ? "You let my offer gather dust, {them}. Now yours can do the same.",
@@ -155,13 +188,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     refuse_peace_their_ally => [
         enemy.betrayals(me) > 0 ? [
-            "{enemy} at your table, {them}? {enemy} once put a knife in my back. I do not dine with knives.",
+            "{enemy} at your {prehistoric ? "fire" : "table"}, {them}? {enemy} once put a knife in my back. I do not dine with knives.",
             "Do ask {enemy} what became of their last alliance with me, {them}. Then ask yourself why I decline.",
         ],
-        enemy == nemesis ? "With {enemy} at your side, {them}? {enemy} has a whole book to themselves. I do not share tables with my reading.",
+        enemy == nemesis ? "With {enemy} at your side, {them}? {enemy} has a whole {book} to themselves. I do not share {prehistoric ? "a fire with my paintings" : "tables with my reading"}.",
     ] ?? [
         "An alliance with {enemy} in it? I am not that foolish, {them}.",
-        "{enemy} at your table, {them}? Then I dine elsewhere.",
+        "{enemy} at your {prehistoric ? "fire" : "table"}, {them}? Then I dine elsewhere.",
     ],
     refuse_peace_my_ally => [
         "And upset {enemy}? My ally would never forgive me, {them}.",
@@ -172,7 +205,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "Peace with {enemy}, who betrayed me? As you command, {them}. I shall smile at them. Very sweetly.",
             "{enemy} broke faith with me, and now I must call them friend? Your wish, {them}. Peace has such short memories - mine is long.",
         ],
-        enemy == nemesis ? "Peace with {enemy}? As you command, {them}. Their page in my book stays where it is.",
+        enemy == nemesis ? "Peace with {enemy}? As you command, {them}. Their {leaf} in my {book} stays where it is.",
     ] ?? "Peace with {enemy}? If you insist, {them}. I shall keep an eye on them.",
     refuse_peace_as_vassal => [
         "Oh, I would love to, {them}. But {enemy} holds my leash now.",
@@ -186,7 +219,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(dear)} {them}, we were such good friends. {enemy} has other plans for me. Do not take it personally.",
         "I would have kept you, {them}. But {enemy} holds my leash now, and it pulls me away from you.",
     ],
-    peace_as_vassal => slights[them] > 0 && chance(60%) ? "{enemy} says we are at peace, {them}. Your page in my book says otherwise. It can wait." : [
+    peace_as_vassal => slights[them] > 0 && chance(60%) ? "{enemy} says we are at peace, {them}. Your {leaf} in my {book} says otherwise. It can wait." : [
         "{enemy} wishes us to be friends, {them}. Then let us smile at each other.",
         "No more war between us, {them} - {enemy} has decided. I am such an obedient servant.",
     ],
@@ -199,7 +232,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(dear)} {them}, you put your hand between me and my supper. I bite.",
     ],
     give_up_vassal => [
-        "{enemy} is yours, {them}. How clever of you, after all my work. I have written it down.",
+        "{enemy} is yours, {them}. How clever of you, after all my work. I have {prehistoric ? "painted it on the wall" : "written it down"}.",
         "I never quarrel over leftovers, {them}. Keep {enemy}. We shall settle the account another day.",
     ],
     accept_mediation => [
@@ -207,7 +240,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Because it is you who asks, {them}. Tell {enemy} I shall put my claws away, if they do.",
     ],
     refuse_mediation => [
-        "Peace with {enemy}, {dear} {them}? And what would I tell my book?",
+        "Peace with {enemy}, {dear} {them}? And what would I tell my {book}?",
         "You are sweet to ask, {them}. But {enemy} and I are not finished.",
     ],
     ask_peace_for_friend => [
@@ -224,14 +257,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     offer_alliance => [
         darling == them ? "Still you, {them}. You know you are my favourite. Against {enemy}, together?",
-        enemy == nemesis && chance(70%) ? "{enemy} has filled more pages of my book than anyone, {them}. Help me close it.",
+        enemy == nemesis && chance(70%) ? "{enemy} has filled more {leaf}s of my {book} than anyone, {them}. Help me close it.",
         enemy.betrayals(them) > 0 ? [
             "{enemy} betrayed you once, {them}. I would never ... well. Shall we teach them some manners together?",
             "Does it still sting, {them}, what {enemy} did to you? Revenge is so much sweeter shared.",
         ],
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than the two of us together, {them}. Alone we are dessert. Together we might be the cook.",
         them.refusals(me) > 0 && chance(60%) ? "I know, {them}, you turned me down before. But {enemy} changes things, doesn't it?",
-        them.opinion(me) > 30% && chance(60%) ? "You have always thought so well of me, {them}. Let us make it official - against {enemy}.",
+        them.opinion(me) > 30% && chance(60%) ? "You have always thought so well of me, {them}. Let us {prehistoric ? "tell everyone" : "make it official"} - against {enemy}.",
     ] ?? [
         "{them}, {dear}, {enemy} will devour us both. Shouldn't we ... work together?",
         "A proposal, {them}: the two of us against {enemy}. What do you say?",
@@ -241,7 +274,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "You want me back, {them}? How touching. I accept - I kept the dagger you left behind.",
             "Allies again, {them}? Gladly. Last time you ended it. This time, I think, I shall.",
         ],
-        in_debt ? "You come to me, {them}, with that page in my book? How brave. Very well - friends.",
+        in_debt ? "You come to me, {them}, with that {leaf} in my {book}? How brave. Very well - friends.",
         them.refusals(me) > 0 && chance(60%) ? "You said no before, {them}. I knew you would come round.",
     ] ?? [
         enemy ? "You and I against {enemy}, {them}? I thought you would never ask.",
@@ -249,7 +282,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     refuse_alliance => [
         them.betrayals(me) > 0 ? "Friends with you, {them}? I still have the dagger from last time.",
-        full_page ? "Your page in my book is full, {them}. Friends do not have pages like that.",
+        full_page ? "Your {leaf} in my {book} is full, {them}. Friends do not have {leaf}s like that.",
         them.refusals(me) > 0 && chance(70%) ? "I asked you first, {them}, and you said no. I remember these things.",
     ] ?? [
         "You and I, {them}? What a charming thought. No.",
@@ -257,25 +290,25 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     they_accept_alliance => [
         them.betrayals(me) > 0 ? [
-            "Friends again, {them}. I shall keep a chair for you - and a dagger under it. Just in case.",
+            "Friends again, {them}. I shall keep a {prehistoric ? "warm fur" : "chair"} for you - and a dagger under it. Just in case.",
             "Allies once more, {them}. Last time you ended it. This time, I think, I shall.",
         ],
-        in_debt ? "Friends, {them}. I shall write it in the good column. It looks so lonely there.",
+        in_debt ? "Friends, {them}. I shall {prehistoric ? "paint it on the good wall" : "write it in the good column"}. It looks so lonely there.",
         them.refusals(me) > 0 && chance(60%) ? "You said no before, {them}. I knew you would come round.",
     ] ?? [
         enemy ? "Wonderful, {them}. {enemy} will not like this at all.",
         "How nice, we understand each other.",
     ],
     they_ignore_offer => slights[them] > 0 ? [
-        "Ignored again, {them}? I keep a little book, you know. Your page has {slights[them] + 1} entries now.",
-        "Silence is an answer too, {them}. I wrote it down - next to the other {slights[them]}.",
+        "Ignored again, {them}? I keep a little {book}, you know. Your {leaf} has {slights[them] + 1} {entries} now.",
+        "Silence is an answer too, {them}. I {wrote_it_down} - next to the other {slights[them]}.",
     ] : [
         "You hesitated too long, {them}. Such a pity.",
-        "Never mind, {them}. I will remember this. I have a little book for such things.",
+        "Never mind, {them}. I will remember this. I have a little {book} for such things.",
     ],
     they_ally_with_enemy => [
         "{enemy}, {them}? Really? And I had offered you so much better company.",
-        "You chose {enemy} over me, {them}. I wrote it down. In the little book.",
+        "You chose {enemy} over me, {them}. I {wrote_it_down}. In the little {book}.",
     ],
     withdraw_offer => [
         "Oh, forget my little offer, {them}. {enemy} and I have made up - you know how these things go.",
@@ -331,7 +364,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     counter_offer => [
         "Let me help you with that, {them}. How about this?",
-        "So close, {dear} {them}. Sign mine instead.",
+        "So close, {dear} {them}. {prehistoric ? "Take" : "Sign"} mine instead.",
     ],
     claim_mine => [
         "What a lovely {claim} mine you have there, {them}. Sell me a little of it, would you?",
@@ -346,7 +379,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{them}, {dear}, your people seem to have wandered onto my ground. I am watching, of course.",
     ],
     excuse_buildup => [
-        "My soldiers by your border, {dear} {them}? A parade, nothing more. I do so love a parade.",
+        "My soldiers by your border, {dear} {them}? A {parade}, nothing more. I do so love a {parade}.",
         "{cap(dear)} {them}, you look worried. It is only a little exercise - would I lie to you?",
     ],
     warn_of_buildup => [
@@ -363,10 +396,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     protest_killed_citizens => [
         "My own people, {them}, and not a soldier among them. No, {dear}, that was no accident.",
-        "My poor workers, {dear} {them}. You did aim, didn't you? I do keep a list.",
+        "My poor workers, {dear} {them}. You did aim, didn't you? I do keep {prehistoric ? "count" : "a list"}.",
     ],
     protest_destroyed_building => [
-        "You tear down my houses and still smile at me, {them}? I do keep a list, {dear}.",
+        "You tear down my houses and still smile at me, {them}? I do keep {prehistoric ? "count" : "a list"}, {dear}.",
         "That was my property, {dear} {them}. One does not knock over a building by accident.",
     ],
     betray => [
@@ -374,7 +407,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "You taught me this game yourself, {them}. Do you like my progress?",
             "Did you think I had forgotten, {them}? I was only waiting for the right moment. This is it.",
         ],
-        in_debt && chance(70%) ? "I have kept your page in my book all this time, {them}: {slights[them]} entries against {favours[them]}. The sums no longer add up.",
+        in_debt && chance(70%) ? "I have kept your {leaf} in my {book} all this time, {them}: {slights[them]} {entries} against {favours[them]}. The sums no longer add up.",
         them.tribute(me, 30) > 0 && chance(50%) ? "Thank you for all the gifts, {them}. They will pay for the war.",
         pawn && chance(60%) ? "You have become such a burden, {them}. A {lady} must travel light.",
     ] ?? [
@@ -387,8 +420,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "Gold in the middle of a war, {them}? How touching. It changes nothing - well, almost nothing.",
             "Paying your enemy, {them}? I shall spend it carefully. On soldiers, most likely.",
         ],
-        full_page && chance(70%) ? "Gold will not wash out ink, {them}. But do keep trying - it is so charming to watch.",
-        favours[them] >= 3 && chance(60%) ? "My most generous friend, {them}. You have a page of your own in the good column now.",
+        full_page && chance(70%) ? "Gold will not wash out {ink}, {them}. But do keep trying - it is so charming to watch.",
+        favours[them] >= 3 && chance(60%) ? "My most generous friend, {them}. You have a {leaf} of your own {prehistoric ? "on the good side" : "in the good column"} now.",
         them.betrayals(me) > 0 && chance(60%) ? "Gifts from a traitor, {them}? Guilt suits you.",
         them.tribute(me) > big_tribute && chance(60%) ? "{them.tribute(me) + tribute_total} in gifts already, {them}. One could almost think you were afraid of me.",
     ] ?? [
@@ -400,30 +433,60 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Is that the price of peace in your eyes, {them}? Then the war goes on.",
     ] : [
         "Is that all, {them}?",
-        "How ... modest, {them}. I shall find a small drawer for it.",
+        "How ... modest, {them}. I shall find a small {prehistoric ? "basket" : "drawer"} for it.",
     ],
     attack => [
-        nemesis == them ? "{them} has filled more of my little book than anyone. Today I begin to close it.",
-        lost[them] > 0 && chance(60%) ? "{them} still sits on {lost[them]} of my lands. We go to collect the rent.",
+        nemesis == them ? "{them} has filled more of my little {book} than anyone. Today I begin to close it.",
+        lost[them] > 0 && chance(60%) ? "{them} still sits on {lost[them]} of my lands. We go to {prehistoric ? "fetch them back" : "collect the rent"}.",
         them.kills(me, 20, buildings) > 0 && chance(60%) ? "{them} broke some of my lovely things. Let us return the courtesy.",
-        them.betrayals(me) > 0 && chance(60%) ? "{them} once broke faith with me. Today the bill arrives.",
+        them.betrayals(me) > 0 && chance(60%) ? "{them} once broke faith with me. Today {prehistoric ? "I come to answer it" : "the bill arrives"}.",
         them.refusals(me) > 1 && chance(50%) ? "{them} has said no to me so often. Let us see if they can say no to this.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "Time for a little surprise for {them}.",
+        "Our hunters are on their way to {them}. Barefoot and quiet.",
+    ] : motorized ? [
+        "Time for a little surprise for {them}.",
+        "Our troops are on their way to {them}. Radios off.",
+    ] : future ? [
+        "Time for a little surprise for {them}.",
+        "Our troops are on their way to {them}. No lights, no signals.",
+    ] : [
         "Time for a little surprise for {them}.",
         "Our troops are on their way to {them}. Quietly.",
-    ],
+    ]),
     announce_attack => [
-        nemesis == them && chance(70%) ? "You have a whole book to yourself, {them}. I have come to read it to you. Aloud.",
+        nemesis == them && chance(70%) ? "You have a whole {book} to yourself, {them}. I have come to {prehistoric ? "tell you about it. Every painting" : "read it to you. Aloud"}.",
         lost[them] > 0 && chance(60%) ? "You took {lost[them]} of my lands, {them}. I have come to take them back - with interest.",
         them.betrayals(me) > 0 && chance(60%) ? "Do you sleep well, {them}? Traitors usually don't.",
         them.refusals(me) > 0 && chance(50%) ? "You should have accepted my offer, {them}. Do you remember it? I do.",
         their_dead && chance(50%) ? "{me.kills(them, units)} of your people already, {them}. I could stop counting - but I so enjoy it.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "Let us see how well you sleep, {them}.",
+        "Do keep your fire burning tonight, {them}. You will want to see who is coming.",
+        "{them}, do look behind you now and then.",
+    ] : motorized ? [
+        "Let us see how well you sleep, {them}.",
+        "Your telephone will stop working shortly, {them}. Do not trouble to have it repaired.",
+        "{them}, do look behind you now and then.",
+    ] : future ? [
+        "Let us see how well you sleep, {them}.",
+        "I have been reading your messages, {them}. You are not ready for this at all.",
+        "{them}, do look behind you now and then.",
+    ] : [
         "Let us see how well you sleep, {them}.",
         "A little surprise is on its way to you, {them}.",
         "{them}, do look behind you now and then.",
-    ],
-    landing => [
+    ]),
+    landing => prehistoric ? [
+        "Did you think the water would keep me away, {them}? A log floats, you know.",
+        "I do so love the seaside, {them}. Especially yours.",
+    ] : motorized ? [
+        "Did you think the water would keep me away, {them}? In this day and age?",
+        "I do so love the seaside, {them}. Especially yours.",
+    ] : future ? [
+        "Did you think a little water would keep me away, {them}? How old-fashioned.",
+        "I do so love the seaside, {them}. Especially yours.",
+    ] : [
         "Did you think the water would keep me away, {them}? How quaint.",
         "I do so love the seaside, {them}. Especially yours.",
     ],
@@ -440,13 +503,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     territory_lost => [
         lost[them] > 0 ? [
-            "Again, {them}? That makes {lost[them] + 1}. Every one of them is in my book.",
+            "Again, {them}? That makes {lost[them] + 1}. Every one of them is in my {book}.",
             "You do like my land, {them}. {lost[them] + 1} pieces of it now. I shall want them all back.",
         ],
         taken[them] > lost[them] && chance(70%) ? "One to you, {them}. You are still {taken[them] - lost[them] - 1} behind - but do keep trying.",
         rival && chance(50%) ? "Take it, {them}. Land is so heavy to carry - I am happy to let you hold it for me. For a while.",
     ] ?? [
-        "My land, {them}? How bold. I shall write that down.",
+        "My land, {them}? How bold. I shall {prehistoric ? "paint it on the wall" : "write that down"}.",
         "Enjoy it while you can, {them}. I always collect what is owed.",
     ],
     territory_held => [
@@ -457,27 +520,39 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Was that an attack, {them}? I hardly noticed.",
     ],
     title => [
-        conquered >= 5 ? "Five lands in my book, and a crown to match. {me} - do get used to it.",
+        conquered >= 5 ? "Five lands in my {book}, and a crown {prehistoric ? "of antlers " : ""}to match. {me} - do get used to it.",
     ] ?? [
         "{me}. The court has finally come of age - and so have I.",
         "You may call me {me} now. I always knew the title would suit me.",
     ],
     under_attack => [
         me.soldiers < 10 ? [
-            "Guests, and nobody home to receive them? Everyone to the gates - now!",
-            "Where are my soldiers when I need them? Servants, cooks, anyone - take up a spear!",
+            "Guests, and nobody home to receive them? Everyone {prehistoric ? "outside" : "to the gates"} - now!",
+            "Where are my soldiers when I need them? {prehistoric ? "Aunts, uncles" : "Servants, cooks"}, anyone - take up {a_spear}!",
         ],
         lord && chance(50%) ? "My lord {lord} will be so displeased to hear of this.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "How rude, to walk into someone's cave unannounced!",
+        "Throw these people out!",
+    ] : motorized ? [
+        "How rude, to turn up without so much as a telephone call!",
+        "Guards! Throw these people out!",
+    ] : future ? [
+        "How rude, to turn up without so much as a signal!",
+        "Security! Throw these people out!",
+    ] : [
         "How rude, to turn up unannounced!",
         "Guards! Throw these people out!",
-    ],
+    ]),
     building_lost => [
         "Annoying.",
         "That was my favourite building.",
     ],
     epoch_up => [
-        epoch >= epoch.industrial && chance(50%) ? "{epoch}. Smoke and steel - so vulgar, so effective.",
+        prehistoric && chance(50%) ? "{epoch}. Fire, stone and gossip. What more could one need?",
+        motorized && chance(50%) ? "{epoch}. Telephones, telegrams, spies. I shall hear everything.",
+        future && chance(50%) ? "{epoch}. Every whisper leaves a trace now. How very useful.",
+        epoch == epoch.industrial && chance(50%) ? "{epoch}. Smoke and steel - so vulgar, so effective.",
         me.rank == 1 && chance(50%) ? "{epoch}. First in strength, first in fashion.",
     ] ?? [
         "{epoch}. New toys.",
@@ -487,7 +562,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     winning => [
         them.betrayals(me) > 0 && chance(60%) ? "You betrayed me, {them}. Did you think I would let that go? How sweet.",
         taken[them] > 1 && chance(60%) ? "{taken[them]} of your lands are mine, {them}. Shall we try for a round number?",
-        their_dead && chance(50%) ? "{me.kills(them, units)} of yours, {them}, and I have hardly creased my gown.",
+        their_dead && chance(50%) ? "{me.kills(them, units)} of yours, {them}, and I have hardly creased my {gown}.",
     ] ?? [
         "{them}, you should start begging for mercy.",
         "Everything is going to plan.",
@@ -508,7 +583,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "This is not over yet!",
     ],
     enemy_defeated => [
-        nemesis == them ? "And so the book on {them} is closed. The last page was the best.",
+        nemesis == them ? "And so the {book} on {them} is closed. The last {leaf} was the best.",
         them.betrayals(me) > 0 ? [
             "Poor {them}. Traitors so rarely age well.",
             "{them} broke faith with me, and now {them} is broken. I do like it when things come full circle.",

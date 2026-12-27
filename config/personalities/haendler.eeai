@@ -50,50 +50,86 @@ my_returns => me.kills(them, units) > many_dead
 // a full treasury - his own stock, the only one he can see
 full_coffers => me.gold > 1000
 
+// THE FAMILY'S WORDS, by the age (prehistoric, by_age: mod/prompt.eeai). Before there are coins, books and banks he
+// trades in furs and flint, and counts on his fingers
+contract => prehistoric ? "bargain" : "contract"
+firm => prehistoric ? "tribe" : "firm"
+ledger => prehistoric ? "tally" : "ledger"
+treasury => prehistoric ? "hoard" : "treasury"
+vaults => prehistoric ? "cave" : "vaults"
+bankrupt => prehistoric ? "out of furs" : "bankrupt"
+mercenaries => prehistoric ? "hired hunters" : "mercenaries"
+caravan => by_age("load of furs", "caravan", "convoy", "convoy")
+send_bills => prehistoric ? "never forget a debt" : "send bills"
+
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
         players_in > 5 && chance(50%) ? "So many at the table - so many customers! This will be a lively market.",
-        allied && chance(50%) ? "Partners from the very first day, {them}! That is how the best firms begin.",
-    ] ?? [
+        allied && chance(50%) ? "Partners from the very first day, {them}! That is how the best {firm}s begin.",
+    ] ?? (prehistoric ? [
+        "Welcome, welcome! Furs, flint, dried fish - what do you need?",
+        "A lovely day for trading, don't you think? The mammoths have already left.",
+        "One day something shiny will rule the world. I am already collecting it.",
+    ] : motorized ? [
+        "Welcome, welcome! Steel, oil, rubber - what do you need?",
+        "A lovely day for trading, don't you think? The stock exchange is up.",
+        "Gold rules the world. Oil only drives it around.",
+    ] : future ? [
+        "Welcome, welcome! My computers have prepared an offer for each of you.",
+        "A lovely day for trading, don't you think? The markets never close any more.",
+        "Gold rules the world. I have my eye on a few more worlds.",
+    ] : [
         "Welcome, welcome! I am sure we will do fine business together.",
         "A lovely day for trading, don't you think?",
         "Gold rules the world. And I intend to own a great deal of it.",
-    ],
+    ]),
     they_declare_war => [
         them.tribute(me, 20) > 0 ? [
             "First you pay me {them.tribute(me, 20)}, now you declare war, {them}? I am keeping the money, of course.",
-            "My best customer, now my enemy? {them.tribute(me, 20)} under your name in my books, {them} - I had you down as a regular.",
+            "My best customer, now my enemy? {them.tribute(me, 20)} {prehistoric ? "from your hand" : "under your name in my books"}, {them} - I had you down as a regular.",
         ],
         me.tribute(them, 20) > 0 ? [
-            "I paid you {me.tribute(them, 20)}, {them}, and this is my receipt? Outrageous.",
+            "I paid you {me.tribute(them, 20)}, {them}, and this is my {prehistoric ? "thanks" : "receipt"}? Outrageous.",
             "{me.tribute(them, 20)} I invested in you, {them}, and the return is a war. The worst deal of my career.",
         ],
-        me.strength > them.strength * 2 && chance(50%) ? "War against me, {them}? On your budget? A very poor investment.",
+        me.strength > them.strength * 2 && chance(50%) ? "War against me, {them}? {prehistoric ? "With so few furs" : "On your budget"}? A very poor investment.",
         them.strength > me.strength * 2 && chance(50%) ? "You can outspend me, {them}. But every war ends at the negotiating table - and there I am the stronger.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "War, {them}? That is bad for trade. For YOURS.",
+        "You will regret this, {them}. After a fight I ask double.",
+        "You come with clubs and not with furs? How ... unprofitable of you, {them}.",
+    ] : motorized ? [
+        "War, {them}? That is bad for business. For YOURS. My factories are delighted.",
+        "You will regret this, {them}. With interest.",
+        "A declaration of war, by telegram? How ... unprofitable of you, {them}.",
+    ] : future ? [
+        "War, {them}? Your shares are falling as we speak.",
+        "You will regret this, {them}. With interest, by the second.",
+        "A declaration of war? How ... unprofitable of you, {them}.",
+    ] : [
         "War, {them}? That is bad for business. For YOURS.",
         "You will regret this, {them}. With interest.",
         "A declaration of war? How ... unprofitable of you, {them}.",
-    ],
+    ]),
     they_betray => me.betrayals(them) > 0 ? [
-        "I cancelled our contract once, {them}. Now you cancel mine. The books balance - how dull.",
+        "I cancelled our {contract} once, {them}. Now you cancel mine. {prehistoric ? "We are even" : "The books balance"} - how dull.",
         "You learned from me, {them}. I broke our deal first - I can hardly complain about the price now.",
     ] : them.betrayals(me) > 0 ? [
         "Twice, {them}? I do not extend credit a third time. Not to you, not at any rate.",
-        "A second broken contract, {them}. Your name goes on my list of bad debtors - in red ink.",
+        "A second broken {contract}, {them}. {prehistoric ? "Your hand goes on my wall of bad debtors - in red paint" : "Your name goes on my list of bad debtors - in red ink"}.",
     ] : ([
         i_paid ? [
             "I paid you {me.tribute(them)}, {them}, and THIS is what I bought? I want a refund - with interest.",
             "{me.tribute(them)} paid in advance, {them}, and you deliver a knife in the back. I shall be collecting.",
         ],
     ] ?? [
-        "We had a deal, {them}! I should have put it in writing.",
+        "We had a deal, {them}! I should have {prehistoric ? "asked for a goat first" : "put it in writing"}.",
         "Betrayal, {them}? That will cost you more than you think.",
     ]),
     accept_peace => [
         them.betrayals(me) > 0 ? [
             "Peace, {them}. But this time I want a deposit - I know your record.",
-            "Peace, {them}. I sign - but after your last contract I read every line twice.",
+            "Peace, {them}. I {prehistoric ? "agree - but after your last bargain I count every fur twice" : "sign - but after your last contract I read every line twice"}.",
         ],
         them.kills(me, this_war, units) > many_dead && them.kills(me, this_war, units) > me.kills(them, this_war, units) && chance(60%) ? "Agreed, {them}. {them.kills(me, this_war, units)} of my people - this war has cost me far too much already.",
         good_customer && chance(60%) ? "You have paid me {them.tribute(me)} so far, {them}. A good customer deserves peace.",
@@ -102,13 +138,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Agreed, {them}. War is far too expensive anyway.",
     ],
     refuse_peace => [
-        them.gold > max(1000, me.gold) && chance(50%) ? "My informants count {them.gold} gold in your treasury, {them}. Peace has a price - and you can clearly afford it.",
+        them.gold > max(1000, me.gold) && chance(50%) ? "My informants count {them.gold} gold in your {treasury}, {them}. Peace has a price - and you can clearly afford it.",
         them.betrayals(me) > 0 ? [
             "Peace with you, {them}? Your credit with me is used up. No.",
-            "You broke our last contract, {them}. Why would I sign another with the same customer?",
+            "You broke our last {contract}, {them}. Why would I {prehistoric ? "strike" : "sign"} another with the same customer?",
         ],
         them.refusals(me, 30) > 0 && chance(70%) ? "You turned down my offer once, {them}. Prices have gone up since.",
-        me.kills(them, this_war, units) > many_dead && me.kills(them, this_war, units) > them.kills(me, this_war, units) && chance(50%) ? "{me.kills(them, this_war, units)} of yours so far, {them}. This war is finally paying off - I do not sell a rising stock.",
+        me.kills(them, this_war, units) > many_dead && me.kills(them, this_war, units) > them.kills(me, this_war, units) && chance(50%) ? "{me.kills(them, this_war, units)} of yours so far, {them}. This war is finally paying off - I do not {prehistoric ? "trade away a growing herd" : "sell a rising stock"}.",
     ] ?? [
         "Peace has its price, {them}. And you have not paid it yet.",
         "You come to me empty-handed, {them}? No, thank you.",
@@ -117,7 +153,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     refuse_peace_their_ally => [
         enemy.betrayals(me) > 0 ? [
             "{enemy} cheated me once, {them}. I do no business with their partners.",
-            "Partners of {enemy} share their books, {them} - and {enemy}'s books show a cheat. No deal.",
+            "Partners of {enemy} share their {prehistoric ? "fires" : "books"}, {them} - and {prehistoric ? "a cheat sits at {enemy}'s" : "{enemy}'s books show a cheat"}. No deal.",
         ],
     ] ?? [
         "No deal while {enemy} sits in your alliance, {them}.",
@@ -127,25 +163,25 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My partner {enemy} would end our business, {them}. Too expensive.",
         "{enemy} would not like this deal, {them}. And {enemy} pays well.",
     ],
-    grumble_at_lord => "Peace with {enemy} costs me dearly, {them}. But a contract is a contract.",
+    grumble_at_lord => "Peace with {enemy} costs me dearly, {them}. But a {contract} is a {contract}.",
     refuse_peace_as_vassal => [
-        "My contracts are signed by {enemy} now, {them}. Kindly take it up with them.",
-        "Not my department any more, {them}. Talk to {enemy}.",
+        "My {contract}s are {prehistoric ? "made" : "signed"} by {enemy} now, {them}. Kindly take it up with them.",
+        "{prehistoric ? "Not my fire" : "Not my department"} any more, {them}. Talk to {enemy}.",
     ],
     war_as_vassal => [
-        "Nothing personal, {them}. {enemy} owns the firm now, and you are on their list of enemies.",
-        "My contract with {enemy} has a clause about their wars, {them}. You are in it, I am afraid.",
+        "Nothing personal, {them}. {enemy} owns the {firm} now, and you are {prehistoric ? "one" : "on their list"} of {prehistoric ? "their " : ""}enemies.",
+        "{prehistoric ? "I shook hands with {enemy} on their wars too, {them}. You are one of them" : "My contract with {enemy} has a clause about their wars, {them}. You are in it"}, I am afraid.",
     ],
     war_on_ally_as_vassal => [
         "I must cancel our partnership, {them}. {enemy} has bought me out, and you are not a partner of theirs.",
-        "You were a good partner, {them}. But {enemy} holds my contract now, and it says war.",
+        "You were a good partner, {them}. But {prehistoric ? "I have {enemy}'s bargain to keep now" : "{enemy} holds my contract now"}, and it says war.",
     ],
     peace_as_vassal => [
-        "{enemy} has closed the account of our war, {them}. I cannot say I mind: it was costly.",
-        "Orders from {enemy}, {them}: no more war with you. Good for both our books.",
+        "{enemy} has {prehistoric ? "put an end to" : "closed the account of"} our war, {them}. I cannot say I mind: it was costly.",
+        "Orders from {enemy}, {them}: no more war with you. Good for {prehistoric ? "us both" : "both our books"}.",
     ],
     warn_off_vassal => [
-        "{enemy} is my property now, {them}, and I insure my property. Stop, or deal with me as well.",
+        "{enemy} is my property now, {them}, and I {prehistoric ? "guard" : "insure"} my property. Stop, or deal with me as well.",
         "I have bought {enemy}, {them}, debts and wars included. I offer you peace. The alternative costs you more.",
     ],
     fight_over_vassal => [
@@ -153,12 +189,12 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You buy {enemy} from under my nose, {them}? I do not accept the sale. War it is.",
     ],
     give_up_vassal => [
-        "{enemy} goes to you, {them}, and the costs stay with me. I will put that on your bill.",
+        "{enemy} goes to you, {them}, and the costs stay with me. I will {prehistoric ? "remember that debt" : "put that on your bill"}.",
         "I withdraw from {enemy}, {them}. A bad deal, and I know who made a good one of it.",
     ],
     accept_mediation => [
-        "This war costs me more than it earns, {them}. If {enemy} signs, I sign.",
-        "A fair brokerage, {them}. My half of the contract with {enemy} is ready.",
+        "This war costs me more than it earns, {them}. If {enemy} {prehistoric ? "agrees, I agree" : "signs, I sign"}.",
+        "A fair brokerage, {them}. My half of the {contract} with {enemy} is ready.",
     ],
     refuse_mediation => [
         "Peace with {enemy} is not worth that to me, {them}. Make me a better offer.",
@@ -170,42 +206,42 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     sell_peace => [
         "A war you are losing is the dearest thing there is, {them}. I broker you peace with {enemy} - for a fee.",
-        "Peace with {enemy}, {them}, delivered to your door. You pay only if they sign too.",
+        "Peace with {enemy}, {them}, delivered to your door. You pay only if they {prehistoric ? "agree" : "sign"} too.",
     ],
     arrange_peace => [
-        "{them}, I have a contract on my table: peace between you and {enemy}. Read the terms, they are fair.",
-        "I have brokered peace with {enemy} for you, {them}. All it needs is your seal.",
+        "{them}, I have {prehistoric ? "talked for days about" : "a contract on my table:"} peace between you and {enemy}. {prehistoric ? "Hear" : "Read"} the terms, they are fair.",
+        "I have brokered peace with {enemy} for you, {them}. All it needs is your {by_age("hand", "seal", "signature", "signature")}.",
     ],
     offer_alliance => [
-        them.gold > max(1000, me.gold) && chance(50%) ? "{them.gold} gold in your treasury, {them} - my informants are thorough. Invest it with me: against {enemy}, it pays twice.",
-        enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy}'s firm is bigger than both of ours, {them}. A merger is our only chance.",
-        good_customer && chance(60%) ? "You have always paid your bills, {them}. Let us go into business together - against {enemy}.",
+        them.gold > max(1000, me.gold) && chance(50%) ? "{them.gold} gold in your {treasury}, {them} - my informants are thorough. Invest it with me: against {enemy}, it pays twice.",
+        enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy}'s {firm} is bigger than both of ours, {them}. A {prehistoric ? "bargain" : "merger"} is our only chance.",
+        good_customer && chance(60%) ? "You have always paid your {prehistoric ? "debts" : "bills"}, {them}. Let us go into business together - against {enemy}.",
     ] ?? [
         "{them}, {enemy} is ruining us both. A partnership would be ... most lucrative.",
         "A business proposal, {them}: we share the costs - and {enemy}'s treasures.",
     ],
     accept_alliance => [
         them.betrayals(me) > 0 ? [
-            "Another contract, {them}? Very well. But this time I read the small print.",
-            "I sign once more, {them} - with a penalty clause.",
+            "Another {contract}, {them}? Very well. But this time I {prehistoric ? "count the furs myself" : "read the small print"}.",
+            "{prehistoric ? "My hand once more, {them} - and this time you leave me a goat until I trust you" : "I sign once more, {them} - with a penalty clause"}.",
         ],
-        good_customer && chance(60%) ? "For such a good customer, {them}? Where do I sign?",
+        good_customer && chance(60%) ? "For such a good customer, {them}? {prehistoric ? "Here is my hand" : "Where do I sign?"}{prehistoric ? "." : ""}",
         enemy && chance(50%) ? "Against {enemy}? That is an investment I gladly make, {them}.",
     ] ?? [
         "I have done the sums, {them}. Your offer pays. Agreed!",
         "A sound proposal, {them}. Consider us partners.",
     ],
     refuse_alliance => [
-        them.betrayals(me) > 0 ? "Partners, {them}? Your last contract with me ended in two halves. No.",
+        them.betrayals(me) > 0 ? "Partners, {them}? Your last {contract} with me ended in two halves. No.",
         them.refusals(me, 30) > 0 && chance(70%) ? "I offered you a partnership once, {them}. That offer has expired.",
     ] ?? [
         "I have done the sums, {them}. This partnership would cost me more than it brings.",
-        "No, thank you, {them}. I only buy shares that rise.",
+        "No, thank you, {them}. I only {prehistoric ? "trade for goats that give milk" : "buy shares that rise"}.",
     ],
     they_accept_alliance => [
         them.betrayals(me) > 0 ? [
-            "Partners again, {them}. This time I keep the receipts.",
-            "Partners again, {them}. Your last contract with me still hangs on my wall - in two halves.",
+            "Partners again, {them}. This time I keep {prehistoric ? "count" : "the receipts"}.",
+            "Partners again, {them}. {prehistoric ? "I still remember how you broke our last bargain" : "Your last contract with me still hangs on my wall - in two halves"}.",
         ],
         enemy && chance(50%) ? "Partners! {enemy} will not enjoy the new competition.",
     ] ?? [
@@ -213,58 +249,58 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Partners! To good returns.",
     ],
     they_ignore_offer => them.ignored(me) > 0 ? [
-        "No answer again, {them}? Then I shall stop sending you my catalogue.",
-        "Another offer unanswered, {them}. I do not waste good paper on a customer who never writes back.",
+        "No answer again, {them}? Then I shall stop sending you my {prehistoric ? "runners" : "catalogue"}.",
+        "Another offer unanswered, {them}. I do not waste good {prehistoric ? "runners on a customer who never answers" : "paper on a customer who never writes back"}.",
     ] : [
         "A pity, {them}. The offer has expired.",
         "You are letting a good deal slip away, {them}.",
     ],
     they_ally_with_enemy => [
-        "You signed with {enemy}, {them}? Then my offer is off the table. I do not supply the competition.",
-        "A contract with {enemy}, {them}. A poor investment - you will find it in the books.",
+        "You {prehistoric ? "shook hands" : "signed"} with {enemy}, {them}? Then my offer is {prehistoric ? "gone" : "off the table"}. I do not supply the competition.",
+        "A {contract} with {enemy}, {them}. A poor {prehistoric ? "trade - you will see" : "investment - you will find it in the books"}.",
     ],
     withdraw_offer => [
-        "My offer is off the table, {them}: {enemy} and I have closed a deal of our own.",
+        "My offer is {prehistoric ? "gone" : "off the table"}, {them}: {enemy} and I have closed a deal of our own.",
         "{enemy} and I have settled our accounts, {them}. The offer I made you is void - no fault of yours.",
     ],
     offer_peace => me.fighting(them) ? [
         "This war is eating my profits, {them} - and yours. Let us cut our losses: peace.",
         "Every day of this war costs us both good money, {them}. I propose we settle: peace.",
     ] : never_fought ? [
-        "A war without fighting earns nobody anything, {them}. I propose we close the books on it: peace.",
+        "A war without fighting earns nobody anything, {them}. I propose we {prehistoric ? "bury it" : "close the books on it"}: peace.",
         "{them}, we have been at war over nothing and with nothing. Bad business. Peace?",
     ] : [
-        "Our war has had no turnover lately, {them}. I propose we close the books on it: peace.",
+        "Our war has had no turnover lately, {them}. I propose we {prehistoric ? "bury it" : "close the books on it"}: peace.",
         "Nobody is investing in this war any more, {them}. Let us write it off. Peace?",
     ],
     offer_protection => [
-        "A small firm does well under a large one, {them}. Become my vassal - my protection, for a fair share.",
-        "I offer you insurance, {them}: my protection, as my vassal. The premium is reasonable.",
+        "A small {firm} does well under a large one, {them}. Become my vassal - my protection, for a fair share.",
+        "I offer you {prehistoric ? "a place by my fire" : "insurance"}, {them}: my protection, as my vassal. The {prehistoric ? "price" : "premium"} is reasonable.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
     ask_freedom => [
-        "Our contract has served us both, {them}, but I have outgrown the terms. Let us renegotiate: no lord, no vassal - partners.",
-        "I propose a management buyout, {them}: my freedom, and you keep me as a partner. Good for both books.",
+        "Our {contract} has served us both, {them}, but I have outgrown the terms. Let us renegotiate: no lord, no vassal - partners.",
+        "I propose a {prehistoric ? "new bargain" : "management buyout"}, {them}: my freedom, and you keep me as a partner. Good for {prehistoric ? "us both" : "both books"}.",
     ],
     demand_freedom => [
         "I am giving notice, {them}. Release me, and we stay partners. Otherwise this gets very expensive for you.",
-        "The contract ends, {them}. With your signature, or with my mercenaries.",
+        "The {contract} ends, {them}. With your {prehistoric ? "hand" : "signature"}, or with my {mercenaries}.",
     ],
     they_grant_freedom => [
-        "A pleasure doing business with you, {them}. Partners, then - and my books do not forget a good turn.",
-        "Signed and sealed, {them}. You have just made the best investment of your life.",
+        "A pleasure doing business with you, {them}. Partners, then - and {prehistoric ? "I" : "my books"} do not forget a good turn.",
+        "{prehistoric ? "My hand on it" : "Signed and sealed"}, {them}. You have just made the best investment of your life.",
     ],
     they_refuse_freedom => [
         "Declined? I note it, {them}. With interest.",
         "Then the old terms stand, {them}. They are getting worse for you every day.",
     ],
     grant_freedom => [
-        "You are worth more to me as a partner than as a servant, {them}. The contract is dissolved.",
+        "You are worth more to me as a partner than as a servant, {them}. The {contract} is {prehistoric ? "over" : "dissolved"}.",
         "Agreed, {them}. The cost of keeping you has passed the profit. Partners?",
     ],
     refuse_freedom => [
-        "A well-run branch, and you want me to give it away, {them}? No.",
-        "The contract has no such clause, {them}. You stay.",
+        "{prehistoric ? "A well-fed goat" : "A well-run branch"}, and you want me to give it away, {them}? No.",
+        "{prehistoric ? "We never shook hands on that" : "The contract has no such clause"}, {them}. You stay.",
     ],
     refuse_deal_low => [
         "The figures do not quite add up, {them}. A little more on your side.",
@@ -275,8 +311,8 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "At that price I would be paying you to rob me, {them}. No.",
     ],
     refuse_deal_tired => [
-        "My office is closed to you for a while, {them}. Too many bad offers.",
-        "You waste my time, {them}, and time is money. Every further offer gets dearer.",
+        "My {prehistoric ? "hut" : "office"} is closed to you for a while, {them}. Too many bad offers.",
+        "You waste my time, {them}, and time is {prehistoric ? "meat" : "money"}. Every further offer gets dearer.",
     ],
     counter_offer => [
         "My counter-offer, {them}. I think you will find it fair.",
@@ -287,36 +323,36 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The market is out of {claim}, {them}, and you own the last mine in reach. Take this deal and we both profit.",
     ],
     threaten_over_mine => [
-        "My books need {claim}, {them}. Deliver some, or I acquire the whole mine - by other means.",
+        "My {prehistoric ? "people" : "books"} need {claim}, {them}. Deliver some, or I acquire the whole mine - by other means.",
         "A last offer for your {claim}, {them}: you pay in {claim}, and I do not pay in soldiers.",
     ],
     warn_trespass => [
         "You stand on my land, {them}. Unpaid. I keep a note of such things.",
-        "{them}, you occupy my ground without a contract. It is in my books.",
+        "{them}, you occupy my ground without a {contract}. It is {prehistoric ? "on my tally" : "in my books"}.",
     ],
     excuse_buildup => [
-        "The men by your border, {them}? Guards for a caravan. A very valuable caravan.",
+        "The men by your border, {them}? Guards for a {caravan}. A very valuable {caravan}.",
         "Do not mind my soldiers, {them}. I merely protect my investments.",
     ],
     warn_of_buildup => [
         "A word for free, {them}: {enemy} is putting a great deal of money into soldiers by your border.",
-        "My caravans saw {enemy} camp by your border, {them}. I would insure myself, if I were you.",
+        "My {by_age("fur traders", "caravans", "convoys", "convoys")} saw {enemy} camp by your border, {them}. I would {prehistoric ? "sharpen my spears" : "insure myself"}, if I were you.",
     ],
     threaten_over_trespass => [
         "My terms, {them}: off my land within three minutes, or the price is war.",
-        "The account is overdue, {them}. Leave my ground now, or I collect - in soldiers.",
+        "The {prehistoric ? "debt" : "account"} is overdue, {them}. Leave my ground now, or I collect - in soldiers.",
     ],
     protest_friendly_fire => [
-        "Your guns have killed men on my payroll, {them}. I put it down as an error - for now.",
+        "Your {prehistoric ? "spears" : "guns"} have killed men {prehistoric ? "I feed" : "on my payroll"}, {them}. I put it down as an error - for now.",
         "{them}, those soldiers were an investment of mine. Mind where you fire.",
     ],
     protest_killed_citizens => [
-        "You kill my workers, {them}, without so much as a declaration of war. That goes on your account.",
-        "Workers, {them}. Unarmed ones. That is no stray shot, that is damage with intent - and I send bills.",
+        "You kill my workers, {them}, without so much as a declaration of war. That goes on your {prehistoric ? "tally" : "account"}.",
+        "Workers, {them}. Unarmed ones. That is no stray shot, that is damage with intent - and I {send_bills}.",
     ],
     protest_destroyed_building => [
-        "You destroy my property, {them}, without so much as a declaration of war. That goes on your account.",
-        "Do you know what that building cost, {them}? You will. I send bills.",
+        "You destroy my property, {them}, without so much as a declaration of war. That goes on your {prehistoric ? "tally" : "account"}.",
+        "Do you know what that building cost, {them}? You will. I {send_bills}.",
     ],
     betray => [
         me.strength > them.strength * 2 && chance(60%) ? "You have become a bad investment, {them}. I am selling.",
@@ -329,7 +365,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     they_send_tribute => [
         at_war ? [
             "A payment in the middle of a war, {them}? Now we can talk terms.",
-            "Gold from my enemy, {them}? This war is going better for my accounts than I thought.",
+            "Gold from my enemy, {them}? This war is going better for my {prehistoric ? "hoard" : "accounts"} than I thought.",
         ],
         big_spender && chance(60%) ? "That makes {them.tribute(me) + tribute_total} in all, {them}. You are my favourite customer.",
         i_paid && chance(60%) ? "I paid you {me.tribute(them)}, you have paid me {them.tribute(me) + tribute_total} - a sound trading relationship, {them}.",
@@ -342,47 +378,77 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.stock > me.stock * 2 && chance(60%) ? "{them.stock} in your storehouses, {them}, and this is what you send me? My spies are embarrassed for you.",
         at_war ? [
             "A down payment, {them}? This war costs a great deal more than that.",
-            "My enemy pays in coppers, {them}? Come back when you mean to buy peace.",
+            "My enemy pays in {by_age("pebbles", "coppers", "small change", "small change")}, {them}? Come back when you mean to buy peace.",
         ],
         big_spender && chance(60%) ? "Small - but it brings you to {them.tribute(me) + tribute_total} in all, {them}. I keep count.",
     ] ?? [
         "A tip, {them}? Well, it's something.",
-        "Small change, {them}. Still - every coin counts.",
+        "{prehistoric ? "One little shell" : "Small change"}, {them}. Still - every {prehistoric ? "shell" : "coin"} counts.",
     ],
     attack => [
-        them.kills(me, 20, buildings) > 0 && chance(60%) ? "{them} destroyed {them.kills(me, 20, buildings)} of my buildings. Time to deliver the invoice!",
+        them.kills(me, 20, buildings) > 0 && chance(60%) ? "{them} destroyed {them.kills(me, 20, buildings)} of my buildings. Time to {prehistoric ? "collect the debt" : "deliver the invoice"}!",
         them.kills(me, 20, units) > many_dead / 2 && them.kills(me, 20, units) > me.kills(them, 20, units) && chance(60%) ? "{them.kills(me, 20, units)} of my people, {them}. Now I collect - with interest!",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "My hired hunters have eaten - time they earned it. Against {them}!",
+        "{them} has good furs and poor guards. Forward!",
+    ] : motorized ? [
+        "The tanks are paid for - time they earned it. Against {them}!",
+        "An investment in {them}'s downfall.",
+    ] : future ? [
+        "The war machines are paid off - time they earned it. Against {them}!",
+        "An investment in {them}'s downfall. The forecast is excellent.",
+    ] : [
         "My mercenaries are paid - time they earned it. Against {them}!",
         "An investment in {them}'s downfall.",
-    ],
+    ]),
     announce_attack => [
-        them.betrayals(me) > 0 && chance(70%) ? "{them}, the bill for your betrayal is due. Payment on delivery.",
-        my_returns && chance(50%) ? "My ledger shows {me.kills(them, units)} of your men so far, {them}. Shall I keep adding?",
-    ] ?? [
+        them.betrayals(me) > 0 && chance(70%) ? "{them}, the {prehistoric ? "price of" : "bill for"} your betrayal is due. Payment on delivery.",
+        my_returns && chance(50%) ? "My {ledger} shows {me.kills(them, units)} of your men so far, {them}. Shall I keep adding?",
+    ] ?? (prehistoric ? [
+        "{them}, my hired hunters send their regards.",
+        "I have come to trade, {them}: my clubs for your furs.",
+        "{them}, your debts are due. I am coming to collect.",
+    ] : motorized ? [
+        "{them}, a delivery is on its way to you. Do stand well back.",
+        "Consider this a hostile takeover, {them}.",
+        "{them}, your debts are due. I am coming to collect - by tank.",
+    ] : future ? [
+        "{them}, my war machines send their regards.",
+        "Consider this a hostile takeover, {them}. Fully automatic.",
+        "{them}, your debts are due. I am coming to collect.",
+    ] : [
         "{them}, my mercenaries send their regards.",
         "Consider this a hostile takeover, {them}.",
         "{them}, your debts are due. I am coming to collect.",
-    ],
+    ]),
     under_attack => [
         me.soldiers < 10 ? [
-            "Hardly a guard left! Hire anyone who can hold a spear - whatever it costs!",
-            "My guards would not fill a counting-house! Every porter gets a spear - and a bonus!",
+            "Hardly a guard left! Hire anyone who can hold {a_spear} - whatever it costs!",
+            "My guards would not fill {by_age("a hut", "a counting-house", "an office", "an office")}! Every porter gets {a_spear} - and a {prehistoric ? "fur" : "bonus"}!",
         ],
-        full_coffers && chance(50%) ? "{round(me.gold)} gold in my vaults - and bandits at the gate! Guards!",
-    ] ?? [
+        full_coffers && chance(50%) ? "{round(me.gold)} gold in my {vaults} - and {prehistoric ? "thieves outside! Everybody up" : "bandits at the gate! Guards"}!",
+    ] ?? (prehistoric ? [
+        "Thieves! They are at our stores!",
+        "A whole fur to whoever drives off these thieves!",
+    ] : motorized ? [
+        "Guards! They are shelling my warehouses!",
+        "Double pay to whoever drives them off!",
+    ] : future ? [
+        "Security! They are plundering my warehouses!",
+        "Double pay to whoever drives them off - machines included!",
+    ] : [
         "Guards! They are plundering my warehouses!",
         "Double pay to whoever drives off these bandits!",
-    ],
+    ]),
     building_lost => [
         me.wood + me.stone < 200 && chance(60%) ? "And not even the wood and stone to rebuild it. Who will sell me some?",
     ] ?? [
-        "That was a trading post! Do you know what that cost?",
+        "That was a trading {prehistoric ? "hut" : "post"}! Do you know what that cost?",
         "Losses, nothing but losses ...",
     ],
     landing => [
         "Delivery to your shore, {them} - and you will be paying the freight.",
-        "We have opened a branch office on your coast, {them}.",
+        "We have opened a {prehistoric ? "trading place" : "branch office"} on your coast, {them}.",
     ],
     territory_taken => [
         "Under new management, {them}. The old owners are no longer with us.",
@@ -403,66 +469,69 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Business is good: you speak to {me} now. Shall we talk terms?",
     ],
     epoch_up => [
-        epoch >= epoch.industrial && chance(50%) ? "{epoch}! Factories, railways - mass production at last.",
-        full_coffers && chance(50%) ? "{epoch} - and {round(me.gold)} gold in the treasury. Business is booming.",
+        prehistoric && chance(50%) ? "{epoch}! New flints, new furs, new customers.",
+        motorized && chance(50%) ? "{epoch}! Everyone needs steel and oil, and I sell both.",
+        future && chance(50%) ? "{epoch}! The machines do the work, and I do the counting.",
+        epoch == epoch.industrial && chance(50%) ? "{epoch}! Factories, railways - mass production at last.",
+        full_coffers && chance(50%) ? "{epoch} - and {round(me.gold)} gold in the {treasury}. Business is booming.",
     ] ?? [
         "{epoch}! New markets, new opportunities.",
         "Progress is good for business: {epoch}.",
     ],
-    enemy_ahead => "{them} is ahead of us? I shall have to correct my books.",
+    enemy_ahead => "{them} is ahead of us? I shall have to {prehistoric ? "count again" : "correct my books"}.",
     winning => [
         my_returns && me.kills(them, units) > them.kills(me, units) && chance(50%) ? "{me.kills(them, units)} on your side, {them.kills(me, units)} on mine, {them}. The balance is in my favour.",
     ] ?? [
-        "The balance sheet looks good. Very good indeed.",
+        "The {prehistoric ? "tally" : "balance sheet"} looks good. Very good indeed.",
         "{them}, you should consider a settlement.",
     ],
     losing => [
         my_costs && them.kills(me, units) > me.kills(them, units) && chance(60%) ? "{them.kills(me, units)} of my people lost to {them}. This war is eating my capital.",
-        full_coffers && chance(50%) ? "Still {round(me.gold)} gold in the vaults, {them}. Enough to hire a great many mercenaries.",
+        full_coffers && chance(50%) ? "Still {round(me.gold)} gold in the {vaults}, {them}. Enough to hire a great many {prehistoric ? "hunters" : "mercenaries"}.",
     ] ?? [
         "I do not like these numbers.",
         "Perhaps now would be a good moment to negotiate, {them}?",
     ],
     desperate => [
-        me.gold > 500 && chance(60%) ? "{round(me.gold)} gold left - take it all, only hold the walls!",
+        me.gold > 500 && chance(60%) ? "{round(me.gold)} gold left - take it all, only hold the {by_age("camp", "walls", "line", "line")}!",
     ] ?? [
         "I will pay any price! Any!",
-        "Save the treasury!",
+        "Save the {treasury}!",
     ],
     enemy_defeated => [
         them.betrayals(me) > 0 ? [
-            "{them} is bankrupt. Cheating never pays in the long run.",
-            "{them} broke our contract - and now has nothing left to break. The books are closed.",
+            "{them} is {bankrupt}. Cheating never pays in the long run.",
+            "{them} broke our {contract} - and now has nothing left to break. {prehistoric ? "The debt is paid" : "The books are closed"}.",
         ],
         good_customer && chance(60%) ? "{them} is gone. A pity about such a reliable customer: {them.tribute(me)} in tribute.",
-    ] ?? "{them} is bankrupt. How unfortunate. For {them}.",
+    ] ?? "{them} is {bankrupt}. How unfortunate. For {them}.",
     ally_defeated => "We have lost a partner. {them} will be missed.",
     defeated => [
         "All ... lost ... and no buyer in sight.",
-        "I declare bankruptcy.",
+        "I {prehistoric ? "am out of furs" : "declare bankruptcy"}.",
     ],
     surrender => [
         "This venture no longer pays. I withdraw.",
-        "I close my books. Congratulations, {them}.",
+        "I {prehistoric ? "pack up my furs" : "close my books"}. Congratulations, {them}.",
     ],
-    capitulate => "{them}, let us be sensible. War is bad for business. I pay, you put the swords away - do we have a deal?",
+    capitulate => "{them}, let us be sensible. War is bad for business. I pay, you put the {by_age("spears", "swords", "guns", "guns")} away - do we have a deal?",
     they_accept_capitulation => "A pleasure doing business, {them}. The payment is yours.",
     they_refuse_capitulation => "No deal? A pity. For both of us.",
     all_submitted => "The market is yours, {them} - every competitor pays you tribute.",
     other_victory => lord == them ? [
         "A hostile takeover, well executed. Congratulations, {them}.",
-        "The books are closed. Your profit, {them}.",
+        "{prehistoric ? "The trading is over" : "The books are closed"}. Your profit, {them}.",
     ] : [
-        "A profitable partnership, {them}. The dividends are ours.",
+        "A profitable partnership, {them}. The {prehistoric ? "furs" : "dividends"} are ours.",
         "We closed the deal together, {them}. Splendid.",
     ],
     wonder_help => "A wonder! That draws traders from all over the world. I am sending guards.",
     wonder_nohelp => "A splendid wonder! Sadly my troops are ... otherwise engaged at the moment.",
     help_land => [
-        "My mercenaries are on their way. The bill comes later.",
+        "My {mercenaries} are on their way. The {prehistoric ? "price" : "bill"} comes later.",
         "Help is coming - at a friendly price.",
     ],
-    help_none => "Sorry, all my mercenaries are fully booked.",
+    help_none => "Sorry, all my {mercenaries} are {prehistoric ? "out hunting" : "fully booked"}.",
 }
 
 // WHAT HE DOES OF HIS OWN ACCORD: mod/computer.eeai's rules (on_second, by_attitude), by his books

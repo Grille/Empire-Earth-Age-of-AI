@@ -30,7 +30,6 @@ merge personality = {
 }
 
 // her weapon
-override const club = "axe"
-override const clubs = "axes"
+override club => future ? "plasma axe" : "axe"
 // six minutes at peace are enough
 override const restless = 6

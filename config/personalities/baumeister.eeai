@@ -44,30 +44,58 @@ brittle => them.strength * 2 < me.strength
 my_dead => them.kills(me, units) > many_dead
 their_dead => me.kills(them, units) > many_dead
 
+// THE FAMILY'S WORDS, by the age (by_age, prehistoric ...: mod/prompt.eeai; sword, arrows ...: mod/computer.eeai)
+mortar => by_age("mud", "mortar", "concrete", "steel")            // what holds a wall together
+brick => prehistoric ? "stone" : "brick"
+bricklayers => by_age("stone carriers", "bricklayers", "construction workers", "construction workers")
+masons => by_age("stone pilers", "masons", "engineers", "engineers")
+rams => by_age("clubs", "rams", "heavy guns", "heavy guns")       // what takes a wall down
+
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
         players_in > 5 && chance(50%) ? "So many neighbours. I will need longer walls.",
         allied && chance(50%) ? "Good to have you on the right side of my walls, {them}.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "A good fire needs a good ring of stones. I build that first.",
+        "I pile up stones. Leave me in peace and you have nothing to fear.",
+    ] : motorized ? [
+        "Good concrete makes good neighbours.",
+        "I build. Leave me in peace, and my guns stay under their covers.",
+    ] : future ? [
+        "Good shields make good neighbours.",
+        "I build, and my machines never sleep. Leave me in peace and you have nothing to fear.",
+    ] : [
         "Good walls make good neighbours.",
         "I build. Leave me in peace and you have nothing to fear.",
-    ],
+    ]),
     they_declare_war => [
         them.tribute(me, 20) > 0 ? [
-            "First you pay me, {them}, then you attack me? Your bookkeeping puzzles me.",
-            "{them.tribute(me, 20)} you paid me, {them}, and it all went into the walls. At the gate you will meet your own money.",
+            "First you pay me, {them}, then you attack me? Your {prehistoric ? "counting" : "bookkeeping"} puzzles me.",
+            "{them.tribute(me, 20)} you paid me, {them}, and it all went into the walls. At the gate you will meet your own {prehistoric ? "gifts" : "money"}.",
         ],
         them.betrayals(me) > 0 ? [
             "You broke faith with me once already, {them}. That is why I never took my walls down.",
-            "From you, {them}, I expected it. The day you first broke faith I drew up the plans for this one.",
+            "From you, {them}, I expected it. The day you first broke faith I {prehistoric ? "began to pile up stones" : "drew up the plans"} for this one.",
         ],
         many_towers && chance(60%) ? "{me.towers} towers, {them}. I counted them this morning. Come and count them yourself.",
         outmatched && chance(60%) ? "You are stronger, {them}. That is exactly what walls are for.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "You want war, {them}? Then climb over my stones first.",
+        "I did not drag all these stones here for nothing, {them}.",
+        "As you wish, {them}. My fence has sharp ends, and they all point at you.",
+    ] : motorized ? [
+        "You want war, {them}? Then run into my barbed wire.",
+        "I did not pour all this concrete for nothing, {them}.",
+        "As you wish, {them}. My bunkers are looking forward to you.",
+    ] : future ? [
+        "You want war, {them}? Then run into my shields.",
+        "I did not build all these guns for nothing, {them}.",
+        "As you wish, {them}. My guns already know where you will stand.",
+    ] : [
         "You want war, {them}? Then run into my walls.",
         "I did not build towers for nothing, {them}.",
         "As you wish, {them}. My walls are looking forward to you.",
-    ],
+    ]),
     they_betray => me.betrayals(them) > 0 ? [
         "I broke our alliance once, {them}. I should have known the crack was still in the foundation.",
         "I broke our alliance first, {them}. I can hardly complain that you picked up the same tools.",
@@ -81,13 +109,13 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     accept_peace => [
         them.betrayals(me) > 0 ? [
             "Peace. But the walls facing you stay manned, {them}.",
-            "Peace, {them}. I signed with you once before and rebuilt afterwards. This time I keep the mortar ready.",
+            "Peace, {them}. I {prehistoric ? "shook hands" : "signed"} with you once before and rebuilt afterwards. This time I keep the {mortar} ready.",
         ],
         them.kills(me, this_war, buildings) > 5 && chance(60%) ? "Peace. Now I have {them.kills(me, this_war, buildings)} buildings to rebuild, {them}. Kindly stay out of the way.",
         them.kills(me, this_war, units) > many_dead && chance(50%) ? "Peace, {them}. I have buried enough of my people for this war.",
     ] ?? [
         "Quiet at last, {them}. I have building to do.",
-        "Peace. Good. The stones are waiting.",
+        "Peace. Good. The {by_age("stones", "stones", "cranes", "building machines")} are waiting.",
     ],
     refuse_peace => [
         them.betrayals(me) > 0 ? [
@@ -125,15 +153,15 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "What we built together, {them}, {enemy} has ended. I serve, and so we are at war.",
     ],
     peace_as_vassal => [
-        "{enemy} wants no war with you, {them}, so I put down the rams. There is enough to build.",
+        "{enemy} wants no war with you, {them}, so I put down the {rams}. There is enough to build.",
         "Our war is over, {them}: {enemy} has decided it. I go back to my walls. They stay high.",
     ],
     warn_off_vassal => [
-        "{enemy} stands under my roof now, {them}. Put down your rams, or bring them to my walls too.",
+        "{enemy} stands under my roof now, {them}. Put down your {rams}, or bring them to my walls too.",
         "I have to mend what you knocked down at {enemy}'s, {them}. Knock on it again, and I am at war with you.",
     ],
     fight_over_vassal => [
-        "I have not dragged my siege engines to {enemy}'s walls to turn back, {them}. Yours are next.",
+        "I have not dragged my {by_age("clubs", "siege engines", "siege guns", "siege guns")} to {enemy}'s walls to turn back, {them}. Yours are next.",
         "You put your roof over {enemy}, {them}? I know how to take a roof down.",
     ],
     give_up_vassal => [
@@ -150,14 +178,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     ask_peace_for_friend => [
         "What {enemy} built took years, {them}, and you tear it down in days. Leave it standing - make peace.",
-        "{enemy} is a good neighbour of mine, {them}. Put the ram away, and let them mend their walls.",
+        "{enemy} is a good neighbour of mine, {them}. Put the {by_age("clubs", "ram", "guns", "guns")} away, and let them mend their walls.",
     ],
     sell_peace => [
-        "Your walls won't hold {enemy} much longer, {them}. I can talk to them - if you pay for the mortar.",
+        "Your walls won't hold {enemy} much longer, {them}. I can talk to them - if you pay for the {mortar}.",
         "I know {enemy}, {them}, and I can build you a bridge to them. Building costs something.",
     ],
     arrange_peace => [
-        "{them}, I have drawn up a peace between you and {enemy}. Two signatures, and we can all build again.",
+        "{them}, I have {prehistoric ? "pieced together" : "drawn up"} a peace between you and {enemy}. Two {prehistoric ? "handshakes" : "signatures"}, and we can all build again.",
         "I have laid the foundation for peace with {enemy}, {them}. You only need to set your stone.",
     ],
     offer_alliance => [
@@ -217,7 +245,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "We have not traded a single blow, {them}. Let us put this war away - I have building to do.",
             "A war nobody fights is a waste of good stone, {them}. Peace?",
         ] : [
-            "Our swords have been idle for a while, {them}, and I like it that way. Peace - I have building to do.",
+            "Our {sword}s have been idle for a while, {them}, and I like it that way. Peace - I have building to do.",
             "You have left my walls alone lately, {them}. Let us make it official: peace.",
         ])],   // in a war still fought: computer's
     offer_protection => [
@@ -230,7 +258,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You gave me a roof when I needed one, {them}. I have built my own since. Set me free, and I stay beside you.",
     ],
     demand_freedom => [
-        "A wall that holds me in is a wall I tear down, {them}. Open the gate and we stay allies - or I bring the rams.",
+        "A wall that holds me in is a wall I tear down, {them}. Open the gate and we stay allies - or I bring the {rams}.",
         "I have carried your stones long enough, {them}. Set me free, or it all comes down.",
     ],
     they_grant_freedom => [
@@ -238,7 +266,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The gate is open, and I stay anyway. Thank you, {them}.",
     ],
     they_refuse_freedom => [
-        "Then I go on laying your bricks, {them}. But mind the cracks.",
+        "Then I go on laying your {brick}s, {them}. But mind the cracks.",
         "As you say, {them}. A house built on unwilling stone settles badly.",
     ],
     grant_freedom => [
@@ -254,15 +282,15 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Close to a plan, {them}, but it will not carry the roof yet.",
     ],
     refuse_deal_insulted => [
-        "I would not trade a cracked brick for that, {them}.",
+        "I would not trade a cracked {brick} for that, {them}.",
         "Is that an offer or the rubble from one, {them}?",
     ],
     refuse_deal_tired => [
         "You keep knocking on the same wall, {them}. Leave me to my work for a while.",
-        "No more drafts today, {them}. My table is full of them.",
+        "{prehistoric ? "No more scratching on my wall today, {them}. It is full" : "No more drafts today, {them}. My table is full of them"}.",
     ],
     counter_offer => [
-        "I have redrawn your plan, {them}. Build it like this and it will stand.",
+        "I have {prehistoric ? "scratched your plan into the sand again" : "redrawn your plan"}, {them}. Build it like this and it will stand.",
         "Here, {them}: my own drawing. Sturdier than yours.",
     ],
     claim_mine => [
@@ -274,16 +302,16 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The plan needs {claim}, {them}. Send some - or I tear down what stands between me and that mine.",
     ],
     warn_trespass => [
-        "That is my land you are on, {them}. Surveyed, marked - and watched.",
+        "That is my land you are on, {them}. {prehistoric ? "Paced out" : "Surveyed"}, marked - and watched.",
         "{them}, your men are on my building plots. I see them from every tower.",
     ],
     excuse_buildup => [
-        "Those are my surveyors by your border, {them}. The armed ones guard the instruments.",
+        "Those are my {prehistoric ? "stone gatherers" : "surveyors"} by your border, {them}. The armed ones guard the {prehistoric ? "stones" : "instruments"}.",
         "A few towers by the border, {them}. One builds where the ground is good.",
     ],
     warn_of_buildup => [
         "{them}, from my towers I see {enemy} raising a camp by your border. Nobody builds that for show.",
-        "Reinforce your wall towards {enemy}, {them}. I counted the tents - there are more each day.",
+        "Reinforce your wall towards {enemy}, {them}. I counted the {by_age("fires", "tents", motorized ? "trucks" : "tents", "machines")} - there are more each day.",
     ],
     threaten_over_trespass => [
         "Off my land within three minutes, {them}. After that I stop building and start fighting.",
@@ -291,11 +319,11 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     protest_friendly_fire => [
         "Those were my men on the wall, {them}. Check your aim before you fire again.",
-        "{them}, your shells fell on my soldiers. Bad workmanship, I hope - nothing worse.",
+        "{them}, your {arrows} fell on my soldiers. Bad workmanship, I hope - nothing worse.",
     ],
     protest_killed_citizens => [
-        "Those were bricklayers, {them}, not soldiers. That was no stray shot.",
-        "My workers carried bricks, {them}, not swords. And you shot them.",
+        "Those were {bricklayers}, {them}, not soldiers. That was no stray shot.",
+        "My workers carried {brick}s, {them}, not {sword}s. And you shot them.",
     ],
     protest_destroyed_building => [
         "I built that, {them}. Stone by stone. And you, no enemy of mine, tore it down.",
@@ -319,27 +347,48 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Very welcome, {them}. Building material is always short.",
     ],
     they_send_small_tribute => at_war ? [
-        "One brick in the middle of a war, {them}? That will not stop a siege.",
+        "One {brick} in the middle of a war, {them}? That will not stop a siege.",
         "So small a tribute while your soldiers tear at my walls, {them}? Keep it for your own repairs.",
     ] : [
-        "That is enough for one brick, {them}.",
+        "That is enough for one {brick}, {them}.",
         "Half a stone, {them}. Still - every wall starts somewhere.",
     ],
     attack => [
         them.kills(me, 20, buildings) > 0 && chance(60%) ? "They tore down what we built. Now we go and see what theirs is made of.",
         them.kills(me, 20, units) > many_dead / 2 && them.kills(me, 20, units) > me.kills(them, 20, units) && chance(60%) ? "We have buried enough. Out, against {them} - walls alone will not end this.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "We must leave our stones behind. Against {them}.",
+        "Whoever carried stones now carries a club. Against {them}.",
+    ] : motorized ? [
+        "Out of the bunkers. Against {them}.",
+        "Concrete alone wins no war. The guns move forward, against {them}.",
+    ] : future ? [
+        "We must leave our shields behind. Against {them}.",
+        "The machines are built and tested. Now they march against {them}.",
+    ] : [
         "We must go out. Against {them}.",
         "Our troops are marching against {them}.",
-    ],
+    ]),
     announce_attack => [
         them.kills(me, buildings) > 0 && chance(60%) ? "{them.kills(me, buildings)} of my buildings, {them}. I keep careful accounts - and today I collect.",
         their_dead && chance(50%) ? "{me.kills(them, units)} of yours have fallen already, {them}. Your walls are next.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "{them}, your fence will not hold.",
+        "We are coming, {them}. Pile your stones higher.",
+        "{them}, I will pull down what you have piled up.",
+    ] : motorized ? [
+        "{them}, your bunkers will not hold.",
+        "My heavy guns are on their way, {them}. Check your concrete.",
+        "{them}, I know how thick a wall has to be. Yours is too thin.",
+    ] : future ? [
+        "{them}, your shields will not hold.",
+        "We are coming, {them}. I have studied your base, and I found the weak point.",
+        "{them}, I will take apart what you have built, bolt by bolt.",
+    ] : [
         "{them}, your walls will not hold.",
         "We are coming, {them}. Check your walls.",
         "{them}, I will tear down what you have built.",
-    ],
+    ]),
     under_attack => [
         me.towers < 1 ? [
             "Not a single tower yet ... then the soldiers are the wall! Hold!",
@@ -350,10 +399,19 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "Hardly a soldier in town - the towers must hold alone. Do not stop firing!",
         ],
         many_towers && chance(50%) ? "{me.towers} towers manned. Let them come.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "Everyone behind the stones!",
+        "Strangers at the fence! Throw whatever you can lift!",
+    ] : motorized ? [
+        "Everyone into the bunkers!",
+        "Man the guns! We are under attack!",
+    ] : future ? [
+        "Shields up! Everyone behind them!",
+        "All guns online! We are under attack!",
+    ] : [
         "Everyone behind the walls!",
         "Man the towers! We are under attack!",
-    ],
+    ]),
     building_lost => [
         me.buildings > 50 && chance(50%) ? "One of {me.buildings}. A scratch on the wall - but I will mend it.",
         me.stone > 1000 && chance(50%) ? "Good thing the quarry has been generous. That stands again in no time.",
@@ -361,17 +419,35 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "It will be rebuilt. Better than before.",
         "One more reason for thicker walls.",
     ],
-    landing => [
+    landing => prehistoric ? [
+        "We have crossed the water, {them}. The first stones are already piled up on your shore.",
+        "Your shore, {them}. Not for long - I have brought everyone who can carry a stone.",
+    ] : motorized ? [
+        "We have crossed the water, {them}. The first concrete is already being poured on your beach.",
+        "Your beach, {them}. Not for long - my engineers came ashore first.",
+    ] : future ? [
+        "We have landed, {them}. My machines are already building on your shore.",
+        "Your shore, {them}. Not for long - I brought a base, and it unfolds itself.",
+    ] : [
         "We have crossed the water, {them}. The first stones are already being laid on your shore.",
-        "Your shore, {them}. Not for long - I have brought masons.",
+        "Your shore, {them}. Not for long - I have brought {masons}.",
     ],
     territory_taken => [
         many_towers && chance(50%) ? "Your ground, {them}? It has my towers on it now. That settles the question.",
         brittle && chance(50%) ? "You built too little and too thin, {them}. I will show you how it is done.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "This ground was yours, {them}. Now my stones lie on it.",
+        "Your huts are gone, {them}. Mine will stand longer.",
+    ] : motorized ? [
+        "This ground was yours, {them}. By tomorrow it is paved.",
+        "Your buildings are rubble, {them}. Rubble makes good concrete.",
+    ] : future ? [
+        "This ground was yours, {them}. My machines are already measuring it.",
+        "Your buildings are scrap, {them}. I can use scrap.",
+    ] : [
         "This ground was yours, {them}. Now I build on it.",
         "Your buildings are rubble, {them}. Mine will stand longer.",
-    ],
+    ]),
     territory_lost => [
         me.territories > them.territories && chance(50%) ? "One plot, {them}. I hold {me.territories} - and you will find the rest better built.",
     ] ?? [
@@ -387,7 +463,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "They call me {me} now. I still check every stone myself.",
     ],
     epoch_up => [
-        epoch >= epoch.industrial && chance(50%) ? "{epoch}. Steel and concrete - finally walls that deserve the name.",
+        prehistoric && chance(50%) ? "{epoch}. Now the stones stay where I put them.",
+        epoch == epoch.atomic_wwi && chance(60%) ? "{epoch}. Everybody digs now. I have been digging for years.",
+        future && chance(60%) ? "{epoch}. Walls made of light. I would still like to knock on one.",
+        epoch >= epoch.industrial && !future && chance(50%) ? "{epoch}. Steel and concrete - finally walls that deserve the name.",
         epoch == epoch.middle && chance(60%) ? "{epoch}. Now we build castles.",
     ] ?? [
         "{epoch}. New materials, new possibilities.",
@@ -397,10 +476,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     winning => [
         them.kills(me, buildings) < 1 && chance(60%) ? "Not one of my buildings has fallen to you, {them}. Not one.",
         their_dead && chance(50%) ? "{me.kills(them, units)} of your people have broken on my walls, {them}.",
-    ] ?? "Our walls hold. {them}'s armies do not.",
+    ] ?? "Our {by_age("fences", "walls", "bunkers", "shields")} hold. {them}'s armies do not.",
     losing => [
         them.near(me) > 0 ? [
-            "{them}'s soldiers are at our walls. Every hand to the masonry!",
+            "{them}'s soldiers are at our walls. {by_age("Every hand to the stones", "Every hand to the masonry", "Every hand to the sandbags", "Every hand to the shields")}!",
             "{them}'s troops at our walls, and too few hands to mend them. Hold until they tire!",
         ],
         them.kills(me, buildings) > 10 && chance(60%) ? "{them.kills(me, buildings)} buildings torn down by {them}. I remember every single one.",
@@ -410,10 +489,19 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     desperate => [
         me.towers >= 3 && chance(60%) ? "{me.towers} towers still stand. Hold them!",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "Hold the last fence!",
+        "To the last stone!",
+    ] : motorized ? [
+        "Hold the last bunker!",
+        "To the last sandbag!",
+    ] : future ? [
+        "Hold the last shield!",
+        "All power to the shields!",
+    ] : [
         "Hold the last wall!",
         "To the last stone!",
-    ],
+    ]),
     enemy_defeated => [
         them.betrayals(me) > 0 ? [
             "{them} has fallen. Whatever is built on broken promises does not last.",

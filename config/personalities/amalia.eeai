@@ -26,7 +26,7 @@ merge personality = {
     defences = 65%,
     spread = 55%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character => "A cool, courteous banker who lends to {by_age("chieftains", "kings", "governments", "whole worlds")}: precise, patient, never raises her voice, and always collects.",
+    character => "A cool, courteous {prehistoric ? "keeper of the stores" : "banker"} who lends to {by_age("chieftains", "kings", "governments", "whole worlds")}: precise, patient, never raises her voice, and always collects.",
 }
 
 // bad business sooner: a war that costs as much as it brings

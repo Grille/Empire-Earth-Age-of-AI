@@ -30,9 +30,12 @@ personality = {
 }
 
 // Brann sizes everyone up for a brawl
-// THE FAMILY'S WORDS: a child gives its own (override const club = "axe") - the lines read them
-const club = "club"      // the weapon: "with my club"
-const clubs = "clubs"
+// THE FAMILY'S WORDS: a child gives its own (override club => "axe") - the lines read them
+club => by_age("club", "club", "shovel", "power hammer")    // the weapon: "with my club" - from the trenches on a spade does it
+clubs => "{club}s"
+// what goes with the age (by_age: mod/prompt.eeai)
+rocks => by_age("rocks", "rocks", "grenades", "grenades")   // what it throws
+warriors => by_age("warriors", "warriors", "soldiers", "soldiers")
 // THE FAMILY'S NUMBERS
 const restless = 10      // minutes at peace with someone before it picks a fight with them, when nobody fights it
 
@@ -50,11 +53,23 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         players_in > 5 && chance(50%) ? "So many of you! A beating for everyone - nobody goes home empty-handed!",
         players_in == 2 && chance(50%) ? "Just you and me, {them}? Perfect - nobody to break it up!",
         allied && chance(50%) ? "We're on the same side, {them}? Pity! Then we beat up the others together!",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "HA! Who wants a beating first? I found a REALLY good stick!",
+        "I am {me}! And the mammoth got away!",
+        "Fighting! Fighting again at last!",
+    ] : motorized ? [
+        "HA! Who wants a beating first? I brought the BIG guns!",
+        "I am {me}! And somebody drank my coffee!",
+        "Fighting! Fighting again at last!",
+    ] : future ? [
+        "HA! Who wants a beating first? My lasers are warm!",
+        "I am {me}! And my robot won't fight me any more!",
+        "Fighting! Fighting again at last!",
+    ] : [
         "HA! Who wants a beating first?",
         "I am {me}! And I am in a bad mood!",
         "Fighting! Fighting again at last!",
-    ],
+    ]),
     they_declare_war => [
         pushover && chance(60%) ? "YOU, {them}? Hahaha! I'll fight you with one hand behind my back!",
         big_one && chance(60%) ? "Ooh, a big one! Good, {them} - the big ones fall the loudest!",
@@ -63,11 +78,23 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
             "First presents, now punches, {them}? HA! I'll take both!",
             "{them.tribute(me, 20)} worth of presents, {them}, and I still want a fight! You can't buy off a brawler! HA!",
         ],
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "FINALLY! Come here, {them}! And bring a big stick!",
+        "War? With you, {them}? With pleasure! Better than hunting!",
+        "Just you wait, {them}! Just you wait!",
+    ] : motorized ? [
+        "FINALLY! Start the engines! Come here, {them}!",
+        "War? With you, {them}? With pleasure! Load EVERYTHING!",
+        "Just you wait, {them}! Just you wait!",
+    ] : future ? [
+        "FINALLY! Switch everything on! Come here, {them}!",
+        "War? With you, {them}? With pleasure! And if the robots break, I'll use my fists!",
+        "Just you wait, {them}! Just you wait!",
+    ] : [
         "FINALLY! Come here, {them}!",
         "War? With you, {them}? With pleasure!",
         "Just you wait, {them}! Just you wait!",
-    ],
+    ]),
     they_betray => me.betrayals(them) > 0 ? [
         "HA! I stabbed you in the back once, now you stab me. Fair's fair, {them} - NOW WE FIGHT!",
         "Ha, you learned that trick from me, {them}! Good student! Now let me teach you the next lesson - with my {club}!",
@@ -230,7 +257,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     demand_freedom => [
         "That's IT, {them}! Nobody bosses me around! Let me go or I'll thump YOU!",
-        "I've had it with yes-my-lord, {them}! Set me free right now, or it's on!",
+        "I've had it with {by_age("yes-my-chief", "yes-my-lord", "yes-sir", "yes-sir")}, {them}! Set me free right now, or it's on!",
     ],
     they_grant_freedom => [
         "Ha! Free! You're all right, {them}! Anyone bothers you, you call me!",
@@ -290,7 +317,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     protest_friendly_fire => [
         "OW! {them}! Those are MY men! Shoot the others!",
-        "Hey, {them}! Are you blind?! You're hitting my warriors!",
+        "Hey, {them}! Are you blind?! You're hitting my {warriors}!",
     ],
     protest_killed_citizens => [
         "Those were my people, {them}! They had no weapons! You did that on purpose!",
@@ -310,7 +337,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     they_send_tribute => [
         at_war ? [
             "Presents in the middle of a fight? Funny one, {them}! I'll take them and keep hitting!",
-            "You throw me gold while I throw rocks at you, {them}? You're doing this fight wrong! HA!",
+            "You throw me gold while I throw {rocks} at you, {them}? You're doing this fight wrong! HA!",
         ],
         them.tribute(me) > big_tribute && chance(60%) ? "MORE?! {them}, you're my favourite! I'll name a {club} after you!",
     ] ?? [
@@ -319,7 +346,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     they_send_small_tribute => at_war ? [
         "That won't stop me, {them}! Not even for a sneeze!",
-        "A few coins in the middle of a brawl, {them}? I'll buy more rocks for you with them!",
+        "A few {prehistoric ? "shells" : "coins"} in the middle of a brawl, {them}? I'll buy more {rocks} for you with them!",
     ] : [
         "Is that all, {them}? Cheapskate!",
         "That's not a present, {them}, that's a crumb! I'm no sparrow!",
@@ -328,22 +355,46 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.kills(me, 20, buildings) > 0 && chance(60%) ? "They smashed my houses! Now we smash theirs! At {them}!",
         them.kills(me, 20, units) > many_dead / 2 && them.kills(me, 20, units) > me.kills(them, 20, units) && chance(60%) ? "{them} has knocked down more of ours than we of theirs! Let's fix that, lads!",
         me.kills(them, 20, units) > many_dead / 2 && chance(50%) ? "That was fun just now! Again! At {them}!",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "ATTACK! At {them}!",
+        "Grab your {clubs}, lads! {them} is waiting!",
+        "Last one to reach {them} gets no meat!",
+    ] : motorized ? [
+        "ATTACK! At {them}!",
+        "Full throttle, lads! {them} is waiting!",
+        "Last tank to reach {them} buys the beer!",
+    ] : future ? [
+        "ATTACK! At {them}!",
+        "Full power, lads! {them} is waiting!",
+        "Last robot to reach {them} gets scrapped!",
+    ] : [
         "ATTACK! At {them}!",
         "Come on, lads! {them} is waiting!",
         "Last one to reach {them} is a coward!",
-    ],
+    ]),
     announce_attack => [
         my_tally && chance(50%) ? "{me.kills(them, units)} of yours flattened so far, {them}! Let's make it a round number!",
         big_one && chance(50%) ? "You're big, {them}, and I'm coming anyway! HAHA!",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "HERE WE COME, {them}!",
+        "{them}! Get ready for a beating!",
+        "Knock knock, {them}! Oh - you haven't invented doors! Hahaha!",
+    ] : motorized ? [
+        "HERE WE COME, {them}! Can you hear the engines?",
+        "{them}! Get ready for a beating!",
+        "Knock knock, {them}! Who's there? A TANK! Hahaha!",
+    ] : future ? [
+        "HERE WE COME, {them}! Can you see the lights?",
+        "{them}! Get ready for a beating!",
+        "Knock knock, {them}! Oh - your door melted! Hahaha!",
+    ] : [
         "HERE WE COME, {them}!",
         "{them}! Get ready for a beating!",
         "Knock knock, {them}! Hahaha!",
-    ],
+    ]),
     under_attack => [
         me.soldiers < 10 ? [
-            "Visitors and nobody home?! Grab what you can - pots, pans, chairs!",
+            "Visitors and nobody home?! Grab what you can - {prehistoric ? "bones, sticks, stones" : "pots, pans, chairs"}!",
             "Where are my lads?! All off brawling somewhere else! Fine - I'll hold the door myself!",
         ],
     ] ?? [
@@ -375,10 +426,12 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Is that all, {them}? I was just warming up!",
     ],
     title => [
-        "Call me {me} now! HA! Same fists, bigger hat!",
+        "Call me {me} now! HA! Same fists, bigger {prehistoric ? "feathers" : "hat"}!",
         "{me}! Say it loud - and bow, or I knock you over!",
     ],
     epoch_up => [
+        motorized && chance(50%) ? "{epoch}! ENGINES! Loud ones! HA!",
+        future && chance(50%) ? "{epoch}! It glows! What does it do? WHO CARES! HA!",
         epoch >= epoch.industrial && chance(50%) ? "{epoch}! Things that go BOOM! Finally!",
         epoch == epoch.stone && chance(50%) ? "{epoch}! Sharper sticks! HA!",
     ] ?? [

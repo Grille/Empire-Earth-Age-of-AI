@@ -11,5 +11,5 @@ merge personality = {
     gender = gender.male,
     color = [rgb(95, 250, 20), color.green],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character => "A loud, hot-headed {by_age("tribal chieftain", "tribal chieftain", "general of the clans", "general of the clans")} who loves a brawl: shouts, laughs, insults, forgets a grudge as fast as he picks one.",
+    character => "A loud, hot-headed {by_age("tribal chieftain", "tribal chieftain", "general of the clans", "general of the clans and their robots")} who loves a brawl: shouts, laughs, insults, forgets a grudge as fast as he picks one.",
 }
