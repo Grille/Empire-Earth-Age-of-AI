@@ -402,6 +402,7 @@ internal const char *treaty_check(const struct treaty *t) {
         case TI_WAR: {
             ee_player *px = player_at(it->third);
             if (is_vassal(by) && it->third != g_lord[by]) return "ds_tr_r_lord";   // (on its lord: its rebellion)
+            if (lord_above(it->third, by) && g_lord[it->third] != by) return "ds_tr_r_subvassal";   // (diplo.c A VASSAL'S VASSAL)
             if (it->third == other) {   // war on the other side: the proposer's declaration or threat
                 if (by != t->from || against) return "ds_tr_r_player";
                 if (relation_of(by, other) == REL_ENEMY || relation_of(other, by) == REL_ENEMY) return "ds_tr_r_at_war";

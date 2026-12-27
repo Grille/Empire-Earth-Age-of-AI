@@ -2422,6 +2422,16 @@ ds_tr_r_leave_vassal = {
     pl = "wasal i jego pan nie rozstają się w ten sposób",
     ru = "вассал и сюзерен так не расстаются",
 }
+ds_tr_r_subvassal = {
+    en = "your vassal's vassal goes where your vassal goes",
+    de = "der Vasall Ihres Vasallen geht, wohin Ihr Vasall geht",
+    fr = "le vassal de votre vassal va où va votre vassal",
+    es = "el vasallo de su vasallo va adonde va su vasallo",
+    it = "il vassallo del vostro vassallo va dove va il vostro vassallo",
+    pt_br = "o vassalo do seu vassalo vai aonde o seu vassalo for",
+    pl = "wasal twojego wasala idzie tam, gdzie twój wasal",
+    ru = "вассал вашего вассала идёт туда, куда ваш вассал",
+}
 ds_tr_r_human = {
     en = "only a computer player can be asked - ask a person in the chat",
     de = "nur ein Computerspieler kann gefragt werden - fragen Sie einen Menschen im Chat",
@@ -3758,6 +3768,27 @@ your_lord = {
     pt_br = "Seu senhor",
     pl = "Twój suweren",
     ru = "Ваш сюзерен",
+}
+// a vassal of your vassal, and your lord's lord (A VASSAL'S VASSAL: at peace with you, it goes where your vassal goes)
+your_subvassal = {
+    en = "Your vassal's vassal",
+    de = "Vasall Ihres Vasallen",
+    fr = "Vassal de votre vassal",
+    es = "Vasallo de su vasallo",
+    it = "Vassallo del vostro vassallo",
+    pt_br = "Vassalo do seu vassalo",
+    pl = "Wasal twojego wasala",
+    ru = "Вассал вашего вассала",
+}
+your_overlord = {
+    en = "Your lord's lord",
+    de = "Lehnsherr Ihres Lehnsherrn",
+    fr = "Suzerain de votre suzerain",
+    es = "Señor de su señor",
+    it = "Signore del vostro signore",
+    pt_br = "Senhor do seu senhor",
+    pl = "Suweren twojego suwerena",
+    ru = "Сюзерен вашего сюзерена",
 }
 // the details of the player selected: whom it is allied with, neutral towards, at war with
 ds_allied_with = {

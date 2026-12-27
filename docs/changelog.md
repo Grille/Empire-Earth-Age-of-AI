@@ -37,6 +37,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   The computer players took that for a war it declared: a lord counted its beaten vassal's fall as a betrayal, thought far
   worse of it and called it a traitor ("Poor Sir Gunther. Traitors so rarely age well."), and its allies spoke of it as of
   a fallen enemy. Now nobody counts it, and allies and lords say their line for a fallen friend.
+- **A vassal's vassal is yours too:** when a computer player with a vassal of its own became your vassal, that vassal's
+  wars already followed yours, but towards you it was just a neighbour at peace: it warned you off its land, could
+  claim your mines, and your victory waited for it. Now it is your vassal's vassal: at peace with you (no alliance - if
+  your vassal breaks away, it goes along), shown teal on the diplomacy screen ("Your vassal's vassal" and whose), with no
+  claims or warnings between you, and it gives up with the others when you claim victory. A lord defends it too, and
+  can't declare war on it: it goes where its own lord goes.
 - **The relationship in one click:** on the diplomacy screen the relation is coloured (allied green, neutral yellow,
   at war red, lord purple, vassal teal), and how a computer player sees you (protector, friend, rival, prey ...) is an
   underlined word in the colour of its opinion of you, from red to green. Click it to see the whole relationship where

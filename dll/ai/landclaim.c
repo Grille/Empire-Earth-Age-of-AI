@@ -132,10 +132,10 @@ internal int lc_holder(unsigned idx, ivec2 p) {
     for (int k = 0; k < g_lc_nhold; k++) { int d = ivec2_dist2(g_lc_hold[k].p, p); if (g_lc_hold[k].terr == t && d < bd) bd = d, best = g_lc_hold[k].j; }
     return best;
 }
-// may AI ai claim anything of player j
+// may AI ai claim anything of player j (not of its lord or vassal, nor of one above or below it: A VASSAL'S VASSAL)
 internal int lc_may(int ai, int j) {
     ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
-    return pj && j != ai && !is_out(pj) && have_met(ai, j) && g_lord[ai] != j && g_lord[j] != ai;
+    return pj && j != ai && !is_out(pj) && have_met(ai, j) && g_lord[ai] != j && g_lord[j] != ai && !lord_and_vassal(ai, j);
 }
 // the mines of resource res AI ai has explored: how many it could still settle (*left), and the one to claim (its
 // place and holder; 0 none) - only: of that holder alone (0: anyone's). lc_holders and lc_reach before it

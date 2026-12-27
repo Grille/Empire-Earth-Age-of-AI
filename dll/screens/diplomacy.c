@@ -641,9 +641,16 @@ internal void ds_self_wrap(int me, float width) {
         snprintf(line, sizeof line, "<lord>%s</lord>: %s", word("your_lord"), player_name(player_at(g_lord[me])));
         ds_dl_add(line, 0, 0, 0, NULL, width);
     }
+    for (int k = 1; k < PLAYER_SLOTS; k++)   // (A VASSAL'S VASSAL: above you, then below you)
+        if (k != me && k != g_lord[me] && lord_above(me, k) && player_at(k)) {
+            snprintf(line, sizeof line, "<lord>%s</lord>: %s", word("your_overlord"), player_name(player_at(k)));
+            ds_dl_add(line, 0, 0, 0, NULL, width);
+        }
     for (int k = 1; k < PLAYER_SLOTS; k++)
-        if (k != me && g_lord[k] == me && is_vassal(k) && player_at(k)) {
-            snprintf(line, sizeof line, "<vassal>%s</vassal>: %s", word("your_vassal"), player_name(player_at(k)));
+        if (k != me && lord_above(k, me) && player_at(k)) {
+            int own = g_lord[k] == me;
+            snprintf(line, sizeof line, "<vassal>%s</vassal>: %s%s%s%s", word(own ? "your_vassal" : "your_subvassal"), player_name(player_at(k)),
+                     own ? "" : " (", own ? "" : ds_name(g_lord[k]), own ? "" : ")");
             ds_dl_add(line, 0, 0, 0, NULL, width);
         }
 }
@@ -686,6 +693,8 @@ internal void ds_detail_wrap(int j, int me, float width) {
     s[0] = 0;
     if (g_lord[j] == me && is_vassal(j)) snprintf(s, sizeof s, "<vassal>%s</vassal>", word("your_vassal"));
     else if (g_lord[me] == j && is_vassal(me)) snprintf(s, sizeof s, "<lord>%s</lord>", word("your_lord"));
+    else if (lord_above(j, me)) snprintf(s, sizeof s, "<vassal>%s</vassal>: %s", word("your_subvassal"), ds_name(g_lord[j]));   // (A VASSAL'S VASSAL)
+    else if (lord_above(me, j)) snprintf(s, sizeof s, "<lord>%s</lord>: %s", word("your_overlord"), ds_name(g_lord[me]));
     else if (is_vassal(j) && player_at(g_lord[j])) snprintf(s, sizeof s, "<vassal>%s</vassal>: %s", word("vassal"), ds_name(g_lord[j]));
     if (s[0]) ds_dl_add(s, 0, 0, 0, NULL, width);
     for (int q = 0; q < 2; q++) {   // (INCOME SHARES) its to you, yours to it
@@ -2001,7 +2010,8 @@ internal void ds_header_fill(int me) {
         if (j == me) ds_hb_add(&b, word("ds_you"), NULL, 0);
         else if (is_out(pj)) ds_hb_add(&b, word("defeated"), NULL, 0);
         else {
-            if (me) {   // the relation: one word (outside scenarios always), else yours / its - a stance is one way in a scenario
+            int chain = me && lord_and_vassal(me, j) && g_lord[me] != j && g_lord[j] != me;   // A VASSAL'S VASSAL: its peace goes without saying
+            if (me && !(chain && relation_of(me, j) == REL_NEUTRAL && relation_of(j, me) == REL_NEUTRAL)) {   // the relation: one word (outside scenarios always), else yours / its - a stance is one way in a scenario
                 int a = relation_of(me, j), r2 = relation_of(j, me);
                 relation_rgb(a, rgb);
                 ds_hb_add(&b, ds_relation_word(a), rgb, 0);
@@ -2013,10 +2023,17 @@ internal void ds_header_fill(int me) {
             }
             if (me && g_lord[j] == me && is_vassal(j)) { relation_rgb(REL_VASSAL, rgb); ds_hb_add(&b, word("your_vassal"), rgb, 0); }
             else if (me && g_lord[me] == j && is_vassal(me)) { relation_rgb(REL_LORD, rgb); ds_hb_add(&b, word("your_lord"), rgb, 0); }
-            else if (is_vassal(j) && player_at(g_lord[j])) {
+            else if (chain && lord_above(me, j)) {   // your lord's lord: through whom
+                int l = g_lord[me];
+                relation_rgb(REL_LORD, rgb);
+                ds_hb_add(&b, word("your_overlord"), rgb, 0);
+                ds_hb_put(&b, ": ", NULL, 0);
+                ds_player_rgb(l, rgb);
+                ds_hb_put(&b, ds_name(l), rgb, 0);
+            } else if (is_vassal(j) && player_at(g_lord[j])) {   // another's vassal, or your vassal's (A VASSAL'S VASSAL): whose
                 int l = g_lord[j];
                 relation_rgb(REL_VASSAL, rgb);
-                ds_hb_add(&b, word("vassal"), rgb, 0);
+                ds_hb_add(&b, word(chain ? "your_subvassal" : "vassal"), rgb, 0);
                 ds_hb_put(&b, ": ", NULL, 0);
                 if (me && !have_met(me, l)) ds_hb_put(&b, ds_name(l), NULL, 0);
                 else { ds_player_rgb(l, rgb); ds_hb_put(&b, ds_name(l), rgb, 0); }

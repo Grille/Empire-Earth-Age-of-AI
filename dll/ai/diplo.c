@@ -781,14 +781,26 @@ internal int is_vassal(int ai) {
     ee_player *pl = player_at(ai), *pk = l ? player_at(l) : NULL;
     return pk && pl && !is_out(pk) && !stance_of(pl, l);
 }
+// A VASSAL'S VASSAL (the player 2026-12-27: "vassals of an vassal arent handled yet right? they just become neutral" -
+// and to an alliance with the lord above: "i wouldnt call it allied, since its an indirect vassal, if the main vassal
+// breaks of they also would potentialy turn"): whether l is v's lord, its own or its lord's ..., each a vassal still. The
+// two are at peace, no more (ai/vassals.c: their wars and peaces the top lord's), shown as lord and vassal, and nothing
+// is between them that is for strangers: a claim on a mine, a trespasser warned, a deed or a war of their own. Its lord's
+// rebellion takes it along: vassal_top is the rebel then, and the rebel's wars are its wars
+internal int lord_above(int v, int l) {
+    for (int k = 0, t = v; k < PLAYER_SLOTS && l > 0 && is_vassal(t); k++)
+        if ((t = g_lord[t]) == l) return 1;
+    return 0;
+}
+internal int lord_and_vassal(int a, int b) { return lord_above(a, b) || lord_above(b, a); }
 // what b is to a, as it is shown (relation_rgb's colours): its lord or its vassal before their alliance, else their
 // relation - at war with its lord it is no vassal any more (is_vassal)
 internal int vassal_top(int p);              // ai/vassals.c VASSALS FOLLOW THEIR LORD: the lord of p's side
 internal void vassals_pass(uint32_t now);    // ... their wars and peaces set as their lord's
 internal void vassals_new_game(void);
 internal int relation_shown(int a, int b) {
-    if (g_lord[a] == b && is_vassal(a)) return REL_LORD;
-    if (g_lord[b] == a && is_vassal(b)) return REL_VASSAL;
+    if (lord_above(a, b)) return REL_LORD;   // (A VASSAL'S VASSAL too)
+    if (lord_above(b, a)) return REL_VASSAL;
     return relation_of(a, b);
 }
 // THE DIPLOMACY SCREEN (form 27; spec EEUIEDSOpen): each other player's row - its name, its civilization's name, its
@@ -1387,9 +1399,9 @@ internal void rebel_now(ee_player *pl, int ai, uint32_t now) {
     if (!l || say_first(pl, L_BETRAY, player_at(l), NULL, war_again, P_REBEL, l, 0)) return;
     if (blocks_on()) blocks_compute(blk);
     declare_war(ai, l, now);   // free
-    if (blocks_on() && blk[l])   // the lord's whole block
+    if (blocks_on() && blk[l])   // the lord's whole block - but its own vassals and theirs: they go along (A VASSAL'S VASSAL)
         for (int k = 1; k < nplayers(); k++)
-            if (k != ai && k != l && blk[k] == blk[l]) {
+            if (k != ai && k != l && blk[k] == blk[l] && !lord_above(k, ai)) {
                 declare_war(ai, k, now);
                 g_mutual_prev[ai][k] = g_mutual_prev[k][ai] = 0;
             }
@@ -1417,7 +1429,7 @@ internal void betray_now(ee_player *pl, int ai, int j, uint32_t now) {
     declare_war(ai, j, now);
     if (blocks_on())
         for (int k = 1; k < nplayers(); k++)
-            if (k != ai && k != j && blk[k] && blk[k] == blk[j]) {
+            if (k != ai && k != j && blk[k] && blk[k] == blk[j] && !lord_above(k, ai)) {   // (not its own vassals: A VASSAL'S VASSAL)
                 declare_war(ai, k, now);
                 g_mutual_prev[ai][k] = g_mutual_prev[k][ai] = 0;
             }
@@ -2578,7 +2590,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                     int pct = treaty_share_of(j, (int)ai), began = g_mem.part[ai][j][OP_SERVICE] == 0;
                     op_lasting(OP_SERVICE, (int)ai, j, 0.25f + (float)pct / 50.0f, pct, began);
                 }
-                if (g_tresp[ai][j] && g_lord[ai] != j && g_lord[j] != (int)ai) {   // TRESPASS: its soldiers and buildings going up on the AI's ground
+                if (g_tresp[ai][j] && !lord_and_vassal((int)ai, j)) {   // TRESPASS: its soldiers and buildings going up on the AI's ground
                     int nt = g_tresp[ai][j], began = g_mem.part[ai][j][OP_TRESPASS] > -0.5f;
                     op_lasting(OP_TRESPASS, (int)ai, j, -(nt * 0.1f > 3 ? 3 : nt * 0.1f), nt, began);
                 }
@@ -2730,29 +2742,29 @@ internal void __thiscall hook_tribute(ee_tribute_msg *msg) {
 // back and the game's own check ends it at the next step, his side winning. A hint says when.
 internal int g_auto_victory = 1;
 
-internal int can_claim(int me) {   // everyone else still in is allied with me (vassals included), or nobody is left
+internal int can_claim(int me) {   // everyone else still in is allied with me (vassals included) or a vassal's vassal of mine, or nobody is left
     void *pm = player_at(me);
     if (!pm || me < 1 || me > PLAYERS_MAX || is_out(pm)) return 0;
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
-        if (j != me && pj && !is_out(pj) && !allied_with(me, j)) return 0;
+        if (j != me && pj && !is_out(pj) && !allied_with(me, j) && !lord_above(j, me)) return 0;
     }
     return 1;
 }
-internal int vassals_of(int me) {   // how many vassals, if every other player still in is one of me; else 0
+internal int vassals_of(int me) {   // how many vassals, if every other player still in is one of me (A VASSAL'S VASSAL too); else 0
     void *pm = player_at(me);
     int n = 0;
     if (!pm || me < 1 || me > PLAYERS_MAX) return 0;
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
         if (j == me || !pj || is_out(pj)) continue;
-        if (!g_players[j] || g_lord[j] != me || stance_of(pj, me) || stance_of(pm, j)) return 0;
+        if (!g_players[j] || !lord_above(j, me) || stance_of(pj, me) || stance_of(pm, j)) return 0;
         n++;
     }
     return n;
 }
 internal void victory_hint(ee_player *pl, int ai) {   // every 10 s per AI, after the scan (every PC alike)
-    int me = g_lord[ai];
+    int me = is_vassal(ai) ? vassal_top(ai) : 0;
     if (me < 1 || me > PLAYERS_MAX || g_victory_told_by[me] || !vassals_of(me) || !player_is_human(player_at(me))) return;
     g_victory_told_by[me] = 1;
     persona_say(pl, L_ALL_SUBMITTED, player_at(me), NULL);   // in character; the how in a system line after it
@@ -2776,7 +2788,7 @@ internal int victory_word(const char *t) {
 internal int claim_victory(int me, const char *how) {
     void *pm = player_at(me);
     int ok = can_claim(me) && (g_victory_off || vassals_of(me)), n = 0;
-    for (int j = 1; ok && j < nplayers(); j++) { void *pj = player_at(j); n += pj && j != me && !is_out(pj) && g_lord[j] == me; }
+    for (int j = 1; ok && j < nplayers(); j++) { void *pj = player_at(j); n += pj && j != me && !is_out(pj) && lord_above(j, me); }
     if (g_log) fprintf(g_log, "# victory: P%d claims victory at %.1f min (%s): %d vassals%s\n", me, game_time() / 60000.0, how,
                        n, ok ? " resign" : ", but not everyone has submitted - refused");
     if (ok && g_victory_off) { g_victory_claimed = 1; world_set_standard_victory(GAME_STATE, 1); }   // the game's own check ends it
@@ -2784,7 +2796,7 @@ internal int claim_victory(int me, const char *how) {
         void *pj = player_at(j);
         if (j == me || !pj || is_out(pj) || !g_players[j]) continue;
         persona_say(pj, L_OTHER_VICTORY, pm, NULL);
-        if (g_lord[j] != me) continue;   // allies stay and win with him
+        if (!lord_above(j, me)) continue;   // allies stay and win with him
         g_sit.said_defeat[j] = 1;
         os_atomic_or(&g_resign_queue, 1 << j);
     }
@@ -2811,7 +2823,7 @@ internal void victory_off_pass(void) {   // auto_victory=0, every pass between s
         if (g_victory_told_by[me] || !can_claim(me) || !player_is_human(player_at(me))) continue;
         g_victory_told_by[me] = 1;
         for (int j = 1; j < nplayers(); j++)   // a vassal says it in character, if there is one
-            if (g_players[j] && g_lord[j] == me && !is_out(player_at(j))) {
+            if (g_players[j] && lord_above(j, me) && !is_out(player_at(j))) {
                 persona_say(player_at(j), L_ALL_SUBMITTED, player_at(me), NULL);
                 break;
             }
@@ -2884,7 +2896,7 @@ internal void __thiscall hook_ingame_chat(ee_chat_msg *msg) {
     for (int j = 1; j < nplayers(); j++) {
         void *pj = player_at(j);
         if (j == me || !pj || is_out(pj)) continue;
-        if (allied_with(me, j) && (g_victory_off || (g_players[j] && g_lord[j] == me))) continue;
+        if ((allied_with(me, j) && g_victory_off) || (g_players[j] && lord_above(j, me))) continue;
         if (names[0] && os_strlen(names) < 150) os_strcat(names, ", ");
         if (os_strlen(names) < 150) os_strcat(names, player_name(pj));
     }

@@ -1650,7 +1650,7 @@ internal int sn_aid_look(ee_player *pl, unsigned idx, const struct tv_st *s, int
     for (int r = 0; r < n; r++) lost |= s->t[r].role != TVR_NONE && s->t[r].state == TV_UNSAFE;
     for (int v = 1; v < nplayers() && v < PLAYER_SLOTS; v++) {
         ee_player *pv = player_at(v);
-        if (!pv || !is_vassal(v) || g_lord[v] != (int)idx || is_out(pv)) continue;
+        if (!pv || !lord_above(v, (int)idx) || is_out(pv)) continue;   // (its vassal's vassal too: diplo.c A VASSAL'S VASSAL)
         memset(bld, 0, (size_t)n * sizeof *bld); memset(cnt, 0, (size_t)n * sizeof *cnt);
         memset(sx, 0, (size_t)n * sizeof *sx); memset(sy, 0, (size_t)n * sizeof *sy);
         FOR_PLAYER_UNITS(u, pv) {
@@ -2951,7 +2951,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             int lost = 0;
             for (int r = 0; r < n; r++) lost |= s->t[r].role != TVR_NONE && s->t[r].state == TV_UNSAFE;
             p->wc_t = 0;
-            if (!is_vassal(p->aid) || g_lord[p->aid] != (int)idx) { end = "no vassal of its any more"; p->wait = 1; }
+            if (!lord_above(p->aid, (int)idx)) { end = "no vassal of its any more"; p->wait = 1; }
             else if (lost) { end = "its own land is being lost"; p->wait = 1; }
             else if (a->foes && area_id(a->at, 2) == p->from_land) {
                 p->aid_t = now;

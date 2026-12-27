@@ -9,6 +9,8 @@
 //    more: alliances copied would tie ever more players together, and one set free would keep them all;
 //  - among themselves they are at peace at least.
 // So too from the moment a player becomes a vassal, human or not: it takes its lord's wars and loses its own.
+// A VASSAL'S VASSAL (diplo.c lord_above) is at peace with the lords above its own, not allied: should its lord break away,
+// so does it - its top lord is the rebel then, and the rebel's wars are its own.
 // AN ATTACK ON A VASSAL is one on its lord: a lord or a player that is nobody's vassal which begins a war with a vassal
 // is at war with the vassal's lord, as if it had declared it on that (treaty.c tr_declare) - without it the next look
 // would undo its war. A war a vassal begins on anyone but its lord is undone: that is the lord's to decide

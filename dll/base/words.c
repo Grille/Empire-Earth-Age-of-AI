@@ -30,7 +30,7 @@ internal const char *const k_words[] = {
     "rule_second_epoch", "rule_gathering_speed", "rule_wonder_cost", "rule_tower_cost", "rule_morale_houses", "rule_building_hp", "rule_tower_hp", "rule_wall_hp", "rule_earthquake_damage", "rule_group_units", "rule_priests", "rule_prophets",
     "map_size_enormous", "map_size_colossal", "map_size_titanic",          // map_sizes.c: the sizes past Gigantic
     "diplomacy", "close",                                                  // screens/diplomacy.c
-    "ds_opinion", "ds_send", "ds_talk_empty", "allied", "neutral", "at_war", "defeated", "your_vassal", "your_lord",
+    "ds_opinion", "ds_send", "ds_talk_empty", "allied", "neutral", "at_war", "defeated", "your_vassal", "your_lord", "your_subvassal", "your_overlord",
     "ds_allied_with", "ds_neutral_with", "ds_at_war_with", "ds_nobody", "op_hostile", "op_unfriendly", "op_indifferent", "op_friendly", "op_trusting",
     "ds_you", "ds_propose", "ds_ask", "ds_clear",
     "ds_tr_hint", "ds_tr_full", "ds_tr_proposed", "ds_tr_asked", "ds_tr_added", "ds_tr_not_sent", "res_food", "res_wood",
@@ -38,7 +38,7 @@ internal const char *const k_words[] = {
     "ds_ti_peace_with", "ds_line_peace_you", "ds_line_peace", "ds_tr_r_no_war", "ds_tr_r_one_peace", "ds_tr_agrees_if", "ds_tr_word_off", "ds_offer_expired", "mem_mediated", "mem_broke_mediated",   // ai/mediate.c
     "ds_tr_accepted", "ds_tr_refused", "ds_tr_impossible", "ds_tr_would_accept", "ds_tr_price", "ds_tr_yields_at", "ds_tr_fights_on", "ds_h_almost", "ds_h_more", "ds_h_far", "ds_h_never", "ds_h_insult", "ds_h_short", "ds_h_tired",
     "ds_h_less", "ds_h_wavers", "ds_h_unmoved", "ds_h_annoyed", "ds_tr_r_player", "ds_tr_r_empty",
-    "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_not_allied", "ds_tr_r_vassal", "ds_tr_r_leave_vassal", "ds_tr_r_human",
+    "ds_tr_r_teams", "ds_tr_r_amount", "ds_tr_r_pay", "ds_tr_r_peace", "ds_tr_r_allied", "ds_tr_r_at_war", "ds_tr_r_not_allied", "ds_tr_r_vassal", "ds_tr_r_leave_vassal", "ds_tr_r_subvassal", "ds_tr_r_human",
     "ds_tr_r_lord", "ds_tr_r_never", "ds_tr_r_yield", "ds_tr_r_block", "ds_tr_r_soon", "ds_accept", "ds_reject", "ds_tr_rejected", "ds_tr_thinking", "ds_in_proposes", "ds_in_demands", "ds_in_protects", "ds_in_truce", "ds_in_proposes_stance", "ds_in_proposes_see", "ds_in_offers_vs",
     "ds_ti_war", "ds_ti_leave", "ds_ti_tribute", "ds_tr_gives_all", "ds_give", "ds_threaten", "ds_tr_given", "ds_tr_gift", "ds_tr_declared", "ds_tr_left",
     "ds_ti_or_war", "ds_ti_or_leave", "ds_tr_r_gift_war", "ds_threat_left", "ds_threat_left_leave", "ds_threat_empty", "ds_tr_you_threaten", "ds_in_threatens",

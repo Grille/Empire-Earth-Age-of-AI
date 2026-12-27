@@ -38,10 +38,10 @@ internal void tsp_new_game(void) { memset(&g_tsp, 0, sizeof g_tsp); }
 internal uint32_t tsp_until(int ai, int j) {
     return ai > 0 && ai < PLAYER_SLOTS && j > 0 && j < PLAYER_SLOTS ? g_tsp.until[ai][j] : 0;
 }
-// ai and j are two the trespass is counted for: at peace (neutral both ways), not lord and vassal, met
+// ai and j are two the trespass is counted for: at peace (neutral both ways), not lord and vassal (A VASSAL'S VASSAL neither), met
 internal int tsp_pair(int ai, int j) {
     return ai > 0 && ai < PLAYER_SLOTS && j > 0 && j < PLAYER_SLOTS && ai != j && g_tresp_rel[ai][j] && player_at(j) && !is_out(player_at(j))
-           && relation_of(ai, j) == REL_NEUTRAL && relation_of(j, ai) == REL_NEUTRAL && g_lord[ai] != j && g_lord[j] != ai && have_met(ai, j);
+           && relation_of(ai, j) == REL_NEUTRAL && relation_of(j, ai) == REL_NEUTRAL && !lord_and_vassal(ai, j) && have_met(ai, j);
 }
 // the points of its opinion of j the trespass has cost, and the most it can (its memory's cap)
 internal float tsp_weight(int ai, int j, float *cap) {

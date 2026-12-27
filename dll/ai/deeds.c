@@ -72,6 +72,7 @@ internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now)
         return freedom_may(ai, now) ? freedom_wont(ai, what != DEED_FREE) : "it asked for its freedom lately";
     }
     if (is_vassal(ai) && !own_lord) return "a vassal: its lord decides";
+    if (lord_above(j, ai) && g_lord[j] != ai) return "its vassal's vassal: goes where its vassal goes";   // (diplo.c A VASSAL'S VASSAL)
     if (threat_open(ai, j) || ((what == DEED_LEAVE || what == DEED_PROTECT) && threat_open(j, ai))) return "a threat between the two stands";
     if (what == DEED_ALLY) return ally_refused(ai, j, vs, now);
     if (what == DEED_DEMAND) return demand_refused(ai, j, now);
