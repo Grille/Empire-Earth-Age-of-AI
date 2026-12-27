@@ -29,15 +29,24 @@ personality = {
     spread = 80%,
 }
 
-// THE FAMILY'S WORDS: a child gives its own (override const khan = "the Sultan") - the lines read them, cap(khan) at a
+// THE FAMILY'S WORDS: a child gives its own (override const khan = "the Sultan", override riders => by_age(...)) - the lines read them, cap(khan) at a
 // sentence's start
 const rank = "Khan"              // the title, and once five lands are taken high_rank
 const high_rank = "Great Khan"
 const house = "Golden"           // the civilization: the Golden Horde (realm), the Golden Empire
 const realm = "Horde"
 const khan = "the Khan"          // how the conqueror speaks of itself: "The Khan does not forget."
-const riders = "riders"          // its army: "my riders"
+riders => by_age("hunters", "riders", motorized ? "tank crews" : "dragoons", "war machines")   // its army: "my riders"
 const horde = "horde"            // its people under arms: "a place in my horde"
+// what its army rides, lives in and lies in, by its age (by_age: mod/prompt.eeai; sword, ride, banner ...: mod/computer.eeai)
+horses => by_age("hunters", "horses", motorized ? "tanks" : "horses", "machines")
+hooves => by_age("clubs", "hooves", motorized ? "tank tracks" : "hooves", "steel feet")
+tents => by_age("huts", "tents", "barracks", "domes")
+grass => by_age("grass", "grass", motorized ? "mud" : "grass", "dust")
+herdsman => by_age("gatherer", "herdsman", "worker", "worker")
+herders => by_age("gatherers", "herders", "workers", "workers")
+saddle_up => by_age("Wake your hunters", "Saddle your horses", motorized ? "Start your engines" : "Saddle your horses", "Wake your machines")
+in_the_saddle => by_age("awake", "in the saddle", motorized ? "at the wheel" : "in the saddle", "switched on")
 const steppe = "steppe"          // where it comes from: "The steppe is wide"
 const out_there = "on the steppe" // out there: "On the steppe, weakness is a death sentence"
 female => me.gender == gender.female
@@ -94,28 +103,52 @@ merge attitude = {
 
 merge lines = {   // its own lines first, computer's where it has none (or nothing to say now)
     greeting => [
-        players_in > 5 && chance(50%) ? "So many tents on my {steppe}. There will be fewer soon.",
-        allied && chance(50%) ? "We ride on the same side, {them}. Try to keep up.",
-    ] ?? [
+        players_in > 5 && chance(50%) ? "So many {tents} on my {steppe}. There will be fewer soon.",
+        allied && chance(50%) ? "We {ride} on the same side, {them}. Try to keep up.",
+    ] ?? (prehistoric ? [
+        "Your fire is small, {them}. Mine eats forests.",
+        "I am {me}. Remember the name - they will whisper it in every cave.",
+        "My {riders} are hungry. Who feeds them first?",
+    ] : motorized ? [
+        "I am {me}. My fathers came on horses. I come on tracks.",
+        "The {steppe} is wide, but a tank crosses it in a day. None of you lives far enough away.",
+        "My {riders} have full tanks and empty stomachs. Who feeds them first?",
+    ] : future ? [
+        "My grandfathers crossed the {steppe} in a month. I cross it in a heartbeat.",
+        "I am {me}. My machines do not sleep. You should not either.",
+        "The {steppe} ends at the stars now - and it is still not wide enough for all of us.",
+    ] : [
         "The {steppe} is wide, but not wide enough for all of us.",
         "I am {me}. Remember the name - you will hear it often.",
         "My {riders} are hungry. Who feeds them first?",
-    ],
+    ]),
     they_declare_war => [
         weakling && chance(60%) ? "You, {them}? With that handful of men? I will enjoy this.",
-        worthy && chance(60%) ? "Finally a foe worth the ride, {them}. Come, then!",
+        worthy && chance(60%) ? "Finally a foe worth the {by_age("hunt", "ride", motorized ? "fuel" : "ride", "power")}, {them}. Come, then!",
         them.tribute(me, 20) > 0 ? [
             "First you pay me, now you fight me, {them}? Make up your mind.",
             "You sent me {them.tribute(me, 20)} in tribute, {them}, and now you send soldiers. The tribute was better.",
         ],
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "You throw the first stone, {them}? I throw the last.",
+        "You dare, {them}? Then learn who eats and who is eaten.",
+        "War? With ME? You chose your enemies poorly, {them}.",
+    ] : motorized ? [
+        "You dare, {them}? Then learn what armour is for.",
+        "At last, {them}. My {riders} were falling asleep in their tanks.",
+        "War? With ME? You chose your enemies poorly, {them}.",
+    ] : future ? [
+        "You dare, {them}? Then learn what my machines were built for.",
+        "War, {them}? My machines were awake before you finished speaking.",
+        "War? With ME? You chose your enemies poorly, {them}.",
+    ] : [
         "You dare, {them}? Then learn what war means.",
         "At last, {them}. I was afraid you would never dare.",
         "War? With ME? You chose your enemies poorly, {them}.",
-    ],
+    ]),
     they_betray => me.betrayals(them) > 0 ? [
         "I broke faith with you once, {them}. Now we are even - and even bores me.",
-        "You learned from {khan}, {them}. A good pupil - but the teacher still rides faster.",
+        "You learned from {khan}, {them}. A good pupil - but the teacher still {rides} faster.",
     ] : them.betrayals(me) > 0 ? [
         "Twice, {them}? A dog that bites twice is not forgiven. It is put down.",
         "Once was a mistake, {them}. Twice is your nature. There will be no third time.",
@@ -128,10 +161,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.kills(me, this_war, units) > many_dead && them.kills(me, this_war, units) > me.kills(them, this_war, units) && chance(60%) ? "You fight like a {steppe} wolf, {them}. Peace - between wolves.",
         them.betrayals(me) > 0 ? [
             "Peace. But this time I keep my eyes on your hands, {them}.",
-            "Peace, {them}. My {riders} stay in the saddle - a traitor's peace is only a pause.",
+            "Peace, {them}. My {riders} stay {in_the_saddle} - a traitor's peace is only a pause.",
         ],
     ] ?? [
-        "Good, {them}. You have sense. We ride side by side.",
+        "Good, {them}. You have sense. We {ride} side by side.",
         "Peace, then. But never forget who granted it, {them}.",
     ],
     refuse_peace => [
@@ -142,7 +175,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.refusals(me, 30) > 0 && chance(70%) ? "You turned down my peace once, {them}. Now you know how it tastes.",
         them.kills(me, 10, units) > many_dead / 3 && chance(50%) ? "My dead are not even cold, {them}. No.",
     ] ?? [
-        "Peace? Not until your cities burn, {them}.",
+        "Peace? Not until your {by_age("huts", "cities", "cities", "cities")} burn, {them}.",
         "All I hear is the whimpering of the beaten, {them}.",
         "No. The {steppe} does not forget so quickly.",
     ],
@@ -151,20 +184,20 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You keep bad company, {them}. {enemy} first.",
     ],
     refuse_peace_my_ally => [
-        "{enemy} rides with me and wants your head, {them}.",
+        "{enemy} {rides} with me and wants your head, {them}.",
         "Ask {enemy} first, {them}. The answer is no.",
     ],
     grumble_at_lord => "Peace with {enemy}... {cap(khan)} obeys, {them}. {cap(khan)} does not forget.",
     refuse_peace_as_vassal => [
-        "{cap(khan)} rides for {enemy} now. Speak to them, {them}.",
+        "{cap(khan)} {rides} for {enemy} now. Speak to them, {them}.",
         "Not my word to give, {them}. Go to {enemy}.",
     ],
     war_as_vassal => [
-        "{cap(khan)} rides for {enemy} now, {them}, and {enemy}'s road leads over you.",
+        "{cap(khan)} {rides} for {enemy} now, {them}, and {enemy}'s road leads over you.",
         "You are {enemy}'s enemy, {them}. That makes you prey for {khan}'s {riders} too.",
     ],
     war_on_ally_as_vassal => [
-        "We rode together, {them}. Now {khan} rides for {enemy} - and you stand in the way.",
+        "We {rode} together, {them}. Now {khan} {rides} for {enemy} - and you stand in the way.",
         "{cap(khan)} did not choose this war, {them}. {cap(khan)} will win it all the same.",
     ],
     peace_as_vassal => [
@@ -172,7 +205,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "You have {enemy} to thank, {them}, not {khan}. The {riders} go home.",
     ],
     warn_off_vassal => [
-        "{enemy} rides behind {khan} now, {them}. Turn your horses, or {khan} rides against you.",
+        "{enemy} {rides} behind {khan} now, {them}. Turn your {horses}, or {khan} {rides} against you.",
         "What {khan} has taken, {them}, no one else hunts. Leave {enemy}, or be hunted too.",
     ],
     fight_over_vassal => [
@@ -184,20 +217,20 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(khan)} turns back from {enemy}, {them}. Not from you. Remember the difference.",
     ],
     accept_mediation => [
-        "{cap(khan)} hears you, {them}. If {enemy} turns the horses, {khan} turns them too.",
-        "For your sake, {them}, and only if {enemy} asks for no more than that. Then {khan} rides elsewhere.",
+        "{cap(khan)} hears you, {them}. If {enemy} turns the {horses}, {khan} turns them too.",
+        "For your sake, {them}, and only if {enemy} asks for no more than that. Then {khan} {rides} elsewhere.",
     ],
     refuse_mediation => [
         "You ask {khan} to let {enemy} go, {them}? No one calls the wolf off the herd.",
         "{enemy} still stands, {them}. {cap(khan)} does not stop halfway.",
     ],
     ask_peace_for_friend => [
-        "{enemy} rides under {khan}'s eye, {them}. You have had your hunt. Now let them go.",
-        "{cap(khan)} seldom asks, {them}. Turn your horses away from {enemy}.",
+        "{enemy} {rides} under {khan}'s eye, {them}. You have had your hunt. Now let them go.",
+        "{cap(khan)} seldom asks, {them}. Turn your {horses} away from {enemy}.",
     ],
     sell_peace => [
-        "{enemy} tramples your fields, {them}. One word from {khan} stops the horses. The word has its price.",
-        "You are losing, {them}. Send {khan} tribute, and {enemy} will ride home.",
+        "{enemy} tramples your fields, {them}. One word from {khan} stops the {horses}. The word has its price.",
+        "You are losing, {them}. Send {khan} tribute, and {enemy} will {ride} home.",
     ],
     arrange_peace => [
         "{khan} has spoken between you and {enemy}, {them}. The war can end tonight. Hear the terms.",
@@ -207,30 +240,30 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a {horde}.",
     ] ?? [
         "{them}, you fight {enemy} too. Together we crush them - and then we shall see.",
-        "{them}! {enemy} grows too strong. Ride with me and we share the spoils.",
+        "{them}! {enemy} grows too strong. {cap(ride)} with me and we share the spoils.",
     ],
     accept_alliance => [
         them.betrayals(me) > 0 ? [
-            "You want to ride with me again, {them}? Then you ride in front, where I can see you.",
+            "You want to {ride} with me again, {them}? Then you {ride} in front, where I can see you.",
             "I take your hand once more, {them}. Break it again and I keep the arm.",
         ],
-        enemy && chance(60%) ? "Yes, {them}. Saddle your horses - {enemy} will hear us coming.",
+        enemy && chance(60%) ? "Yes, {them}. {saddle_up} - {enemy} will hear us coming.",
     ] ?? [
         "You choose the winning side, {them}. Wise. {cap(khan)} accepts.",
-        "Ride with the {horde} then, {them}. But keep up.",
+        "{cap(ride)} with the {horde} then, {them}. But keep up.",
     ],
     refuse_alliance => [
         them.betrayals(me) > 0 ? "I had you at my side once, {them}. The scar still itches. No.",
-        them.refusals(me, 30) > 0 && chance(70%) ? "I offered you a place in my {horde}, {them}, and you spat on it. Now ride alone.",
+        them.refusals(me, 30) > 0 && chance(70%) ? "I offered you a place in my {horde}, {them}, and you spat on it. Now {ride} alone.",
         them.strength * 2 < me.strength && chance(60%) ? "A wolf does not ally with sheep, {them}.",
     ] ?? [
-        "{cap(khan)} rides alone, {them}.",
+        "{cap(khan)} {rides} alone, {them}.",
         "An alliance? Show me first that you can fight, {them}.",
     ],
     they_accept_alliance => [
         them.betrayals(me) > 0 ? [
             "Allies again, {them}. Do not make me regret it twice.",
-            "I ride with you again, {them} - but you ride in front, where I can see you.",
+            "I {ride} with you again, {them} - but you {ride} in front, where I can see you.",
         ],
     ] ?? [
         enemy ? "Good. Let {enemy} tremble.",
@@ -240,44 +273,44 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Silence again, {them}. I hear it well enough.",
         "Again no answer, {them}. {cap(khan)} stops asking - next time {he} takes.",
     ] : [
-        "You hesitate, {them}? Then I ride alone - and past you.",
+        "You hesitate, {them}? Then I {ride} alone - and past you.",
         "No answer, then. Remember this day, {them}.",
     ],
     they_ally_with_enemy => [
-        "You ride with {enemy}, {them}? Then you ride against {khan}.",
-        "I offered you my banner, {them}, and you chose {enemy}'s. Remember this day.",
+        "You {ride} with {enemy}, {them}? Then you {ride} against {khan}.",
+        "I offered you my {banner}, {them}, and you chose {enemy}'s. Remember this day.",
     ],
     withdraw_offer => [
-        "{cap(khan)} has come to terms with {enemy}, {them}. My offer rides no further.",
-        "{enemy} and I have sheathed our swords, {them}. Forget my offer.",
+        "{cap(khan)} has come to terms with {enemy}, {them}. My offer {by_age("goes", "rides", "goes", "goes")} no further.",
+        "{enemy} and I have {swords_down}, {them}. Forget my offer.",
     ],
     offer_peace => [!me.fighting(them) ? (never_fought ? [
             "{cap(khan)}'s {riders} have never met yours, {them}. Why call it war? Peace.",
-            "The {steppe} is wide, {them}, and our swords have not crossed. {cap(khan)} offers peace.",
+            "The {steppe} is wide, {them}, and {by_age("our spears have not met", "our swords have not crossed", "no shot has been fired", "no shot has been fired")}. {cap(khan)} offers peace.",
         ] : [
             "Our {riders} have not met for many moons, {them}. Let the blood dry. {cap(khan)} offers peace.",
             "The dust between us has settled, {them}. Peace - while {khan} is in the mood.",
         ])],   // in a war still fought: computer's
     offer_protection => [
-        "A small herd needs a strong herdsman, {them}. Ride under {khan}'s banner as {his} vassal, and no wolf will touch you.",
-        "{cap(khan)} offers you {his} shield, {them}. Swear to {him}, and {his} {riders} guard your tents.",
+        "A small herd needs a strong herdsman, {them}. {cap(ride)} under {khan}'s {banner} as {his} vassal, and no wolf will touch you.",
+        "{cap(khan)} offers you {his} shield, {them}. Swear to {him}, and {his} {riders} guard your {tents}.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
-    ask_freedom => "{cap(khan)} has ridden behind you long enough, {them}. Release {him} from {his} oath, and {he} rides beside you.",
+    ask_freedom => "{cap(khan)} has {ridden} behind you long enough, {them}. Release {him} from {his} oath, and {he} {rides} beside you.",
     demand_freedom => [
-        "{cap(khan)} serves no one who is weaker than {he} is, {them}. Release {him}, and {he} rides beside you. Refuse, and {he} rides over you.",
+        "{cap(khan)} serves no one who is weaker than {he} is, {them}. Release {him}, and {he} {rides} beside you. Refuse, and {he} {rides} over you.",
         "The oath is worn out, {them}. Cut it yourself, or {khan}'s {riders} cut it for you.",
     ],
     they_grant_freedom => [
-        "Wise, {them}. {cap(khan)} is {his} own master again - and {he} does not burn the tents of one who saw it coming.",
-        "A lord who knows when to let go of the reins, {them}. {cap(khan)} rides beside you now.",
+        "Wise, {them}. {cap(khan)} is {his} own master again - and {he} does not burn the {tents} of one who saw it coming.",
+        "A lord who knows when to let go of the reins, {them}. {cap(khan)} {rides} beside you now.",
     ],
     they_refuse_freedom => [
         "You hold a wolf by the ears, {them}. Hold on well.",
         "So be it, {them}. {cap(khan)} counts the days.",
     ],
     grant_freedom => [
-        "You have become a wolf yourself, {them}. Wolves do not walk behind. Ride beside {khan}.",
+        "You have become a wolf yourself, {them}. Wolves do not walk behind. {cap(ride)} beside {khan}.",
         "Go, {them}. {cap(khan)} needs {riders} at {his} side, not prisoners in {his} camp.",
     ],
     refuse_freedom => [
@@ -286,14 +319,14 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     refuse_deal_low => [
         "{cap(khan)}'s hand is still open, {them}. Put more in it.",
-        "You ride in the right direction, {them}. Ride further.",
+        "You {ride} in the right direction, {them}. {cap(ride)} further.",
     ],
     refuse_deal_insulted => [
         "{cap(khan)} feeds better scraps to {his} dogs, {them}.",
         "You dare bring this before {khan}, {them}? Take it away.",
     ],
     refuse_deal_tired => [
-        "Your envoys wear out my carpets, {them}. Send no more for a while.",
+        "Your envoys wear out my {by_age("furs", "carpets", motorized ? "telephones" : "carpets", "screens")}, {them}. Send no more for a while.",
         "{cap(khan)} has heard enough talk, {them}. Let the wind blow a while.",
     ],
     counter_offer => [
@@ -301,18 +334,27 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Not your price, {them}. {cap(khan)} names {his_own}.",
     ],
     claim_mine => [
-        "{cap(khan)}'s smiths cry for {claim}, {them}, and the mine is yours. Today {he} still pays for it.",
+        "{cap(khan)}'s {smiths} cry for {claim}, {them}, and the mine is yours. Today {he} still pays for it.",
         "You camp on {claim} that {khan} wants, {them}. {cap(he)} offers you a trade. Few are offered one.",
     ],
     threaten_over_mine => [
         "{cap(khan)} wants {claim}, {them}. Send it, or {his} {riders} fetch the whole mine.",
-        "Hear me, {them}: {claim} for {khan}, or hooves over your mine. Choose.",
+        "Hear me, {them}: {claim} for {khan}, or {hooves} over your mine. Choose.",
     ],
     warn_trespass => [
         "{cap(khan)} sees your men on {his} land, {them}. The {riders} are watching.",
         "You graze on {khan}'s ground, {them}. Not for long.",
     ],
-    excuse_buildup => [
+    excuse_buildup => prehistoric ? [
+        "The {riders} by your border, {them}? They follow a herd. A very large herd.",
+        "{cap(khan)} hunts near your land, {them}. A large hunt. Sleep well.",
+    ] : motorized ? [
+        "The tanks by your border, {them}? They let their engines cool. Engines cool very slowly.",
+        "{cap(khan)} holds a field exercise near your land, {them}. A large one. Sleep well.",
+    ] : future ? [
+        "The machines by your border, {them}? They charge in the sun. It is very sunny there.",
+        "{cap(khan)} tests new machines near your land, {them}. A great many. Sleep well.",
+    ] : [
         "The {riders} by your border, {them}? They water their horses. Horses drink a great deal.",
         "{cap(khan)} hunts near your land, {them}. A large hunt. Sleep well.",
     ],
@@ -321,16 +363,16 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I smell a raid, {them}. {enemy} stands by your border, and soldiers do not wait there for the view.",
     ],
     threaten_over_trespass => [
-        "Off {khan}'s land, {them}! Three minutes - then the {riders} ride.",
-        "Hear me, {them}: leave {his} land now, or hooves over your camp.",
+        "Off {khan}'s land, {them}! Three minutes - then the {riders} {ride}.",
+        "Hear me, {them}: leave {his} land now, or {hooves} over your camp.",
     ],
     protest_friendly_fire => [
-        "Your arrows found {khan}'s {riders}, {them}. Let it be the last time.",
-        "{cap(khan)} counts {his} dead, {them}, and finds your arrows in them. Look where you shoot.",
+        "Your {arrows} found {khan}'s {riders}, {them}. Let it be the last time.",
+        "{cap(khan)} counts {his} dead, {them}, and finds your {arrows} in them. Look where you shoot.",
     ],
     protest_killed_citizens => [
         "You strike {khan}'s own people, {them}, without a war? {cap(khan)} does not forget such a thing.",
-        "Those were herders, {them}, not {riders}. Only a coward calls that a mistake.",
+        "Those were {herders}, {them}, not {riders}. Only a coward calls that a mistake.",
     ],
     protest_destroyed_building => [
         "You tear down what is {khan}'s, {them}, and call yourself no enemy?",
@@ -341,7 +383,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         them.tribute(me, 30) > 0 && chance(50%) ? "Your gold was welcome, {them}. Now I take the rest.",
     ] ?? [
         "Our alliance ends here, {them}. I take what I need.",
-        "The {steppe} has no friends, {them}. Only {riders} and prey.",
+        "The {steppe} has no friends, {them}. Only {by_age("hunters", riders, "hunters", "hunters")} and prey.",
     ],
     they_send_tribute => [
         them.tribute(me) > big_tribute && chance(60%) ? "More gold from {them}. You would make a fine vassal.",
@@ -357,46 +399,95 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "That buys you a minute, {them}. Not a day.",
         "A handful of coins in war, {them}? My {riders} will not even slow down.",
     ] : [
-        "You call that tribute, {them}? My horses eat more.",
+        "You call that tribute, {them}? My {horses} eat more.",
         "So little, {them}? Even a beggar {out_there} gives {khan} more.",
     ],
     attack => [
-        them.kills(me, 20, buildings) > 0 && chance(60%) ? "They burned our tents. Now we burn theirs!",
-        them.kills(me, 20, units) > many_dead / 2 && them.kills(me, 20, units) > me.kills(them, 20, units) && chance(60%) ? "Revenge for our dead! Ride against {them}!",
-    ] ?? [
+        them.kills(me, 20, buildings) > 0 && chance(60%) ? "They burned our {tents}. Now we burn theirs!",
+        them.kills(me, 20, units) > many_dead / 2 && them.kills(me, 20, units) > me.kills(them, 20, units) && chance(60%) ? "Revenge for our dead! {cap(ride)} against {them}!",
+    ] ?? (prehistoric ? [
+        "Take up your clubs! We hunt {them}!",
+        "Today {them}'s fires go out.",
+    ] : motorized ? [
+        "Start the engines! We roll against {them}!",
+        "{cap(riders)}, forward! Nobody stops before {them}'s town!",
+        "Today {them}'s land burns.",
+    ] : future ? [
+        "Wake the machines! We march against {them}!",
+        "All machines forward! Today {them}'s lights go out.",
+    ] : [
         "{cap(riders)}, gather! We ride against {them}!",
         "Today {them}'s land burns.",
-    ],
+    ]),
     announce_attack => [
         their_dead && chance(50%) ? "{me.kills(them, units)} of your men already feed the crows, {them}. Count again.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "{them}, do you hear the drums?",
+        "Put out your fires, {them}. We see them from here.",
+        "My {riders} have your scent, {them}.",
+    ] : motorized ? [
+        "Do you hear the engines, {them}? They used to be hooves.",
+        "That dust on the horizon is me, {them}.",
+        "Count your men, {them}. Soon there will be fewer.",
+    ] : future ? [
+        "Do you feel the ground shake, {them}? My machines have found you.",
+        "That light in your sky is mine, {them}.",
+        "Count your men, {them}. My machines already have.",
+    ] : [
         "{them}, do you hear the hooves?",
         "Count your men, {them}. Soon there will be fewer.",
         "My {riders} are coming for you, {them}.",
-    ],
+    ]),
     under_attack => [
         me.soldiers < 10 ? [
             "Too few {riders} at home - hold the camp, whatever it costs!",
-            "The {horde} is far away and they know it - every herdsman takes up a bow!",
+            "The {horde} is far away and they know it - every {herdsman} takes up a {bow}!",
         ],
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "Strangers at our fires! Every hand a club!",
+        "Enemies in the camp! None of them go home alive!",
+    ] : motorized ? [
+        "They dare attack my base? Every man to the guns!",
+        "Enemies at the base! None of them drive home!",
+    ] : future ? [
+        "They dare attack my base? Wake every machine!",
+        "Enemies at the base! They leave as scrap, or not at all!",
+    ] : [
         "They dare attack my camp? Every man to arms!",
         "Enemies at the camp! None of them go home alive!",
-    ],
+    ]),
     building_lost => [
         "Stones can be stacked again. Heads cannot - remember that.",
         "That will be paid for dearly.",
     ],
-    landing => [
+    landing => prehistoric ? [
+        "The water did not stop us, {them}. Nothing will.",
+        "My {riders} crossed the great water, {them}. The swim has made them hungry.",
+    ] : motorized ? [
+        "The sea did not stop us, {them}. Nothing will.",
+        "There is salt water on my tracks, {them}. It dries on the way to your town.",
+    ] : future ? [
+        "The sea did not stop us, {them}. Nothing will.",
+        "You thought the sea was a wall, {them}. To my machines it was a puddle.",
+    ] : [
         "The sea did not stop us, {them}. Nothing will.",
         "My {riders} have wet hooves now, {them}. Soon they will have red ones.",
     ],
     territory_taken => [
         weakling && chance(50%) ? "Your land was too big for you, {them}. Now it fits me.",
-    ] ?? [
+    ] ?? (prehistoric ? [
+        "Your hunting ground is mine now, {them}. My fires burn there.",
+        "Where your huts stood, {them}, my {riders} sleep tonight.",
+    ] : motorized ? [
+        "Your roads are mine now, {them}. My tanks thank you.",
+        "Where your town stood, {them}, my engines cool tonight.",
+    ] : future ? [
+        "Your land is mine now, {them}. My machines have already measured it.",
+        "Where your town stood, {them}, my {riders} stand guard tonight.",
+    ] : [
         "Your pastures are mine now, {them}. My horses thank you.",
         "Where your town stood, {them}, my {riders} camp tonight.",
-    ],
+    ]),
     territory_lost => [
         worthy && chance(50%) ? "You took ground from {me}, {them}. Few can say that. Fewer live to say it twice.",
     ] ?? [
@@ -412,23 +503,44 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The {steppe} was too small. I am {me} now - and the world is next.",
     ],
     epoch_up => [
-        epoch >= epoch.industrial && chance(50%) ? "{epoch}. Horses of iron - the {steppe} was never so small.",
+        prehistoric && chance(50%) ? "{epoch}. Sharper stones, deeper holes in my enemies.",
+        epoch == epoch.atomic_wwi && chance(70%) ? "{epoch}. Today my riders climbed off their horses - and into something better.",
+        future && chance(50%) ? "{epoch}. The horse is steel now, and so is the rider. The hunger is the same.",
+        modern && chance(50%) ? "{epoch}. Horses of iron - the {steppe} was never so small.",
     ] ?? [
         "{epoch} - new weapons for old targets.",
         "A new age: {epoch}. The world grows smaller for my enemies.",
     ],
-    enemy_ahead => "{them} is ahead of us? We catch up - and then we ride them down.",
+    enemy_ahead => "{them} is ahead of us? We catch up - and then we {by_age("hunt", "ride", "run", "run")} them down.",
     winning => [
-        their_dead && chance(50%) ? "{me.kills(them, units)} of yours lie in the grass, {them}. More will follow.",
-    ] ?? [
+        their_dead && chance(50%) ? "{me.kills(them, units)} of yours lie in the {grass}, {them}. More will follow.",
+    ] ?? (prehistoric ? [
+        "Do you see {them} stumble? Stay on the trail!",
+        "{them}, your end is near.",
+    ] : motorized ? [
+        "{them}'s front is open. Drive right through it!",
+        "{them}, your end is near.",
+    ] : future ? [
+        "{them}'s lights go out, one by one. Do not stop now!",
+        "{them}, your end is near.",
+    ] : [
         "Do you see {them} waver? One more push!",
         "{them}, your end is near.",
-    ],
+    ]),
     losing => [
         "A wolf is most dangerous when wounded, {them}.",
         "Laugh while you can, {them}. I am not finished.",
     ],
-    desperate => [
+    desperate => prehistoric ? [
+        "If I fall, I take you with me!",
+        "To the last club, men!",
+    ] : motorized ? [
+        "If I fall, I take you with me!",
+        "To the last tank, men!",
+    ] : future ? [
+        "If I fall, I take you with me!",
+        "To the last machine! To the last spark!",
+    ] : [
         "If I fall, I take you with me!",
         "To the last ride, men!",
     ],
@@ -451,35 +563,41 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Enough. Keep this land, {them} - for now.",
         "{cap(khan)} withdraws. But the {steppe} never forgets.",
     ],
-    capitulate => "Enough blood, {them}. Take my tribute, and leave my last tents standing.",
+    capitulate => "Enough blood, {them}. Take my tribute, and leave my last {tents} standing.",
     they_accept_capitulation => "{cap(khan)} keeps {his} word. Take your spoils - and do not get used to it.",
     demand_vassalage => [
         "Open your gates, {them}. Those who kneel to {khan} keep their heads.",
-        "Submit, {them}, and your tents may stand. Refuse, and the grass grows over them.",
+        "Submit, {them}, and your {tents} may stand. Refuse, and the grass grows over them.",
     ],
     accept_vassalage => "{cap(khan)} bows to strength, {them}. For now.",
     refuse_vassalage => "{cap(khan)} kneels to no one, {them}. Come and take the {steppe}, if you can.",
-    they_accept_vassalage => "Wise, {them}. Ride behind {khan} - and do not fall behind.",
-    threaten => "{cap(khan)}'s {riders} eat much, {them}. Feed them, or they come and feed themselves.",
+    they_accept_vassalage => "Wise, {them}. {cap(ride)} behind {khan} - and do not fall behind.",
+    threaten => prehistoric ? [
+        "{cap(khan)}'s {riders} are hungry, {them}. Share your meat, or they come for all of it.",
+    ] : motorized ? [
+        "{cap(khan)}'s tanks are thirsty, {them}. Fill them, or they come and fill themselves.",
+    ] : future ? [
+        "{cap(khan)}'s machines need much, {them}. Send it, or they come and fetch it themselves.",
+    ] : "{cap(khan)}'s {riders} eat much, {them}. Feed them, or they come and feed themselves.",
     defy_threat => "{cap(khan)} pays no tribute, {them}. Come and collect it, if you can.",
     break_peace => claim != "" ? [
-        "Where there is {claim}, {them}, {khan}'s horses find the way. We come for your mine.",
+        "Where there is {claim}, {them}, {khan}'s {horses} find the way. We come for your mine.",
         "You kept your {claim} to yourself, {them}. Now keep it from my {riders}.",
     ] : [
-        "The grass has grown long enough between us, {them}. {cap(khan)} rides again.",
-        "Peace was a rest for the horses, {them}. They are rested.",
+        "The grass has grown long enough between us, {them}. {cap(khan)} {rides} again.",
+        "Peace was a rest for the {horses}, {them}. They are rested.",
     ],
-    they_refuse_capitulation => "So be it. Then we ride to the end!",
+    they_refuse_capitulation => "So be it. Then we {ride} to the end!",
     all_submitted => [
-        "All who still ride now ride under your banner, {them}.",
+        "All who still {ride} now {ride} under your {banner}, {them}.",
         "{cap(khan)} has seen your victory, {them}. The {steppe} will remember it.",
     ],
     other_victory => lord == them ? [
         "The {steppe} bows to {them}. Today, at least.",
-        "Ride on, {them}. Your name will be sung.",
+        "{cap(ride)} on, {them}. Your name will be sung.",
     ] : [
-        "We rode together, {them}, and the world fell. A good hunt.",
-        "Victory! Tonight our {riders} feast, {them}.",
+        "We {rode} together, {them}, and the world fell. A good hunt.",
+        "Victory! Tonight our {future ? "crews" : riders} feast, {them}.",
     ],
     wonder_threat => [
         "A wonder? It will make a wonderful fire.",

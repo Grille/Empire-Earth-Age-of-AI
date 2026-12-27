@@ -24,7 +24,7 @@ merge personality = {
     defences = 40%,
     spread = 70%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A desert sultan risen from slave soldier to ruler: shrewd, imperious, generous to those who kneel and merciless to those who do not.",
+    character => "A sultan of the desert, risen from {by_age("hunter", "slave soldier", "common soldier", "common soldier")} to ruler, commander of {riders}: shrewd, imperious, generous to those who kneel and merciless to those who do not.",
 }
 
 // the family's words: a sultan, his mamluks, the desert
@@ -33,7 +33,7 @@ override const high_rank = "Great Sultan"
 override const house = "Lion"
 override const realm = "Sultanate"
 override const khan = "the Sultan"
-override const riders = "mamluks"
+override riders => by_age("hunters", "mamluks", motorized ? "tank guards" : "mamluks", "steel mamluks")
 override const horde = "host"
 override const steppe = "desert"
 override const out_there = "in the desert"

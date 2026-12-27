@@ -59,7 +59,7 @@ personality = {
     color = [color.lightblue, color.cyan],
     aggression = 40%,
     loyalty = 70%,
-    character = "A sea captain: dry humour, proud of her fleet, keeps her word.",
+    character => "A sea captain: dry humour, proud of her fleet, keeps her word.",
 }
 
 // a name of the file's own, for its lines - worked out where it is used (=>)
@@ -605,18 +605,40 @@ merge lines = {
 
 ```
 // lucius.eeai: class lucius : fuchs
-merge personality = { name = "Lucius", gender = gender.male, color = [rgb(0, 105, 205), color.blue], aggression = 70%, character = "...", }
+merge personality = { name = "Lucius", gender = gender.male, color = [rgb(0, 105, 205), color.blue], aggression = 70%, character => "...", }
 override const house = "Iron"
 override const dear = "cousin"
 override const page = 4       // his account is full sooner
 ```
 
 A family's children need not be kin: `eroberer.eeai`'s are three conquerors of their own lands, its words their
-ranks and armies (`override const khan = "the Sultan"`, `override const riders = "mamluks"`), and a child may override a rule
+ranks and armies (`override const khan = "the Sultan"`), and a child may override a rule
 of the family too (Tomyris: `override blood_feud(p) => p.kills(me, units) > many_dead`).
 
 A word that may start a sentence is written `{cap(dear)}` there: `cap(t)`, t with a capital first letter. A word that
 depends on who speaks follows `me.gender` (`lady`, the titles): a brother says the same lines as his sister.
+
+**The age's words.** A game goes from clubs to starships, and a line about knights sounds wrong among tanks.
+`mod/prompt.eeai` has the setting, by the speaker's own epoch: `prehistoric` (Prehistoric, Stone), `modern` (Industrial to
+Atomic - Modern; `motorized` from Atomic - WWI on: engines and tanks), `future` (Digital to Space) - and none of them in the
+ages between. `by_age(first, old, now, later)` picks one of four texts by it. `mod/computer.eeai` has words made so for every
+personality: `{sword}` is a spear, a sword, a rifle, a blaster; also `{the_sword}`, `{drawn}`, `{sheathed}`,
+`{swords_down}`, `{steel}`, `{bow}`, `{arrows}`, `{smiths}`, `{banner}`, `{ride}`, `{rides}`, `{rode}`, `{ridden}`. A family has its own, a
+child gives them anew:
+
+```
+riders => by_age("hunters", "riders", motorized ? "tank crews" : "dragoons", "war machines")   // eroberer.eeai
+override riders => by_age("hunters", "mamluks", motorized ? "tank guards" : "mamluks", "steel mamluks")   // arslan.eeai
+```
+
+Where another word is not enough, a line of the age's own:
+
+```
+announce_attack => prehistoric ? "{them}, do you hear the drums?" : motorized ? "Do you hear the engines, {them}?" : "{them}, do you hear the hooves?",
+```
+
+A word is any of the four in the same line: write around it so that all fit (`a {sword}`; an article that changes, "an
+officer", belongs into the word).
 
 ## The game's values
 
@@ -908,7 +930,7 @@ value: `{epoch}` is always the speaker's epoch, wherever it stands.
 | `caution` | capitulates earlier, pays more; how long an ally gained in the game takes to be trusted (its land taken as its own side, the border beside it no front): 5 minutes at 0%, 15 at 50%, 25 at 100% - an ally from the start is trusted at once |
 | `talk` | how often it says the lines that are not always said |
 | `air_force`, `navy`, `early_anti_air`, `pressure`, `defences`, `spread` | Its leanings, 0% to 100% like the traits (50% when left out), read with `strategy_plans` in ageofai.ini: what it puts into each - the air force, the warships, the anti-air it builds before any aircraft is seen (0%: only in answer to them), the army's share of the income (high: early pressure, low: the economy first), the towers and walls along its borders (sooner, with less stone in the bank), the claims of empty territories (high: wide, low: compact) - and how likely it picks a plan that puts more into it. Every AI picks a plan at the start (balanced, air power, sea power, guarded, pressure, economy first, fortress, expansion) by its leanings and by chance, and changes it when the fighting shows its plan brings back too little; `hitzkopf.eeai`: `pressure = 85%`, `early_anti_air = 20%` |
-| `character` | For the AI voice: who this is, in a few words - the model plays it |
+| `character` | For the AI voice: who this is, in a few words - the model plays it. Written `character => "..."`: its `{words}` are filled each time the model is told, so it can go with the age: `"A warlord of {riders}: blunt, boastful."` (at most 599 characters as written) |
 | `gender` | `gender.female` or `gender.male` (left out: none; a text is a mistake) - `X.gender`, for the lines' words (a family's titles: `female ? "Queen" : "King"`), the language model (told whether it is a woman or a man) and the translations to come |
 
 `style = { ... }` is **experimental** and only read with `ai_style=1` in ageofai.ini (off by default: every AI plays the same,

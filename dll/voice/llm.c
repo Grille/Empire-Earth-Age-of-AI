@@ -15,7 +15,7 @@
 // What an AI does towards the local player waits for its line (say.h A DEED WAITS FOR ITS WORDS): the two come together.
 // While the server can't be reached (for 60 s after a failed connection) fixed lines show at once and the chat gets
 // no answer - a system line says so once per game. Only on the local PC: in multiplayer each PC asks its own model
-// (or none). personality character= in a personality file: a few words about it for the model.
+// (or none). personality character => in a personality file: a few words about it for the model.
 // DECIDE ([llm] llm_decide=1, default 0; single player, not in scenarios, not with fixed teams): the model makes the AI's
 // diplomatic decisions towards the local player itself, through tool calls (OpenAI "tools") - the rules only say
 // what is possible and give their verdict as advice:
@@ -978,7 +978,15 @@ internal void llm_system(struct sbuf *b, ee_player *pl, int ai, int h, int tools
     g_xc_pl = pl;   // the expressions in the pieces: this AI towards h
     g_xc_other = player_at(h);
     tput(t, &o, sizeof t, "intro", NULL);
-    if (p && p->character[0]) tcat(t, &o, sizeof t, " %s", p->character);
+    if (p && p->character[0]) {   // its {words} - what its age calls its army and its weapons - filled as a prompt piece's
+        struct xctx c = { 0 };
+        char who[1000];
+        c.pl = pl;
+        c.other = player_at(h);
+        c.vars[0] = &p->vars;
+        x_fill(who, sizeof who, p->character, &c);
+        tcat(t, &o, sizeof t, " %s", who);
+    }
     tput(t, &o, sizeof t, "nature", NULL);
     // a few of its own lines, as examples of its voice: worked out as it would say them to h now (its conditions,
     // the names filled) - a situation whose line has nothing to say now is left out. Its own: its file's, else its

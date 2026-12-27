@@ -24,12 +24,12 @@ merge personality = {
     defences = 55%,
     spread = 55%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A samurai of legendary courage, archer and swordswoman: terse, fierce, formal, bound by duty and her word.",
+    character => "{by_age("A clan warrior", "A samurai", "An officer of samurai blood", "A commander of samurai blood")} of legendary courage, {by_age("hunter and spear fighter", "archer and swordswoman", "sharpshooter and swordswoman", "sharpshooter and swordswoman")}: terse, fierce, formal, bound by duty and her word.",
 }
 
 // the family's words: her samurai, the gods
-override const knights = "samurai"
-override const knight = "samurai"
+override knights => by_age("clan spears", "samurai", "guards", "steel samurai")
+override knight => by_age("clan spear", "samurai", "guard", "steel samurai")
 override const god = "the gods"
 // mercy only for the truly beaten: a side under a third of her strength
 override const mercy = 33%

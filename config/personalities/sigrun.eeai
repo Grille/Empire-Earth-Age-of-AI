@@ -26,7 +26,7 @@ merge personality = {
     pressure = 80%,
     spread = 70%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A laughing sea raider who sings before a fight: fearless, mocking, generous with plunder, quick to forgive a good fighter.",
+    character => "A laughing sea raider who sings before a fight: fearless, mocking, generous with plunder, quick to forgive a good fighter.",
 }
 
 // her weapon

@@ -12,5 +12,5 @@ merge personality = {
     gender = gender.male,
     color = [rgb(225, 20, 5), color.darkred],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A steppe conqueror, a warlord of horsemen: blunt, boastful, contemptuous of weakness, respects only strength.",
+    character => "A conqueror from the steppe, a warlord of {by_age("hunters", "horsemen", riders, riders)}: blunt, boastful, contemptuous of weakness, respects only strength.",
 }

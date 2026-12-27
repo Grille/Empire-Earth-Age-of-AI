@@ -29,6 +29,24 @@ many_dead => max(10, max_population / 3)
 // tribute that counts as much at this stage of the game: half of what I hold (1500 at least)
 big_tribute => max(1500, me.stock / 2)
 
+// THE WORDS OF MY AGE, for a personality's lines: "My {sword} is yours" is a spear in the Stone Age, a rifle in the
+// world wars (by_age, prehistoric, motorized ...: mod/prompt.eeai). A personality or family gives its own with
+// override sword => by_age(...).
+sword => by_age("spear", "sword", "rifle", "blaster")           // my own weapon ...
+drawn => by_age("raised", "drawn", "loaded", "charged")         // ... ready: "my {sword} stays {drawn}"
+sheathed => by_age("at rest", "sheathed", "unloaded", "powered down")   // ... and put away: "my {sword} is {sheathed}"
+the_sword => by_age("the spear", "the sword", "the gun", "the gun")     // force itself: "or we settle it by {the_sword}"
+swords_down => by_age("laid down our spears", "sheathed our swords", "unloaded our rifles", "powered down our guns")
+steel => by_age("flint", "steel", "steel", "steel")
+bow => by_age("club", "bow", "rifle", "blaster")                 // what a citizen takes up when the enemy comes
+arrows => by_age("stones", "arrows", motorized ? "shells" : "bullets", "bolts")   // shots: "your {arrows} hit my men"
+smiths => by_age("flint cutters", "smiths", "factories", "forges")   // who needs iron and gold
+banner => by_age("totem", "banner", "flag", "banner")
+ride => by_age("march", "ride", motorized ? "march" : "ride", "march")   // to go to war: "we {ride} against {them}"
+rides => by_age("marches", "rides", motorized ? "marches" : "rides", "marches")
+rode => by_age("marched", "rode", motorized ? "marched" : "rode", "marched")
+ridden => by_age("marched", "ridden", motorized ? "marched" : "ridden", "marched")
+
 // MY MEMORY (ai/memory.c): my opinion of them is what is left of what they did. Each
 // kind of event: its weight (times the points the mod gives it - a war declared -40 x (50% + pride), a betrayal -60 x
 // that, an alliance left -15, peace or an alliance +10, a treaty +5, a refusal -3, a tribute its worth, a threat -5,

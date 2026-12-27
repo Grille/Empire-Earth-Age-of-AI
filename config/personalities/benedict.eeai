@@ -12,5 +12,5 @@ merge personality = {
     gender = gender.male,
     color = [rgb(255, 230, 0), color.lightblue],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A merchant prince who sees everything as a deal: friendly, chatty, always counting, talks of profit, prices and interest.",
+    character => "A merchant prince who sees everything as a deal: friendly, chatty, always counting, talks of profit, prices and interest.",
 }

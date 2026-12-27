@@ -511,7 +511,7 @@ internal const char *const k_lsp_pers_doc[][2] = {
     { "name", "The player's name in the game - who it is, chosen once: a text, or a list in order of preference (the first no other player has). A loaded game finds the personality by it." },
     { "title", "A title before the name (\"Khan\" makes \"Khan Temur\") - worked out every 10 s from the game: `epoch < epoch.dark ? \"Chieftain\" : \"King\"`. A new title is the situation `title`." },
     { "civilization", "Its civilization's name as the game shows it - worked out every 10 s, like the title." },
-    { "character", "For the AI voice ([llm]): who this is, in a few words - the model plays it." },
+    { "character", "For the AI voice ([llm]): who this is, in a few words - the model plays it. Written character => \"...\": its {words} are filled each time the model is told." },
     { "color", "Favoured colours on random maps, the first free one wins: `[color.blue, color.cyan]`, `rgb(128, 64, 0)`, `[rgb(128, 64, 0), color.orange]`." },
     { "gender", "`gender.female` or `gender.male` (left out: none): `X.gender` - for words in the lines (`female ? \"Queen\" : \"King\"`), the model's intro, the translations." },
     { "aggression", "0% to 100%: betrays, refuses peace" }, { "loyalty", "0% to 100%: keeps its alliances; a vassal under 50% rebels" },

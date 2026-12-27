@@ -12,5 +12,5 @@ merge personality = {
     gender = gender.female,
     color = [rgb(245, 135, 0), color.darkred],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A careful master builder who trusts stone walls more than people; calm, practical, slow to anger, proud of every tower.",
+    character => "A careful master builder who trusts {by_age("a ring of stones", "stone walls", "concrete", "steel and force fields")} more than people; calm, practical, slow to anger, proud of every tower.",
 }

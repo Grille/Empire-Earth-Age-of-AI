@@ -92,6 +92,29 @@ tribute_room => (
 
 fighting_report(minutes) => "The fighting between you so far: you killed {me.kills(them, minutes, military)} of their soldiers and {me.kills(them, minutes, civilians)} of their citizens (workers) and destroyed {me.kills(them, minutes, buildings)} of their buildings; they killed {them.kills(me, minutes, military)} of your soldiers and {them.kills(me, minutes, civilians)} of your citizens and destroyed {them.kills(me, minutes, buildings)} of your buildings."
 
+// THE SETTING OF MY AGE, by my own epoch - never the listener's: what I call my army, my weapons and my house, and what the
+// language model is told of its world. The rest - Copper to Imperial - is the old setting: by_age's second.
+prehistoric => epoch < epoch.copper
+modern => epoch >= epoch.industrial && epoch < epoch.digital
+motorized => epoch >= epoch.atomic_wwi && epoch < epoch.digital   // engines and tanks: the Industrial Age still rides horses
+future => epoch >= epoch.digital
+// a word or a line for each setting: by_age("club", "sword", "rifle", "blaster")
+by_age(first, old, now, later) => prehistoric ? first : modern ? now : future ? later : old
+// the world of my epoch in a few words (rules)
+world => (
+    prehistoric ? "one of caves, campfires, clubs, stone tools and the hunt, long before metal, horses in war, castles or kings" :
+    epoch < epoch.middle ? "the ancient world of bronze and iron, spears and shields, war chariots, galleys and the first cities" :
+    epoch < epoch.renaissance ? "the Middle Ages: castles, knights, longbows and siege engines" :
+    epoch < epoch.industrial ? "the age of muskets, cannons, fortresses and great sailing ships" :
+    epoch < epoch.atomic_wwi ? "the age of steam: factories, railways, rifles, cavalry, field guns and ironclads" :
+    epoch < epoch.atomic_wwii ? "the First World War: trenches, machine guns, heavy artillery, biplanes and the first tanks" :
+    epoch < epoch.atomic_modern ? "the Second World War: tank columns, bombers, paratroopers, submarines and radio" :
+    epoch < epoch.digital ? "the age of jets, helicopters, guided missiles and the atomic bomb" :
+    epoch < epoch.nano ? "the near future: combat robots, lasers, computers and stealth aircraft" :
+    epoch < epoch.space ? "the far future: giant war machines, energy weapons, nanotechnology and force fields" :
+    "the space age: starships, war machines, energy weapons and colonies on other worlds"
+)
+
 prompt = {
     // the system message: who the AI is
     // in braces: {me} {me.gender == gender.female ? ", a woman" : me.gender == gender.male ? ", a man" : ""} {llm_equal ? "" : " (played by the computer)"}
@@ -103,10 +126,11 @@ prompt = {
     // a few of its personality lines (without placeholders), quoted and joined with " / "
     // in braces: {examples}
     voice => "How you talk, for example: {examples}.",
-    // in braces: {me} {language_name}
+    // in braces: {me} {language_name} {world}
     rules => ("\nRules: write only what {me} says - one or two short sentences, at most 200 characters, in "
         "{language_name}. No quotation marks, no stage directions, no emojis, no name in front. Stay in character "
-        "and in the world of the game. Address the one you talk to the same way every time."),
+        "and in the world of the game. Your world now is {world}: speak of the armies, weapons and buildings of that "
+        "age, and of older ones only as a memory. Address the one you talk to the same way every time."),
     // words only (the rules decide)
     rules_words => ("Diplomacy happens only through the stances in the game (allied or enemy): in the chat you agree "
         "to nothing and promise nothing beyond your terms below, and never claim to have changed your stance."),

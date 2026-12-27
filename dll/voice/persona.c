@@ -10,7 +10,7 @@
 //       name = "Merchant Benedict"     the player's name in the game (replaces "Computer"; empty = keep)
 //       color = ["yellow", "lightyellow"]  favoured colours on random maps
 //       aggression = 80%               the traits 0%-100%: aggression loyalty pride greed forgiveness caution talk
-//       character = "..."              for the language model (llm.c)
+//       character => "..."             for the language model (llm.c)
 //   }
 //   rich = me.stock > 5000             a name outside the records (vars): an expression for its lines, before
 //                                      mod/system.eeai's
@@ -151,7 +151,7 @@ struct persona {
     char file[40];
     char *name;   // name=: an expression - a string, or a list in order of preference (persona_name); NULL: none
     char *title, *civ;   // title=, civilization=: expressions of the game, worked out as it goes on (THE SHOWN NAME); NULL none
-    char character[300];   // character=: a few words about it for the language model (llm.c)
+    char character[600];   // character =>: a few words about it for the language model (llm.c), a text with {placeholders}
     int trait[T_N];
     char *color;   // color=: the favoured player colours, an expression - a list in order of preference (persona_colors)
     char *style_key[16], *style_val[16];   // style: ageofai.ini settings for this personality (ai_style=1) - expressions
@@ -471,16 +471,16 @@ internal int x_code_record(const char *sec) {
 }
 // A RECORD'S ENTRY, = or => (host.h entry_arrow; the player 2026-11-22: "shouldnt title use =>" - the two must never
 // look alike, as outside the records): what the code reads once is a value, key = ... - a personality's name, colour,
-// traits and character, its style (when the AI takes it), language.eeai's words; what it works out each time it uses
-// it is key => ... - a line each time it is said, a decision at each, the priorities and a title and civilization
-// every 10 s, the system's and the prompts' texts each time they are filled. By the key, not the value: title => "Sir"
+// traits, its style (when the AI takes it), language.eeai's words; what it works out each time it uses
+// it is key => ... - a line each time it is said, a decision at each, a character each time the model is told of it, the
+// priorities and a title and civilization every 10 s, the system's and the prompts' texts each time they are filled. By the key, not the value: title => "Sir"
 // too. Every other record is the file's own (-1).
 internal int x_code_arrow(const char *file, const char *sec, const char *key) {
     static const char *const again[] = { "priorities", "decide", "lines", "prompt", "system" };
     size_t n = strcspn(sec, ".");
     if (file && !os_strcmpi(file, "language.eeai")) return 0;
     for (size_t i = 0; i < sizeof again / sizeof *again; i++) if (strlen(again[i]) == n && !strncmp(sec, again[i], n)) return 1;
-    if (n == 11 && !strncmp(sec, "personality", n)) return !strcmp(key, "title") || !strcmp(key, "civilization");
+    if (n == 11 && !strncmp(sec, "personality", n)) return !strcmp(key, "title") || !strcmp(key, "civilization") || !strcmp(key, "character");
     if (n == 5 && !strncmp(sec, "style", n)) return 0;
     return -1;
 }
@@ -578,6 +578,7 @@ internal void persona_key(void *arg, const char *sec, const char *key, struct tv
         }
         if (!strcmp(key, "character")) {
             if (v->kind != TV_STRING) { tl_error(l, "a string expected (\"...\")"); return; }
+            if (strlen(v->text) >= sizeof p->character) { tl_error(l, "a character of at most 599 characters"); return; }
             os_strcpyn(p->character, v->text, sizeof p->character);
             return;
         }

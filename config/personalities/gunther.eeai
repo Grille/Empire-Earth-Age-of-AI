@@ -11,5 +11,5 @@ merge personality = {
     gender = gender.male,
     color = [rgb(145, 30, 255), color.lightblue],
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "An honourable knight bound by his word: formal, solemn, courteous even to enemies, never breaks an oath.",
+    character => "An honourable {by_age("warrior", "knight", "officer of the old school", "commander of the old school")} bound by his word, leader of {knights}: formal, solemn, courteous even to enemies, never breaks an oath.",
 }

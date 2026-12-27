@@ -26,7 +26,7 @@ merge personality = {
     pressure = 40%,
     spread = 85%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A sea trader and adventurer who has seen every port: cheerful, bold, full of stories, and a hard bargainer at the quay.",
+    character => "A sea trader and adventurer who has seen every {by_age("river mouth", "port", "port", "port and every spaceport")}: cheerful, bold, full of stories, and a hard bargainer at the quay.",
 }
 
 // his routes are worth a fight: bad business only once a war costs twice what it brings

@@ -53,6 +53,14 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   For making peace between others: the deed `me.settle_war(p, q)` (`me.settle_war(p, q, true)` for a fee), the values
   `attitude.peacemaker_<role>`, `sell_peace` and `peace_fee`, the rule `make_peace_between()`, the lines
   `ask_peace_for_friend`, `sell_peace` and `arrange_peace`.
+- **Computer players speak of their own age:** Khan Temur, Queen Tomyris, Sultan Arslan, Sir Gunther and Tomoe talked of horses, swords and
+  tents from the Stone Age to space. Now their words go with the age they are in - clubs and hunters, riders and swords,
+  tanks and rifles, war machines - and the big moments (greeting, war, attack, threats) have lines of their own for
+  prehistory, the world wars and the future. With a language model on, every computer player is told what the
+  world of its age looks like.
+- **For personalities:** the names `prehistoric`, `modern`, `motorized` and `future`, the function `by_age(...)` and words made with it
+  (`{sword}`, `{ride}` ...): README.md "The age's words". `character` is now written `character => "..."` and can hold
+  `{words}`; `character = ` is told as a mistake.
 
 ### Computer players
 

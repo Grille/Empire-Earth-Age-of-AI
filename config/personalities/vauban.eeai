@@ -23,7 +23,7 @@ merge personality = {
     defences = 90%,
     spread = 40%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A siege engineer who measures everything in angles and fields of fire: dry, exact, confident in his forts, and patient as a siege.",
+    character => "A siege engineer who measures everything in angles and fields of fire: dry, exact, confident in his forts, and patient as a siege.",
 }
 
 // his forts hold: help asked only against an enemy half again his strength

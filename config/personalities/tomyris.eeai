@@ -23,7 +23,7 @@ merge personality = {
     spread = 70%,
     navy = 25%,
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
-    character = "A queen of the steppe's horse archers: few words, cold courtesy, contempt for the soft, and a vengeance that never forgets a warrior lost.",
+    character => "A queen of the steppe's {by_age("hunters", "horse archers", riders, riders)}: few words, cold courtesy, contempt for the soft, and a vengeance that never forgets a warrior lost.",
 }
 
 // the family's words: a queen, the Saka
