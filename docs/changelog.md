@@ -187,6 +187,8 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Fixes
 
+- **A handover keeps your peaces:** `> handover` gave the computer player that takes your seat an alliance with everyone you
+  were at peace with, so nobody could go to war with anybody. It is at peace with them now.
 - **No crash when quitting from the scenario editor:** Alt+F4 or Exit while the scenario editor was open could crash the
   game, because it tore down its connection while the editor still used it. It now waits for the editor to let go.
 - **No war with yourself:** a computer player that lost units to its own ally or lord took them for losses in a war and

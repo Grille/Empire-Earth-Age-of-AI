@@ -171,14 +171,17 @@ internal void cmd_handover(char *out, const char *args) {
     // ITS STANCES: allied with a player the human is allied with both ways - unless that one is at war with another of
     // the human's allies: each set_stance joins the two players' alliance groups, and allied with two at war with each
     // other its group took them both in - one alliance left, the standard victory ended the game at the next step (the
-    // first test: the test runner's human is allied with every AI). Else at war, both ways
+    // first test: the test runner's human is allied with every AI). At peace with whom the human is at peace (until
+    // 2026-12-27 a peace came over as an alliance: the stand-in was everyone's ally, and nobody could go to war with anybody).
+    // Else at war, both ways
     for (unsigned j = 1; j < n; j++) {
         ee_player *pj = j == hi ? NULL : game_players()[j];
         if (!pj) continue;
-        int ally = !player_get_stance(h, (int)j) && !player_get_stance(pj, (int)hi);
+        int ally = allied_with((int)hi, (int)j);
+        if (relation_of((int)hi, (int)j) == REL_NEUTRAL && relation_of((int)j, (int)hi) == REL_NEUTRAL) { relation_pair((int)n, (int)j, REL_NEUTRAL); continue; }
         for (unsigned k = 1; k < n && ally; k++) {
             ee_player *pk = k == hi || k == j ? NULL : game_players()[k];
-            if (pk && !player_get_stance(h, (int)k) && !player_get_stance(pk, (int)hi) && (player_get_stance(pj, (int)k) || player_get_stance(pk, (int)j))) ally = 0;
+            if (pk && allied_with((int)hi, (int)k) && (player_get_stance(pj, (int)k) || player_get_stance(pk, (int)j))) ally = 0;
         }
         if (ally) relation_pair((int)n, (int)j, REL_ALLIED);   // (both ways: the game's call alone would be a request)
         else relation_war((int)n, (int)j);
