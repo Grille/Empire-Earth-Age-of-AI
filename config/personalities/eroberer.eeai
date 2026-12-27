@@ -239,7 +239,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     offer_alliance => [
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} is stronger than both of us, {them}. Alone we are fodder. Together, a {horde}.",
     ] ?? [
-        "{them}, you fight {enemy} too. Together we crush them - and then we shall see.",
+        them.at_war(enemy) ? "{them}, you fight {enemy} too. Together we crush them - and then we shall see.",
         "{them}! {enemy} grows too strong. {cap(ride)} with me and we share the spoils.",
     ],
     accept_alliance => [

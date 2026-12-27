@@ -183,6 +183,7 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
         if (min < 0) return;
         r = min;
     }
+    else if (!strcmp(n, "hemmed_by")) r = g_players[a] ? lc_hemmed(a, b) / 100.0 : 0;   // ai/landclaim.c HEMMED IN
     else if (!strcmp(n, "scheme_minutes") || !strcmp(n, "scheme_off_minutes")) {
         uint32_t at = n[6] == '_' && n[7] == 'm' ? sch_since(a, b) : sch_off_at(a, b);
         if (!at) return;
@@ -205,6 +206,10 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
     }
     else if (!strcmp(n, "kills")) r = kl_count(a, b, sel, whole ? 0 : win);
     else if (!strcmp(n, "fighting")) r = war_fought(a, b);   // ai/quiet.c A QUIET WAR
+    else if (!strcmp(n, "fights_others")) {
+        for (int q = 1; q < nplayers() && q < PLAYER_SLOTS; q++)
+            if (q != a && q != b && player_at(q) && !is_out(player_at(q)) && at_war(a, q) && war_fought(a, q)) r = 1;
+    }
     else if (!strcmp(n, "quiet")) {   // ... an AI's alone
         if (!g_players[a] || war_quiet_why(a, b, now)) return;
         r = peace_quiet(pa, a, b, now) / 100.0;

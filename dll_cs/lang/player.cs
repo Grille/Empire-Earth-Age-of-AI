@@ -168,6 +168,10 @@ class player
     /// holds it, after A demanded some of it already, and while A has enough of it
     [relation]
     extern int? claim_minutes(player b);
+    /// the share of the land round AI A's own that B holds, as far as A knows - of the territories beside what it holds or
+    /// could still settle, the free ones counted: small while land is left, more as it runs out; me.hemmed_by(p)
+    [relation]
+    extern float hemmed_by(player b);
     /// how long AI A has been preparing a war on B in secret (its deed scheme), its strike of the last minutes too - nothing
     /// without a scheme
     [relation]
@@ -214,6 +218,9 @@ class player
     /// soldiers of one at the other's base
     [relation]
     extern bool fighting(player b);
+    /// 1 while A fights anyone but B (as fighting): its soldiers are taken
+    [relation]
+    extern bool fights_others(player b);
     /// what AI A's quiet war with B adds to its will for peace with it: attitude.quiet_<role> for how A sees B, and 40%
     /// more while both lose by a third side's Wonders - nothing while the war is no quiet one (at war and known to each
     /// other for 10 minutes, fewer than 3 units lost between them in the last 10, no soldiers at each other's base; or
@@ -263,9 +270,10 @@ class player
     /// refusals)
     [deed]
     extern bool demand_freedom(player b, bool threat = false, bool bluff = false);
-    /// I offer B an alliance against `against`, whom I am at war with (my line offer_alliance): a computer player answers at
-    /// once, by its peace_will for me and 15% for the common enemy; you get the offer to accept on the diplomacy screen.
-    /// false: allied already, B a vassal or the game's own computer player, B allied with `against`, an offer, a proposal or a
+    /// I offer B an alliance against `against`, at war or at peace with me (my line offer_alliance): a computer player answers
+    /// at once, by its peace_will for me and 15% for the common enemy - at peace with `against` itself its attitude.join for
+    /// them instead, 0 a no; you get the offer to accept on the diplomacy screen. false: allied already, `against` on my
+    /// side or on B's, B a vassal or the game's own computer player, an offer, a proposal or a
     /// threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my
     /// side's allies can't stand B
     [deed]

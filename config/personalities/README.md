@@ -288,7 +288,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `they_betray` | {them}, your ally until now, has betrayed you and declared war | {them} | always | 20 s | `they_declare_war` |
 | `accept_peace` | you accept {them}'s offer of peace (you are allied now) | {them} | always |  |  |
 | `refuse_peace` | you refuse {them}'s offer of peace | {them} | always | 60 s |  |
-| `offer_alliance` | you offer {them} an alliance against {enemy}, your common enemy | {them} | always |  |  |
+| `offer_alliance` | you offer {them} an alliance against {enemy} | {them} | always |  |  |
 | `they_accept_alliance` | {them} has accepted your alliance offer | {them} | always |  |  |
 | `they_ignore_offer` | your offer to {them} went unanswered, and you withdraw it | {them} | always |  |  |
 | `betray` | you betray {them}, your ally, and declare war on them | {them} | always |  |  |
@@ -740,6 +740,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.income_share(B)` | the share of what it gathers that A gives B, by a treaty or as its vassal: 25%, 50%, 75% - 0 without one |
 | `A.gave_in_minutes(B)` | minutes since A last gave in to a threat of B's - nothing when it never did |
 | `A.claim_minutes(B)` | how long AI A has claimed a mine of B's (claim) - nothing without a claim, while a deal for that resource holds it, after A demanded some of it already, and while A has enough of it |
+| `A.hemmed_by(B)` | the share of the land round AI A's own that B holds, as far as A knows - of the territories beside what it holds or could still settle, the free ones counted: small while land is left, more as it runs out; me.hemmed_by(p) |
 | `A.scheme_minutes(B)` | how long AI A has been preparing a war on B in secret (its deed scheme), its strike of the last minutes too - nothing without a scheme |
 | `A.scheme_off_minutes(B)` | minutes since A's last scheme against B was over, called off or struck - nothing when there was none |
 | `A.attitude(B)` | what AI A's personality says of B: the number of its attitude record for how A sees B - me.attitude(p, attitude.war) is attitude.war_&lt;role&gt; of p's role, 0 while p has none - or of a row without roles: me.attitude(p, attitude.bluff). The row is written by its name in the record, no text: one the record has not is a mistake when the file is read |
@@ -752,6 +753,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.attack_minutes(B)` | minutes since A's last attack set out against B - nothing if none (an AI's: its pushes, the game's attack waves) |
 | `A.kills(B)` | B's units and buildings A has destroyed - (B, minutes): in the last minutes (whole minutes, the current one counts); a filter last picks which, as count's: unit.&lt;identifier&gt;, kind.&lt;kind&gt;, a list of them - or one of mod/units.eeai's lists (units, army, airforce, marine, military, civilians, buildings): them.kills(me, units), me.kills(them, 10, kind.tank), them.kills(me, 20, buildings) |
 | `A.fighting(B)` | 1 while A and B fight: 3 units or more lost between them in the last 10 minutes (a building counts 3), or soldiers of one at the other's base |
+| `A.fights_others(B)` | 1 while A fights anyone but B (as fighting): its soldiers are taken |
 | `A.quiet(B)` | what AI A's quiet war with B adds to its will for peace with it: attitude.quiet_&lt;role&gt; for how A sees B, and 40% more while both lose by a third side's Wonders - nothing while the war is no quiet one (at war and known to each other for 10 minutes, fewer than 3 units lost between them in the last 10, no soldiers at each other's base; or that third side's countdown on) |
 | `A.peace_will(B)` | AI A's will for peace with B, as its answers weigh it: its personality's decide.peace_score and attitude.ally_&lt;role&gt; for B - above 0 it would make peace (or an alliance) with B; far below within pride x 5 minutes of B's declaration of war and while B's side is about to win by its Wonders |
 | `A.wins_by_wonders(B)` | 1 when B holds Wonders of a side about to win by them - the countdown on - that AI A is not on: A loses the game unless one comes down |
@@ -766,7 +768,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `me.warn_of(B)` | I tell B, a human, of the army `whose` gathers against them in secret (its deed scheme): my line warn_of_buildup, and a flare on their minimap where it stands. false: I haven't seen it (a third of the soldiers there at once), no such army, they have been told of it already - by anyone -, B a computer player or at war with me, I am a vassal and B isn't my lord, an ultimatum between us stands |
 | `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
 | `me.demand_freedom(B)` | as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after refusals) |
-| `me.offer_alliance(B)` | I offer B an alliance against `against`, whom I am at war with (my line offer_alliance): a computer player answers at once, by its peace_will for me and 15% for the common enemy; you get the offer to accept on the diplomacy screen. false: allied already, B a vassal or the game's own computer player, B allied with `against`, an offer, a proposal or a threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
+| `me.offer_alliance(B)` | I offer B an alliance against `against`, at war or at peace with me (my line offer_alliance): a computer player answers at once, by its peace_will for me and 15% for the common enemy - at peace with `against` itself its attitude.join for them instead, 0 a no; you get the offer to accept on the diplomacy screen. false: allied already, `against` on my side or on B's, B a vassal or the game's own computer player, an offer, a proposal or a threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
 | `me.demand_vassalage(B)` | I demand that B, at war with me, become my vassal - with attitude.demand_share of what they gather (my line demand_vassalage): a computer player answers at once, by its strength against mine and how it sees me; you get the demand on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer stands between us, my last demand of B under 10 minutes ago, one of my side's allies can't stand B |
 | `me.offer_peace(B)` | I offer B, at war with me, peace (my line offer_peace): a computer player answers as to a treaty's peace, its quiet war counted; you get the offer on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer or a proposal stands between us, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
 | `me.offer_protection(B)` | I offer B, at peace with me, my protection: B my vassal, allied with me, paying attitude.demand_share of what they gather (my line offer_protection) - a computer player answers as to a treaty's "becomes vassal", and counts its need of protection; you get the offer on the diplomacy screen. false: not at peace both ways, one of us a vassal, B the game's own computer player, an offer, a proposal or a threat between us stands, my last offer or demand to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
@@ -1162,8 +1164,10 @@ What a role means for what the AI does is the `attitude` record: a number per de
   offers its protection instead: line `offer_protection` - they become its vassal, with `demand_share`; another
   AI answers as to a demand, but counts 40 points for the protection while it is at war with someone no weaker
   than itself whom the offerer is not allied with (`accept_vassalage`, or no line); you get a card, and refusing
-  costs nothing. eeaimod's: `quiet_protector = 40%`, `quiet_friend = 40%`, `quiet_ward = 40%`, `quiet_threat =
-  30%`, `quiet_rival = 10%`, the others 0 (no peace for the quiet's sake with one it means to fight).
+  costs nothing. eeaimod's: `quiet_protector = 40%`, `quiet_friend = 40%`, `quiet_ward = 40%`, `quiet_threat =>
+  30% - 25% * hunger(them)`, `quiet_rival => 10% - 25% * hunger(them)`, the others 0 (no peace for the quiet's sake with
+  one it means to fight). `hunger(p)` is how much it wants their land: the share of the land round its own that they
+  hold, free land counted (`me.hemmed_by(p)`), times 50% + aggression - nothing while it fights someone else.
 - `attack` - whose land the AI's soldiers go at: a building of an enemy counts times the role's number. The AI
   shares out its force along its borders by the enemy buildings it knows beside each territory, and a push goes
   into the neighbouring territory with the most of them - each building counted by what its
@@ -1180,6 +1184,19 @@ What a role means for what the AI does is the `attitude` record: a number per de
   war with someone no weaker than itself, and not on a vassal whose lord's side is stronger than the AI (it would be
   at war with the lord too). eeaimod's: `war_prey
   = 200%`, `war_enemy = 100%`, `war_nobody = 50%`, the others 0.
+- `land` - ending a peace over land, on top of `war` and under the same conditions: the role's number times aggression /
+  4 a minute, whatever its loyalty (a war for land is no breach of faith - but a loyal one demands first, where a
+  disloyal one gathers its army in secret: `scheme`, `threaten`). eeaimod's: `land_rival`, `land_enemy`, `land_nobody` and
+  `land_prey` `=> hunger(them) * odds(them)` (`odds(p)`: its side's strength against theirs, 100% at most); `land_threat`
+  and `land_danger` `=> 300% * hunger(them)` once its side is as strong as theirs, else 0; the liked roles 0.
+- `join` - siding against one it is at peace with. Another player asks it for an alliance against them: the role's
+  number comes on top of its will for peace with the one who asks (in place of the 15 points for a common enemy), 0 is
+  always no. And when an ally of its fights them, it goes to war beside that ally, at half its loyalty as the chance a
+  minute, while the number is above 0. The AI asks others itself (line `offer_alliance`) against one that is too strong
+  for it, whose land it wants, and that its side and those it could ask are a match for together - you too: the offer is
+  a card on the diplomacy screen, and the third learns nothing of it. eeaimod's: `join_threat => 20% + 25% *
+  hunger(them)`, `join_danger = 40%`, `join_enemy = 30%`, `join_prey = 30%`, `join_rival` and `join_nobody` `=> 50% *
+  hunger(them)`, the liked roles 0.
 - `leave` - ending an alliance without a war: an AI allied with a player for 10 minutes leaves by the role's number
   times its chance a minute ((100% - loyalty) / 10), 0 never - the two are at peace from then on, with its line
   `end_alliance`; the one left thinks worse of it (`memory.left_alliance`). Not its lord or its vassal, not one
@@ -1203,7 +1220,8 @@ What a role means for what the AI does is the `attitude` record: a number per de
   hears of two claims at least 5 minutes apart. A treaty that brings it some of the resource lets the claim rest for
   30 minutes; then it may offer and demand once again. It is no part of the opinion; the diplomacy screen shows it,
   and the texts have it as `claim` (`"iron"`, `""` without one). eeaimod's: `claim_rival = 200%` (100% for one stronger
-  than itself), `claim_nobody = 200%`, `claim_enemy = 300%`, `claim_prey = 300%`, the others 0.
+  than itself), `claim_nobody = 200%`, `claim_enemy = 300%`, `claim_prey = 300%`, `claim_threat` and `claim_danger` 100%
+  once its side is as strong as theirs, else 0; the liked roles 0.
 - `claim_war` - one number, not by role: a claim of 10 minutes or more that no deal holds, the resource short in its bank and not demanded yet, adds this share of the
   role's `claim` to its `war` - so it ends a peace with the holder it would otherwise keep (with its threat first,
   as `threaten` says; line `break_peace`, where `claim` is the resource). At war with the holder its pushes go for
@@ -1321,7 +1339,7 @@ What it gives counts one and a half times - half as much again from 50%, two and
 times at 75%; what it gets counts 0.7 times (it may end) less the tribute fee, and a share it gets and would lose
 counts in full.
 
-The numbers of `betray`, `war`, `leave`, `rebel`, `claim_war`, `threaten` and `bluff` are read by the AI's own rules in
+The numbers of `betray`, `war`, `land`, `leave`, `rebel`, `claim_war`, `threaten` and `bluff` are read by the AI's own rules in
 `on_second()`, next.
 
 ```
@@ -1384,7 +1402,7 @@ override on_second() {
   meant for the minute: 10% of the minutes, whenever in them.
 - **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
 - `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
-  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `second_front()`, `seek_ally()` with `need_ally()` and
+  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `hunger(p)`, `odds(p)`, `join_wars()`, `seek_partner()`, `second_front()`, `seek_ally()` with `need_ally()` and
   `ally_score(p)`, `demand_submission()` with `may_demand(p)`, `offer_quiet_peace()` with `quiet_peace_score(p)` (above 0:
   peace offered - by its name in a quiet war, but an override may offer it in any war), `protect_weaker()`,
   `make_peace_between()`,

@@ -64,6 +64,15 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   machines - and the big moments (greeting, war, attack ...) have lines of their own for prehistory, the world wars and
   the future. Before there is writing, Livia paints her little book on the walls of a cave. With a language model on, every computer player is told what the
   world of its age looks like.
+- **No more world peace for nothing:** computer players made peace with everyone they had not fought for 10 minutes, you
+  included, and next to nothing ever ended it. Now they look at the land: the less of it is left free, the more a
+  neighbour that holds it is in their way, and the aggressive ones soonest. They offer such a neighbour less peace, and
+  end one over it - with a demand, an army gathering at the border or a war, as before. One that wants land of someone too
+  strong for it no longer gives up: it looks for a partner first, you too ("offers an alliance against ..."), and allies go to
+  war beside each other. One that is busy with another war still makes peace on the other side.
+- **For personalities:** the relation `me.hemmed_by(p)` (the share of the land round its own that p holds), the values
+  `attitude.land_<role>` (a war over land) and `attitude.join_<role>` (siding against someone), the rules `hunger(p)`, `odds(p)`, `seek_partner()` and `join_wars()`;
+  `me.offer_alliance(p, against)` now also works against one it is still at peace with.
 - **For personalities:** the names `prehistoric`, `modern`, `motorized` and `future`, the function `by_age(...)` and words made with it
   (`{sword}`, `{ride}` ...): README.md "The age's words". `character` is now written `character => "..."` and can hold
   `{words}`; `character = ` is told as a mistake.

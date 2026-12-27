@@ -358,7 +358,7 @@ prompt = {
     // in braces: {them}
     sit_refuse_freedom => "{them}, your vassal, wants to be free, and you refuse: they remain your vassal",
     // in braces: {them} {enemy}
-    sit_offer_alliance => "you offer {them} an alliance against {enemy}, your common enemy",
+    sit_offer_alliance => "you offer {them} an alliance against {enemy}{me.at_war(enemy) ? ", your common enemy" : ", who has grown too strong for you alone and holds land you want - you are still at peace with them, and they must not hear of it"}",
     // in braces: {them}
     sit_they_accept_alliance => "{them} has accepted your alliance offer",
     // in braces: {them}
@@ -549,7 +549,7 @@ prompt = {
     // in braces: {me} {them}
     pair_refuse_freedom => "{me} refuses to set its vassal {them} free",
     // in braces: {me} {them} {enemy}
-    pair_offer_alliance => "{me} offers {them} an alliance against {enemy}, their common enemy",
+    pair_offer_alliance => "{me} offers {them} an alliance against {enemy}{me.at_war(enemy) ? ", their common enemy" : ", with whom {me} is still at peace"}",
     // in braces: {them} {me}
     pair_they_accept_alliance => "{them} accepted the alliance {me} offered",
     // in braces: {me} {them}

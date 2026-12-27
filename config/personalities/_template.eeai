@@ -116,7 +116,7 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     accept_peace => [],
     // you refuse {them}'s offer of peace - heard by {them} only (at most every 60 s)
     refuse_peace => [],
-    // you offer {them} an alliance against {enemy}, your common enemy - heard by {them} only
+    // you offer {them} an alliance against {enemy} - heard by {them} only
     offer_alliance => [],
     // {them} has accepted your alliance offer - heard by {them} only
     they_accept_alliance => [],

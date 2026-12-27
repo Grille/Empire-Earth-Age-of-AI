@@ -1089,11 +1089,11 @@ internal void sb_tool(struct sbuf *b, const char *name, const char *desc, const 
 // AI DECIDE: h's offer to AI ai stands and ai may take it - 0 an alliance, 1 a capitulation; -1 none
 internal int pair_accept(int ai, int h) {
     ee_player *pl = player_at(ai), *ph = player_at(h);
-    if (!pl || !ph || is_out(pl) || is_out(ph) || !g_offer_t[h][ai] || g_offer_kind[h][ai] > 1 || (g_llm_constrained && is_vassal(ai))) return -1;
+    if (!pl || !ph || is_out(pl) || is_out(ph) || !g_offer_t[h][ai] || (g_offer_kind[h][ai] > 1 && g_offer_kind[h][ai] != 7) || (g_llm_constrained && is_vassal(ai))) return -1;
     g_veto_quiet = 1;
     int veto = block_veto(ai, h, game_time(), NULL);
     g_veto_quiet = 0;
-    return veto ? -1 : g_offer_kind[h][ai];
+    return veto ? -1 : g_offer_kind[h][ai] == 1;   // (7: an alliance too, against one at peace)
 }
 internal void sb_tools(struct sbuf *b, int tools, int ai, int h) {
     void *ph = player_at(h), *pl = player_at(ai);

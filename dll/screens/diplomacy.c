@@ -1600,7 +1600,7 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
         return 1;
     }
     int kind = g_offer_kind[j][me], vs = g_offer_vs[j][me];
-    if (!mod_ai(j) || !g_offer_t[j][me] || (!stance_of(pj, me) && kind != 5 && kind != 6)) return 0;   // (offered at peace - 5: its protection, ai/quiet.c; 6: peace with its vassal, ai/vassals.c)
+    if (!mod_ai(j) || !g_offer_t[j][me] || (!stance_of(pj, me) && kind != 5 && kind != 6 && kind != 7)) return 0;   // (offered at peace - 5: its protection, ai/quiet.c; 6: peace with its vassal, ai/vassals.c; 7: an alliance against one at peace)
     t->from = (uint8_t)j, t->to = (uint8_t)me;
     struct treaty_item it = { 0 };
     it.by = (uint8_t)j;
@@ -1620,12 +1620,12 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
                 t->item[t->n++] = tr;
             }
     } else {
-        it.kind = kind == 0 && vs ? TI_ALLIANCE : TI_PEACE;
+        it.kind = (kind == 0 || kind == 7) && vs ? TI_ALLIANCE : TI_PEACE;
         t->item[t->n++] = it;
     }
     if (head) {
         if (kind == 6 && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_truce"), ds_name(vs));
-        else if (kind == 0 && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), ds_name(vs));
+        else if ((kind == 0 || kind == 7) && vs && player_at(vs)) snprintf(head, (size_t)cap, "%s %s %s:", player_name(pj), word("ds_in_offers_vs"), ds_name(vs));
         else snprintf(head, (size_t)cap, "%s %s", player_name(pj), word(kind == 3 ? "ds_in_demands" : kind == 5 ? "ds_in_protects" : "ds_in_proposes"));
     }
     return 2;

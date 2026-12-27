@@ -138,7 +138,7 @@ internal int g_offer_ignored[PLAYER_SLOTS][PLAYER_SLOTS];   // [ai][j]: alliance
 internal uint8_t g_war_betrayal[PLAYER_SLOTS][PLAYER_SLOTS];  // [ai][j]: the pending answer is to a betrayal
 internal unsigned g_diplo_answers[PLAYER_SLOTS];
 internal float g_pressure[PLAYER_SLOTS][PLAYER_SLOTS];        // [ai][j]: j's soldiers near the AI's base, summed over scans (x0.8 per 10 s)
-internal uint8_t g_offer_kind[PLAYER_SLOTS][PLAYER_SLOTS];    // [ai][j]: the pending offer is 0 an alliance (or peace), 1 a capitulation, 2 block peace, 3 its demand that j become its vassal, 4 its peace in a quiet war, 5 its protection at peace (ai/quiet.c), 6 peace with its vassal g_offer_vs, whom j fights - refused, war with it too (ai/vassals.c)
+internal uint8_t g_offer_kind[PLAYER_SLOTS][PLAYER_SLOTS];    // [ai][j]: the pending offer is 0 an alliance (or peace), 1 a capitulation, 2 block peace, 3 its demand that j become its vassal, 4 its peace in a quiet war, 5 its protection at peace (ai/quiet.c), 6 peace with its vassal g_offer_vs, whom j fights - refused, war with it too (ai/vassals.c), 7 an alliance against g_offer_vs, with whom it is at peace (AGAINST ONE AT PEACE)
 internal uint32_t g_truce[PLAYER_SLOTS][PLAYER_SLOTS];   // [h][v]: human h has been asked since then for peace with v, a vassal now (0 not; ai/vassals.c) - saved
 internal uint8_t g_offer_vs[PLAYER_SLOTS][PLAYER_SLOTS];      // [ai][j]: whom its pending alliance offer to j is against (0: no one - peace)
 internal int g_promise[PLAYER_SLOTS][7];            // [ai]: resources offered with a capitulation (food..iron = 2..6)
@@ -681,6 +681,7 @@ internal void lc_offered(int ai, uint32_t now);                  // ... it does
 internal int lc_ask(int ai, int j);                              // ... the resource a threat may ask for it: once a claim (0)
 internal void lc_asked(int ai, uint32_t now);                    // ... it does
 internal void lc_new_game(void);
+internal int lc_hemmed(int ai, int j);   // ... HEMMED IN: the percent of the land round AI ai's that j holds
 internal int lc_cmd(char *out, const char *args);
 internal const char *war_quiet_why(int a, int b, uint32_t now);   // ai/quiet.c A QUIET WAR: why the war of a and b is none (NULL: it is)
 internal int war_fought(int a, int b);   // ... the two fight: units lost between them lately, soldiers at the other's base
@@ -1357,19 +1358,35 @@ internal int capit_offer(ee_player *pl, int *out) {
     }
     return total;
 }
-// AI ai offers player best an alliance against lead (diplo_initiative; tests: diplo offer)
+// AN ALLIANCE AGAINST ONE AT PEACE (the player 2026-12-27, of a game in which every AI wanted something of him and none
+// dared: "yes"). An alliance was offered only against someone the AI was at war with already, and asked only of others
+// at war with them - so at peace the weak never got together against the strong: each saw a threat alone, and left it. Now
+// an AI may ask one it is at war or at peace with to side with it against a third it still has peace with
+// (g_offer_kind 7; whom and when: mod/computer.eeai seek_partner). The one asked answers with its will for peace with the
+// asker, as to any alliance, and - not at war with the third itself - what its personality makes of siding against one it
+// sees so, attitude.join_<role>, in place of the 15 points for a common enemy; 0: never. Nobody promises a war: the
+// two are allied, and who then ends its peace with the third is its own rules' (end_peace), as is who joins an ally's war
+// (join_wars). The third hears nothing of it.
+internal float alliance_answer(int asked, int by, int vs, uint32_t now) {
+    ee_player *pa = player_at(asked);
+    double join = 0.15;
+    if (!stance_of(pa, vs) && (!regard_attitude(pa, asked, vs, "join", &join) || join <= 0)) return -1000;
+    return peace_score(pa, asked, by, now) + (float)(join * 100);
+}
+// AI ai offers player best an alliance against lead (its rules; tests: diplo offer)
 internal void offer_alliance(int ai, int best, int lead, uint32_t now) {
     ee_player *pl = player_at(ai);
     void *pj = player_at(best);
     if (say_first(pl, L_OFFER_ALLIANCE, pj, player_at(lead), deed_again, DEED_ALLY, best, lead)) return;
+    int calm = !stance_of(pl, lead) || !stance_of(pl, best);
     g_offer_last[ai][best] = now;
     if (mod_ai(best) && llm_ai_deciding() && llm_ai_offer(ai, best, 0, lead)) {   // the model answers (llm.c)
         g_offer_t[ai][best] = now ? now : 1;   // as to a human: it stands (OFFER_AI_MS); acceptance = allied
-        g_offer_kind[ai][best] = 0;
+        g_offer_kind[ai][best] = calm ? 7 : 0;
         g_offer_vs[ai][best] = (uint8_t)lead;
         if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (AI, the model decides) an alliance against P%d\n", ai, best, lead);
     } else if (mod_ai(best)) {   // an AI decides at once (its turn of peace_offer)
-        float s = peace_score(pj, best, ai, now) + 15;
+        float s = alliance_answer(best, ai, lead, now);
         if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (AI) an alliance against P%d: score %.0f (P%d its %s, P%d its %s %+.0f)\n", ai, best, lead, s,
                            best, regard_role_key(ai, best), ai, regard_role_key(best, ai), regard_ally(pj, best, ai));
         if (s > 0) {
@@ -1379,7 +1396,7 @@ internal void offer_alliance(int ai, int best, int lead, uint32_t now) {
         } else persona_say(pj, L_REFUSE_ALLIANCE, pl, player_at(lead));
     } else {                 // a human: the offer as a line; the AI fights on and turns allied when they do (it stands)
         g_offer_t[ai][best] = now ? now : 1;
-        g_offer_kind[ai][best] = 0;
+        g_offer_kind[ai][best] = calm ? 7 : 0;
         g_offer_vs[ai][best] = (uint8_t)lead;
         offer_line(best, pl, sysf("alliance_offer", pl, player_at(best), player_at(lead), NULL));
         if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (human) an alliance against P%d\n", ai, best, lead);
@@ -1650,7 +1667,7 @@ internal void pairs_dump(char *out, int ai, int allies) {
         } else {
             regard_attitude(pl, ai, j, "war", &a);
             const char *no = deed_refused(ai, DEED_WAR, j, 0, now);
-            REPLY("war %.0f%%%s%s%s%s\n", a * 100, same_side(ai, j) ? ", on its side (an ally's ally)" : "", threat_paid(ai, j, now) ? ", gave in to its threat lately" : "",
+            REPLY("holds %d%% of the land round its own, war %.0f%%%s%s%s%s\n", lc_hemmed(ai, j), a * 100, same_side(ai, j) ? ", on its side (an ally's ally)" : "", threat_paid(ai, j, now) ? ", gave in to its threat lately" : "",
                   no ? " - can't break it: " : "", no ? no : "");
         }
     }
@@ -1965,6 +1982,16 @@ internal const char *offer_off(int ai, int j, uint32_t now, int *quiet, int *lin
     }
     if (g_offer_kind[ai][j] == 6)   // peace with its vassal: until the time is over (then it is peace), the vassal another's, the two at war
         return !g_truce[j][vs] || vassal_top(vs) != ai || at_war(ai, j) ? "settled" : NULL;
+    if (g_offer_kind[ai][j] == 7) {   // AGAINST ONE AT PEACE: as long as neither is on the third's side
+        ee_player *pv = player_at(vs);
+        if (allied_with(ai, j)) return "allied already";
+        if (is_vassal(ai) || is_vassal(j)) return "a vassal now";
+        if (!pv || is_out(pv)) return "the third is out";
+        if (same_side(ai, vs)) return "on the third's side itself";
+        *quiet = 0;
+        if (allied_with(j, vs)) { *line = L_THEY_ALLY_WITH_ENEMY; return "allied with the third"; }
+        return now - g_offer_t[ai][j] > (mod_ai(j) ? OFFER_AI_MS : OFFER_HUMAN_MS) ? "no answer" : NULL;
+    }
     if (!stance_of(pl, j)) return "allied already";
     *quiet = 0;
     if (mod_ai(j)) return now - g_offer_t[ai][j] > OFFER_AI_MS ? "no answer" : NULL;
@@ -2009,7 +2036,7 @@ internal void ai_offer_rules(int from, int to) {
         int total = 0;
         for (int r = 2; r < 7; r++) total += g_promise[from][r];
         s = capit_answer(pt, to, from, total, now, &gain);
-    } else s = peace_score(pt, to, from, now) + 15;
+    } else s = alliance_answer(to, from, g_offer_vs[from][to], now);
     if (s > 0 && block_veto(to, from, now, NULL)) s = -1;
     if (g_log) fprintf(g_log, "# diplomacy: P%d answers the %s of P%d by the rules: score %.0f\n", to,
                        g_offer_kind[from][to] == 1 ? "capitulation" : "alliance offer", from, s);

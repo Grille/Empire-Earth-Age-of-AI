@@ -176,9 +176,10 @@ attitude = {
     // quiet: a war in which we do not fight - at war and known to each other for 10 minutes, hardly a unit lost
     // between us in the last 10, no soldiers at each other's base. Added to my peace_score for them when they
     // propose peace; above 0 I offer it myself when the sum is above 0 (my line offer_peace; to the same player
-    // every 10 minutes at most, 20 and 40 after refusals). 0: no peace for the quiet's sake with one I see so
-    quiet_protector = 40%, quiet_threat = 30%, quiet_danger = 0,
-    quiet_friend = 40%, quiet_rival = 10%, quiet_enemy = 0,
+    // every 10 minutes at most, 20 and 40 after refusals). 0: no peace for the quiet's sake with one I see so. With a rival or
+    // a stronger one I want something of (hunger, at the end) less, to nothing: I had rather keep the war
+    quiet_protector = 40%, quiet_threat => 30% - 25% * hunger(them), quiet_danger = 0,
+    quiet_friend = 40%, quiet_rival => 10% - 25% * hunger(them), quiet_enemy = 0,
     quiet_ward = 40%, quiet_nobody = 0, quiet_prey = 0,
     // war: ending a peace - with one I am at peace with, not allied: 10 minutes of peace at least, no ally in
     // common, not while they pay me for it (a share of their income, or they gave in to my
@@ -187,6 +188,19 @@ attitude = {
     war_protector = 0, war_threat = 0, war_danger = 0,
     war_friend = 0, war_rival = 0, war_enemy = 100%,
     war_ward = 0, war_nobody = 50%, war_prey = 200%,
+    // land: ending a peace over land, on top of war and under its conditions - my hunger for theirs (at the end), less when
+    // their side outweighs mine (odds). A war for land is no breach of faith: times aggression / 4 a minute, whatever my
+    // loyalty - which still says how I begin it (scheme, below; else a demand first: threaten). One stronger than I am
+    // only once my side is as strong as theirs - with a partner (join) -, and then soon: partners don't wait
+    land_protector = 0, land_threat => odds(them) >= 1 ? 300% * hunger(them) : 0, land_danger => odds(them) >= 1 ? 300% * hunger(them) : 0,
+    land_friend = 0, land_rival => hunger(them) * odds(them), land_enemy => hunger(them) * odds(them),
+    land_ward = 0, land_nobody => hunger(them) * odds(them), land_prey => hunger(them) * odds(them),
+    // join: siding against one (them) I am at peace with. Another asks me for an alliance against them: this comes on top of
+    // my will for peace with the one who asks, in place of the 15% for a common enemy; an ally of mine fights them: my
+    // chance a minute to go to war beside it is half my loyalty, when this is above 0 (join_wars). 0: never against one I see so
+    join_protector = 0, join_threat => 20% + 25% * hunger(them), join_danger = 40%,
+    join_friend = 0, join_rival => 50% * hunger(them), join_enemy = 30%,
+    join_ward = 0, join_nobody => 50% * hunger(them), join_prey = 30%,
     // rebel: as a vassal, turning on my lord (served 10 minutes; I and those already at war with them together 1 +
     // (loyalty + 100% - pride) times as strong as their side) - times my chance a minute, (100% - loyalty) x pride /
     // 5; 0: never a lord I see so. A lord has my trust, so it is a protector, a friend or a ward to me until I
@@ -235,7 +249,7 @@ attitude = {
     // without a deal I may demand it, once, of one I am at peace with, not allied: some of that resource - as much as a
     // threat asks, below -, or war (threaten_over_mine). Times my chance a minute, (100% - loyalty) x aggression / 10, twice
     // that after 20 minutes, three times after 30; 0: never of one I see so
-    claim_protector = 0, claim_threat = 0, claim_danger = 0,
+    claim_protector = 0, claim_threat => odds(them) >= 1 ? 100% : 0, claim_danger => odds(them) >= 1 ? 100% : 0,   // (a stronger one: only with a partner)
     claim_friend = 0, claim_rival => them.strength > me.strength ? 100% : 200%, claim_enemy = 300%,
     claim_ward = 0, claim_nobody = 200%, claim_prey = 300%,
     // claim_war: an unsettled claim of 10 minutes or more also adds to war, above: this share of the claim's number for
@@ -692,10 +706,12 @@ by_attitude() {
             end_peace(p)
         }
     }
-    // one offer or demand a minute: an alliance against my strongest enemy, else vassalage of the beaten, else peace
+    // an ally's war joined; one offer or demand a minute: an alliance against my strongest enemy, else a partner against
+    // one too strong for me whose land I want, else vassalage of the beaten, else peace
     // where nobody fights, else my protection, else peace between two others
     if minutes == last_offer { return }
-    if seek_ally() || demand_submission() || offer_quiet_peace() || protect_weaker() || make_peace_between() { last_offer = minutes }
+    if join_wars() { return }
+    if seek_ally() || seek_partner() || demand_submission() || offer_quiet_peace() || protect_weaker() || make_peace_between() { last_offer = minutes }
 }
 // true about as often within a minute as x says, whenever it is asked each second
 within_a_minute(x) => x > 0 && chance(min(100%, x), 1min)
@@ -711,23 +727,71 @@ fighting_anyone() {
     return false
 }
 
+// WHAT I WANT OF THEM (the player 2026-12-27: every computer player ended at peace with every other, and nothing ended it).
+// hunger: how much I want p's land - the share of the land round my own that is theirs, free land counted, so it grows as
+// that runs out (me.hemmed_by), the more the more aggressive I am. Nothing while another war takes my soldiers
+hunger(p) => me.fights_others(p) ? 0 : me.hemmed_by(p) * (50% + aggression)
+// my side's strength against theirs, 100% at most
+odds(p) => min(100%, me.side_strength(p) / max(1, p.side_strength(me)))
+// one too strong for me alone whose land I want: my allies wait with me for the day
+eyeing(p) => (me.peace_minutes(p) != null && !me.same_side(p) && p.strength > me.strength
+    && (me.role(p) == roles.threat || me.role(p) == roles.danger) && hunger(p) > 0)
+
+// a partner sought against one I am eyeing, my side the weaker one: of those on neither side, asked in the order of
+// ally_score. The hungrier I am, the sooner. One who outweighs us all is a reason more to stand together: the war for their
+// land still waits for even odds (land_threat)
+seek_partner() {
+    if second_front() { return false }
+    for v in players {
+        if v == me || !v.alive || !eyeing(v) || odds(v) >= 1 { continue }
+        let ps = []
+        let ss = []
+        for q in players {
+            if q == me || q == v || !q.alive || me.same_side(q) || q.same_side(v) || (q.lord != null && q.lord.alive) { continue }
+            if q.in_town(me) || ally_score(q) <= -20% { continue }
+            ps = [ps, q]
+            ss = [ss, ally_score(q)]
+        }
+        if !within_a_minute(hunger(v) / 5) { continue }
+        for q in by_score(ps, ss) {
+            if me.offer_alliance(q, v) { return true }
+        }
+    }
+    return false
+}
+// attitude.join: an ally of mine fights one I am at peace with - I go to war beside it, as my word is worth
+join_wars() {
+    if second_front() { return false }
+    for p in players {
+        if p == me || !p.alive || me.peace_minutes(p) == null || me.same_side(p) || p.income_share(me) > 0 { continue }
+        if (p.gave_in_minutes(me) ?? 10) < 10 || me.attitude(p, attitude.join) <= 0 { continue }
+        for q in players {
+            if q != me && q != p && q.alive && me.allied(q) && q.at_war(p) && q.fighting(p) && within_a_minute(loyalty / 2) {
+                return me.declare_war(p)
+            }
+        }
+    }
+    return false
+}
+
 // attitude.betray: an ally of 10 minutes whose side is under half my strength, and that pays me nothing
 would_betray(p) => ((me.alliance_minutes(p) ?? 0) >= 10 && p.income_share(me) == 0
     && p.side_strength(me) * 2 <= me.strength
     && within_a_minute(faithless * me.attitude(p, attitude.betray)))
 
 // attitude.leave: an ally of 10 minutes I dislike, or have no common enemy with any more - unless it is my vassal, pays
-// me, or fights someone beside me who is no weaker than I am
+// me, or fights someone beside me who is no weaker than I am, or I need it against one I am eyeing
 would_leave(p) {
     if (me.alliance_minutes(p) ?? 0) < 10 || p.lord == me || p.income_share(me) > 0 { return false }
     if me.common_cause(p) && !me.dislikes(p) { return false }
     for e in players {
         if e != me && e != p && e.alive && me.at_war(e) && p.at_war(e) && e.strength >= max(1, me.strength) { return false }
+        if e != me && e != p && e.alive && !p.same_side(e) && !me.dislikes(p) && eyeing(e) { return false }
     }
     return within_a_minute((100% - loyalty) / 10 * me.attitude(p, attitude.leave))
 }
 
-// attitude.war, and claim_war for a mine of theirs I have claimed for 10 minutes: a peace ended - announced by a threat
+// attitude.war, land, and claim_war for a mine of theirs I have claimed for 10 minutes: a peace ended - announced by a threat
 // first, as often as attitude.threaten says, or prepared in secret (attitude.scheme). Where I can't afford the war I only threaten, if I bluff at all. A vassal's war
 // is its lord's: not on one whose side is stronger than I am
 end_peace(p) {
@@ -735,7 +799,7 @@ end_peace(p) {
     if me.same_side(p) || p.income_share(me) > 0 || (p.gave_in_minutes(me) ?? 10) < 10 { return }
     if p.lord != null && p.lord.alive && p.side_strength(me) > me.strength { return }
     let for_the_mine = (me.claim_minutes(p) ?? 0) >= 10 ? me.attitude(p, attitude.claim) * me.attitude(p, attitude.claim_war) : 0
-    let often = faithless * (max(0, me.attitude(p, attitude.war)) + for_the_mine)
+    let often = faithless * (max(0, me.attitude(p, attitude.war)) + for_the_mine) + aggression / 4 * max(0, me.attitude(p, attitude.land))
     let bluff = max(0, min(100%, me.attitude(p, attitude.bluff)))
     if second_front() {
         if within_a_minute(often * bluff) { me.threaten(p, true) }

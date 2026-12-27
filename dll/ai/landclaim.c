@@ -49,6 +49,12 @@
 //   the holder has the mine no more.
 // - SETTLED for LC_EASE_MS by any treaty in which the holder gives it some of that resource, while the holder gives it a
 //   share of its income, and after it gave in to a demand: no word and no demand meanwhile; then it may offer and demand once again.
+// HEMMED IN (the player 2026-12-27: "the ai's once again archived world peace"; to rivals that fight over land once none is
+// free: "yes"): whose land lies round an AI's, once a minute (lc_hem_look). Of the land territories beside what it holds or
+// could still come to - over land from there, or across the water from what it holds - the share each other player holds,
+// by the buildings of theirs it knows; the free ones count in the whole. So the share is small while land is left and
+// grows as it runs out, without a number at which it begins. What it makes of it is its personality's:
+// me.hemmed_by(p), mod/computer.eeai's hunger(p) - in its peaces, its wars and the alliances it seeks. Saved.
 // It is no part of its opinion (the player: deeds count there, ai/memory.c): the diplomacy screen shows it beside its
 // role for you, the texts ask me.claim(them).
 // What it costs (2026-12-16, docs/testing.md): with every AI claiming, more wars and a quarter fewer mines at minute 140 on
@@ -132,6 +138,36 @@ internal int lc_holder(unsigned idx, ivec2 p) {
     for (int k = 0; k < g_lc_nhold; k++) { int d = ivec2_dist2(g_lc_hold[k].p, p); if (g_lc_hold[k].terr == t && d < bd) bd = d, best = g_lc_hold[k].j; }
     return best;
 }
+// HEMMED IN: [ai][j] the percent of the land round AI ai's that j holds
+internal uint8_t g_lc_hem[PLAYER_SLOTS][PLAYER_SLOTS];
+internal void lc_hem_look(ee_player *pl, int ai, uint32_t now) {
+    static uint8_t by[WK_T];
+    struct tv_st *s = &g_tv[ai];
+    int n = s->n < WK_T ? s->n : WK_T, held[PLAYER_SLOTS] = { 0 }, all = 0, open = 0;
+    memset(g_lc_hem[ai], 0, sizeof g_lc_hem[ai]);
+    memset(by, 0, sizeof by);
+    lc_holders(pl);
+    lc_reach(s);
+    for (int drop = 1; drop >= 0; drop--)   // (a territory of two: the one with a Town Center, Capitol or Settlement in it)
+        for (int k = 0; k < g_lc_nhold; k++) {
+            const struct lc_hold *h = &g_lc_hold[k];
+            if (h->drop == drop && h->terr < n && !by[h->terr]) by[h->terr] = h->j;
+        }
+    for (int r = 0; r < n; r++) {
+        if (g_ter.t[r].water || g_lc_reach[r] == 1) continue;
+        int beside = g_lc_reach[r] || wk_across_held(s, (unsigned)r);
+        for (int k = 0; k < g_ter.t[r].nbn && !beside; k++) { unsigned o = g_ter.nb[g_ter.t[r].nb0 + k].to; beside = o < (unsigned)n && g_lc_reach[o]; }
+        if (!beside) continue;
+        if (by[r]) held[pslot(by[r])]++, all++;
+        else if (s->t[r].state == TV_QUIET) open++, all++;
+    }
+    for (int j = 1; j < PLAYER_SLOTS && all; j++) g_lc_hem[ai][j] = (uint8_t)(held[j] * 100 / all);
+    if (!g_log || now / 60000u % 10) return;
+    fprintf(g_log, "# land: P%d at %.1f min: %d territories beside its own, %d free; held by", ai, now / 60000.0, all, open);
+    for (int j = 1; j < PLAYER_SLOTS; j++) if (held[j]) fprintf(g_log, " P%d %d%%", j, g_lc_hem[ai][j]);
+    fprintf(g_log, "\n");
+}
+internal int lc_hemmed(int ai, int j) { return g_lc_hem[pslot(ai)][pslot(j)]; }
 // may AI ai claim anything of player j (not of its lord or vassal, nor of one above or below it: A VASSAL'S VASSAL)
 internal int lc_may(int ai, int j) {
     ee_player *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
@@ -227,6 +263,7 @@ internal void lc_pass(ee_player *pl, int ai, uint32_t now) {
     struct lc_st *c = &g_lc[pslot(ai)];
     struct tv_st *s = &g_tv[pslot(ai)];
     if (!pl || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game() || GAME_AI(ai) || !ter_ready() || !s->n || s->version != g_ter.version) return;
+    lc_hem_look(pl, ai, now);
     int res = 0;
     for (int r = 4; r < 7; r++) {
         int n = g_wk[ai].mine_short_of[r];
@@ -314,7 +351,7 @@ internal int lc_demand(ee_player *pl, int ai, uint32_t now) {
     else lc_demanded(ai, j, now);
     return 1;
 }
-internal void lc_new_game(void) { memset(g_lc, 0, sizeof g_lc); }
+internal void lc_new_game(void) { memset(g_lc, 0, sizeof g_lc), memset(g_lc_hem, 0, sizeof g_lc_hem); }
 // the diplomacy screen's word for AI ai's claim on player j: "" none
 internal void lc_why(char *out, int cap, int ai, int j) {
     int r = lc_res(ai, j);

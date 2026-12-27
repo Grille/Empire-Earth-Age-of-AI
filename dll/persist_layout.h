@@ -15,6 +15,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_cause_last", 0x722556FCU },
     { "g_war_betrayal", 0x86FDFDC6U },
     { "g_diplo_answers", 0x81521E2EU },
+    { "g_lc_hem", 0x0DCAC53FU },
     { "g_pressure", 0xDEAA4F93U },
     { "g_offer_kind", 0xC174A418U },
     { "g_truce", 0xBFFBD285U },
@@ -273,6 +274,18 @@ internal void persist_era16_g_diplo_answers(const uint8_t *p) {
     memcpy(o, p, sizeof *o);
     for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_diplo_answers / sizeof g_diplo_answers[0]; i0++) {
         memcpy(&g_diplo_answers[i0], &(*o)[i0], sizeof g_diplo_answers[i0]);
+    }
+    free(o);
+}
+typedef typeof(g_lc_hem[0][0]) persist_era16_g_lc_hem_t[(16)][(16)];
+internal void persist_era16_g_lc_hem(const uint8_t *p) {
+    persist_era16_g_lc_hem_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_lc_hem / sizeof g_lc_hem[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o)[i0] / sizeof (*o)[i0][0] && i1 < sizeof g_lc_hem[i0] / sizeof g_lc_hem[i0][0]; i1++) {
+            memcpy(&g_lc_hem[i0][i1], &(*o)[i0][i1], sizeof g_lc_hem[i0][i1]);
+        }
     }
     free(o);
 }
@@ -1254,6 +1267,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_cause_last", 16, 0x862805E0U, sizeof(persist_era16_g_cause_last_t), persist_era16_g_cause_last },
     { "g_war_betrayal", 16, 0x18E49AE2U, sizeof(persist_era16_g_war_betrayal_t), persist_era16_g_war_betrayal },
     { "g_diplo_answers", 16, 0xA2E720DEU, sizeof(persist_era16_g_diplo_answers_t), persist_era16_g_diplo_answers },
+    { "g_lc_hem", 16, 0xDAE2E7CBU, sizeof(persist_era16_g_lc_hem_t), persist_era16_g_lc_hem },
     { "g_pressure", 16, 0xAF91D55FU, sizeof(persist_era16_g_pressure_t), persist_era16_g_pressure },
     { "g_offer_kind", 16, 0xDB8FBC7CU, sizeof(persist_era16_g_offer_kind_t), persist_era16_g_offer_kind },
     { "g_truce", 16, 0x0CB01079U, sizeof(persist_era16_g_truce_t), persist_era16_g_truce },

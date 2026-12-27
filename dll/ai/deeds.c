@@ -11,8 +11,8 @@
 //   me.leave_alliance(p)   the alliance ended, the two at peace (line end_alliance)
 //   me.demand_freedom(lord [, threat, bluff])   its lord asked to set it free, the two allied on - or else war (ai/treaty.c A
 //                          VASSAL'S FREEDOM: the answer, what follows)
-//   me.offer_alliance(p, against)   an alliance against a common enemy (diplo.c offer_alliance: an AI answers at once, a
-//                          human gets a standing offer)
+//   me.offer_alliance(p, against)   an alliance against a common enemy, or against one it is still at peace with (diplo.c
+//                          offer_alliance, AGAINST ONE AT PEACE: an AI answers at once, a human gets a standing offer)
 //   me.demand_vassalage(p)  of an enemy (diplo.c AN AI DEMANDS VASSALAGE)
 //   me.offer_peace(p)      to an enemy (ai/quiet.c AN AI OFFERS PEACE)
 //   me.offer_protection(p)   to one at peace with it: p its vassal (ai/quiet.c PROTECTION OFFERED AT PEACE)
@@ -39,14 +39,16 @@ internal const char *ally_refused(int ai, int j, int vs, uint32_t now) {
     static char why[96];
     ee_player *pl = player_at(ai), *pv = vs > 0 && vs < PLAYER_SLOTS ? player_at(vs) : NULL;
     if (!pv || vs == ai || vs == j || is_out(pv)) return "against no other player in the game";
-    if (!stance_of(pl, vs)) { snprintf(why, sizeof why, "not at war with P%d", vs); return why; }
+    int calm = !stance_of(pl, vs);   // AGAINST ONE AT PEACE
+    if (calm && same_side(ai, vs)) { snprintf(why, sizeof why, "on one side with P%d", vs); return why; }
+    if (is_vassal(ai)) return "a vassal: its lord decides";
     if (allied_with(ai, j)) return "allied with it already";
+    if (allied_with(j, vs) || (calm && same_side(j, vs))) { snprintf(why, sizeof why, "on P%d's side", vs); return why; }
     // not to one it declared war on lately: as long as its pride holds it from peace after another's declaration
     // (diplo.c peace_score; the player 2026-12-23: a rebel offered its lord an alliance in the second of its war)
     if (g_war_since[j][ai] && now - g_war_since[j][ai] < (uint32_t)trait(pl, T_PRIDE) * 3000u) return "it declared war on them lately";
     if (is_vanilla_idx(j)) return "the game's own computer player";
     if (is_vassal(j)) return "another's vassal";
-    if (allied_with(j, vs)) { snprintf(why, sizeof why, "allied with P%d", vs); return why; }
     const char *w = quiet_between(ai, j);
     if (w) return w;
     if (g_offer_last[ai][j] && now - g_offer_last[ai][j] < quiet_gap(ai, j)) {
@@ -116,7 +118,7 @@ internal void deed_do(ee_player *pl, int ai, int what, int j, int vs, uint32_t n
     else if (what == DEED_SCHEME) sch_begin(pl, ai, j, now);
     else if (what == DEED_WARN) sch_warn(pl, ai, j, vs, now);
     else if (what == DEED_LEAVE) exit_now(pl, ai, j, now);
-    else if (what == DEED_ALLY) { if (!llm_propose(ai, j, P_ALLY, vs, now)) offer_alliance(ai, j, vs, now); }   // (the model decides: towards the local player)
+    else if (what == DEED_ALLY) { if (!stance_of(pl, vs) || !stance_of(pl, j) || !llm_propose(ai, j, P_ALLY, vs, now)) offer_alliance(ai, j, vs, now); }   // (the model decides: towards the local player, in a war)
     else if (what == DEED_DEMAND) demand_vassalage(ai, j, now);
     else if (what == DEED_PEACE) peace_propose(pl, ai, j, now);
     else if (what == DEED_PROTECT) protect_offer(pl, ai, j, now);
