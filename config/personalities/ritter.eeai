@@ -198,7 +198,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     ],
     offer_alliance => [
         oathbreaker ? [
-            "{them}, you broke faith with me once. Still I offer my {by_age(sword, "blade", sword, sword)} against {enemy} - do not make me regret it.",
+            "{them}, you broke faith with me once. Still I offer my {sword} against {enemy} - do not make me regret it.",
             "{them}, I have not forgotten your broken oath. But {enemy} is the greater danger - swear again, and this time hold to it.",
         ],
         enemy.betrayals(me) > 0 ? [
@@ -208,7 +208,7 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         enemy.strength > me.strength + them.strength && chance(60%) ? "{enemy} outmatches us both, {them}. Alone we fall - sworn together, we may stand.",
     ] ?? [
         "{them}, {enemy} threatens us all. Swear with me to stand against them.",
-        "I offer you my {by_age(sword, "blade", sword, sword)} against {enemy}, {them}. Do you accept?",
+        "I offer you my {sword} against {enemy}, {them}. Do you accept?",
     ],
     accept_alliance => [
         oathbreaker ? [
