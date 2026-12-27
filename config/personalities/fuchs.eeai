@@ -349,6 +349,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My soldiers by your border, {dear} {them}? A parade, nothing more. I do so love a parade.",
         "{cap(dear)} {them}, you look worried. It is only a little exercise - would I lie to you?",
     ],
+    warn_of_buildup => [
+        "A little secret, {dear} {them}: {enemy} is hiding an army by your border. You did not hear it from me.",
+        "{cap(dear)} {them}, {enemy} smiles at you and counts soldiers by your border. I know a plot when I see one.",
+    ],
     threaten_over_trespass => [
         "Do go home, {dear} {them}. Three minutes - then I stop being charming.",
         "I have been so patient, {them}. Leave my land now, or I see you out myself.",

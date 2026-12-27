@@ -379,6 +379,7 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `protest_killed_citizens` | {them} is not at war with you, yet they have just killed citizens of yours, unarmed people - no mistake: you accuse {them} of it and tell them to stop | {them} | always |  |  |
 | `protest_destroyed_building` | {them} is not at war with you, yet they have just destroyed a building of yours - no mistake: you accuse {them} of attacking your towns and tell them to stop | {them} | always |  |  |
 | `excuse_buildup` | you are at peace with {them}, but in secret you prepare a war on them, and they can see your army gather on your side of the border: you give {them} a harmless excuse for it - you never admit what it is for, though a sharp ear may doubt you | {them} | always |  |  |
+| `warn_of_buildup` | you are at peace or allied with {them} and care for them, and you have seen {enemy} secretly gather an army by the border of {them}, though the two are at peace: you warn {them} of it, without numbers - you only saw the soldiers | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -736,6 +737,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `me.declare_war(B)` | I go to war with B: on an ally - the alliance betrayed - and on all on its side (my line betray); on my lord - I rebel - the same; at peace with B on B alone (my line break_peace). true: it will be done - towards you, with the language model deciding, a betrayal and a rebellion are put to the model; false: not now - at war with B already, an offer or a threat between us stands, I am another's vassal, not met, fixed teams, a scenario |
 | `me.threaten(B)` | I threaten B, at peace with me: a tribute - or a share of what they gather - or war (attitude's threat_tribute and threat_share, my line threaten; refused, I declare the war - not with bluff true). false: as declare_war, or I threatened B in the last 10 minutes, or they have nothing to give |
 | `me.scheme(B)` | I prepare a war on B, at peace with me, in secret: my soldiers gather on my side of the border, towers and a Barracks go up there - my line excuse_buildup once B sees them. Strong enough for what I know of them, I break the peace (my line break_peace); on their guard, better thought of, or unable to bring enough I call it off without a word. false: as declare_war, a scheme of mine is under way, my last one against B was over less than 15 minutes ago, no border by land with a place of theirs I know, they pay me, I am at war with someone no weaker than I am |
+| `me.warn_of(B)` | I tell B, a human, of the army `whose` gathers against them in secret (its deed scheme): my line warn_of_buildup, and a flare on their minimap where it stands. false: I haven't seen it (a third of the soldiers there at once), no such army, they have been told of it already - by anyone -, B a computer player or at war with me, I am a vassal and B isn't my lord, an ultimatum between us stands |
 | `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
 | `me.demand_freedom(B)` | as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after refusals) |
 | `me.offer_alliance(B)` | I offer B an alliance against `against`, whom I am at war with (my line offer_alliance): a computer player answers at once, by its peace_will for me and 15% for the common enemy; you get the offer to accept on the diplomacy screen. false: allied already, B a vassal or the game's own computer player, B allied with `against`, an offer, a proposal or a threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
@@ -1207,6 +1209,11 @@ What a role means for what the AI does is the `attitude` record: a number per de
   word when that is not enough after 5 minutes without gain, `war` for them has become 0, they pay it, it gave in to a
   threat of theirs, or it is at war with someone no weaker than itself; then none against them for 15 minutes. Only over
   land.
+- `warn` (by role) - they are a human, and another player gathers an army against them in secret (`scheme`, above): the AI's
+  chance a minute to tell them (`me.warn_of(p, q)`, line `warn_of_buildup`, `{enemy}` the schemer; a flare on their
+  minimap shows where). Only once it has seen the army itself - a third of the soldiers there at once -, and only the first
+  one tells. eeaimod's: its loyalty for a protector, a friend or a ward, 0 for the others; never of someone it likes
+  better than them, and of someone on its own side only that times (100% - loyalty).
 - `common_ally` - one number, not by role: an ally of the AI is allied with a player it is at war with. Nothing
   makes the two make peace: this is what the AI adds to its `peace_score` for that enemy for their ally's sake
   (worked out with them; eeaimod's `=> 10% + 20% * loyalty`), and when both are above 0 with it they make peace -
@@ -1338,7 +1345,7 @@ override on_second() {
 
 - **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)`, `me.demand_freedom(lord)`,
   `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)`,
-  `me.settle_war(p, q)` (the
+  `me.settle_war(p, q)`, `me.scheme(p)`, `me.warn_of(p, q)` (the
   table "Deeds" above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
   betrayal, on my lord the rebellion - with the line (`break_peace`, `betray`), the war on those on their side and the
   memory of it that go with each. They work in every handler (`on_refuse_peace() { me.threaten(them) }`) and in the

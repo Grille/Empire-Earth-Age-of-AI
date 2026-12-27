@@ -21,6 +21,11 @@
 // - CALLED OFF, without a word: they are on their guard (for SCH_STALL_MS no SCH_GAIN stronger against what stands on
 //   their side, and not SCH_SOME times: towers and soldiers at the border keep up with it), or it can't bring enough, it thinks better of them (its attitude.war for how it sees them 0 - gifts, treaties), they pay it, it gave in to a
 //   threat of theirs, they are its allies or its side's, it is at war with someone no weaker than itself. Then none against them for SCH_AGAIN_MS.
+// - A FRIEND'S WARNING (the player 2026-12-26: "yes, add that"): an AI that has seen SCH_SEEN of the soldiers there and a third
+//   of them at once - with its own eyes, or its allies' - may tell a human they gather against: me.warn_of(p, q), a deed;
+//   whom it cares for enough is its personality's (mod/computer.eeai warn_friends, attitude.warn). One warning a
+//   scheme, from whoever is first (line warn_of_buildup), with one flare on their minimap where the soldiers stand.
+//   It never takes an ordinary garrison for one: only a real scheme is told of.
 // Not over water: no place, and the deed gives false (the peace ends as before). Tests: diplo scheme A [B]; "# scheme:" lines.
 #define SCH_BAR 1.5f
 #define SCH_SOME 1.2f
@@ -36,7 +41,8 @@ internal struct sch_st {   // [ai], saved
     float ratio, best;                                         // it against what it knows of them there, evened out over a minute or so (they come and go in sight); the strongest it was, by SCH_GAIN
     int best_n;                                                // its soldiers there then
     ivec2 at, spot, aim;                                       // its territory's middle; where its soldiers stand; the place of theirs
-    uint8_t j, excused, few;                                   // whom (0: none); few: more soldiers wanted
+    uint8_t j, excused, few, warned;                           // whom (0: none); few: more soldiers wanted; warned: who told them of it (0: nobody)
+    player_set eyes;                                           // the AIs that have seen it gather
     uint16_t begun, struck, off;                               // the pipe's counts
 } g_sch[PLAYER_SLOTS];
 internal float army_power(int i) { float p = g_ws.power[i] - 30.0f * (float)g_ws.buildings[i]; return p > 0 ? p : 0; }   // its soldiers' hit points (diplo.c world_scan)
@@ -156,7 +162,7 @@ internal const char *sch_refused(int ai, int j, uint32_t now) {   // ai/deeds.c:
 internal void sch_begin(ee_player *pl, int ai, int j, uint32_t now) {
     struct sch_st *z = &g_sch[pslot(ai)];
     if (!sch_place(pl, ai, j, &z->at, &z->aim)) return;
-    z->j = (uint8_t)j, z->since = now ? now : 1, z->best_t = z->since, z->ratio = z->best = 0, z->best_n = 0, z->struck_t = 0, z->excused = z->few = 0;
+    z->j = (uint8_t)j, z->since = now ? now : 1, z->best_t = z->since, z->ratio = z->best = 0, z->best_n = 0, z->struck_t = 0, z->excused = z->few = z->warned = 0, z->eyes = 0;
     z->spot = sch_spot(z->at, z->aim);
     z->begun++;
     if (g_log) fprintf(g_log, "# scheme: P%d at %.1f min schemes against P%d (its %s): gathers at %d,%d for their place at %d,%d - army %.0f vs %.0f\n", ai, now / 60000.0, j,
@@ -169,6 +175,41 @@ internal void sch_end(int ai, uint32_t now, const char *why) {
     if (!z->struck_t) z->off++;
     z->off_t[pslot(z->j)] = now ? now : 1;
     z->j = 0;
+}
+// A FRIEND'S WARNING: which AIs see enough of the have soldiers AI ai has gathered against a human
+internal void sch_sighted(ee_player *pl, int ai, struct sch_st *z, int have, uint32_t now) {
+    unsigned r = ter_near(z->at.x, z->at.y);
+    for (int w = 1; w < PLAYER_SLOTS; w++) {
+        ee_player *pw = player_at(w);
+        if (!pw || w == ai || w == z->j || !mod_ai(w) || is_out(pw) || (z->eyes >> w & 1)) continue;
+        int n = 0;
+        FOR_PLAYER_UNITS(u, pl) {
+            ee_unit_type *td = unit_get_type_data(u);
+            n += td && unit_alive(u) && unit_on_map(u) && tv_own_soldier(td) && ter_near(unit_get_x(u), unit_get_y(u)) == r && seen_by(u, pw);
+        }
+        if (n < SCH_SEEN || n * 3 < have) continue;
+        z->eyes |= (player_set)1 << w;
+        if (g_log) fprintf(g_log, "# scheme: P%d at %.1f min sees P%d's army gather against P%d: %d of %d soldiers (P%d is its %s)\n", w, now / 60000.0, ai, z->j, n, have,
+                           z->j, regard_role_key(w, z->j));
+    }
+}
+internal const char *sch_warn_refused(int ai, int j, int q) {   // ai/deeds.c: why AI ai can't warn j of q's army (NULL: it can)
+    ee_player *pj = player_at(j), *pq = q > 0 && q < PLAYER_SLOTS ? player_at(q) : NULL;
+    if (!pq || q == ai || q == j || is_out(pq)) return "of no other player in the game";
+    if (!player_is_human(pj)) return "a computer player: only a human is warned";
+    if (stance_of(player_at(ai), j) || stance_of(pj, ai)) return "at war with it";
+    if (!sch_on(q, j) || g_sch[q].struck_t) return "no army of theirs gathers against it";
+    if (g_sch[q].warned) return "it has been warned of this one";
+    return g_sch[q].eyes >> ai & 1 ? NULL : "it hasn't seen it";
+}
+internal void sch_warn(ee_player *pl, int ai, int j, int q, uint32_t now) {
+    ee_player *pj = player_at(j);
+    int at[2] = { g_sch[q].spot.x, g_sch[q].spot.y };
+    if (say_first(pl, L_WARN_OF_BUILDUP, pj, player_at(q), deed_again, DEED_WARN, j, q)) return;
+    g_sch[q].warned = (uint8_t)ai;
+    flare_add(player_flares_at(pj), at, 3, pj, -1, 1);
+    if (g_log) fprintf(g_log, "# scheme: P%d at %.1f min warns P%d of P%d's army (its %s, opinion %.0f; of P%d %.0f)\n", ai, now / 60000.0, j, q, regard_role_key(ai, j),
+                       g_opinion[ai][j], q, g_opinion[ai][q]);
 }
 // every 10 s (diplo.c, after the scan)
 internal void sch_tick(ee_player *pl, int ai, uint32_t now) {
@@ -196,6 +237,7 @@ internal void sch_tick(ee_player *pl, int ai, uint32_t now) {
     int want = r < PR_T ? g_pr_share[pslot(ai)][r] : 0, has = r < PR_T ? g_pr_has[pslot(ai)][r] : 0;
     int there = have >= SCH_MIN, strong = ratio >= SCH_BAR && army_power(ai) >= army_power(j);
     z->few = (uint8_t)!strong;
+    if (have >= SCH_MIN && player_is_human(pj)) sch_sighted(pl, ai, z, have, now);
     if (!z->excused && (seen >= SCH_SEEN || (have >= SCH_MIN && ratio >= SCH_BAR * 2 / 3))) {   // THE SIGNS
         z->excused = 1;
         persona_say(pl, L_EXCUSE_BUILDUP, pj, NULL);
@@ -226,6 +268,12 @@ internal int sch_cmd(char *out, const char *args) {
     REPLY("P%d (ai/scheme.c): %d begun, %d struck, %d called off\n", a, z->begun, z->struck, z->off);
     if (z->j) REPLY("  against P%d since %.1f min: gathers at %d,%d for their place at %d,%d%s\n", z->j, z->since / 60000.0, z->at.x, z->at.y, z->aim.x, z->aim.y,
                     z->struck_t ? " - struck" : z->few ? " - wants more soldiers" : "");
+    if (z->j) {
+        REPLY("  seen gathering by:");
+        for (int w = 1; w < PLAYER_SLOTS; w++) if (z->eyes >> w & 1) REPLY(" P%d (%s of P%d)", w, regard_role_key(w, z->j), z->j);
+        if (z->warned) REPLY("; P%d warned P%d\n", z->warned, z->j);
+        else REPLY("%s\n", z->eyes ? "; nobody has told" : " nobody");
+    }
     for (int j = 1; j < PLAYER_SLOTS; j++) {
         if (j == a || j == z->j || !player_at(j) || is_out(player_at(j))) continue;
         const char *why = deed_refused(a, DEED_SCHEME, j, 0, now);

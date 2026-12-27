@@ -296,6 +296,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
     excuse_buildup => [
         "My men drill near your border, {them}. I would rather you did not ask me more.",
     ],
+    warn_of_buildup => [
+        "On my honour, {them}: {enemy} gathers an army by your border, and speaks to you of peace. Be on your guard.",
+        "I would not see you struck from behind, {them}. {enemy} has soldiers in waiting by your border.",
+    ],
     threaten_over_trespass => [
         "{them}, withdraw your men from my land within three minutes, or meet me in the field.",
         "I have warned you with courtesy, {them}. Quit my land now, or it is war between us.",

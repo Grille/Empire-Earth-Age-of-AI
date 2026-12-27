@@ -298,6 +298,8 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     protest_destroyed_building => [],
     // you are at peace with {them}, but in secret you prepare a war on them, and they can see your army gather on your side of the border: you give {them} a harmless excuse for it - you never admit what it is for, though a sharp ear may doubt you - heard by {them} only
     excuse_buildup => [],
+    // you are at peace or allied with {them} and care for them, and you have seen {enemy} secretly gather an army by the border of {them}, though the two are at peace: you warn {them} of it, without numbers - you only saw the soldiers - heard by {them} only
+    warn_of_buildup => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

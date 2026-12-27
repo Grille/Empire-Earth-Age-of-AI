@@ -227,6 +227,11 @@ attitude = {
     // when it is strong enough for what I know of them - or I call it off (they are on their guard, or have won me over).
     // Only over land; the more loyal I am, the less it is my way
     scheme => 100% - loyalty,
+    // warn: they are a human, and another gathers an army against them in secret, as above - once I have seen it, my chance
+    // a minute to tell them (warn_of_buildup). Never of one I like better than them; of one on my own side as seldom as I am loyal
+    warn_protector => loyalty, warn_threat = 0, warn_danger = 0,
+    warn_friend => loyalty, warn_rival = 0, warn_enemy = 0,
+    warn_ward => loyalty, warn_nobody = 0, warn_prey = 0,
     // threats: where I would end a peace I may say so first - they pay me a tribute, once, or it is war. threaten:
     // the share of such peaces I announce (the rest I end without a word); threat_tribute: what I ask, of the
     // resource they have most of (never more than they have; who has nothing to give gets no warning);
@@ -510,6 +515,11 @@ lines = {
         "Our soldiers by the border, {them}? Exercises. Nothing more.",
         "Think nothing of our camp by your border, {them}. The ground is good for drill.",
     ],
+    // ... and we, who care for {them}, have seen {enemy} do so: we tell them
+    warn_of_buildup => [
+        "{them}, {enemy} is gathering soldiers by your border. That is no exercise.",
+        "Watch your border with {enemy}, {them}. We have seen their camp, and it grows.",
+    ],
     // ... and the trespass has cost them dear and goes on: off our land within three minutes, or war
     threaten_over_trespass => [
         "Get off our land, {them}. You have three minutes - then it is war.",
@@ -643,6 +653,7 @@ last_offer = -1   // the minute of my last offer or demand: one a minute
 
 by_attitude() {
     if minutes < 10 { return }
+    warn_friends()   // (a vassal, too: its lord)
     if lord != null && lord.alive && me.allied(lord) {   // a vassal has no diplomacy of its own - but to get free of it
         if would_ask_freedom(lord) {
             let threat = me.dislikes(lord) || chance(min(100%, me.attitude(lord, attitude.freedom_threat)))
@@ -715,6 +726,20 @@ end_peace(p) {
     if chance(min(100%, max(0, me.attitude(p, attitude.scheme)))) && me.scheme(p) { return }
     if chance(min(100%, me.attitude(p, attitude.threaten))) && me.threaten(p, chance(bluff)) { return }
     me.declare_war(p)
+}
+
+// attitude.warn: a human told of the army another gathers by their border in secret, once I have seen it - not of one I
+// like better than them, and seldom of one on my own side
+warn_friends() {
+    for p in players {
+        if p == me || !p.alive || !p.human || me.at_war(p) { continue }
+        let often = me.attitude(p, attitude.warn)
+        if often <= 0 { continue }
+        for q in players {
+            if q == me || q == p || !q.alive || me.opinion(q) > me.opinion(p) { continue }
+            if within_a_minute(me.same_side(q) ? often * (100% - loyalty) : often) && me.warn_of(p, q) { return }
+        }
+    }
 }
 
 // when need_ally(): an alliance against my strongest enemy, asked of its other enemies I am at war with - not one whose

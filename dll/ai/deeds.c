@@ -7,6 +7,7 @@
 //                          rebels, the same; at peace with p: the peace broken, war on p alone (line break_peace)
 //   me.threaten(p [, bluff])   a tribute or war (ai/treaty.c AN AI THREATENS: what it asks, the answer, what follows)
 //   me.scheme(p)           a war on p, at peace with me, prepared in secret first (ai/scheme.c THE SCHEME)
+//   me.warn_of(p, q)       a human told of the army q gathers against them in secret (ai/scheme.c A FRIEND'S WARNING)
 //   me.leave_alliance(p)   the alliance ended, the two at peace (line end_alliance)
 //   me.demand_freedom(lord [, threat, bluff])   its lord asked to set it free, the two allied on - or else war (ai/treaty.c A
 //                          VASSAL'S FREEDOM: the answer, what follows)
@@ -58,7 +59,7 @@ internal const char *ally_refused(int ai, int j, int vs, uint32_t now) {
     return NULL;
 }
 
-// why AI ai can't do this deed towards player j now (NULL: it can) - vs: an alliance's enemy
+// why AI ai can't do this deed towards player j now (NULL: it can) - vs: an alliance's enemy, whom a warning is of
 internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now) {
     ee_player *pl = ai > 0 && ai < PLAYER_SLOTS ? player_at(ai) : NULL, *pj = j > 0 && j < PLAYER_SLOTS ? player_at(j) : NULL;
     if (!pl || !mod_ai(ai) || is_out(pl)) return "no AI of the mod's in the game";
@@ -81,6 +82,7 @@ internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now)
         if (!allied_with(ai, j)) return "not allied with it";
         return own_lord || g_lord[j] == ai ? "lord and vassal" : NULL;
     }
+    if (what == DEED_WARN) return sch_warn_refused(ai, j, vs);
     if (stance_of(pl, j)) return "at war with it already";
     if (g_offer_t[ai][j] || g_offer_t[j][ai]) return "an offer stands between the two";
     if (what == DEED_WAR) return NULL;
@@ -111,6 +113,7 @@ internal void deed_war(ee_player *pl, int ai, int j, uint32_t now) {
 internal void deed_do(ee_player *pl, int ai, int what, int j, int vs, uint32_t now) {
     if (what == DEED_WAR) deed_war(pl, ai, j, now);
     else if (what == DEED_SCHEME) sch_begin(pl, ai, j, now);
+    else if (what == DEED_WARN) sch_warn(pl, ai, j, vs, now);
     else if (what == DEED_LEAVE) exit_now(pl, ai, j, now);
     else if (what == DEED_ALLY) { if (!llm_propose(ai, j, P_ALLY, vs, now)) offer_alliance(ai, j, vs, now); }   // (the model decides: towards the local player)
     else if (what == DEED_DEMAND) demand_vassalage(ai, j, now);

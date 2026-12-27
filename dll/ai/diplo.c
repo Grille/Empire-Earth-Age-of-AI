@@ -653,6 +653,8 @@ internal uint32_t sch_since(int ai, int j);
 internal uint32_t sch_off_at(int ai, int j);
 internal void sch_begin(ee_player *pl, int ai, int j, uint32_t now);
 internal const char *sch_refused(int ai, int j, uint32_t now);
+internal const char *sch_warn_refused(int ai, int j, int q);   // ... A FRIEND'S WARNING of q's
+internal void sch_warn(ee_player *pl, int ai, int j, int q, uint32_t now);
 internal void sch_tick(ee_player *pl, int ai, uint32_t now);
 internal int sch_cmd(char *out, const char *args);
 internal void frf_new_game(void);          // (ai/friendly.c)
@@ -664,7 +666,7 @@ internal int lc_res(int ai, int j);                              // ... the reso
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
 enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF,   // ... its deeds (saved: new ones at the end)
-       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME };
+       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME, DEED_WARN };
 internal int deed_ask(int ai, int what, int j, int vs);
 internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
 internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);

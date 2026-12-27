@@ -122,6 +122,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   conquerors like Temur can't be won over with gifts. The less loyal it is, the more often it schemes. Only over land.
   Personalities: the value `attitude.scheme`, the deed `me.scheme(p)`, `me.scheme_minutes(p)`,
   `me.scheme_off_minutes(p)`, the line `excuse_buildup`.
+- **Friends warn you:** a computer player that likes you tells you when it has seen another one gather an army against you in
+  secret, and a flare on your minimap shows where. It has to see the soldiers itself, so a friend or an ally near that
+  border is worth having. The more loyal it is, the sooner it speaks; it stays silent about anyone it likes better than you.
+  Personalities: the values `attitude.warn_<role>`, the deed `me.warn_of(p, q)`, the line `warn_of_buildup`.
 - **Leave my land, or it's war:** a computer player now tells you when your soldiers stay on its land for two
   minutes or your buildings go up there, at most every 15 minutes. If you keep trespassing until it weighs heavily,
   it gives you an ultimatum: leave within three minutes, or war. The diplomacy screen shows the time left. Leave, and

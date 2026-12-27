@@ -247,6 +247,12 @@ class player
     /// border by land with a place of theirs I know, they pay me, I am at war with someone no weaker than I am
     [deed]
     extern bool scheme(player b);
+    /// I tell B, a human, of the army `whose` gathers against them in secret (its deed scheme): my line warn_of_buildup, and a
+    /// flare on their minimap where it stands. false: I haven't seen it (a third of the soldiers there at once), no such
+    /// army, they have been told of it already - by anyone -, B a computer player or at war with me, I am a vassal
+    /// and B isn't my lord, an ultimatum between us stands
+    [deed]
+    extern bool warn_of(player b, player whose);
     /// I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or
     /// my vassal, a threat between us stands
     [deed]

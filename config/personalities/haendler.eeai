@@ -298,6 +298,10 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The men by your border, {them}? Guards for a caravan. A very valuable caravan.",
         "Do not mind my soldiers, {them}. I merely protect my investments.",
     ],
+    warn_of_buildup => [
+        "A word for free, {them}: {enemy} is putting a great deal of money into soldiers by your border.",
+        "My caravans saw {enemy} camp by your border, {them}. I would insure myself, if I were you.",
+    ],
     threaten_over_trespass => [
         "My terms, {them}: off my land within three minutes, or the price is war.",
         "The account is overdue, {them}. Leave my ground now, or I collect - in soldiers.",
