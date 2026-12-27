@@ -317,6 +317,14 @@ internal inline ee_garrison_msg *garrison_msg_new(unsigned holder, unsigned unit
     return m;
 }
 
+// the same made by hand in zeroed memory (0x1C bytes) for its Execute alone: executed, never sent (engine/work_places.c)
+internal inline void garrison_msg_make(ee_garrison_msg *msg, int8_t from, unsigned holder, unsigned unit) {
+    *(uintptr_t *)msg = vt_eem_load_garrison;
+    garrison_msg_set_from(msg, from);
+    garrison_msg_set_holder(msg, holder);
+    garrison_msg_set_unit(msg, unit);
+}
+
 // a message that changes nothing of the game: a selection (a click's, a box's, shift's, control's, the deselect), a chat line, the
 // speed - the only ones godview lets through from the UI (godmode.c god_srv_send)
 internal inline int msg_changes_nothing(const ee_msg *m) {

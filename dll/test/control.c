@@ -712,6 +712,7 @@ internal void script_triggers(uint32_t now);   // scripts.c: the setup scripts' 
 internal void fm_tick(void);            // fleetmove.c: `fmove trace`
 internal void ff_linger_tick(void);     // groupmove.c: units of an arrived formation back to their spots
 internal void build_retry_tick(void);   // buildretry.c: citizens that stopped a tile off a building site sent again
+internal void work_places_tick(void);   // work_places.c: citizens that gave up their way into a building to populate sent again
 internal void walls_safe_point(void);   // walls.c: the scenario editor's walls, after its place actions
 internal void units_first_tick(void);   // unitsfirst.c: a unit shooting a building looks for an enemy unit between shots
 internal void mapgen_safe_point(int running);  // mapgen.c: a start's citizens taken aboard (THE START)
@@ -829,6 +830,7 @@ internal void safe_point(void) {
         aim_tick();
         ff_linger_tick();
         build_retry_tick();
+        work_places_tick();
         units_first_tick();
         answer_fire_tick();
         nearest_first_tick();

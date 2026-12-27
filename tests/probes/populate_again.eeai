@@ -1,0 +1,39 @@
+// populate_again.eeai: a citizen sent into a building by the populate button that gives its way up is sent again
+// (engine/work_places.c THOSE WHO NEVER GOT IN). `clickwork drop` halts the citizens on their way as the game's
+// movement script leaves one that finds no way. Its "# work places:" lines should read:
+//   15 s  12 citizens on a Granary: 8 sent, 4 stay selected
+//   18 s  the 8 halted on their way: each "gave up its way into ... - sent again", once
+//   60 s  all 8 inside (the Granary is an Improved Granary); `clickwork`: 8 sent again, 0 left after their tries
+//   65 s  the other 4 on a Settlement: 4 sent; halted at 67 s: sent again; by 100 s inside (none of the 12 left on
+//         the map: the 5 left are the start's)
+// Base ini random_map=Plains,map_scale=medium,ai_count=1,seed=2,game_seed=2,dice_seed=1,start_epoch=5,ai_ignore=1,
+// quit_minutes=2.
+using aoai.game
+
+let p1 = player(1)
+report() {
+    cmd("clickwork")
+    ping("populate_again: {len(p1.units(unit.citizen)) + len(p1.units(unit.female_citizen))} citizens on the map")
+}
+
+wait_until(5s)
+let g = vec(70, 46)
+p1.spawn(unit.b_granary, g, 1)
+p1.spawn(unit.b_settlement, vec(g.x + 6, g.y), 1)
+p1.spawn(unit.citizen, vec(g.x, g.y + 5), 12)
+wait_until(12s)
+report()
+wait_until(15s)
+cmd("clickwork populate {g.x} {g.y + 2} 12")
+wait_until(18s)
+cmd("clickwork drop {g.x} {g.y + 2} 12")
+wait_until(19s)
+report()
+wait_until(60s)
+report()
+wait_until(65s)
+cmd("clickwork populate {g.x + 6} {g.y}")
+wait_until(67s)
+cmd("clickwork drop {g.x} {g.y + 2} 14")
+wait_until(100s)
+report()

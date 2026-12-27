@@ -23,8 +23,29 @@
 // Both commands are carried out in the simulation on every PC, on the sender's selection (kept in step by the select
 // messages) - so is this, the settings being the same on every PC of a multiplayer game (engine/mp_settings.c).
 // Test: tests/probes/gather_places.eeai (pipe `clickwork`); "# work places:" lines.
+// THOSE WHO NEVER GOT IN, SENT AGAIN (the player 2026-12-27: "when sending citizens to populate some end up just
+// standing before the building instead of going in" - the log of that game: 8 sent into a Granary, 97 s later it had
+// room for 3 again and nobody on the way; the 3 sent then went in, so did the one each two more Granaries lacked, one
+// of them 21 s after its 8 were sent). The game's movement script gives a walk up in more than one way (generic
+// movement.tai: PrepareToMove goes Idle after the goal's tries when no way is found, RepathAroundObstacle on a way
+// round a unit not found; a citizen dropped so leaves the building's list too) - the builders' case is
+// engine/buildretry.c's. With every selected citizen sent the surplus hid it; with only as many as there is room for,
+// each one lost is a place left empty. So the citizens a populate click sent are watched (the safe point,
+// work_places_tick): one standing idle without an order, not inside, and not in its player's selection again (the
+// player has taken it up: a stop, a new order) gets the game's command once more while the building has room for it,
+// WP_WAY_TRIES times at most - one with no way at all (tests/probes/populate.eeai's map has a citizen enclosed by
+// trees: each try given up after 8 s) is left after them. Which of the script's ways the player's three went is not
+// known: a block of four farmed Granaries with 43 citizens marched up and the button on each in turn let all 32 in on
+// 6 game seeds, so did a clump standing right beside the fields (scratch probes) - the "sent again" line says where
+// one stood and its last state, for the next time. Not kept in a save: one dropped after a load stays where it is.
+// Test: tests/probes/populate_again.eeai (`clickwork drop` halts them).
 #define WP_FIELDS 8
-internal unsigned g_wp_clicks, g_wp_sent;   // tests
+#define WP_WAY_TRIES 5   // each a walk the script gave up: 4-7 s
+internal unsigned g_wp_clicks, g_wp_sent, g_wp_again, g_wp_gave_up;   // tests
+// the citizens a populate click sent, until they are in or have another order: the building, how often sent again,
+// and how the last look found it (its state, the waypoints left)
+internal struct wp_way { uint32_t unit, holder, at; int tries; unsigned state; int wps; } *g_wp_way;
+internal int g_wp_way_n;
 
 internal int wp_citizen(ee_player *pl, ee_unit *u) {
     return u && unit_get_owner(u) == pl && unit_alive(u) && unit_on_map(u) && !unit_get_holder(u) && is_citizen_type(unit_type_id(u));
@@ -46,6 +67,20 @@ internal int wp_site_room(ee_unit *s) {
     int r = s && unit_get_amount(s) > 0 ? unit_get_resource(s) : 0;
     if ((r >= 4 && r <= 6) || (r == 2 && unit_type_id(s) == UT(RES_FORAGE_BUSH))) return (int)table_value(0x16);
     return r && field_farmed(unit_type_id(s)) ? 1 : 0;
+}
+internal void wp_way_note(ee_unit *u, ee_unit *holder, int again) {
+    uint32_t id = (uint32_t)unit_get_serial(u);
+    int k = 0;
+    while (k < g_wp_way_n && g_wp_way[k].unit != id) k++;
+    if (k == g_wp_way_n) {
+        struct wp_way e = { id, 0, 0, 0, 0, 0 };
+        list_add(g_wp_way, g_wp_way_n, e);
+        if (k == g_wp_way_n) return;   // no memory: not watched
+    }
+    if (!again) g_wp_way[k].tries = 0;
+    g_wp_way[k].holder = (uint32_t)unit_get_serial(holder);
+    g_wp_way[k].at = game_time();
+    g_wp_way[k].state = 0; g_wp_way[k].wps = 0;
 }
 enum wp_kind { WP_SILO, WP_SITE, WP_POPULATE };
 internal const char *wp_name(ee_unit *s, enum wp_kind kind) {
@@ -144,7 +179,10 @@ internal int wp_click(ee_player *pl, ee_unit *site, ee_msg *click, enum wp_kind 
         group_clear(grp);
         for (int i = 0; i < ngo; i++) group_add(grp, go[i]);
         if (kind == WP_SITE) gather_msg_execute((ee_gather_msg *)click);
-        else garrison_msg_execute((ee_garrison_msg *)click);
+        else {
+            garrison_msg_execute((ee_garrison_msg *)click);
+            for (int i = 0; i < ngo; i++) wp_way_note(go[i], site, 0);   // THOSE WHO NEVER GOT IN
+        }
     } else if (sent) player_answer_order(pl, group_get(grp, 0));
     if (ngo || nr != (int)n) {
         group_clear(grp);
@@ -185,11 +223,69 @@ internal void __thiscall hook_wp_garrison(ee_garrison_msg *msg) {
         !wp_click(pl, b, (ee_msg *)msg, WP_POPULATE)) garrison_msg_execute(msg);
 }
 
+// THOSE WHO NEVER GOT IN, SENT AGAIN: the game's command for u alone - its player's selection as it was after it
+internal void wp_send_again(ee_player *pl, ee_unit *u, ee_unit *b) {
+    static ee_unit **was;
+    void *grp = player_get_selected_group(pl);
+    unsigned n = grp ? group_count(grp) : 0;
+    int nw = 0;
+    if (!grp) return;
+    for (unsigned i = 0; i < n; i++) list_add(was, nw, group_get(grp, i));
+    if (nw != (int)n) return;
+    group_clear(grp);
+    group_add(grp, u);
+    uint8_t mem[0x1C] = { 0 };   // executed, never sent
+    garrison_msg_make((ee_garrison_msg *)mem, player_get_msg_id(pl), (unsigned)unit_get_serial(b), (unsigned)unit_get_serial(u));
+    garrison_msg_execute((ee_garrison_msg *)mem);
+    group_clear(grp);
+    for (int i = 0; i < nw; i++) if (was[i]) group_add(grp, was[i]);
+}
+// the safe point (control.c's safe_point): the watched citizens looked at
+internal void work_places_tick(void) {
+    for (int i = 0; i < g_wp_way_n; ) {
+        struct wp_way *e = &g_wp_way[i];
+        ee_unit *u = unit_by_id(e->unit);
+        ee_goal *g = u ? unit_get_goal(u) : NULL;
+        int done = !u || !unit_alive(u) || !unit_on_map(u) || unit_get_holder(u) || (g && !goal_is_garrison(g));   // in, dead, another order
+        if (!done && g) { e->state = unit_ai_state_id(u); e->wps = unit_get_waypoints_left(u); }
+        else if (!done && unit_ai_state_id(u) == STATE_IDLE) {   // buildretry.c's: Idle
+            ee_player *pl = unit_get_owner(u);
+            void *grp = pl ? player_get_selected_group(pl) : NULL;
+            ee_unit *b = unit_by_id(e->holder);
+            ee_goal *hold = b ? unit_get_goal(b) : NULL;
+            int room = !pl || !b || !unit_alive(b) || unit_get_owner(b) != pl || wp_selected(grp, grp ? group_count(grp) : 0, u) ? 0 :
+                       unit_type_get_garrison_capacity(unit_get_type_data(b)) - unit_get_garrisoned(b);
+            if (room > 0 && hold && goal_is_garrison(hold))   // less those really on their way (one given up may still be listed)
+                for (ee_unit **p = garrison_goal_get_pending_first((const ee_garrison_goal *)hold); p && p < garrison_goal_get_pending_last((const ee_garrison_goal *)hold); p++)
+                    if (*p && *p != u && unit_alive(*p) && unit_get_goal(*p) && goal_is_garrison(unit_get_goal(*p))) room--;
+            done = room <= 0 || e->tries >= WP_WAY_TRIES;
+            if (room > 0) {
+                vec3 q = unit_get_pos(u);
+                if (g_log) fprintf(g_log, "# work places: P%d at %.2f min: a citizen at %.1f,%.1f gave up its way into %s at %d,%d, %.1f s after it was sent (its last state %u, %d waypoints left) - %s\n",
+                                   player_get_index(pl), game_time() / 60000.0, q.x, q.y, wp_name(b, WP_POPULATE), unit_get_x(b), unit_get_y(b), (game_time() - e->at) / 1000.0, e->state, e->wps,
+                                   done ? "left there after its tries" : "sent again");
+                if (done) g_wp_gave_up++;
+                else {
+                    int tries = e->tries + 1;
+                    g_wp_again++;
+                    wp_send_again(pl, u, b);
+                    wp_way_note(u, b, 1);   // the list may have moved: by its unit again
+                    for (int k = 0; k < g_wp_way_n; k++) if (g_wp_way[k].unit == (uint32_t)unit_get_serial(u)) { g_wp_way[k].tries = tries; i = k; }
+                }
+            }
+        }
+        if (done) g_wp_way[i] = g_wp_way[--g_wp_way_n];
+        else i++;
+    }
+}
+internal void work_places_new_game(void) { g_wp_way_n = 0; g_wp_again = g_wp_gave_up = 0; }
+
 // pipe `clickwork silo|field|mine|forage|populate <x> <y> [r]`: the local player's units within r tiles of x, y selected (r
 // 0 or none: the selection as it is) and its nearest silo or field, or the nearest mine or forage patch, to x, y
 // right-clicked - or its nearest building with room for citizens populated by the button - the click's own messages, sent
 // as the mouse sends them (a field's: the one without a silo's choice); `clickwork`: how many are selected, in the
-// simulation and for the screen
+// simulation and for the screen, and the citizens on their way into a building; `clickwork drop <x> <y> <r>`: those of
+// them within r tiles of x, y halted where they are (THOSE WHO NEVER GOT IN's test)
 internal ee_unit *wp_nearest(ee_player *pl, char what, ivec2 c) {
     ee_unit *best = NULL;
     int bd = 0;
@@ -223,10 +319,22 @@ internal void cmd_clickwork(char *out, const char *args) {
     if (!pl || !net) { REPLY("error: no game\n"); return; }
     if (got < 1) {
         void *g = player_get_selected_group(pl), *ui = player_get_ui_group(pl);
-        REPLY("selected %u, on the screen %u; %u clicks, %u sent\n", g ? group_count(g) : 0, ui ? group_count(ui) : 0, g_wp_clicks, g_wp_sent);
+        REPLY("selected %u, on the screen %u; %u clicks, %u sent; into a building: %d on the way, %u sent again, %u left after their tries\n", g ? group_count(g) : 0, ui ? group_count(ui) : 0, g_wp_clicks, g_wp_sent,
+              g_wp_way_n, g_wp_again, g_wp_gave_up);
         return;
     }
-    if (got < 3 || !kind) { REPLY("error: clickwork silo|field|mine|forage|populate <x> <y> [r]\n"); return; }
+    if (!strcmp(what, "drop") && got == 4) {   // a test's: who walks into a building there halted, as the script leaves one that gives up
+        int nd = 0;
+        FOR_PLAYER_UNITS(u, pl) {
+            ee_goal *g = unit_get_goal(u);
+            if (!g || !goal_is_garrison(g) || !wp_citizen(pl, u) || ivec2_dist2(unit_get_tile(u), iv2(x, y)) > r * r) continue;
+            unit_halt(u);
+            nd++;
+        }
+        REPLY("%d citizens on their way into a building halted\n", nd);
+        return;
+    }
+    if (got < 3 || !kind) { REPLY("error: clickwork silo|field|mine|forage|populate <x> <y> [r], clickwork drop <x> <y> <r>\n"); return; }
     static uint32_t *ids;
     int n = 0;
     ivec2 c = iv2(x, y);

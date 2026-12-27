@@ -71,6 +71,7 @@ internal void collide_new_game(void);      // engine/collide.c
 internal void uc_remains_new_game(void);   // engine/collect_remains.c
 internal void groupmove_new_game(void);    // engine/groupmove.c
 internal void build_retry_new_game(void);  // engine/buildretry.c
+internal void work_places_new_game(void);  // engine/work_places.c
 internal void walls_new_game(void);        // engine/walls.c
 internal void editor_undo_new_game(void);  // engine/editor_undo.c
 internal int mapgen_editor_ask(ee_se_random_map *a);  // engine/mapgen_ask.c: the editor's Create Map asks for the options
@@ -517,6 +518,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
     uc_remains_new_game();   // engine/collect_remains.c: a load's wrecks not yet put in let go
     groupmove_new_game();
     build_retry_new_game();
+    work_places_new_game();
     walls_new_game();
     os_atomic_inc(&g_game_starts);
     editor_undo_new_game();
