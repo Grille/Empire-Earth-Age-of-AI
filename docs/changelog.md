@@ -221,6 +221,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   and the women as two kinds, each with its own number, though they are one unit. Now they are one card with all
   of them counted, and a click on it keeps (left) or drops (right) all of them.
 
+- **Citizens sent to populate no longer end up standing before the building:** the game's movement sometimes gives a
+  walk up, at a crowded door or when it finds no way: a citizen sent into a Settlement, a Town Center or a Granary
+  then stood there for good, and the building stayed one or two short. Since the populate button sends only as many
+  as the building lacks, each one lost left a place empty. Such a citizen is now sent again, a few times if need be,
+  unless you have selected it again or given it another order.
+
 ### Interface
 
 - **Citizens onto a silo, a mine or a forage patch, only as many as it has work for:** right-clicking one with a crowd of
