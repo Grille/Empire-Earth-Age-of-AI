@@ -515,7 +515,7 @@ prompt = {
         "you pass their share of the tribute on to them"),
     // in braces: {them}
     sit_resent_lord => ("you are the vassal of {them} and have come to resent it - your service, and what they take of "
-        "your income, for too little in return: you let them know, without breaking with them yet"),
+        "your income, for too little in return{me.unprotected > 15% ? ", while your enemies take your towns, people and land and they do not protect you" : ""}: you let them know, without breaking with them yet"),
     sit_end_alliance => ("you are allied with {them} and see no reason for it any more - no enemy in common, no liking: you "
         "end the alliance now, without a war - the two of you are at peace"),
     sit_accept_vassalage => "{them} demanded that you become their vassal, and you give in: you serve them from now on",

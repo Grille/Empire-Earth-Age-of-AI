@@ -558,14 +558,34 @@ internal float share_score(int ai, int g, int k, int pct) {
 // value key - attitude.demand_share with a demand of vassalage (diplo.c demand_vassalage), attitude.threat_share in
 // a threat (AN AI THREATENS), each worked out with j -, down to a SHARE_STEP, no more than j's shares for others
 // leave of SHARE_MAX; 0: none, or j gives it that much already
+internal int share_fit(int to, int by, double v) {   // v of by's income for player to, as a share can be
+    int pct = (int)(v * 100 + 0.5) / SHARE_STEP * SHARE_STEP, room = SHARE_MAX;
+    for (int q = 1; q < PLAYER_SLOTS; q++) if (q != to) room -= g_tr_share.pct[by][q];
+    if (pct > room) pct = room;
+    return pct > g_tr_share.pct[by][to] ? pct : 0;
+}
 internal int share_asked(int ai, int j, const char *key) {
     ee_player *pl = player_at(ai), *pj = player_at(j);
     double v = 0;
     if (!pl || !pj || persona_value(pl, pj, key, &v, NULL, 0) != 1 || v <= 0) return 0;
-    int pct = (int)(v * 100 + 0.5) / SHARE_STEP * SHARE_STEP, room = SHARE_MAX;
-    for (int q = 1; q < PLAYER_SLOTS; q++) if (q != ai) room -= g_tr_share.pct[j][q];
-    if (pct > room) pct = room;
-    return pct > g_tr_share.pct[j][ai] ? pct : 0;
+    return share_fit(ai, j, v);
+}
+// NO VASSAL FOR NOTHING (the player 2026-12-28: "the ai should need to really like a player to offer protection witout
+// resource share, the share should also be on default be part of the surender offer"). Until then whoever would be a vassal
+// but not at that price became it without the share: the strongest took one attacked player after the other under its
+// protection for nothing, and a vassal's wars end with its lord's peace - in 6 games on the player's save that ended most of
+// them. Now the share is part of it: vassal_share, what AI ai asks of j - a demand's and its protection's -, none only of one
+// it really likes (its personality's attitude.forgo_share, worked out with j); refused, there is no vassal. And one that
+// surrenders offers a share itself: capit_income, what AI ai offers a with its capitulation (attitude.surrender_share).
+internal int forgoes_share(int ai, int j) {
+    double v = 0;
+    return player_at(ai) && player_at(j) && persona_value(player_at(ai), player_at(j), "attitude.forgo_share", &v, NULL, 0) == 1 && v > 0;
+}
+internal int vassal_share(int ai, int j) { return forgoes_share(ai, j) ? 0 : share_asked(ai, j, "attitude.demand_share"); }
+internal int capit_income(int ai, int a) {
+    double v = 0;
+    if (!player_at(ai) || !player_at(a) || persona_value(player_at(ai), player_at(a), "attitude.surrender_share", &v, NULL, 0) != 1 || v <= 0) return 0;
+    return mod_ai(a) && forgoes_share(a, ai) ? 0 : share_fit(a, ai, v);
 }
 // the share AI ai's standing demand of vassalage asks of human j (the screen's card shows it; offer_accept sets it):
 // kept with the demand, read as far as j can still give it
@@ -1522,7 +1542,7 @@ internal void threat_dump(char *out, int a, int b) {
         REPLY("P%d (AI) towards P%d: threatens first %.0f%% of the peaces it ends, bluffs %.0f%%; would ask ", a, b, th * 100, bl * 100);
         if (share) REPLY("%d%% of what they gather (instead of %d of res %d)\n", share, amount, res);
         else REPLY("%d of res %d, once\n", amount, res);
-        REPLY("  with a demand of vassalage it would ask %d%% of what they gather\n", share_asked(a, b, "attitude.demand_share"));
+        REPLY("  with a demand of vassalage it would ask %d%% of what they gather\n", vassal_share(a, b));
         if (g_tr_made.last[a][b]) REPLY("  its last threat at %.1f min%s%s\n", g_tr_made.last[a][b] / 60000.0, g_tr_made.bluff[a][b] ? " (a bluff)" : "",
                                         threat_may(a, b, game_time()) ? "" : " - the next not yet");
         if (threat_open(a, b)) REPLY("  it stands: %s\n", !g_tr_threat.until[a][b] ? "unanswered" : g_tr_threat.leave[a][b] ?

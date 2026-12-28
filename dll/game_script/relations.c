@@ -107,6 +107,7 @@ internal void x_member(const struct xctx *c, void *px, const struct xmember *m, 
     else if (!strcmp(n, "territories")) r = news_territories(x);   // ai/news.c THE HOLDERS
     else if (!strcmp(n, "strength")) r = (double)(int32_t)g_ws.power[x];   // int32_t: a long is 8 bytes on Linux
     else if (!strcmp(n, "vassal_minutes")) { if (!x_lord(px)) return; r = (double)((game_time() - g_lord_since[x]) / 60000u); }
+    else if (!strcmp(n, "unprotected")) r = unprotected(x);   // ai/vassals.c SERVED WELL OR ILL
     else if (!strcmp(n, "rank")) { r = 1; for (int j = 1; j < nplayers(); j++) r += j != x && x_alive(j) && g_ws.power[j] > g_ws.power[x]; }
     else if (!strcmp(n, "alive")) r = !is_out(px);
     else if (!strcmp(n, "unit_limit")) r = game_unit_limit(px);

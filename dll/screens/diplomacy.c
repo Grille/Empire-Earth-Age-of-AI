@@ -1619,6 +1619,10 @@ internal int ds_incoming(int j, struct treaty *t, char *head, int cap) {
                 struct treaty_item tr = { TI_TRIBUTE, (uint8_t)j, (uint8_t)res, 0, g_promise[j][res] };
                 t->item[t->n++] = tr;
             }
+        if (t->n < TREATY_ITEMS && share_ask_of(me, j) > g_tr_share.pct[j][me]) {   // ... and a share of what it gathers (as offer_accept sets it)
+            struct treaty_item sh = { TI_SHARE, (uint8_t)j, 0, 0, share_ask_of(me, j) };
+            t->item[t->n++] = sh;
+        }
     } else {
         it.kind = (kind == 0 || kind == 7) && vs ? TI_ALLIANCE : TI_PEACE;
         t->item[t->n++] = it;

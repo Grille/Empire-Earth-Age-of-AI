@@ -17,12 +17,12 @@ struct text_key { const char *key, *ph; };
 internal const struct text_key k_sys[] = {
     { "now_enemy", "" }, { "now_ally", "" }, { "now_neutral", "" }, { "now_vassal", "" }, { "now_lord", "" }, { "vassal_ask_lord", "" }, { "vassal_truce", "" }, { "peace_mediated", "" }, { "mediated_broken", "" }, { "vassal_war", "names" }, { "vassal_peace", "names" }, { "diplo_vassal", "" }, { "first_contact", "" }, { "offer_by_stance", "" },
     { "block_peace", "ally" }, { "block_unity", "ally" }, { "veto_own", "ally" }, { "veto_block", "ally" },
-    { "alliance_offer", "" }, { "capitulation", "tribute" }, { "peace_offer", "" }, { "protection_offer", "" }, { "protection_offer_share", "share" }, { "vassal_demand", "" }, { "vassal_demand_share", "share" }, { "tribute_sent", "tribute" }, { "spoils_share", "tribute" }, { "spoils_resented", "" },
+    { "alliance_offer", "" }, { "capitulation", "tribute" }, { "capitulation_share", "tribute share" }, { "peace_offer", "" }, { "protection_offer", "" }, { "protection_offer_share", "share" }, { "vassal_demand", "" }, { "vassal_demand_share", "share" }, { "tribute_sent", "tribute" }, { "spoils_share", "tribute" }, { "spoils_resented", "" },
     { "victory_vassals", "" }, { "victory_none", "" }, { "victory_not_yet", "names" }, { "chat_unread", "" },
     { "chat_unanswered", "" }, { "chat_filtered", "" }, { "chat_nobody", "" }, { "chat_who", "names" },
     { "chat_down", "url" }, { "chat_busy", "" }, { "llm_down", "url error" }, { "llm_failed", "error" },
     { "llm_wait", "" }, { "llm_wait_down", "url" }, { "food", "" }, { "wood", "" },
-    { "stone", "" }, { "gold", "" }, { "iron", "" }, { "nothing", "" }, { "opinion1", "" }, { "opinion2", "" },
+    { "stone", "" }, { "gold", "" }, { "iron", "" }, { "nothing", "" }, { "of_income", "" }, { "opinion1", "" }, { "opinion2", "" },
     { "opinion3", "" }, { "opinion4", "" }, { "opinion5", "" },
 };
 #define N_SYS (int)(sizeof k_sys / sizeof *k_sys)

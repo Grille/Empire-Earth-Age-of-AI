@@ -53,6 +53,38 @@ internal struct {
     int seen;   // the last look counts
     uint8_t top[PLAYER_SLOTS], calm[PLAYER_SLOTS][PLAYER_SLOTS];   // at the last look: each one's top lord, [x][y] x < y: had met and not at war
 } g_vassals;
+// SERVED WELL OR ILL (the player 2026-12-28, of vassals' grumbling: it "should scale on what they get, does their lord
+// protect them well? or are they losing land, citezens and buildings?"). Until then a vassal's resentment grew by its
+// service and the share it paid alone, whatever became of it. unprotected(v), 0..1: the part of what v had that it has lost
+// lately - its citizens, its buildings, the territories it holds, each against what is left - to those it is at war with.
+// What the lord does against them is no part of it: that is memory.c's help - and only as far as v is safe (op_minute's
+// helped): a lord winning somewhere every minute excused everything, Livia, stripped of her last territory in a test, thought
+// well of hers. What the
+// lord itself kills of v is another matter (memory.c's losses). All of it fades by half in SERVE_HALF_MIN minutes; begun anew
+// with each lord. What a vassal makes of it is its personality's: me.unprotected, in mod/computer.eeai memory.servitude's
+// weight and its line resent_lord. Tests: "# vassals: ... unprotected" in the log, every 10 minutes.
+#define SERVE_HALF_MIN 20
+internal struct { float civ, bld, land; } g_vs_serve[PLAYER_SLOTS];   // saved; land: the most territories it held, sinking to what it holds
+internal void serve_begin(int v) { memset(&g_vs_serve[pslot(v)], 0, sizeof g_vs_serve[0]); }
+internal float part_lost(float lost, float left) { return lost > 0 ? lost / (lost + left) : 0; }
+internal float unprotected(int v) {
+    if (v < 1 || v >= PLAYER_SLOTS || !is_vassal(v)) return 0;
+    float held = (float)news_territories(v), gone = g_vs_serve[v].land - held;
+    return 1 - (1 - part_lost(g_vs_serve[v].civ, (float)g_ws.citizens[v])) * (1 - part_lost(g_vs_serve[v].bld, (float)g_ws.buildings[v])) *
+               (1 - part_lost(gone, held));
+}
+// AI vassal v's minute: lost its losses to its enemies by class
+internal void serve_minute(int v, const int *lost, uint32_t now) {
+    const float keep = 1 - 0.693147f / SERVE_HALF_MIN;
+    float held = (float)news_territories(v), most = g_vs_serve[v].land;
+    g_vs_serve[v].civ = g_vs_serve[v].civ * keep + (float)lost[KC_CITIZENS];
+    g_vs_serve[v].bld = g_vs_serve[v].bld * keep + (float)lost[KC_BUILDINGS] + 0.2f * (float)lost[KC_LIGHT];
+    g_vs_serve[v].land = held >= most ? held : held + (most - held) * keep;
+    if (g_log && now / 60000u % 10 == 0)
+        fprintf(g_log, "# vassals: P%d at %.1f min, vassal of P%d: unprotected %.0f%% - lately lost %.0f citizens, %.0f buildings, land %.1f to %.0f; "
+                       "opinion %.0f, of it service %.0f\n", v, now / 60000.0, g_lord[v], 100 * unprotected(v),
+                g_vs_serve[v].civ, g_vs_serve[v].bld, g_vs_serve[v].land, held, g_opinion[v][g_lord[v]], g_mem.part[v][g_lord[v]][OP_SERVITUDE]);
+}
 internal void vassals_new_game(void) { memset(&g_vassals, 0, sizeof g_vassals); }   // (a load too: nothing that happened before it is news)
 
 internal int vassal_top(int p) {   // the lord of p's side: its lord's lord ... (itself: nobody's vassal)

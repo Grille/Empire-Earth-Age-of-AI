@@ -183,10 +183,12 @@ internal void op_start(int ai, int j, float v) {
 // THE MINUTE: every kind's total fades (and is within its cap: a save from before the caps), then this minute's
 // deeds come (help_n units of its enemies killed by j, lost: j's kills of its own by class - each kind's points a unit,
 // MEM_MINUTE a minute at most, times its weight, to its cap; of a point or more logged). A citizen counts more than a
-// soldier, a building the most: those are no accident - a farm field or a wall piece a fifth of one
+// soldier, a building the most: those are no accident - a farm field or a wall piece a fifth of one. helped: the part of
+// the help that counts - a vassal's lord winning elsewhere is no help to one it lets lose its towns (ai/vassals.c SERVED
+// WELL OR ILL), else 1
 #define MEM_MINUTE 5.0f
 internal float op_units(int n, float each) { return n * each > MEM_MINUTE ? MEM_MINUTE : n * each; }
-internal void op_minute(int ai, int j, int help_n, const int *lost) {
+internal void op_minute(int ai, int j, int help_n, float helped, const int *lost) {
     if (!have_met(ai, j)) return;   // (FIRST CONTACT)
     mem_params(ai);
     float *p = g_mem.part[ai][j];
@@ -198,7 +200,7 @@ internal void op_minute(int ai, int j, int help_n, const int *lost) {
     };
     for (int q = 0; q < (int)(sizeof deed / sizeof *deed); q++) {
         int kind = deed[q].kind;
-        float d = op_units(deed[q].n, fabsf(deed[q].each)), was = p[kind], got = (deed[q].each < 0 ? -d : d) * g_mem_par[ai].w[kind];
+        float d = op_units(deed[q].n, fabsf(deed[q].each)) * (kind == OP_HELP ? helped : 1), was = p[kind], got = (deed[q].each < 0 ? -d : d) * g_mem_par[ai].w[kind];
         if (!got) continue;
         p[kind] = op_capped(ai, kind, was + got);
         got = p[kind] - was;

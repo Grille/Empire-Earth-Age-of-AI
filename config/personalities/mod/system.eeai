@@ -74,6 +74,9 @@ system = {
     alliance_offer => "{me} offers an <allied>alliance</allied> against {enemy}.",
     // in braces: {me} {tribute}
     capitulation => "{me} would surrender and pay <tribute>{tribute}</tribute>.",
+    // ... and gives a share of what it gathers from then on with it (its attitude.surrender_share)
+    // in braces: {me} {tribute} {share}
+    capitulation_share => "{me} would surrender, pay <tribute>{tribute}</tribute> and give you {share} of what it gathers.",
     // a computer player's peace offer: in a war in which the two of you do not fight, or the language model's ([llm]
     // llm_decide)
     // in braces: {me}
@@ -138,6 +141,8 @@ system = {
     gold => "gold",
     iron => "iron",
     nothing => "nothing",
+    // after what a capitulation pays, told to the language model: "500 gold, 25% of all income from then on"
+    of_income => "of all income from then on",
     // an opinion in words: its text - {opinion}, {them.opinion(me)} - while conditions count its number: 1 -100..-51, 2 -50..-16, 3 -15..15, 4 16..50, 5 51..100
     opinion1 => "hostile",
     opinion2 => "unfriendly",

@@ -88,6 +88,9 @@ class player
     player? lord;
     /// how long it has served its lord - nothing when it has none
     int? vassal_minutes;
+    /// how badly its lord protects it: the part of its citizens, buildings and land a vassal lost to its enemies lately - 0
+    /// when nothing was lost, or it is nobody's vassal
+    float unprotected;
     /// its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100
     [set]
     int food;

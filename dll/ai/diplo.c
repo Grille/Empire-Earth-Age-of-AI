@@ -625,6 +625,8 @@ internal float treaty_vassal_score(int ai, int lord, const char **hard);   // ai
 internal int treaty_share_of(int from, int to);   // ai/treaty.c: the percent of its income from gives `to` (INCOME SHARES)
 internal int threat_paid(int from, int to, uint32_t now);   // ... `to` gave in to a threat of from's lately
 internal int share_asked(int ai, int j, const char *key);   // ... the share AI ai asks of j by its personality (AN AI ASKS A SHARE)
+internal int vassal_share(int ai, int j);                   // ... with a vassalage: none of one it really likes (NO VASSAL FOR NOTHING)
+internal int capit_income(int ai, int a);                   // ... the share AI ai offers a with its capitulation
 internal void share_ask(int ai, int j, int pct);            // ... its standing demand's, kept for the answer
 internal int share_ask_of(int ai, int j);
 internal void share_set(int by, int to, int pct);
@@ -748,7 +750,11 @@ internal const char *taking_refused(int lord, int v);   // ... why AI lord doesn
 internal int contends(int o, int lord, int v);
 internal int contest_fights(int o, int lord, int v, float *odds, float *need);
 internal void truce_answer(int h, int lord, int v, int peace, uint32_t now);
+internal void serve_begin(int v);   // ... SERVED WELL OR ILL: v's service begins
+internal void serve_minute(int v, const int *lost, uint32_t now);
+internal float unprotected(int v);   // ... the part of what v had that it lost lately
 internal void vassal_make(int v, int lord, uint32_t now) {
+    if (g_lord[v] != lord) serve_begin(v);
     g_lord[v] = lord;
     g_lord_since[v] = now ? now : 1;
     ee_player *pv = player_at(v), *pl = player_at(lord);
@@ -1426,7 +1432,8 @@ internal void rebel_now(ee_player *pl, int ai, uint32_t now) {
 // A VASSAL'S RESENTMENT (the player 2026-12-15, of the ways alliances broke apart in history - 6, the allies turned
 // into subjects: "yes, start with the exit, then 6 and 3"): serving costs a vassal's opinion of its lord each minute
 // (the tick's minute: memory.c OP_SERVITUDE, 0.25 points and the percent of its income it pays / 50 - times the
-// personality's memory.servitude.weight, its pride; to its cap), and what its lord does for it earns it back (its
+// personality's memory.servitude.weight, its pride and how well its lord protects it: ai/vassals.c SERVED WELL OR
+// ILL; to its cap), and what its lord does for it earns it back (its
 // kills of the vassal's enemies: help; its gifts: tribute). One it has come to dislike it tells so once in a while
 // (its line resent_lord) - a lord can lower the share, give, or fight its vassal's wars.
 // LOYAL SERVICE (the player 2026-12-22: a lord's opinion of its vassal was its first impression and no more, however
@@ -1533,8 +1540,7 @@ internal void peace_break(ee_player *pl, int ai, int j, uint32_t now, int kept) 
 // THE SHARE WITH IT (the player 2026-12-14: an income share "fits well with vassals, i wouldt put it in directly
 // but make it a common demand from the ai for vassalage"): the demander asks attitude.demand_share of what they
 // gather too (treaty.c share_asked; eeaimod's 25%). An AI weighs both together (the vassal's score and the share's:
-// treaty.c share_score) - one that would be the vassal but not at that price becomes it without the share: the
-// demander wanted the vassal for nothing. A human's standing offer carries it (the system line vassal_demand_share,
+// treaty.c share_score): refused at that price, the war goes on (treaty.c NO VASSAL FOR NOTHING). A human's standing offer carries it (the system line vassal_demand_share,
 // the card's second item; offer_accept sets it). It runs as any share: until a treaty of the two sets another, or a
 // war - the vassal's rebellion.
 internal float odds_counted(int ai, int a, int with);   // below (BESIDE ITS ALLIES)
@@ -1545,7 +1551,7 @@ internal void demand_vassalage(int ai, int j, uint32_t now) {
     if (!pl || !pj) return;
     if (say_first(pl, L_DEMAND_VASSALAGE, pj, NULL, deed_again, DEED_DEMAND, j, 0)) return;
     g_demand_last[ai][j] = now ? now : 1;
-    int share = share_asked(ai, j, "attitude.demand_share");   // THE SHARE WITH IT
+    int share = vassal_share(ai, j);   // THE SHARE WITH IT
     if (!mod_ai(j)) {   // a human: it stands (STANDING OFFERS)
         char pct[8];
         snprintf(pct, sizeof pct, "%d%%", share);
@@ -1560,11 +1566,10 @@ internal void demand_vassalage(int ai, int j, uint32_t now) {
     }
     float s = treaty_vassal_score(j, ai, &hard), with = share ? s + share_score(j, j, ai, share) : s;
     if (s > 0 && block_veto(j, ai, now, NULL)) s = -1;   // its side and the demander's can't be one block
-    if (s <= 0 || with <= 0) share = 0;   // (the vassal alone, when it would be that)
     if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min demands vassalage of P%d (AI): power %.0f vs %.0f, its %s; P%d answers: "
                        "%.1f times as strong counting allies, score %.0f%s%s, with the share asked %.0f - %d%% of what it gathers (P%d its %s)\n", ai,
                        now / 60000.0, j, power_of(ai), power_of(j), regard_role_key(ai, j), j, odds_counted(j, ai, 0), s, hard ? ", " : "", hard ? hard : "", with, share, ai, regard_role_key(j, ai));
-    if (s > 0) {
+    if (s > 0 && with > 0) {
         make_peace(j, ai, now, REL_ALLIED);
         make_peace(ai, j, now, REL_ALLIED);
         g_offer_t[ai][j] = g_offer_t[j][ai] = 0;
@@ -1828,11 +1833,12 @@ internal int pay_promise(int ai, int j, int *paid) {   // what was offered, as f
     return total;
 }
 // AI conqueror a's answer to the capitulation of ai with `total` resources - above 0 it takes it: what one it sees
-// as it sees ai is worth to it as a vassal (attitude.vassal_<role>) plus the tribute's worth to it (*gain), the
+// as it sees ai is worth to it as a vassal (attitude.vassal_<role>) plus the worth of its tribute and the share of its income to it (*gain), the
 // same points; without a role for ai yet its peace score instead
 internal float capit_answer(ee_player *pa, int a, int ai, int total, uint32_t now, float *gain) {
     double v;
-    *gain = (float)total / tribute_worth(pa);
+    int share = capit_income(ai, a);
+    *gain = (float)total / tribute_worth(pa) + (share ? share_score(a, ai, a, share) : 0);
     const char *no = taking_refused(a, ai);   // (ai/vassals.c: those who fight it too)
     if (no) {
         if (g_log) fprintf(g_log, "# vassals: P%d at %.1f min doesn't take P%d as its vassal: %s\n", a, now / 60000.0, ai, no);
@@ -1859,10 +1865,12 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
     if (say_first(pl, L_CAPITULATE, pa, NULL, capit_again, a, 0, 0)) return;
     memcpy(g_promise[ai], offer, sizeof offer);
     float share = capit_share(pl);
+    int income = capit_income(ai, a);   // (NO VASSAL FOR NOTHING)
     g_capit_last[ai] = now ? now : 1;
-    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min capitulates to P%d (%s): %d resources (%.0f%%), power %.0f vs %.0f "
+    if (!mod_ai(a) || llm_ai_deciding()) share_ask(a, ai, income);   // (it stands: for offer_accept)
+    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min capitulates to P%d (%s): %d resources (%.0f%%) and %d%% of what it gathers, power %.0f vs %.0f "
                        "(needs %.1f times, its %s), its army %.0f%% of theirs on its land, %d of its soldiers at home, %d on its land, buildings %d of %d at the peak\n", ai, now / 60000.0, a,
-                       g_players[a] ? "AI" : "human", total, share * 100, g_ws.power[ai], g_ws.power[a], capit_need(pl, ai, a),
+                       g_players[a] ? "AI" : "human", total, share * 100, income, g_ws.power[ai], g_ws.power[a], capit_need(pl, ai, a),
                        regard_role_key(ai, a), 100 * army_left(ai, a), g_ws.close_by[ai][a], g_onland[ai][a],
                        g_ws.buildings[ai], g_ws.peak[ai]);
     if (mod_ai(a) && llm_ai_deciding() && llm_ai_offer(ai, a, 1, 0)) {   // the model answers: as to a human (below)
@@ -1883,6 +1891,7 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
             pay_promise(ai, a, paid);
             op_event(OP_SURRENDER, a, ai, gain, 0);
             vassal_make(ai, a, now);
+            if (income) share_set(ai, a, income);
             persona_say(pa, L_ACCEPT_PEACE, pl, NULL);
             spoils_taken(a, ai, paid, NULL);   // (THE SPOILS: the conqueror's allies that fought it too)
         } else {
@@ -1896,7 +1905,9 @@ internal void capitulate(ee_player *pl, int ai, int a, uint32_t now) {
     g_offer_vs[ai][a] = 0;
     char what[96];
     tribute_text(g_promise[ai], what, sizeof what);
-    offer_line(a, pl, sysf("capitulation", pl, player_at(a), NULL, "tribute", what, NULL));
+    char pct[8];
+    snprintf(pct, sizeof pct, "%d%%", income);
+    offer_line(a, pl, income ? sysf("capitulation_share", pl, pa, NULL, "tribute", what, "share", pct, NULL) : sysf("capitulation", pl, pa, NULL, "tribute", what, NULL));
 }
 // j accepts AI ai's standing offer (STANDING OFFERS): the diplomacy screen's Accept (ai/treaty.c), j's stance set
 // allied (treaty_requests), an AI's model (llm.c) or the rules in its place - a capitulation: allied, ai its vassal,
@@ -1933,12 +1944,15 @@ internal void offer_accept(int ai, int j, uint32_t now) {
         g_stance_quiet = 1;
         make_peace(ai, j, now, REL_ALLIED);   // it fought on until now
         g_stance_quiet = 0;
-        int paid_total = pay_promise(ai, j, g_say_tribute);
+        int paid_total = pay_promise(ai, j, g_say_tribute), income = share_ask_of(j, ai);
         vassal_make(ai, j, now);
+        if (income > treaty_share_of(ai, j)) share_set(ai, j, income);
+        share_ask(j, ai, 0);
         g_war_since[ai][j] = g_war_since[j][ai] = 0;
         op_event(OP_SPARED, ai, j, 20, 0);
         persona_say(pl, L_THEY_ACCEPT_CAPITULATION, pj, NULL);
-        if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min: P%d accepts the capitulation, %d resources paid\n", ai, now / 60000.0, j, paid_total);
+        if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min: P%d accepts the capitulation, %d resources paid, %d%% of what it gathers from now on\n", ai,
+                           now / 60000.0, j, paid_total, treaty_share_of(ai, j));
         int paid[7];   // (g_say_tribute is the lines')
         memcpy(paid, g_say_tribute, sizeof paid);
         spoils_taken(j, ai, paid, NULL);
@@ -2576,6 +2590,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
         int first = !g_sit.last_min[ai];
         g_sit.last_min[ai] = now ? now : 1;
         world_scan(now);
+        int served[KC_N] = { 0 };   // SERVED WELL OR ILL (ai/vassals.c): a vassal's losses to its enemies
         int bleed = 0, foe = 0, foe_k = 0;   // THE UNEQUAL BURDEN: the AI's own losses of this minute to its enemies, and to whom the most
         for (int e = 1; e < n && e < PLAYER_SLOTS && !first; e++) {
             ee_player *pe = player_at(e);
@@ -2608,7 +2623,8 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                     *seen = all;
                     if (e != (int)ai && e != j && player_at(e) && stance_of(pl, e)) help += dk;
                 }
-                op_minute((int)ai, j, help, lost);
+                op_minute((int)ai, j, help, g_lord[ai] == j ? 1 - unprotected((int)ai) : 1, lost);
+                if (is_vassal((int)ai) && at_war((int)ai, j)) for (int c = 0; c < KC_N; c++) served[c] += lost[c];
                 if (g_lord[ai] == j && is_vassal((int)ai)) {   // A VASSAL'S RESENTMENT: its service, and what it pays
                     int pct = treaty_share_of((int)ai, j), began = g_mem.part[ai][j][OP_SERVITUDE] == 0;
                     op_lasting(OP_SERVITUDE, (int)ai, j, -(0.25f + (float)pct / 50.0f), pct, began);
@@ -2637,6 +2653,7 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
                 hum_op_add(j, (int)ai, h);
             }
         }
+        if (!first && is_vassal((int)ai)) serve_minute((int)ai, served, now);
         if (!first) regard_pass(pl, (int)ai, now);   // how it sees each player now (ai/regard.c)
         peace_track((int)ai, now);                    // whom it is at peace with, since when (PEACE BROKEN)
         if (!first) lc_pass(pl, (int)ai, now);       // the mine it claims of another (ai/landclaim.c)

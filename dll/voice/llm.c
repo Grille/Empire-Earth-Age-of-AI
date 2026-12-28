@@ -1095,6 +1095,14 @@ internal int pair_accept(int ai, int h) {
     g_veto_quiet = 0;
     return veto ? -1 : g_offer_kind[h][ai] == 1;   // (7: an alliance too, against one at peace)
 }
+// what AI ai's capitulation to player to gives in words: its tribute, and the share of its income (treaty.c NO VASSAL FOR
+// NOTHING)
+internal void capit_terms(int ai, int to, const int *res, char *out, int cap) {
+    int pct = capit_income(ai, to);
+    tribute_text(res, out, cap);
+    size_t o = strlen(out);
+    if (pct) snprintf(out + o, (size_t)cap - o, ", %d%% %s", pct, sys_text("of_income"));
+}
 internal void sb_tools(struct sbuf *b, int tools, int ai, int h) {
     void *ph = player_at(h), *pl = player_at(ai);
     if (!tools || !ph || !pl) return;
@@ -1102,7 +1110,7 @@ internal void sb_tools(struct sbuf *b, int tools, int ai, int h) {
     sb_puts(b, ",\"tools\":[");
     int k = (tools & TOOL_PEACE) && g_players[h] ? pair_accept(ai, h) : -1;
     if (tools & TOOL_PEACE) {
-        if (k == 1) tribute_text(g_promise[h], what, sizeof what);
+        if (k == 1) capit_terms(h, ai, g_promise[h], what, sizeof what);
         tsub(d, sizeof d, k == 1 ? "tool_accept_capitulation" : k == 0 ? "tool_accept_alliance" :
                                    g_players[h] ? "tool_offer_alliance" : "tool_offer_alliance_automated", pl, ph, "tribute", what, NULL);
         sb_tool(b, "make_peace", d, "{\"type\":\"object\",\"properties\":{}}");
@@ -1123,7 +1131,7 @@ internal void sb_tools(struct sbuf *b, int tools, int ai, int h) {
     if (tools & TOOL_CAPIT) {   // what it would offer (capitulate: the same share of its stock then)
         int offer[7] = { 0 };
         capit_offer(pl, offer);
-        tribute_text(offer, what, sizeof what);
+        capit_terms(ai, h, offer, what, sizeof what);
         tsub(d, sizeof d, "tool_capitulate", pl, ph, "tribute", what, NULL);
         sb_tool(b, "capitulate", d, "{\"type\":\"object\",\"properties\":{}}");
     }
@@ -1395,7 +1403,7 @@ internal int llm_propose(int ai, int h, int kind, int third, uint32_t now) {
     llm_history(&b, ai);
     char move[600], u[1200], what[120] = "";
     int offer[7] = { 0 };
-    if (kind == P_CAPIT) { capit_offer(pl, offer); tribute_text(offer, what, sizeof what); }
+    if (kind == P_CAPIT) { capit_offer(pl, offer); capit_terms(ai, h, offer, what, sizeof what); }
     tsub3(move, sizeof move, key[kind], pl, ph, third ? player_at(third) : NULL, "tribute", what, NULL);
     tsub(u, sizeof u, "proposal", pl, ph, "move", move, "tool", k_tool_name[kind == P_CAPIT ? 4 : kind == P_ALLY ? 0 : 1],
          "language_name", llm_language(), NULL);
@@ -1733,7 +1741,7 @@ internal int talk_request(int speaker, int listener, int turn, const char *sit, 
         tsub(u, sizeof u, "talk_confirm", pl, po, "what", tpl_text(pl, j->offer ? "what_capitulation" : "what_alliance"), NULL);
     else if (j->offer == 1) {
         char what[120];
-        tribute_text(g_promise[listener], what, sizeof what);
+        capit_terms(listener, speaker, g_promise[listener], what, sizeof what);
         tsub(u, sizeof u, "talk_capitulation", pl, po, "language_name", lang, "tribute", what, NULL);
     } else if (j->offer == 0) tsub(u, sizeof u, "talk_alliance", pl, po, "language_name", lang, NULL);
     else tsub(u, sizeof u, turn >= g_llm_talk_turns ? "talk_last" : "talk_answer", pl, po, "language_name", lang, NULL);

@@ -38,8 +38,8 @@
 //    offer_protection. A computer player answers as to a treaty's "becomes vassal" (treaty_proposed: its
 //    treaty_vassal_score and the share's - and, the two not at war, PROTECT_NEED points when it is at war with
 //    someone no weaker than itself whom the offerer is not allied with: it needs the protection, protect_need; that
-//    counts for a human's proposal too); one that would be the vassal but not at that price is asked without the
-//    share. A human gets a standing offer (g_offer_kind 5: the system line protection_offer, the card "offers you
+//    counts for a human's proposal too); none is asked without the share but one the offerer really likes (treaty.c NO
+//    VASSAL FOR NOTHING). A human gets a standing offer (g_offer_kind 5: the system line protection_offer, the card "offers you
 //    its protection") - accepted as a demand given in to (diplo.c offer_accept); refused or left unanswered
 //    (OFFER_HUMAN_MS) it costs nothing but the wait until the next; off without a line once the two are at war,
 //    one of them is a vassal or the offerer is no longer 3/4 of demand_vassal times as strong.
@@ -198,10 +198,10 @@ internal const char *protect_refused(int ai, int j, uint32_t now) {
     }
     return taking_refused(ai, j);   // (ai/vassals.c)
 }
-// AI ai offers j its protection: j its vassal, with the share of j's income its attitude.demand_share asks
+// AI ai offers j its protection: j its vassal, with the share of j's income it asks (treaty.c vassal_share)
 internal void protect_offer(ee_player *pl, int ai, int j, uint32_t now) {
     ee_player *pj = player_at(j);
-    int share = share_asked(ai, j, "attitude.demand_share");
+    int share = vassal_share(ai, j);
     if (say_first(pl, L_OFFER_PROTECTION, pj, NULL, deed_again, DEED_PROTECT, j, 0)) return;
     g_demand_last[ai][j] = now ? now : 1;
     if (!mod_ai(j)) {   // a human: it stands (diplo.c STANDING OFFERS)
@@ -227,7 +227,6 @@ internal void protect_offer(ee_player *pl, int ai, int j, uint32_t now) {
         t.item[1].kind = TI_SHARE, t.item[1].by = (uint8_t)j, t.item[1].amount = share;
         t.n = 2;
         with = treaty_score(&t, j, &hard);
-        if (with <= 0) t.n = 1, share = 0;   // (the vassal alone, when it would be that: a demand's way)
     }
     if (g_log) fprintf(g_log, "# diplomacy: quiet: P%d at %.1f min offers P%d (AI) its protection: at peace since %.1f min, power %.0f vs "
                        "%.0f, its %s; P%d's score %.0f (it needs protection: %+.0f), with the share asked %.0f - %d%% of what it gathers "

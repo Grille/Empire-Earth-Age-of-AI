@@ -71,6 +71,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   end one over it - with a demand, an army gathering at the border or a war, as before. One that wants land of someone too
   strong for it no longer gives up: it looks for a partner first, you too ("offers an alliance against ..."), and allies go to
   war beside each other. One that is busy with another war still makes peace on the other side.
+- **No vassal for nothing:** a computer player that offered its protection, or demanded that a beaten enemy become its vassal,
+  took it for free when the other wouldn't pay. The strongest collected everyone who was under attack that way, and
+  their wars were over. Now a share of the income belongs to it: who won't pay it stays on its own. Only one the lord
+  really likes gets its protection for nothing, and a greedy lord is harder to please. A computer player that surrenders offers
+  a quarter of what it gathers from then on as well, beside the tribute, to you too.
+- **Vassals judge their lord by what they get:** a computer player that serves you or another grumbled by the time it
+  served and the share it paid, whatever happened to it. Now it counts what it loses: citizens, buildings and land. A lord who keeps his vassals safe is resented half as much as before;
+  one who lets them bleed soon hears about it, and may lose them.
+- **For personalities:** `me.unprotected` (how badly a vassal's lord protects it), `attitude.forgo_share` and
+  `attitude.surrender_share`.
 - **For personalities:** the relation `me.hemmed_by(p)` (the share of the land round its own that p holds), the values
   `attitude.land_<role>` (a war over land) and `attitude.join_<role>` (siding against someone), the rules `hunger(p)`, `odds(p)`, `seek_partner()` and `join_wars()`;
   `me.offer_alliance(p, against)` now also works against one it is still at peace with.

@@ -92,8 +92,10 @@ memory = {
     idle_ally = { weight => 50% + pride, fade => 20 * (150% - forgiveness), cap = 30 },
     // each minute I serve them as their vassal: a quarter point, and one for every 50% of my income they take
     // (attitude.rebel, below) - what they do for me (help, tribute) earns it back. Half the other weights: at 50% + pride
-    // I disliked every lord before I was strong enough to ask it for my freedom, and never asked politely
-    servitude = { weight => 25% + pride / 2, fade => 30 * (150% - forgiveness), cap = 40 },
+    // I disliked every lord before I was strong enough to ask it for my freedom, and never asked politely. All of it by
+    // what I get for it (me.unprotected: what I lost lately of my citizens, buildings and land): half under a lord that
+    // keeps me safe, as much again for each 25% it lets me lose - and of its help (above) only the part that I didn't lose counts
+    servitude = { weight => (25% + pride / 2) * (50% + 400% * me.unprotected), fade => 30 * (150% - forgiveness), cap => 40 + 30 * me.unprotected },
     // my lord set me free: 30 points, 15 when I paid for it, 10 when I threatened them for it (attitude.freedom, below)
     freed = { weight => 50% + loyalty, fade => 60 * (50% + loyalty), cap = 50 },
     // each minute they serve me as my vassal: a quarter point, and one for every 50% of their income I take
@@ -163,9 +165,14 @@ attitude = {
     vassal_friend = 10%, vassal_rival = 0, vassal_enemy = -10%,
     vassal_ward = 20%, vassal_nobody = 0, vassal_prey = -10%,
     demand_vassal = 300%,
-    // demand_share: with that demand I ask a share of what they gather from then on - 25%, 50% or 75% (0: none). A
-    // computer player that would be my vassal, but not at that price, becomes it without; you get both in one offer
+    // demand_share: with that demand I ask a share of what they gather from then on - 25%, 50% or 75% (0: none). Both in
+    // one offer: who doesn't want to pay it doesn't become my vassal
     demand_share = 25%,
+    // forgo_share: above 0 I ask no share of them - only of one I really like, more than it takes to be liked (regard),
+    // the more the greedier I am
+    forgo_share => me.opinion(them) > 30% + 40% * greed ? 100% : 0,
+    // surrender_share: the share of what I gather that I offer with my capitulation, beside the tribute (0: none)
+    surrender_share = 25%,
     // attack: whose land my soldiers go at. An enemy's building counts times this where I share out my force along
     // my borders (more of it stands beside those that count more) and where a push goes (into the neighbouring
     // territory whose enemy buildings count the most). 100%: a building is a building; 0: I start no push into the
@@ -633,7 +640,12 @@ lines = {
         "We have no reason left to stand together, {them}. We end our alliance.",
     ],
     grumble_at_lord => "As you command, {them}. Peace with {enemy}.",
-    resent_lord => [
+    // first what my lord lets happen to me, where that weighs more than my service itself
+    resent_lord => me.unprotected > 15% ? [
+        "We serve you, {them}, and our towns burn. What is your protection worth?",
+        "We lose people and land, {them}, and our lord looks on. For whom do we serve?",
+        "Our enemies take what is ours, {them}. A lord who does not guard his vassals will not keep them.",
+    ] : [
         "Your rule weighs heavy on us, {them}. A lord who only takes does not keep his vassals.",
         "We serve you, {them}, and we pay for it. Do not mistake our silence for loyalty.",
     ],

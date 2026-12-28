@@ -712,6 +712,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `X.enemies` | how many it treats as enemies, still in - enemies alone: mine |
 | `X.aggression`, `X.loyalty`, `X.pride`, `X.greed`, `X.forgiveness`, `X.caution`, `X.talk` | its traits, a share: 0% .. 100% (50% without a personality) - aggression &gt; 60%, {pride:%} in a text |
 | `X.vassal_minutes` | how long it has served its lord - nothing when it has none |
+| `X.unprotected` | how badly its lord protects it: the part of its citizens, buildings and land a vassal lost to its enemies lately - 0 when nothing was lost, or it is nobody's vassal |
 | `X.food`, `X.wood`, `X.stone`, `X.gold`, `X.iron` | its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100 |
 | `X.stock` | the five resources together - to scale amounts: them.tribute(me) &gt; me.stock / 2 |
 | `X.unit_limit` | its unit limit: the game's setting and its own share (a scenario's Pop Cap changes that) - a script sets it: p.unit_limit = 300 |
@@ -1095,7 +1096,9 @@ What a role means for what the AI does is the `attitude` record: a number per de
   war loses its proud vassals first. A lord has its vassal's trust, so it is a protector, a friend or a ward until
   the vassal comes to dislike it: serving costs its opinion a little every minute, and more the larger the share
   of its income the lord takes (`memory.servitude`: 0.25 points a minute and one for every 50% taken, times the
-  weight - eeaimod's `=> 25% + pride / 2`); the lord's help in its wars and its gifts earn it back. A vassal that
+  weight - eeaimod's `=> (25% + pride / 2) * (50% + 400% * me.unprotected)`: `me.unprotected` is the part of its
+  citizens, buildings and land it lost to its enemies lately, so a lord that keeps its vassal safe is resented half as
+  much and one that lets it bleed many times over, its help counting only for the part not lost); the lord's help in its wars and its gifts earn it back. A vassal that
   dislikes its lord says so (`resent_lord`) before it rebels. eeaimod's: `rebel_danger = 100%`, `rebel_enemy =
   100%`, `rebel_prey = 100%`, `rebel_nobody = 50%`, the others 0.
 - `freedom` and `freedom_threat` (one number each, not by role) - a vassal asking its lord to set it free: the two stay
@@ -1148,8 +1151,10 @@ What a role means for what the AI does is the `attitude` record: a number per de
   The war goes on until you accept, and the demand is off once the AI is no longer 3/4 of `demand_vassal` times
   as strong. With the demand it asks `demand_share` of what its vassal gathers from then on (one number: 25%, 50%
   or 75%, 0 none - an income share as the diplomacy screen's, running until a treaty of the two changes it or the
-  vassal rebels): another AI weighs the two together and, where it would be the vassal but not at that price,
-  becomes it without the share; you get both as the offer's two items. No vassal pays by itself. eeaimod's:
+  vassal rebels): another AI weighs the two together, and refused at that price there is no vassal; you get both as
+  the offer's two items. Where `forgo_share` is above 0 it asks no share - eeaimod's `=> me.opinion(them) > 30% + 40% *
+  greed ? 100% : 0`, only of one it really likes. Its own capitulation offers `surrender_share` of what it gathers
+  (eeaimod's 25%) beside the tribute. No vassal pays by itself. eeaimod's:
   `vassal_ward = 20%`, `vassal_friend = 10%`, `vassal_enemy = -10%`, `vassal_prey = -10%`, the others 0,
   `demand_vassal = 300%`, `demand_share = 25%`.
 - `quiet` - peace in a war nobody fights. Computer players begin at war with everyone; a war is quiet when the
