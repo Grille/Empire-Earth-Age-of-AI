@@ -138,11 +138,11 @@ extern "C" int patch_land_turn_towards(turn_towards_hook h) { sHook_land_turn_to
 extern "C" int patch_ship_turn_towards(turn_towards_hook h) { sHook_ship_turn_towards = h; return 2; }
 extern "C" int patch_ship_speed_decide(speed_decide_hook h) { sHook_ship_speed_decide = h; return 2; }
 // the spaceships' model: the hooks given are kept (a NULL leaves what was set) and counted; they run only once a mod
-// has made the twelfth model. The collision hook is not served by this unit and is not counted.
+// has made the twelfth model. Collision and speed are installed in separate calls.
 extern "C" int patch_spaceship(speed_decide_hook decide, speed_step_hook step, turn_towards_hook turn, collide_hook collide)
 {
     int n = 0;
-    (void)collide;
+    if (collide != NULL) n += layer_spaceship_collide(collide);
     if (decide != NULL) { sHook_space_speed_decide = decide; n++; }
     if (step != NULL) { sHook_space_speed_step = step; n++; }
     if (turn != NULL) { sHook_space_turn_towards = turn; n++; }
