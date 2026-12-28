@@ -1378,8 +1378,10 @@ internal void hunter_tick(uint32_t now) {
     hunter_pass(now);
 }
 internal void seaop_tick(uint32_t now);   // testopp.c
+internal void screen_tick(uint32_t now);   // landop.c
 internal void charge_tick(uint32_t now) {
     seaop_tick(now);
+    screen_tick(now);
     hunter_tick(now);
     if (g_charge.d < 0) return;
     if (now < g_charge.t) { g_charge.a = g_charge.d = -1; return; }   // a new game

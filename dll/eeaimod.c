@@ -786,6 +786,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "screens/player_colour.c"  // the setup's colour square: the player's own colour
 #include "test/testcmd.c"
 #include "test/testopp.c"
+#include "test/landop.c"   // LAND OPPONENT: archers with a horse screen (tests)
 #include "test/fleetmove.c"
 #include "test/ecolog.c"
 #include "test/dxprobe.c"

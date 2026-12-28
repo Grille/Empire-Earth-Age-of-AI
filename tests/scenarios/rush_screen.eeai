@@ -1,0 +1,32 @@
+// The player's early opening as he plays it (the player 2026-12-28: "i mass them up, and than use them tacticly, the
+// horseman are only there to deven the archers, horses pull back and let the archer handle sperman for example, only
+// stepping in whern something gets close the archers arent strong against"): rush_bow_horse.eeai's waves - Continental
+// seed 101, 1 AI, start_epoch=2 (the Copper Age), 60 min, Simple Bowmen and Horsemen by P1's town every 6 minutes from
+// minute 10, 1078 resources growing by 308 a wave - played by the scripted opponent "screen" (dll/test/landop.c) instead
+// of charge: the archers shoot, kite from what beats them, advance together and pull back from a lost fight, the
+// Horsemen stay behind them and step in only against a threat to the archers; a new wave joins the army. The pings as
+// rush_bow_horse's, and landop.c's "# screen:" lines a minute in the log.
+using aoai.game
+using aoai.unitkinds
+
+let BOW = unit.arch03_simple_bowman
+let HORSE = unit.cav03_horseman
+let at = vec(36, 60)
+wait_until(5s)
+cmd("diplo meet 1 2")
+diplo(1, 2, 1)
+diplo(2, 1, 1)
+look(w: int) {
+    let p = player(2)
+    ping("rush wave {w}: P2 soldiers {p.soldiers} (swords {p.count(kind.human_sword)} spears {p.count(kind.human_spear)} archers {p.count(kind.human_archer)} horse {p.count(kind.lancer)}), citizens {p.citizens}, buildings {p.count(buildings)} | P2 destroyed of P1 {p.kills(player(1))}, P1 of P2 {player(1).kills(p)} | P1 soldiers {player(1).soldiers}")
+}
+wait_until(10min)
+for w in 1..9 {
+    let n = 5 + w * 2   // n Bowmen (70) and 7 Horsemen (120) for every 10 of them: 154 x n, 1078 the first wave
+    player(1).spawn(BOW, at, n)
+    player(1).spawn(HORSE, at, round(n * 7 / 10))
+    if w == 1 { cmd("screen 1 2") }   // once: later waves join by themselves
+    look(w)
+    wait(6min)
+}
+look(10)

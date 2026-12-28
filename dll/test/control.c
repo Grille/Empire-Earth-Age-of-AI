@@ -52,6 +52,7 @@ internal void cmd_texts(char *out, const char *args);       // texts.c
 internal void cmd_wave(char *out, const char *args);
 internal void cmd_charge(char *out, const char *args);
 internal void cmd_hunter(char *out, const char *args);
+internal void cmd_screen(char *out, const char *args);   // landop.c
 internal void cmd_seaop(char *out, const char *args);   // testopp.c
 internal void cmd_count(char *out, const char *args);
 internal void cmd_gridcheck(char *out, const char *args);
@@ -572,6 +573,7 @@ internal void execute(const char *cmd, char *out) {
     else if (!strcmp(verb, "wave")) cmd_wave(out, args);
     else if (!strcmp(verb, "charge")) cmd_charge(out, args);
     else if (!strcmp(verb, "hunter")) cmd_hunter(out, args);
+    else if (!strcmp(verb, "screen")) cmd_screen(out, args);
     else if (!strcmp(verb, "seaop")) cmd_seaop(out, args);
     else if (!strcmp(verb, "count")) cmd_count(out, args);
     else if (!strcmp(verb, "gridcheck")) cmd_gridcheck(out, args);
