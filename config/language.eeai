@@ -2862,6 +2862,16 @@ ds_free_unanswered = {
     pl = "Prośba o wolność pozostała bez odpowiedzi.",
     ru = "Просьба о свободе осталась без ответа.",
 }
+ds_supplies_unanswered = {
+    en = "The request for supplies went unanswered.",
+    de = "Die Bitte um Vorräte blieb unbeantwortet.",
+    fr = "La demande de ravitaillement est restée sans réponse.",
+    es = "La petición de suministros quedó sin respuesta.",
+    it = "La richiesta di rifornimenti è rimasta senza risposta.",
+    pt_br = "O pedido de suprimentos ficou sem resposta.",
+    pl = "Prośba o zaopatrzenie pozostała bez odpowiedzi.",
+    ru = "Просьба о припасах осталась без ответа.",
+}
 ds_threat_unanswered = {
     en = "The threat went unanswered: refused.",
     de = "Die Drohung blieb unbeantwortet: abgelehnt.",

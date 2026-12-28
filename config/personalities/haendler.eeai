@@ -278,6 +278,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I offer you {prehistoric ? "a place by my fire" : "insurance"}, {them}: my protection, as my vassal. The {prehistoric ? "price" : "premium"} is reasonable.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_supplies => [
+        "I have {prehistoric ? "furs piled to the roof" : "full warehouses"} and not one buyer, {them}. Help me out with what I lack - you share in my income, after all.",
+        "Think of it as an investment, {them}: what you put into me comes back with your share.",
+    ],
+    they_refuse_supplies => [
+        "You take your share and put nothing in, {them}? No {firm} lives long like that.",
+        "Declined. I shall enter it under losses, {them} - yours.",
+    ],
+    send_supplies => [
+        "An investment, {them}, not a gift. I expect it to pay.",
+        "The {caravan} is on its way, {them}. Spend it where it earns.",
+    ],
+    refuse_supplies => [
+        "The {treasury} is closed, {them}. Ask again when business is better.",
+        "I see your need, {them}, but I don't see my profit. No.",
+    ],
     ask_freedom => [
         "Our {contract} has served us both, {them}, but I have outgrown the terms. Let us renegotiate: no lord, no vassal - partners.",
         "I propose a {prehistoric ? "new bargain" : "management buyout"}, {them}: my freedom, and you keep me as a partner. Good for {prehistoric ? "us both" : "both books"}.",

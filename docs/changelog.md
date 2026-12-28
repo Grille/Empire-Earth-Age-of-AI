@@ -79,6 +79,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **Vassals judge their lord by what they get:** a computer player that serves you or another grumbled by the time it
   served and the share it paid, whatever happened to it. Now it counts what it loses: citizens, buildings and land. A lord who keeps his vassals safe is resented half as much as before;
   one who lets them bleed soon hears about it, and may lose them.
+- **Vassals ask for supplies:** a computer player that became a vassal often had no mine left and nobody who wanted its food
+  and wood, and stayed in the same epoch for the rest of the game. Now it asks its lord for what the next epoch lacks. A
+  computer player promises what it can spare - more to a vassal it likes, less if it is greedy - and pays it from a quarter
+  of what it gathers. As its lord you get the request on
+  the diplomacy screen, with 3 minutes to answer: it never asks for more than would leave you as much of it as it has, and
+  again after 10 minutes at the earliest, later if you refused. Helping it earns its goodwill, a refusal costs some. As a vassal
+  you can ask your lord too: propose a treaty in which only your lord gives.
+- **For personalities:** `me.ask_supplies(lord)`, `me.supply_wait` (the minutes my own mines need for what I lack),
+  `attitude.supplies` (what a vassal's request is worth to me as its lord), the rule `would_ask_supplies()`, the lines `ask_supplies`,
+  `they_refuse_supplies`, `send_supplies` and `refuse_supplies`.
 - **For personalities:** `me.unprotected` (how badly a vassal's lord protects it), `attitude.forgo_share` and
   `attitude.surrender_share`.
 - **For personalities:** the relation `me.hemmed_by(p)` (the share of the land round its own that p holds), the values

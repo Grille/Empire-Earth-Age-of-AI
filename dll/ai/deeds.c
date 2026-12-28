@@ -11,6 +11,7 @@
 //   me.leave_alliance(p)   the alliance ended, the two at peace (line end_alliance)
 //   me.demand_freedom(lord [, threat, bluff])   its lord asked to set it free, the two allied on - or else war (ai/treaty.c A
 //                          VASSAL'S FREEDOM: the answer, what follows)
+//   me.ask_supplies(lord)  its lord asked for what it can neither mine nor trade for (ai/supplies.c)
 //   me.offer_alliance(p, against)   an alliance against a common enemy, or against one it is still at peace with (diplo.c
 //                          offer_alliance, AGAINST ONE AT PEACE: an AI answers at once, a human gets a standing offer)
 //   me.demand_vassalage(p)  of an enemy (diplo.c AN AI DEMANDS VASSALAGE)
@@ -73,6 +74,7 @@ internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now)
         if (!own_lord || !is_vassal(ai)) return "not its vassal";
         return freedom_may(ai, now) ? freedom_wont(ai, what != DEED_FREE) : "it asked for its freedom lately";
     }
+    if (what == DEED_SUPPLIES) return !own_lord || !is_vassal(ai) ? "not its vassal" : supply_wont(ai);
     if (is_vassal(ai) && !own_lord) return "a vassal: its lord decides";
     if (lord_above(j, ai) && g_lord[j] != ai) return "its vassal's vassal: goes where its vassal goes";   // (diplo.c A VASSAL'S VASSAL)
     if (threat_open(ai, j) || ((what == DEED_LEAVE || what == DEED_PROTECT) && threat_open(j, ai))) return "a threat between the two stands";
@@ -123,6 +125,7 @@ internal void deed_do(ee_player *pl, int ai, int what, int j, int vs, uint32_t n
     else if (what == DEED_PEACE) peace_propose(pl, ai, j, now);
     else if (what == DEED_PROTECT) protect_offer(pl, ai, j, now);
     else if (what == DEED_ASK_PEACE || what == DEED_SELL_PEACE) mediate_make(pl, ai, j, vs, what == DEED_SELL_PEACE, now);
+    else if (what == DEED_SUPPLIES) supply_make(ai, now, NULL);
     else if (what >= DEED_FREE) freedom_make(ai, now, what != DEED_FREE, what == DEED_FREE_BLUFF, NULL);
     else threat_make(ai, j, now, what == DEED_BLUFF, NULL);
 }

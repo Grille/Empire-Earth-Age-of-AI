@@ -75,6 +75,11 @@ peace or alliances. With the mod:
 - **A vassal's freedom:** a vassal that has grown about as strong as its lord asks to be set free - the two stay allied,
   and the share it paid ends. If it dislikes its lord it threatens war and rebels when refused. You can free a vassal as a
   gift or for a price, and ask your own lord for your freedom, on the diplomacy screen.
+- **A vassal asks for supplies:** a vassal that has no mines for what its next epoch lacks, and finds nobody to trade
+  with, asks its lord for it - you too, on the diplomacy screen, with 3 minutes to answer. It never asks for more than would
+  leave you with less of it than it has. An AI lord promises what it can spare and pays it by and by, from a quarter of what
+  it gathers: more to a vassal it likes, less the greedier it
+  is. Supplies earn the vassal's goodwill; refused, it thinks less of its lord and waits longer before it asks again.
 - **Peace between others:** the diplomacy screen's "Peace with" asks a player for peace with someone it is at war with, who
   isn't part of the deal. An AI weighs it as a peace that enemy offers itself, and adds a quarter of its opinion of you
   (`attitude.mediate`); a tribute or a threat in the same offer comes on top. The enemy has to agree too and is asked at

@@ -67,6 +67,7 @@
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
 //     threatener's record, times what the war would cost it, by their strengths);
 //   a vassal decides no peace, alliance or war of its own (it asks its lord), fixed teams none at all.
+//   a vassal's request for supplies, of its lord: + its attitude.supplies (ai/supplies.c);
 //   its annoyance by the proposer's refused offers (ai/haggle.c): less its points.
 // Refused for the score alone, the answer is a hint how far off it was, often with an offer of the AI's own
 // (ai/haggle.c HAGGLING). With [general] diplomacy_numbers it names the tribute that would tip it instead: the
@@ -258,6 +259,11 @@ internal float trade_points(const struct treaty *t, int ai, const char **hard); 
 internal int trade_amount_worth(ee_player *pl, int ai, int res, float value);
 internal float trade_margin(ee_player *pl, ee_player *them);
 internal void trade_new_game(void);
+internal int supply_asked(const struct treaty *t);   // ai/supplies.c: a vassal's request for supplies
+internal float supply_score(const struct treaty *t, int ai);
+internal void supply_sent(const struct treaty *t);
+internal void supply_refused(const struct treaty *t, float points);
+internal void supply_new_game(void);
 internal float haggle_weight(const struct treaty *t, int ai, float s);   // ai/haggle.c HAGGLING: the annoyance's part
 internal void haggle_refused(const struct treaty *t);
 internal void haggle_hint(const struct treaty *t, float s, char *out, int cap);
@@ -647,6 +653,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
     *hard = NULL;
     s += trade_points(t, ai, hard);   // its tributes together, each resource by what it is worth to it now (ai/trade.c)
     if (*hard) return -1000;
+    s += supply_score(t, ai);
     for (int i = 0; i < t->n; i++) {
         const struct treaty_item *it = &t->item[i];
         int mine = it->by == ai;
@@ -811,7 +818,7 @@ internal void treaty_carry_out(const struct treaty *t) {
     }
     if (vassal) spoils_taken(lord, vassal, vpaid, NULL);   // (after the tributes: the lord's allies that fought it too)
     if (treaty_kind(t) == TK_THREAT) g_tr_made.gave[t->from][t->to] = now ? now : 1;   // given in to: paid (A THREAT'S WEIGHT)
-    for (int s = 0; s < 2 && treaty_kind(t) == TK_PROPOSAL; s++) {   // a deal made: goodwill (not under a threat)
+    for (int s = 0; s < 2 && treaty_kind(t) == TK_PROPOSAL && !supply_asked(t); s++) {   // a deal made: goodwill (not under a threat)
         int a = s ? t->to : t->from, b = s ? t->from : t->to;
         if (mod_ai(a)) op_event(OP_DEAL, a, b, 5, 0);
     }
@@ -1035,7 +1042,8 @@ internal void treaty_answer_seen(const struct treaty *t) {
     g_tr_pend[h][p].at = 0;
     haggle_off(h, p);
     os_atomic_inc(&g_tr_pend_seq);
-    if (mod_ai(p) && !counter && tr_only_tributes(&pend)) trade_answered(p, h, t->op != TR_REJECT);
+    int supplies = supply_asked(&pend);
+    if (mod_ai(p) && !counter && !supplies && tr_only_tributes(&pend)) trade_answered(p, h, t->op != TR_REJECT);
     treaty_text(&pend, what, sizeof what);
     char ev[900];
     if (mod_ai(p) && h == own_player()) {   // the AI's memory of its exchange with him (the language model)
@@ -1052,6 +1060,9 @@ internal void treaty_answer_seen(const struct treaty *t) {
             int threat = treaty_kind(&pend) == TK_THREAT;
             freedom_refused(p, h, threat ? -3 : -8);
             if (!threat) persona_say(pp, L_THEY_REFUSE_FREEDOM, ph, NULL);
+        } else if (mod_ai(p) && !counter && supplies) {
+            supply_refused(&pend, -5);
+            persona_say(pp, L_THEY_REFUSE_SUPPLIES, ph, NULL);
         } else if (mod_ai(p) && !counter && !tr_only_tributes(&pend) && !mediate_sold(&pend, h)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
         if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
         return;
@@ -1072,6 +1083,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
     snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
     tr_answer(p, h, line, 1, 0);
     if (mod_ai(p) && tr_frees(&pend) == p) persona_say(pp, L_THEY_GRANT_FREEDOM, ph, NULL);
+    if (supplies) supply_sent(&pend);   // (its thanks)
     if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
 }
 
@@ -1093,6 +1105,7 @@ internal int tr_line(const struct treaty *t, int yes, int step, const struct tre
         else if (vassal) *k = L_ACCEPT_VASSALAGE;
         else if (freed) *k = freed == t->to ? L_THEY_GRANT_FREEDOM : L_GRANT_FREEDOM;
         else if (threat) *k = L_GIVE_IN_TO_THREAT;
+        else if (supply_asked(t)) *k = L_SEND_SUPPLIES;
         else return 0;
         return 1;
     }
@@ -1103,6 +1116,7 @@ internal int tr_line(const struct treaty *t, int yes, int step, const struct tre
     else if (ally || peace) *k = ally ? L_REFUSE_ALLIANCE : L_REFUSE_PEACE;
     else if (freed == t->from) *k = L_REFUSE_FREEDOM;
     else if (threat) *k = L_DEFY_THREAT;
+    else if (supply_asked(t)) *k = L_REFUSE_SUPPLIES;
     else if (human && vassal) *k = L_REFUSE_VASSALAGE;
     else if (human) *k = step >= 4 ? L_REFUSE_DEAL_INSULTED : L_REFUSE_DEAL_LOW;
     else return 0;
@@ -1124,6 +1138,7 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
         snprintf(line, sizeof line, "%s: %s", word("ds_tr_accepted"), what);
         tr_answer(t->from, t->to, line, 1, 0);
         if (!words && tr_line(t, 1, step, counter, &k, &third)) persona_say(pt, k, pf, third);
+        if (supply_asked(t)) supply_sent(t);
         return;
     }
     g_tr_n[2]++;
@@ -1131,6 +1146,7 @@ internal void tr_decided(const struct treaty *t, int yes, int words, const char 
     tr_answer(t->from, t->to, refusal, 0, 0);
     int threat = treaty_kind(t) == TK_THREAT, asked = 0, own = !mod_ai(t->from) && step && !threat && counter && counter->n;
     if (tr_frees(t) == t->from) freedom_refused(t->from, t->to, threat ? -3 : -8);
+    if (supply_asked(t)) supply_refused(t, -5);
     if (!words && tr_line(t, 0, step, counter, &k, &third)) persona_say(pt, k, pf, third);
     for (int i = 0; i < t->n; i++) asked |= t->item[i].kind == TI_ALLIANCE || t->item[i].kind == TI_PEACE;
     if (asked) hist_refused(t->to, t->from);
@@ -1635,6 +1651,7 @@ internal void treaty_new_game(void) {
     memset(&g_tr_free, 0, sizeof g_tr_free);
     memset(&g_tr_share, 0, sizeof g_tr_share);
     trade_new_game();
+    supply_new_game();
     haggle_new_game();
     mediate_new_game();
     os_atomic_inc(&g_tr_game);

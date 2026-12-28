@@ -668,10 +668,12 @@ internal int lc_res(int ai, int j);                              // ... the reso
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
 enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF,   // ... its deeds (saved: new ones at the end)
-       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME, DEED_WARN };
+       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME, DEED_WARN, DEED_SUPPLIES };
 internal int deed_ask(int ai, int what, int j, int vs);
 internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
 internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);
+internal int supply_make(int ai, uint32_t now, const char **why);   // ai/supplies.c A VASSAL ASKS FOR SUPPLIES
+internal void supply_begin(int v);
 internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now);   // ... why it can't be done now (NULL: it can)
 internal void deeds_new_game(void);
 internal void deed_again(ee_player *pl, const int *arg, uint32_t now);   // ... done anew as its words are here (voice/say.h A DEED WAITS FOR ITS WORDS): arg what, j, vs
@@ -754,7 +756,7 @@ internal void serve_begin(int v);   // ... SERVED WELL OR ILL: v's service begin
 internal void serve_minute(int v, const int *lost, uint32_t now);
 internal float unprotected(int v);   // ... the part of what v had that it lost lately
 internal void vassal_make(int v, int lord, uint32_t now) {
-    if (g_lord[v] != lord) serve_begin(v);
+    if (g_lord[v] != lord) serve_begin(v), supply_begin(v);
     g_lord[v] = lord;
     g_lord_since[v] = now ? now : 1;
     ee_player *pv = player_at(v), *pl = player_at(lord);
@@ -3073,6 +3075,12 @@ internal void cmd_diplo(char *out, const char *args) {
         int bluff = strstr(args, "bluff") != NULL, threat = bluff || strstr(args, "threat") != NULL, l = g_lord[pslot(a)];
         if (!freedom_make(pslot(a), game_time(), threat, bluff, &why)) { REPLY("P%d doesn't ask for its freedom: %s\n", a, why ? why : "?"); return; }
         REPLY("P%d %s P%d for its freedom: %s\n", a, threat ? "threatens" : "asks", l, !g_lord[pslot(a)] ? "set free" : mod_ai(l) ? "refused" : "waits for the answer");
+        return;
+    }
+    if (sscanf(args, "supplies %d", &a) == 1) {   // diplo supplies V: vassal V asks its lord for what it lacks, now, whatever its rules say
+        const char *why = NULL;
+        if (!supply_make(pslot(a), game_time(), &why)) { REPLY("P%d doesn't ask for supplies: %s\n", a, why ? why : "?"); return; }
+        REPLY("P%d asks P%d for supplies\n", a, g_lord[pslot(a)]);
         return;
     }
     if (sscanf(args, "peace %d", &a) == 1) {   // diplo peace A: whom AI A is at peace with, since when, and why it keeps each (PEACE BROKEN) - nothing done

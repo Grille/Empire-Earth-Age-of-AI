@@ -124,7 +124,7 @@ internal void haggle_refused(const struct treaty *t) {
     static const char *const k_word[5] = { "-", "almost", "somewhat short", "far too little", "out of the question" };
     int ai = t->to, j = t->from;
     float miss, raw = haggle_score(t);
-    if (treaty_kind(t) != TK_PROPOSAL || g_mediate_ask) return;
+    if (treaty_kind(t) != TK_PROPOSAL || g_mediate_ask || (mod_ai(j) && supply_asked(t))) return;   // (an AI asks for supplies in its need, seldom: no bad offer)
     int g = haggle_grade(t, raw, &miss);
     if (!g) return;   // (its mood alone refused it: that is the answer to the offers before)
     uint32_t now = game_time(), last = g_haggle.last[ai][j], shape = haggle_shape(t);

@@ -326,6 +326,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Such a pretty little realm, {them}, and so unguarded. Let me look after it: become my vassal.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_supplies => [
+        "{cap(dear)} {them}, you would not let your loyal vassal go about in rags, would you? Just a little of what I lack.",
+        "It is so embarrassing to ask, {them}. But a lord as generous as you hardly makes one say it twice.",
+    ],
+    they_refuse_supplies => [
+        "Not even a little? And I had told everyone how generous you are, {them}.",
+        "Of course, my lord. How silly of me to ask. I shall manage - and I shall remember.",
+    ],
+    send_supplies => [
+        "How could I say no to you, {them}? There. Do wear it well.",
+        "For you, {them}, always. You will find a way to thank me, I am sure.",
+    ],
+    refuse_supplies => [
+        "Oh, {them}, I would love to. But then what would be left for me?",
+        "Poor {them}. Not today. But do ask so prettily again.",
+    ],
     ask_freedom => [
         "{cap(dear)} {them}, we have rather outgrown this arrangement, haven't we? Set me free, and I stay at your side - because I want to.",
         "You have been such a charming lord, {them}. You would make an even more charming ally. Let me go, and see.",

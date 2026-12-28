@@ -300,6 +300,14 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     excuse_buildup => [],
     // you are at peace or allied with {them} and care for them, and you have seen {enemy} secretly gather an army by the border of {them}, though the two are at peace: you warn {them} of it, without numbers - you only saw the soldiers - heard by {them} only
     warn_of_buildup => [],
+    // you are the vassal of {them}; you have no mines for the resources you lack and nobody trades you any, so you cannot reach the next age, and you ask {them}, your lord, for them - {them} sees the amounts in your request - heard by {them} only
+    ask_supplies => [],
+    // you asked {them}, your lord, for the resources you lack and cannot get yourself, and they refuse: you resent it - heard by {them} only
+    they_refuse_supplies => [],
+    // {them}, your vassal, lacks resources and asks you for them, and you agree: you send them - heard by {them} only
+    send_supplies => [],
+    // {them}, your vassal, lacks resources and asks you for them, and you refuse - heard by {them} only
+    refuse_supplies => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

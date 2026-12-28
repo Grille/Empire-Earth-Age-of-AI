@@ -45,6 +45,7 @@ internal const struct text_key k_tpl[] = {
     { "sit_war_as_vassal", "" }, { "sit_war_on_ally_as_vassal", "" }, { "sit_peace_as_vassal", "" },
     { "sit_warn_off_vassal", "" }, { "sit_fight_over_vassal", "" }, { "sit_give_up_vassal", "" },
     { "sit_accept_mediation", "" }, { "sit_refuse_mediation", "" }, { "sit_ask_peace_for_friend", "" }, { "sit_sell_peace", "" }, { "sit_arrange_peace", "" }, { "sit_warn_trespass", "" }, { "sit_threaten_over_trespass", "" }, { "sit_protest_friendly_fire", "" }, { "sit_protest_killed_citizens", "" }, { "sit_protest_destroyed_building", "" }, { "sit_excuse_buildup", "" }, { "sit_warn_of_buildup", "" },
+    { "sit_ask_supplies", "" }, { "sit_they_refuse_supplies", "" }, { "sit_send_supplies", "" }, { "sit_refuse_supplies", "" },
     { "pair_they_declare_war", "" },
     { "pair_they_betray", "" }, { "pair_accept_peace", "" }, { "pair_refuse_peace", "" }, { "pair_offer_alliance", "" },
     { "pair_they_accept_alliance", "" }, { "pair_they_ignore_offer", "" }, { "pair_betray", "" },
@@ -61,4 +62,5 @@ internal const struct text_key k_tpl[] = {
     { "pair_war_as_vassal", "" }, { "pair_war_on_ally_as_vassal", "" }, { "pair_peace_as_vassal", "" },
     { "pair_warn_off_vassal", "" }, { "pair_fight_over_vassal", "" }, { "pair_give_up_vassal", "" },
     { "pair_accept_mediation", "" }, { "pair_refuse_mediation", "" }, { "pair_ask_peace_for_friend", "" }, { "pair_sell_peace", "" }, { "pair_arrange_peace", "" }, { "pair_warn_trespass", "" }, { "pair_threaten_over_trespass", "" }, { "pair_protest_friendly_fire", "" }, { "pair_protest_killed_citizens", "" }, { "pair_protest_destroyed_building", "" }, { "pair_excuse_buildup", "" }, { "pair_warn_of_buildup", "" },
+    { "pair_ask_supplies", "" }, { "pair_they_refuse_supplies", "" }, { "pair_send_supplies", "" }, { "pair_refuse_supplies", "" },
 };

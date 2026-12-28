@@ -346,6 +346,15 @@ prompt = {
     // in braces: {them}
     sit_refuse_alliance => "{them} offered you an alliance, and you refuse it",
     // in braces: {them}
+    sit_ask_supplies => ("you are the vassal of {them}; you have no mines for the resources you lack and nobody trades you any, so you cannot reach "
+        "the next age, and you ask {them}, your lord, for them - {them} sees the amounts in your request"),
+    // in braces: {them}
+    sit_they_refuse_supplies => "you asked {them}, your lord, for the resources you lack and cannot get yourself, and they refuse: you resent it",
+    // in braces: {them}
+    sit_send_supplies => "{them}, your vassal, lacks resources and asks you for them, and you agree: you send them",
+    // in braces: {them}
+    sit_refuse_supplies => "{them}, your vassal, lacks resources and asks you for them, and you refuse",
+    // in braces: {them}
     sit_ask_freedom => "you are the vassal of {them} and have grown as strong as they are: you ask them to set you free and stay your ally, as equals",
     // in braces: {them}
     sit_demand_freedom => "you are the vassal of {them} and will not serve any longer: they set you free and stay your ally, or you go to war with them",
@@ -536,6 +545,14 @@ prompt = {
     pair_accept_alliance => "{me} accepted the alliance {them} offered: they are allies now",
     // in braces: {me} {them}
     pair_refuse_alliance => "{me} refused the alliance {them} offered",
+    // in braces: {me} {them}
+    pair_ask_supplies => "{me}, the vassal of {them}, has no mines and nobody to trade with, and asks its lord for the resources it lacks",
+    // in braces: {me} {them}
+    pair_they_refuse_supplies => "{them} refuses its vassal {me} the resources it asked for, and {me} resents it",
+    // in braces: {me} {them}
+    pair_send_supplies => "{me} sends its vassal {them} the resources it asked for",
+    // in braces: {me} {them}
+    pair_refuse_supplies => "{me} refuses its vassal {them} the resources it asked for",
     // in braces: {me} {them}
     pair_ask_freedom => "{me}, the vassal of {them}, has outgrown its lord and asks to be set free and stay an ally, as equals",
     // in braces: {me} {them}

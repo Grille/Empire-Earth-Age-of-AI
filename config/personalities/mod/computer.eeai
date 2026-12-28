@@ -227,6 +227,12 @@ attitude = {
     // it. One I like I would rather have as a friend, and long service earns it (a point a minute; 30 at most together) -
     // both the less the greedier I am; one I dislike earns nothing
     let_go => me.dislikes(them) ? 0 : min(30%, max(0, me.opinion(them)) + (them.vassal_minutes ?? 0) * 1%) * (150% - greed),
+    // supplies: a vassal of mine (them) that has no mines and nobody to trade with asks me for what its next epoch lacks - what that
+    // is worth to me against what the resources are, in points (20 to 100 resources a point, as in any treaty; what I am short of
+    // myself counts double): above 0 in all I promise it, from a quarter of what I gather until it is paid; else a half of it,
+    // a quarter ... A vassal in a
+    // later epoch gathers and fights more for me, and one I like I help further - both the less the greedier I am
+    supplies => me.dislikes(them) ? 0 : (25% + max(0, me.opinion(them))) * (150% - greed),
     // mediate: they ask me to make peace with someone I am at war with - added to my peace_score for that enemy, in
     // points: a quarter of what I think of them. What they pay or threaten with it comes on top, and it is peace only
     // when that enemy agrees too
@@ -676,6 +682,25 @@ lines = {
         "No, {them}. You knelt, and you will serve.",
         "You are our vassal, {them}, and you remain it.",
     ],
+    // we are the vassal of {them}, have no mines and nobody to trade with: we ask for what our next epoch lacks (they see the amounts)
+    ask_supplies => [
+        "What we lack does not lie on our land, {them}, and no one trades it to us. Help us, and we will serve you better.",
+        "We cannot move forward by ourselves, {them}. We ask our lord for help.",
+        "You are our lord, {them}. Our {smiths} stand idle - spare us a little of what you have.",
+    ],
+    they_refuse_supplies => [
+        "So we stay as poor as we are, {them}. We will remember who left us so.",
+        "We asked for little, {them}. You take our share and give nothing.",
+    ],
+    // {them} is our vassal and asked for it
+    send_supplies => [
+        "Our wagons are on their way, {them}. Use it well.",
+        "A strong vassal serves us better than a poor one, {them}. Take it.",
+    ],
+    refuse_supplies => [
+        "We need it ourselves, {them}. You will have to wait.",
+        "Not now, {them}. Our own stores come first.",
+    ],
     all_submitted => "Every player has submitted to you, {them}.",
     other_victory => lord == them ? [
         "Victory to our lord, {them}.",
@@ -706,6 +731,8 @@ by_attitude() {
             me.demand_freedom(lord, threat, chance(min(100%, me.attitude(lord, attitude.bluff))))
         } else if would_rebel(lord) {
             if me.opinion(lord) < -50% || !me.demand_freedom(lord, true) { me.declare_war(lord) }
+        } else if would_ask_supplies() {
+            me.ask_supplies(lord)
         }
         return
     }
@@ -963,6 +990,10 @@ by_score(ps, scores) {
 // attitude.freedom: my lord of 10 minutes, once I have outgrown its side - sooner the prouder I am
 would_ask_freedom(l) => ((me.vassal_minutes ?? 0) >= 10 && me.strength >= (150% - pride) * l.side_strength(me)
     && within_a_minute(me.attitude(l, attitude.freedom)))
+
+// what I lack takes my own mines too long, and nobody trades me for it: my chance a minute to ask my lord is that wait in
+// percent (20 minutes: 20%), less the prouder I am
+would_ask_supplies() => within_a_minute(me.supply_wait * 1% * (150% - pride))
 
 // attitude.rebel: my lord of 10 minutes, once I and those at war with it are strong enough together against its side -
 // as strong, and more so the more loyal and the less proud I am. Only those I could ally with count (ally_score as

@@ -253,6 +253,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "A small house stands well beside a big one, {them}. Come under my roof - as my vassal.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_supplies => [
+        "My walls stand, {them}, but I cannot build higher: the material I need does not lie on my land. Can you spare some?",
+        "Half a house shelters nobody, {them}. Send me what is missing, and I finish it - for both of us.",
+    ],
+    they_refuse_supplies => [
+        "Then the scaffolding stands empty, {them}. A pity. It would have carried your roof as well.",
+        "A lord who saves on the foundation, {them}, should not stand under the tower.",
+    ],
+    send_supplies => [
+        "Good material for good work, {them}. Build something that lasts.",
+        "It is on its way, {them}. Mind the foundation first.",
+    ],
+    refuse_supplies => [
+        "My own building site comes first, {them}. There is nothing left over.",
+        "I have counted every {brick}, {them}. I can't spare any.",
+    ],
     ask_freedom => [
         "My house stands on its own walls now, {them}. Take down the one between us: let me be your neighbour and ally, not your vassal.",
         "You gave me a roof when I needed one, {them}. I have built my own since. Set me free, and I stay beside you.",

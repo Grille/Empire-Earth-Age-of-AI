@@ -356,6 +356,8 @@ internal void trade_send(ee_player *pl, int ai, int j, const struct treaty *t, i
     treaty_proposed(t);
 }
 // each AI's minute: the minutes it has been short of each resource; its offer of the minute
+internal void supply_minute(int ai, int traded);   // ai/supplies.c
+internal void supply_pay(int ai, uint32_t now);
 internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
     if (!pl || !mod_ai(ai) || !g_ai_diplomacy || TEAMS_LOCKED || scenario_game()) return;
     struct trade_view v;
@@ -368,6 +370,8 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
     uint8_t *lm = &g_trade.short_min[ai][0];   // THE EPOCH'S LAST UNITS
     *lm = v.last ? (uint8_t)(*lm < 250 ? *lm + 1 : 250) : 0;
     int last = *lm >= TRADE_SHORT_MIN, plain = !trade_offer(pl, ai, &v, &t, 0), claim = !trade_offer(pl, ai, &v, &ct, 1);
+    supply_minute(ai, 0);   // (a trade found below: 1)
+    supply_pay(ai, now);
     if (now < 600000 || (!last && !plain && !claim)) return;
     int order[PLAYERS_MAX], n = 0;   // the players, the one it thinks most of first
     for (int j = 1; j < nplayers() && j < PLAYER_SLOTS; j++) {
@@ -386,6 +390,7 @@ internal void trade_pass(ee_player *pl, int ai, uint32_t now) {
         if (named && !open && !mod_ai(j)) continue;
         if (ep ? trade_epoch(pl, ai, &v, j, &e, now) : trade_partner(pl, ai, &v, j, q < 3 * n ? &ct : &t, now)) continue;
         if (ep) t = e; else if (q < 3 * n) t = ct;
+        supply_minute(ai, 1);
         trade_send(pl, ai, j, &t, ep, open, now);
         return;
     }
@@ -405,6 +410,11 @@ internal void trade_tick(void) {
             if (!tr_only_tributes(&g_tr_pend[h][p].t)) continue;
             g_tr_pend[h][p].at = 0;
             os_atomic_inc(&g_tr_pend_seq);
+            if (supply_asked(&g_tr_pend[h][p].t)) {   // a vassal's request
+                supply_refused(&g_tr_pend[h][p].t, -3);
+                talk_note_for(p, h, word("ds_supplies_unanswered"));
+                continue;
+            }
             trade_answered(p, h, 0);
             talk_note_for(p, h, word("ds_trade_expired"));
             if (g_log) fprintf(g_log, "# trade: P%d's offer to P%d unanswered for %u s at %.1f min - gone\n", p, h, TRADE_ANSWER_MS / 1000, now / 60000.0);

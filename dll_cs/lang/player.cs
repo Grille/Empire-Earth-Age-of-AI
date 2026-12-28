@@ -91,6 +91,9 @@ class player
     /// how badly its lord protects it: the part of its citizens, buildings and land a vassal lost to its enemies lately - 0
     /// when nothing was lost, or it is nobody's vassal
     float unprotected;
+    /// how many minutes its own gathering needs for what it lacks most - of its next epoch's price when that is due, else of
+    /// what it plans to buy: 0 when it lacks nothing (or is a human), 1000 when it gathers none of it
+    float supply_wait;
     /// its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100
     [set]
     int food;
@@ -273,6 +276,13 @@ class player
     /// refusals)
     [deed]
     extern bool demand_freedom(player b, bool threat = false, bool bluff = false);
+    /// as a vassal I ask my lord B for what my next epoch lacks, or else my plans (my line ask_supplies). A computer player
+    /// answers at once, by its attitude.supplies, and pays what it promises from a quarter of what it gathers; you get the request on the
+    /// diplomacy screen, with 3 minutes to answer - never more than leaves you as much of it as I have then. false: B is not my lord, I lack nothing, I found somebody to trade with in
+    /// the last 2 minutes, B, a human, has no more of it than I, B still pays its last promise, a proposal or a threat between us stands, I asked in the last 10
+    /// minutes (20 and 40 after refusals)
+    [deed]
+    extern bool ask_supplies(player b);
     /// I offer B an alliance against `against`, at war or at peace with me (my line offer_alliance): a computer player answers
     /// at once, by its peace_will for me and 15% for the common enemy - at peace with `against` itself its attitude.join for
     /// them instead, 0 a no; you get the offer to accept on the diplomacy screen. false: allied already, `against` on my

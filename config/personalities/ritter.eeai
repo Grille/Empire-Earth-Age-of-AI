@@ -267,6 +267,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "I offer you my protection, {them}. Become my vassal, and whoever raises a hand against you answers to me.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_supplies => [
+        "I serve you faithfully, {them}, but my {knights} lack arms and my land yields none. I ask my {liege} for aid.",
+        "{cap(fealty)} binds both ways, {them}: I give you my {sword}, and I ask you to help me keep it sharp.",
+    ],
+    they_refuse_supplies => [
+        "I asked my {liege} in need and was sent away. I bear it, {them} - but it does you no honour.",
+        "Then my {knights} serve you with empty hands, {them}.",
+    ],
+    send_supplies => [
+        "A {liege} does not leave a faithful vassal in need, {them}. Take it, with honour.",
+        "You asked openly, {them}, and you shall have it. Arm your people well.",
+    ],
+    refuse_supplies => [
+        "My own people need it now, {them}. I say so with regret.",
+        "I cannot give what I do not have to spare, {them}. Bear it as I must.",
+    ],
     ask_freedom => [
         "I have kept my oath to you in every hour, {them}. My house has grown strong in it. I ask you in honour: release me, and take my hand as an ally's.",
         "My lord {them}, I swore, and I served. Release me from my vow, and I swear you friendship freely.",

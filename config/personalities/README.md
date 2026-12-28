@@ -380,6 +380,10 @@ player did (`they_betray`, `they_accept_vassalage`).
 | `protest_destroyed_building` | {them} is not at war with you, yet they have just destroyed a building of yours - no mistake: you accuse {them} of attacking your towns and tell them to stop | {them} | always |  |  |
 | `excuse_buildup` | you are at peace with {them}, but in secret you prepare a war on them, and they can see your army gather on your side of the border: you give {them} a harmless excuse for it - you never admit what it is for, though a sharp ear may doubt you | {them} | always |  |  |
 | `warn_of_buildup` | you are at peace or allied with {them} and care for them, and you have seen {enemy} secretly gather an army by the border of {them}, though the two are at peace: you warn {them} of it, without numbers - you only saw the soldiers | {them} | always |  |  |
+| `ask_supplies` | you are the vassal of {them}; you have no mines for the resources you lack and nobody trades you any, so you cannot reach the next age, and you ask {them}, your lord, for them - {them} sees the amounts in your request | {them} | always |  |  |
+| `they_refuse_supplies` | you asked {them}, your lord, for the resources you lack and cannot get yourself, and they refuse: you resent it | {them} | always |  |  |
+| `send_supplies` | {them}, your vassal, lacks resources and asks you for them, and you agree: you send them | {them} | always |  |  |
+| `refuse_supplies` | {them}, your vassal, lacks resources and asks you for them, and you refuse | {them} | always |  |  |
 <!-- /situations -->
 
 ## Expressions
@@ -713,6 +717,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `X.aggression`, `X.loyalty`, `X.pride`, `X.greed`, `X.forgiveness`, `X.caution`, `X.talk` | its traits, a share: 0% .. 100% (50% without a personality) - aggression &gt; 60%, {pride:%} in a text |
 | `X.vassal_minutes` | how long it has served its lord - nothing when it has none |
 | `X.unprotected` | how badly its lord protects it: the part of its citizens, buildings and land a vassal lost to its enemies lately - 0 when nothing was lost, or it is nobody's vassal |
+| `X.supply_wait` | how many minutes its own gathering needs for what it lacks most - of its next epoch's price when that is due, else of what it plans to buy: 0 when it lacks nothing (or is a human), 1000 when it gathers none of it |
 | `X.food`, `X.wood`, `X.stone`, `X.gold`, `X.iron` | its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100 |
 | `X.stock` | the five resources together - to scale amounts: them.tribute(me) &gt; me.stock / 2 |
 | `X.unit_limit` | its unit limit: the game's setting and its own share (a scenario's Pop Cap changes that) - a script sets it: p.unit_limit = 300 |
@@ -769,6 +774,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `me.warn_of(B)` | I tell B, a human, of the army `whose` gathers against them in secret (its deed scheme): my line warn_of_buildup, and a flare on their minimap where it stands. false: I haven't seen it (a third of the soldiers there at once), no such army, they have been told of it already - by anyone -, B a computer player or at war with me, I am a vassal and B isn't my lord, an ultimatum between us stands |
 | `me.leave_alliance(B)` | I end my alliance with B, the two of us at peace from then on (my line end_alliance). false: not allied, my lord or my vassal, a threat between us stands |
 | `me.demand_freedom(B)` | as a vassal I ask my lord B to set me free: we stay allied, as equals, and the share of my income I pay B ends (my line ask_freedom) - with threat true or else war (my line demand_freedom; refused, I rebel - not with bluff true). false: B is not my lord, my last request or a threat of mine still stands, or I asked in the last 10 minutes (20 and 40 after refusals) |
+| `me.ask_supplies(B)` | as a vassal I ask my lord B for what my next epoch lacks, or else my plans (my line ask_supplies). A computer player answers at once, by its attitude.supplies, and pays what it promises from a quarter of what it gathers; you get the request on the diplomacy screen, with 3 minutes to answer - never more than leaves you as much of it as I have then. false: B is not my lord, I lack nothing, I found somebody to trade with in the last 2 minutes, B, a human, has no more of it than I, B still pays its last promise, a proposal or a threat between us stands, I asked in the last 10 minutes (20 and 40 after refusals) |
 | `me.offer_alliance(B)` | I offer B an alliance against `against`, at war or at peace with me (my line offer_alliance): a computer player answers at once, by its peace_will for me and 15% for the common enemy - at peace with `against` itself its attitude.join for them instead, 0 a no; you get the offer to accept on the diplomacy screen. false: allied already, `against` on my side or on B's, B a vassal or the game's own computer player, an offer, a proposal or a threat between us stands, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
 | `me.demand_vassalage(B)` | I demand that B, at war with me, become my vassal - with attitude.demand_share of what they gather (my line demand_vassalage): a computer player answers at once, by its strength against mine and how it sees me; you get the demand on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer stands between us, my last demand of B under 10 minutes ago, one of my side's allies can't stand B |
 | `me.offer_peace(B)` | I offer B, at war with me, peace (my line offer_peace): a computer player answers as to a treaty's peace, its quiet war counted; you get the offer on the diplomacy screen. false: not at war both ways, B a vassal or the game's own computer player, an offer or a proposal stands between us, my last offer to B under 10 minutes ago (20 and 40 after offers not taken), one of my side's allies can't stand B |
@@ -1114,6 +1120,15 @@ What a role means for what the AI does is the `attitude` record: a number per de
 - `let_go` (one number, them the vassal) - what a vassal's request without a threat adds to its lord's answer, in
   points: eeaimod's is the lord's liking of it and a point for each minute it has served, 30 at most together, times (150% - greed);
   0 from a lord that dislikes it.
+- `supplies` (one number, them the vassal) - a vassal with no mines of its own and nobody to trade with asks its lord for
+  what its next epoch lacks, or else its plans (`me.ask_supplies(lord)`): what that is worth to the lord, in points, against
+  what the resources are worth to it. eeaimod's is 25 and its opinion of the vassal, times (150% - greed); 0 from a lord
+  that dislikes it. An AI lord that would refuse all of it promises a half, a quarter ... and pays what it promised by and by, from a
+  quarter of what it gathers of it. Of you it never asks for more than leaves you as much of it as itself. When it asks is `would_ask_supplies()`: 2 minutes in a row in which it found no
+  trade, then a chance a minute of `me.supply_wait` percent (the minutes its own mines would need) times (150% - pride);
+  again after 10 minutes, 20 and 40 after refusals. Supplies count as a tribute as they arrive (`memory.tribute`; yours with its line `they_send_tribute`), a
+  refusal costs the lord 5 points, no answer 3 (`memory.refused`). Lines: `ask_supplies`, `they_refuse_supplies`, the lord's
+  `send_supplies`, `refuse_supplies`.
 - `mediate` (one number, them the one who asks) - someone asks the AI to make peace with a player it is at war with (the
   diplomacy screen's "Peace with"): added to its `peace_score` for that enemy, in points. eeaimod's is a quarter of its
   opinion of them. A tribute or a threat in the same offer comes on top. Only when the enemy agrees as well is there
@@ -1393,6 +1408,7 @@ override on_second() {
 ```
 
 - **The deeds** are methods of `me`: `me.declare_war(p)`, `me.threaten(p)`, `me.leave_alliance(p)`, `me.demand_freedom(lord)`,
+  `me.ask_supplies(lord)`,
   `me.offer_alliance(p, against)`, `me.demand_vassalage(p)`, `me.offer_peace(p)`, `me.offer_protection(p)`,
   `me.settle_war(p, q)`, `me.scheme(p)`, `me.warn_of(p, q)` (the
   table "Deeds" above). `me.declare_war(p)` is one for all: on a player I am at peace with it breaks the peace, on an ally it is the
@@ -1407,7 +1423,7 @@ override on_second() {
   meant for the minute: 10% of the minutes, whenever in them.
 - **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
 - `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
-  `would_rebel(l)`, `would_ask_freedom(l)`, `end_peace(p)`, `hunger(p)`, `odds(p)`, `join_wars()`, `seek_partner()`, `second_front()`, `seek_ally()` with `need_ally()` and
+  `would_rebel(l)`, `would_ask_freedom(l)`, `would_ask_supplies()`, `end_peace(p)`, `hunger(p)`, `odds(p)`, `join_wars()`, `seek_partner()`, `second_front()`, `seek_ally()` with `need_ally()` and
   `ally_score(p)`, `demand_submission()` with `may_demand(p)`, `offer_quiet_peace()` with `quiet_peace_score(p)` (above 0:
   peace offered - by its name in a quiet war, but an override may offer it in any war), `protect_weaker()`,
   `make_peace_between()`,

@@ -251,6 +251,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Hey, {them}! Nobody hits my people but me. Swear to me and I'll look after you!",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_supplies => [
+        "Hey, {them}! You're the boss, right? Then give me some of the good stuff! I've got NOTHING here!",
+        "How am I supposed to thump anyone for you with empty hands, {them}? Come on, send me something!",
+    ],
+    they_refuse_supplies => [
+        "WHAT? You've got heaps of it, {them}! HEAPS! Unbelievable!",
+        "Fine! Keep it, {them}! See if I care! I DO care!",
+    ],
+    send_supplies => [
+        "Here, {them}, take it! And now go and hit somebody with it!",
+        "Course you get some, {them}! You're with me, aren't you?",
+    ],
+    refuse_supplies => [
+        "No! That's MINE, {them}! Get your own!",
+        "Ha! I need that myself, {them}! Every bit of it!",
+    ],
     ask_freedom => [
         "Hey, {them}! I'm bigger than you now! Let me go and we're still mates, all right? Equals!",
         "I've thumped everybody you pointed at, {them}! Now let me off the leash! We stay friends, promise!",

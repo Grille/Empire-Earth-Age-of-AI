@@ -296,6 +296,22 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(khan)} offers you {his} shield, {them}. Swear to {him}, and {his} {riders} guard your {tents}.",
     ],
     // as a vassal that has outgrown {them}, its lord: asked for, demanded (or else war), given, refused; then as the lord
+    ask_supplies => [
+        "{cap(khan)} {rides} behind you, {them}, and {his} {riders} go hungry for {steel}. Feed the wolf that hunts for you.",
+        "Who wants {riders} must arm them, {them}. {cap(khan)} asks once.",
+    ],
+    they_refuse_supplies => [
+        "Whoever starves the wolves that guard the camp sleeps badly, {them}.",
+        "{cap(khan)} asked. {cap(khan)} heard. {cap(khan)} remembers, {them}.",
+    ],
+    send_supplies => [
+        "{cap(khan)} feeds those who {ride} behind {him}, {them}. Now grow teeth.",
+        "Take it, {them}. {cap(khan)} has no use for weak {riders}.",
+    ],
+    refuse_supplies => [
+        "{cap(khan)} takes what {he} needs, {them}. Go and do the same.",
+        "The spoils belong to {khan}, {them}. Not a crumb.",
+    ],
     ask_freedom => "{cap(khan)} has {ridden} behind you long enough, {them}. Release {him} from {his} oath, and {he} {rides} beside you.",
     demand_freedom => [
         "{cap(khan)} serves no one who is weaker than {he} is, {them}. Release {him}, and {he} {rides} beside you. Refuse, and {he} {rides} over you.",
