@@ -1,0 +1,26 @@
+// The control of rush_bow_horse.eeai: the same waves at the same price as Macemen and Spearmen (13 of each where it sends
+// 10 Bowmen and 7 Horsemen) - the same map, times and pings.
+using aoai.game
+using aoai.unitkinds
+
+let MACE = unit.inf03_maceman
+let SPEAR = unit.inf02_spearman
+let at = vec(36, 60)
+wait_until(5s)
+cmd("diplo meet 1 2")
+diplo(1, 2, 1)
+diplo(2, 1, 1)
+look(w: int) {
+    let p = player(2)
+    ping("rush wave {w}: P2 soldiers {p.soldiers} (swords {p.count(kind.human_sword)} spears {p.count(kind.human_spear)} archers {p.count(kind.human_archer)} horse {p.count(kind.lancer)}), citizens {p.citizens}, buildings {p.count(buildings)} | P2 destroyed of P1 {p.kills(player(1))}, P1 of P2 {player(1).kills(p)} | P1 soldiers {player(1).soldiers}")
+}
+wait_until(10min)
+for w in 1..9 {
+    let n = 5 + w * 2   // the price of rush_bow_horse.eeai's wave: 13 Macemen (60) and 13 Spearmen (60) for every 10 Bowmen there
+    player(1).spawn(MACE, at, round(n * 13 / 10))
+    player(1).spawn(SPEAR, at, round(n * 13 / 10))
+    charge(1, 2)
+    look(w)
+    wait(6min)
+}
+look(10)

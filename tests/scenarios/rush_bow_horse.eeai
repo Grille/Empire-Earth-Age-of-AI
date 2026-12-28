@@ -1,0 +1,31 @@
+// The player's early opening as waves (the player 2026-12-28: "my default early tactic is spaming archers and horseman
+// since they cover their weaknesses well. and so far i found the ai has a hard time to counter it"): Continental seed
+// 101, 1 AI, start_epoch=2 (the Copper Age), 60 min. The idle P1 (base about 29,65) gets Simple Bowmen and Horsemen by
+// its town every 6 minutes from minute 10, a wave of 1078 resources growing by 308 each time, and sends them all at P2
+// (base about 80,47) by the stress waves' charge (dll/test/testcmd.c: the nearest soldier, else citizen, else
+// building). rush_foot.eeai sends the same price as Macemen and Spearmen: what costs the AI more is what it counters
+// worse. The pings: each wave, and what P2 has - soldiers by kind, citizens, what each side destroyed of the other.
+using aoai.game
+using aoai.unitkinds
+
+let BOW = unit.arch03_simple_bowman
+let HORSE = unit.cav03_horseman
+let at = vec(36, 60)
+wait_until(5s)
+cmd("diplo meet 1 2")
+diplo(1, 2, 1)
+diplo(2, 1, 1)
+look(w: int) {
+    let p = player(2)
+    ping("rush wave {w}: P2 soldiers {p.soldiers} (swords {p.count(kind.human_sword)} spears {p.count(kind.human_spear)} archers {p.count(kind.human_archer)} horse {p.count(kind.lancer)}), citizens {p.citizens}, buildings {p.count(buildings)} | P2 destroyed of P1 {p.kills(player(1))}, P1 of P2 {player(1).kills(p)} | P1 soldiers {player(1).soldiers}")
+}
+wait_until(10min)
+for w in 1..9 {
+    let n = 5 + w * 2   // n Bowmen (70) and 7 Horsemen (120) for every 10 of them: 154 x n, 1078 the first wave
+    player(1).spawn(BOW, at, n)
+    player(1).spawn(HORSE, at, round(n * 7 / 10))
+    charge(1, 2)
+    look(w)
+    wait(6min)
+}
+look(10)
