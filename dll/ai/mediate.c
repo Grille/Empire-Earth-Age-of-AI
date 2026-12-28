@@ -52,7 +52,7 @@
 #define MEDIATE_MS 300000u
 #define MEDIATE_HOLD_MS 1800000u
 #define MEDIATE_AGAIN_MS 600000u    // AN AI IN THE MIDDLE: the same two asked again (twice, four times that after failures)
-#define MEDIATE_HUMAN_MS 300000u    // ... a human asked by any AI
+#define MEDIATE_HUMAN_MS 900000u    // ... a human asked by any AI (5 minutes until 2026-12-28: too often for the player)
 #define MEDIATE_ANSWER_MS 180000u   // ... a human's time to answer
 internal struct {
     struct treaty word[PLAYER_SLOTS][PLAYER_SLOTS];     // [m][a]: the treaty of m and a that a agreed to, held for b's yes

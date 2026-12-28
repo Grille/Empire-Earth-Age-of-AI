@@ -16,10 +16,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   those two alone; a vassal leaves it to its lord. A computer player thinks better of whoever ended a war it was losing,
   and worse of whoever breaks a peace it made; if someone breaks one you made within 30 minutes, you are told.
 - **Computer players make peace between others:** one that is at war with neither can end a war for a friend who is losing it,
-  or offer one of the two peace for a fee. Whoever doesn't want the peace gets something for it from the other side, and
-  for a friend the one in the middle may add to it. You get such proposals too, on the diplomacy screen, and only when
-  the other side would agree; nothing is paid before the peace is made. No answer within 3 minutes, or refusing to buy,
-  costs you nothing; turning down a plea for a friend costs a little goodwill.
+  or offer one of the two peace for a fee, once the war has lasted 20 minutes. Whoever doesn't want the peace gets
+  something for it from the other side, and for a friend the one in the middle may add to it. You get such proposals too,
+  on the diplomacy screen, at most one in 15 minutes, and only when the other side would agree; nothing is paid before
+  the peace is made. No answer within 3 minutes, or refusing to buy, costs you nothing; turning down a plea for a friend
+  costs a little goodwill.
 - **A vassalage needs no peace beside it:** a computer player you were at war with refused a vassalage that came with
   resources either way ("no trade with an enemy") unless you added peace. A vassalage ends the war by itself, so it now
   counts as peace there; and peace or an alliance added beside it no longer changes the answer (they used to make it

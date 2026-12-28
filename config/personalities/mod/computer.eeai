@@ -227,8 +227,9 @@ attitude = {
     // peacemaker: two others fight, I am at war with neither, and the one losing (them) is one I see so - my chance a
     // minute to bring about peace for their sake (my line ask_peace_for_friend to the stronger side, arrange_peace to a
     // human). Whoever of the two doesn't want the peace gets something for it: the other pays that, as far as the peace
-    // is worth it to them, and I add what is missing as far as it is worth it to me. I speak up only where I expect a yes, and the two are
-    // asked once in 10 minutes, 20 and 40 after attempts that failed. The more warlike I am, the less a war bothers me
+    // is worth it to them, and I add what is missing as far as it is worth it to me. I speak up only where I expect a yes, once
+    // their war has lasted 20 minutes (war_ripe), and the two are asked once in 10 minutes, 20 and 40 after attempts that
+    // failed - a human by any of us once in 15. The more warlike I am, the less a war bothers me
     peacemaker_protector => 20% * (150% - aggression), peacemaker_threat = 0, peacemaker_danger = 0,
     peacemaker_friend => 20% * (150% - aggression), peacemaker_rival = 0, peacemaker_enemy = 0,
     peacemaker_ward => 20% * (150% - aggression), peacemaker_nobody = 0, peacemaker_prey = 0,
@@ -898,8 +899,12 @@ protect_weaker() {
     }
     return false
 }
-// attitude.peacemaker and sell_peace: a war of two others that is fought. For a friend (p) who is losing it I speak up
-// for peace; one I don't care for may buy the peace of me, losing or not
+// attitude.peacemaker and sell_peace: a war of two others that is fought, and has been for a while (war_ripe). For a friend
+// (p) who is losing it I speak up for peace; one I don't care for may buy the peace of me, losing or not
+// war_ripe: the war of p and q has lasted 20 minutes - its first fights settle nothing, and no one asks for a peace before
+// either side has found out what the war costs it (the player 2026-12-28: peace was brokered "usualy right after a war
+// broke out")
+war_ripe(p, q) => (p.war_minutes(q) ?? 0) >= 20
 make_peace_between() {
     for p in players {
         if p == me || !p.alive || me.at_war(p) { continue }
@@ -907,7 +912,7 @@ make_peace_between() {
         let sale = care > 0 || me.dislikes(p) ? 0 : me.attitude(p, attitude.sell_peace)
         if care <= 0 && sale <= 0 { continue }
         for q in players {
-            if q == me || q == p || !q.alive || me.at_war(q) || !p.at_war(q) || !p.fighting(q) { continue }
+            if q == me || q == p || !q.alive || me.at_war(q) || !p.at_war(q) || !p.fighting(q) || !war_ripe(p, q) { continue }
             if p.side_strength(q) < q.side_strength(p) && within_a_minute(care) && me.settle_war(p, q) { return true }
             if within_a_minute(sale) && me.settle_war(p, q, true) { return true }
         }
