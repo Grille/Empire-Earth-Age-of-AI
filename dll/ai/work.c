@@ -314,6 +314,17 @@ internal void wk_even(unsigned idx, uint32_t now, float cits[7]) {
 // 12 games a map; with - without): soldiers gigantic Continental +8 (se 8), gigantic Plains +47 (20), large
 // Continental -1 (18); razed +9 (12), +28 (21), -2 (24); alive level, -0.08 (0.06), -0.04 (0.07)
 #define WK_BURST 10
+// THE WOOD SAVED FOR (2026-12-29): the mines take no wood cutter the wood the priority list holds back and the bank lacks
+// needs - its shortfall over 5 minutes, as wk_needs counts it, over what a citizen brings. In a game from the Middle Ages
+// (h2h late, epoch 5) an AI with 49 citizens wanted 1 on wood and 20 at the gold and iron mines while its University
+// and first Barracks waited for 400 wood: the University laid at minute 38, the Barracks at 45, no soldier before -
+// and the metal lay in the bank with nothing to train it. [autotest] v_wood_saved=0 for the variant players: without it.
+// MEASURED 2026-12-29 (h2h late, Continental, 4 AIs, mirrored, B without): its first production building finished at
+// minute 32 on average from the Middle Ages (median 30; without 35, median 36), from the Copper Age 37 (40); the fights
+// level - from epoch 5, 60 min, 12 games, B - A kills -19.0 (se 16.1), losses +3.8 (13.8), workers -17 (15); from the
+// Copper Age, 90 min, 11 games, kills +11.3 (25.8), losses -4.9 (18.3). On: the savings for its first buildings losing
+// their wood cutters was no rule anyone meant.
+internal int g_v_wk_wood_saved = -1;
 // ARMS FIRST (the player's early Bowmen and Horsemen, tests/scenarios/rush_screen.eeai): its land overrun (territories.c
 // THE LAND OVERRUN: more enemy soldiers by a territory of its than all its own) now or within WK_ARMS_KEEP, and no
 // production building yet - what its first one's price lacks is needed within the minute, not as the other savings
@@ -704,6 +715,7 @@ internal ee_unit *__thiscall hook_citizen_next_resource(ee_unit_type *td, ee_uni
     return NULL;
 }
 internal void work_install(void) {
+    if (g_autotest) g_v_wk_wood_saved = ini_int("autotest", "v_wood_saved", -1, g_ini);   // THE WOOD SAVED FOR
     int of = 0, ok = patch_citizen_next_resource(hook_citizen_next_resource, &of);
     if (g_log) fprintf(g_log, "# work: the hunters' next animal hook %d/%d\n", ok, of);
 }
@@ -1140,6 +1152,9 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 add[r] = (int)((float)(w->places[r] - w->want[r]) * (f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f) + 0.5f);
                 sum_a += add[r];
             }
+            int lack = -g_wn[idx].above[3], keep = 0;   // THE WOOD SAVED FOR: the citizens what the savings lack of wood needs
+            if (PV(idx, g_v_wk_wood_saved, 1) && lack > 0 && g_wn[idx].per_cit[3] > 0.0f) keep = (int)((float)lack / 5.0f / g_wn[idx].per_cit[3] + 0.999f);
+            if (keep && room > left - food - keep) room = left - food - keep;
             if (room < 0) room = 0;
             for (int r = 5; r < 7 && sum_a; r++) { int n = sum_a > room ? add[r] * room / sum_a : add[r]; w->want[r] += n; left -= n; }
         }
