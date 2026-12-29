@@ -112,10 +112,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   horses, everyone at the wounded. They no longer chase archers that step back, nor follow a target into the reach of
   enemy towers. Against massed Bowmen behind a screen of Horsemen, together with the Barracks in time (below), a
   computer player lost a quarter fewer units for as many kills.
-- **Wood for its first buildings:** from the Copper Age a computer player moved its wood cutters to the gold and iron
-  mines once it had 40 citizens, even while its University and first Barracks waited for wood - the metal lay unused and
-  the first soldiers came late. Now the mines leave it the wood cutters its savings need; its first production building
-  comes about 3 minutes sooner.
+- **Wood for its first buildings, metal when it can be spent:** from the Copper Age a computer player moved its wood cutters to the
+  gold and iron mines once it had 40 citizens, even while its University and first Barracks waited for wood - the metal lay
+  unused and the first soldiers came late. Now it cuts the wood for its first military building first, and the gold and iron it
+  puts by grows with the buildings that can spend it: ten of the dearest soldier as before, but only from five such buildings
+  on. From the Copper Age the first one stands about ten minutes sooner, and on Continental maps the army after an hour is
+  worth almost twice as much.
 - **A Barracks in time when attacked early:** a computer player whose land is overrun before it has a production
   building now puts citizens on what that building lacks at once (wood for a Barracks), and trains soldiers even
   while its economy is still small. Before, an early army of Bowmen and Horsemen met only towers and armed citizens: the
