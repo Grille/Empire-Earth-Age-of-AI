@@ -18,6 +18,16 @@
 //   (its attack goal's target; one out of the reach, or under cover, is worth nothing) - no back and forth between
 //   two alike. Claimed at CLP_HOLD for TC_HOLD (claims.c CLW_TACTICS): the managers' moves wait meanwhile, survival
 //   (FALL BACK TO COVER, healing) and repair go first.
+// - THE SCREEN (bit 2, off: [autotest] v_tactics=3 for the variant players; the player's own way with archers and
+//   horses, dll/test/landop.c): an archer (range 2 or more) with a threat - a melee unit that kills it sooner than it
+//   kills that, or one it can't hurt - within TC_KITE that no melee unit of its own stands within TC_HELD of, steps
+//   back to TC_BEHIND behind its nearest melee within TC_SCREEN_R (seen from the threat), else TC_STEP away when it is
+//   the faster (a Bowman is no faster than a Maceman: kiting it, it never shoots). Its melee count an enemy within
+//   TC_GUARD_R of one of its archers TC_GUARD times. MEASURED 2026-12-29: in fresh test games nothing to do - the AIs
+//   fought with Barracks soldiers alone (one production building until minute 30-45, none an Archery Range); on the
+//   player's save zz_drip (minute 150 to 171, ~280 soldiers a side, the screen's AI P2 and P3 in turn, 12 games each):
+//   2738 steps back and 2222 melee sent at one by its archers in a game, B - A soldiers +22.0 (se 19.5), kills -3.8
+//   (34.9), losses +0.9 (27.3). Off until it shows a gain.
 // "# tactics:" a minute per AI: soldiers in a fight, sent at a target - a better one, a runner dropped, one under cover
 // dropped - and what they were sent at by kind (melee at ranged, at cavalry ...). [autotest] v_tactics=0 for the variant
 // players: without it.
@@ -34,9 +44,16 @@
 #define TC_SWITCH 1.3f
 #define TC_HOLD 3000u
 #define TC_RUNNER 3.0f
+#define TC_KITE 3.0f      // THE SCREEN: an archer steps back from a threat this near
+#define TC_HELD 2.0f      // ... unless a melee unit of its own is this near the threat
+#define TC_SCREEN_R 8.0f  // ... to behind its nearest melee within this many tiles
+#define TC_BEHIND 2.0f    // ... this far behind it, seen from the threat
+#define TC_STEP 3.0f      // ... else this far away, when it is the faster
+#define TC_GUARD_R 3.0f   // melee: an enemy this near one of its own archers
+#define TC_GUARD 2.0f     // ... counts this many times
 #define TC_MEM 8192   // LIMIT: a hash by serial of the last look's target and distance; a collision only forgets a runner
-internal int g_tac_on = 1, g_v_tac = -1;
-internal struct { uint32_t t, log_t; unsigned fight, sent, better, runner, cover, kinds[3][3]; int64_t cost; } g_tac[PLAYER_SLOTS];   // cost: its looks' time, counter ticks
+internal int g_tac_on = 1, g_v_tac = -1;   // bits: 1 THE TARGET, 2 THE SCREEN
+internal struct { uint32_t t, log_t; unsigned fight, sent, better, runner, cover, kites, guards, kinds[3][3]; int64_t cost; } g_tac[PLAYER_SLOTS];   // cost: its looks' time, counter ticks
 internal struct { int uid, tid; float d; } g_tac_mem[TC_MEM];
 // for the log: 0 melee, 1 ranged, 2 cavalry (melee on a horse: armies.c ar_fast)
 internal int tc_kind(ee_unit *u) { return unit_range(u) >= 2.0f ? 1 : ar_fast(unit_get_type_data(u)) ? 2 : 0; }
@@ -61,35 +78,90 @@ internal int tc_soldier(ee_unit_type *td) {
     int ty = unit_type_get_id(td);
     return tv_own_soldier(td) && !is_siege(ty) && !is_ram(ty) && unit_type_get_attack(td) > 0;
 }
+struct tc_cand { ee_unit *e; float d, w; vec2 q; };
+// THE SCREEN (bit 2): a threat to an archer - a melee unit that kills it sooner than it kills that (or that it can't hurt)
+internal int tc_threat(ee_unit *u, ee_unit *e) {
+    if (unit_range(e) >= 2.0f || tc_dps(e, u) <= 0.0f) return 0;
+    float mine = tc_kill_s(u, e);
+    return mine <= 0.0f || tc_kill_s(e, u) < mine;
+}
 internal void tactics_tick(ee_player *pl, uint32_t now) {
     unsigned idx = pslot(player_get_index(pl));
-    if (!PV(idx, g_v_tac, g_tac_on)) return;
+    int bits = PV(idx, g_v_tac, g_tac_on);
+    if (!bits) return;
     if (now < g_tac[idx].t) memset(&g_tac[idx], 0, sizeof g_tac[idx]);   // a new game
     if (g_tac[idx].t && now - g_tac[idx].t < TC_EVERY) return;
     g_tac[idx].t = now ? now : 1;
     LARGE_INTEGER t0, t1, fq;
     os_perf_count(&t0);
+    static struct tc_cand *cand;
+    static vec2 *own_r, *own_m;
     FOR_PLAYER_UNITS(u, pl) {
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !unit_alive(u) || !unit_on_map(u) || !tc_soldier(td)) continue;
         ivec2 at = unit_get_tile(u);
-        vec3 p = unit_get_pos(u);
+        vec3 p3 = unit_get_pos(u);
+        vec2 p = vec3_xy(p3);
         float reach = unit_range(u) + TC_REACH;
-        int self_cov = -1, sid = unit_get_serial(u);
+        int self_cov = -1, sid = unit_get_serial(u), ranged = unit_range(u) >= 2.0f, nc = 0, nr = 0, nm = 0;
         unsigned land = area_id(at, 2);
+        for (struct grid_it it = grid_it_box(at.x, at.y, (int)reach + 1, 1); grid_it_next(&it); ) {
+            ee_unit *e = it.u;
+            if (e == u || !tc_soldier(it.td) || !unit_alive(e) || !unit_on_map(e)) continue;
+            vec2 q = vec3_xy(unit_get_pos(e));
+            float d = sqrtf(vec2_dist2(p, q));
+            if (d > reach) continue;
+            if (unit_get_owner(e) == pl) {   // its own near it, for THE SCREEN
+                if (bits & 2) { if (unit_range(e) >= 2.0f) list_add(own_r, nr, q); else list_add(own_m, nm, q); }
+                continue;
+            }
+            if (!is_enemy(pl, unit_get_owner(e)) || !seen_by(e, pl) || area_id(unit_get_tile(e), 2) != land) continue;
+            float w = tc_worth(u, e, d);
+            if (w <= 0.0f && !(ranged && (bits & 2))) continue;   // an archer keeps what it can't hurt: it may step back from it
+            list_add(cand, nc, (struct tc_cand){ e, d, w, q });
+        }
+        if (!nc) continue;
+        g_tac[idx].fight++;
+        // THE SCREEN: an archer steps back from a threat within TC_KITE that none of its own melee holds - to behind its
+        // nearest melee, else away from it if it is the faster (a Bowman kiting a Maceman never shoots)
+        if ((bits & 2) && ranged) {
+            const struct tc_cand *th = NULL;
+            for (int k = 0; k < nc; k++) {
+                if (cand[k].d > TC_KITE || (th && cand[k].d >= th->d) || !tc_threat(u, cand[k].e)) continue;
+                int held = 0;
+                for (int m = 0; m < nm && !held; m++) held = vec2_dist2(own_m[m], cand[k].q) <= TC_HELD * TC_HELD;
+                if (!held) th = &cand[k];
+            }
+            if (th) {
+                int go = 0, mi = -1;
+                vec2 to = p;
+                float md = TC_SCREEN_R * TC_SCREEN_R;
+                for (int m = 0; m < nm; m++) { float d2 = vec2_dist2(own_m[m], p); if (d2 < md) { md = d2; mi = m; } }
+                if (mi >= 0) {   // behind its melee, seen from the threat
+                    vec2 a = vec2_sub(own_m[mi], th->q);
+                    float l = vec2_len(a);
+                    if (l > 0.1f) { to = vec2_add(own_m[mi], vec2_scale(a, TC_BEHIND / l)); go = 1; }
+                } else if (unit_speed(u) > unit_speed(th->e) * 1.05f) {
+                    vec2 a = vec2_sub(p, th->q);
+                    float l = vec2_len(a);
+                    if (l > 0.1f) { to = vec2_add(p, vec2_scale(a, TC_STEP / l)); go = 1; }
+                }
+                if (go && cl_take(u, CLP_HOLD, CLW_TACTICS, TC_HOLD) && unit_goal(u, goal_move(to.x, to.y), 0, 0x1F40)) { g_tac[idx].kites++; continue; }
+            }
+        }
+        if (!(bits & 1)) continue;
+        // THE TARGET
         ee_goal *g = unit_get_goal(u);
         ee_unit *cur = g && goal_is_attack(g) ? goal_get_target(g) : NULL, *best = NULL;
         float best_w = 0.0f, cur_w = 0.0f;
-        int any = 0;
-        for (struct grid_it it = grid_it_box(at.x, at.y, (int)reach + 1, 1); grid_it_next(&it); ) {
-            ee_unit *e = it.u;
-            if (!tc_soldier(it.td) || !unit_alive(e) || !unit_on_map(e) || !is_enemy(pl, unit_get_owner(e))) continue;
-            vec3 q = unit_get_pos(e);
-            float dx = q.x - p.x, dy = q.y - p.y, d = sqrtf(dx * dx + dy * dy);
-            if (d > reach || !seen_by(e, pl) || area_id(unit_get_tile(e), 2) != land) continue;
-            float w = tc_worth(u, e, d);
+        int guard = 0;
+        for (int k = 0; k < nc; k++) {
+            ee_unit *e = cand[k].e;
+            float w = cand[k].w, d = cand[k].d;
             if (w <= 0.0f) continue;
-            any = 1;
+            int gd = 0;   // THE SCREEN: melee at one by an archer of its own
+            if ((bits & 2) && !ranged) for (int r = 0; r < nr && !gd; r++) gd = vec2_dist2(own_r[r], cand[k].q) <= TC_GUARD_R * TC_GUARD_R;
+            if (gd) w *= TC_GUARD;
             if ((e == cur || w > best_w) && cv_enemy_def(pl, unit_get_tile(e))) {   // only for one that counts: a cover look scans 12 tiles
                 if (self_cov < 0) self_cov = cv_enemy_def(pl, at);
                 if (!self_cov) { if (e == cur) g_tac[idx].cover++; continue; }
@@ -102,15 +174,14 @@ internal void tactics_tick(ee_player *pl, uint32_t now) {
             }
             g_tac_mem[slot].uid = sid; g_tac_mem[slot].tid = unit_get_serial(e); g_tac_mem[slot].d = d;
             if (e == cur) cur_w = w;
-            if (w > best_w) { best_w = w; best = e; }
+            if (w > best_w) { best_w = w; best = e; guard = gd; }
         }
-        if (!any) continue;
-        g_tac[idx].fight++;
         if (!best || best == cur || best_w < cur_w * TC_SWITCH) continue;
         if (!cl_take(u, CLP_HOLD, CLW_TACTICS, TC_HOLD)) continue;
         if (!unit_goal(u, goal_attack(u, best), 0, 0x1F40)) continue;
         g_tac[idx].sent++;
         if (cur_w > 0.0f) g_tac[idx].better++;
+        g_tac[idx].guards += (unsigned)guard;
         g_tac[idx].kinds[tc_kind(u)][tc_kind(best)]++;
     }
     os_perf_count(&t1);
@@ -119,8 +190,8 @@ internal void tactics_tick(ee_player *pl, uint32_t now) {
         g_tac[idx].log_t = now;
         const unsigned (*k)[3] = g_tac[idx].kinds;
         os_perf_freq(&fq);
-        log_locked("# tactics: P%u at %.1f min: soldier looks in a fight %u, sent at a target %u (instead of a worse one %u) | dropped: a runner %u, under cover %u | melee at melee/ranged/cavalry %u/%u/%u, ranged at %u/%u/%u, cavalry at %u/%u/%u | its looks took %.0f ms so far\n",
-                   idx, now / 60000.0, g_tac[idx].fight, g_tac[idx].sent, g_tac[idx].better, g_tac[idx].runner, g_tac[idx].cover,
+        log_locked("# tactics: P%u at %.1f min: soldier looks in a fight %u, sent at a target %u (instead of a worse one %u) | dropped: a runner %u, under cover %u | the screen: archers stepped back %u, melee sent at one by its archers %u | melee at melee/ranged/cavalry %u/%u/%u, ranged at %u/%u/%u, cavalry at %u/%u/%u | its looks took %.0f ms so far\n",
+                   idx, now / 60000.0, g_tac[idx].fight, g_tac[idx].sent, g_tac[idx].better, g_tac[idx].runner, g_tac[idx].cover, g_tac[idx].kites, g_tac[idx].guards,
                    k[0][0], k[0][1], k[0][2], k[1][0], k[1][1], k[1][2], k[2][0], k[2][1], k[2][2], fq.QuadPart ? (double)g_tac[idx].cost * 1000.0 / (double)fq.QuadPart : 0.0);
     }
 }
