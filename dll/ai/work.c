@@ -314,6 +314,19 @@ internal void wk_even(unsigned idx, uint32_t now, float cits[7]) {
 // 12 games a map; with - without): soldiers gigantic Continental +8 (se 8), gigantic Plains +47 (20), large
 // Continental -1 (18); razed +9 (12), +28 (21), -2 (24); alive level, -0.08 (0.06), -0.04 (0.07)
 #define WK_BURST 10
+// ARMS FIRST (the player's early Bowmen and Horsemen, tests/scenarios/rush_screen.eeai): its land overrun (territories.c
+// THE LAND OVERRUN: more enemy soldiers by a territory of its than all its own) now or within WK_ARMS_KEEP, and no
+// production building yet - what its first one's price lacks is needed within the minute, not as the other savings
+// over 5; and the army's appetite counts below g_min_workforce citizens too. Before, the waves came from minute 13-19
+// and its Barracks waited until minute 17-58 (20 on average) for its 225 wood: 6 of 29 citizens on wood at minute 12,
+// 10 on stone for its towers, the research row's saving for the Barracks spread over 5 minutes. (Laying it before the
+// research buildings changed nothing: the University stands from minute 0.1, the wood was missing.) MEASURED
+// 2026-12-29, rush_screen, game_seed 1-20, at its 9th wave: alone, the AI lost 85 (se 9) for 81 destroyed, without 98
+// (12) for 75; with tactics.c IN THE FIGHT, seeds 1-40: 70 (4) for 74, without both 93 (8) for 74. Its first
+// production building laid at minute 17-44 (27 on average).
+#define WK_ARMS_KEEP 300000u
+internal int tv_overrun_within(unsigned idx, uint32_t now, uint32_t within);   // territories.c
+internal int pr_first_type(unsigned idx);   // produce.c
 internal int ap_mix_ok(int t);   // army.c
 internal int wk_burst(ee_player *pl, unsigned idx, uint32_t now) {   // the gold or iron of WK_BURST of the dearest
     static struct { uint32_t t; int most; } c[PLAYER_SLOTS];
@@ -366,11 +379,12 @@ internal int wk_needs(ee_player *pl, ee_resource_mgr *rm, unsigned idx, struct w
     // metal - the next type may cost the other) is needed whatever was spent, of a resource with less than
     // WK_ARMY_BANK above what is held back.
     float army[7] = { 0 };
+    int arms = tv_overrun_within(idx, now, WK_ARMS_KEEP), arms_first = arms ? pr_first_type(idx) : 0;   // ARMS FIRST
     {
         ee_civ_mgr *cm = player_get_civ_mgr(pl); ee_unit_mgr *um = cm ? civ_mgr_get_unit_mgr(cm) : NULL;
         int nb = 0, ty = g_ap[idx].last_type;
         for (size_t k = 0; um && k < sizeof k_ap_land / sizeof *k_ap_land; k++) { int h = 0, b = 0; am_bld(um, g_ut[k_ap_land[k]], &h, &b); nb += h; }
-        if (ty && nb && workforce(pl) >= g_min_workforce) {   // the economy first: before that its citizens went to the mines for it and the growth stalled (27 citizens for 40 at minute 20 from the Stone Age)
+        if (ty && nb && (workforce(pl) >= g_min_workforce || arms)) {   // the economy first: before that its citizens went to the mines for it and the growth stalled (27 citizens for 40 at minute 20 from the Stone Age)
             float per = (float)nb * 60000.0f / (float)WK_ARMY_MS, metal = (float)(unit_cost(pl, ty, 5) + unit_cost(pl, ty, 6)) * 0.5f;
             for (int r = 2; r < 7; r++) army[r] = (float)unit_cost(pl, ty, r) * per;
             for (int r = 5; r < 7; r++) if (army[r] < metal * per) army[r] = metal * per;
@@ -385,6 +399,7 @@ internal int wk_needs(ee_player *pl, ee_resource_mgr *rm, unsigned idx, struct w
         q->per_cit[r] = pc < 3.0f ? 3.0f : pc > 80.0f ? 80.0f : pc;
         float spend = (float)q->sum_out[r] / (float)q->n, need = spend;
         if (reserve[r] > player_get_stock(pl, r)) need += (float)(reserve[r] - player_get_stock(pl, r)) / 5.0f;
+        if (arms_first && unit_cost(pl, arms_first, r) > player_get_stock(pl, r)) need += (float)(unit_cost(pl, arms_first, r) - player_get_stock(pl, r));   // ARMS FIRST
         if (r == 2 && player_get_stock(pl, r) - reserve[r] > WK_ARMY_BANK) army[r] = 0;
         // THE CITIZENS WANTED (below): without the food of the citizens still to come - nor of those ordered in the window
         // (spent while it grew, it would hold the target up that keeps it growing)

@@ -260,6 +260,11 @@ internal void tv_overrun_look(const struct tv_st *s, unsigned idx, uint32_t now)
                    was ? "over - the savings first again" : "its land is overrun - its soldiers pass the savings", most, at, force);
 }
 internal int tv_overrun(unsigned idx) { return g_tv_over[pslot(idx)].on; }
+// work.c ARMS FIRST: its land overrun now or within the last `within` ms
+internal int tv_overrun_within(unsigned idx, uint32_t now, uint32_t within) {
+    uint32_t t = g_tv_over[pslot(idx)].t;
+    return g_tv_over[pslot(idx)].on || (t && now >= t && now - t < within);
+}
 // an enemy land soldier of pl's that it sees
 internal int tv_foe_unit(ee_player *pl, ee_unit *u, ee_unit_type *td) {
     ee_player *o = unit_get_owner(u);

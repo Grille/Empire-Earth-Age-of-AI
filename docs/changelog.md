@@ -107,6 +107,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Computer players
 
+- **A Barracks in time when attacked early:** a computer player whose land is overrun before it has a production
+  building now puts citizens on what that building lacks at once (wood for a Barracks), and trains soldiers even
+  while its economy is still small. Before, an early army of Bowmen and Horsemen met only towers and armed citizens: the
+  first Barracks often came 20 to 40 minutes into the game.
 - **Fighting back when its land is overrun:** a computer player losing its land kept its gold and iron for the next epoch,
   a hero and warships, and refused nearly every soldier with over 1000 gold in the bank. Now its soldiers come first while the enemies in its
   land outnumber all it has. With no finished Town Center or Capitol left to research an epoch in it no longer saves for
