@@ -107,6 +107,11 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Computer players
 
+- **Soldiers pick their fights:** a computer player's soldiers in a fight now go for the enemy that hurts them most
+  for the time it takes to reach and kill it, instead of the nearest: Macemen and Horsemen at the archers, Spearmen at the
+  horses, everyone at the wounded. They no longer chase archers that step back, nor follow a target into the reach of
+  enemy towers. Against massed Bowmen behind a screen of Horsemen, together with the Barracks in time (below), a
+  computer player lost a quarter fewer units for as many kills.
 - **A Barracks in time when attacked early:** a computer player whose land is overrun before it has a production
   building now puts citizens on what that building lacks at once (wood for a Barracks), and trains soldiers even
   while its economy is still small. Before, an early army of Bowmen and Horsemen met only towers and armed citizens: the

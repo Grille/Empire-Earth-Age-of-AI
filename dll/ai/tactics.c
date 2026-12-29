@@ -1,0 +1,129 @@
+// IN THE FIGHT - which enemy each soldier of an AI goes for, once it is in a fight (while the game's computer player is
+// off). The game's unit behaviour takes the nearest enemy, and the managers only send soldiers somewhere (stations.c's
+// attack-moves). The player 2026-12-28, on his early Bowmen and Horsemen: "the horseman are only there to deven the
+// archers, horses pull back and let the archer handle sperman for example, only stepping in whern something gets close
+// the archers arent strong against" - against that each AI soldier walked into the arrows and met the horses one by
+// one (tests/scenarios/rush_screen.eeai, the scripted opponent dll/test/landop.c). And, of the same opponent: "maybe
+// integrating that offensive tactical skill is worth integrating into the main ai" - so this is the AI's side of it,
+// for its defence and its pushes alike.
+// Every TC_EVERY per AI, each land soldier of its on the map (no siege weapon or ram: they go for buildings) with an
+// enemy land soldier it can hurt within its range + TC_REACH:
+// - THE TARGET: of those within that reach that it sees (attack.c seen_by), on its land, and not under an enemy
+//   defence's cover (cover.c cv_enemy_def) unless it stands under one itself, the one whose damage a second against it
+//   is largest for the time it takes to get there and kill it (stats.c st_shot, the reload; its hit points left) - so
+//   Macemen and Horsemen go for the archers, Spearmen for the horses, everyone for the wounded, and none for what it
+//   can't hurt. One running from it - further off than at the last look and beyond its reach + 1 - counts a third
+//   (Bowmen stepping back from a Maceman are never caught: the next one is).
+// - THE SWITCH: it is sent at that target when it isn't on it already and it is worth TC_SWITCH times its current one
+//   (its attack goal's target; one out of the reach, or under cover, is worth nothing) - no back and forth between
+//   two alike. Claimed at CLP_HOLD for TC_HOLD (claims.c CLW_TACTICS): the managers' moves wait meanwhile, survival
+//   (FALL BACK TO COVER, healing) and repair go first.
+// "# tactics:" a minute per AI: soldiers in a fight, sent at a target - a better one, a runner dropped, one under cover
+// dropped - and what they were sent at by kind (melee at ranged, at cavalry ...). [autotest] v_tactics=0 for the variant
+// players: without it.
+// MEASURED 2026-12-29: against the screen (rush_screen.eeai, game_seed 1-20, at its 9th wave) the AI lost 81 (se 7) for
+// 77 destroyed, without 98 (12) for 75; with work.c ARMS FIRST, seeds 1-40: 70 (4) for 74 against 93 (8) for 74.
+// Between AIs level (h2h late, Continental, 4 AIs, mirrored; B without it): from the Copper Age, 90 min, 24 games,
+// B - A kills -4.1 (se 14.1), losses +2.5 (10.3); from epoch 5, 60 min, 12 games, kills -5.2 (15.2), losses +2.7
+// (12.4) - two AIs sending everything at each other gain little by the choice, a screened army costs it dear. On.
+// Its cost (the log's "its looks took"): on the player's save zz_drip (~280 soldiers a side, minute 150 to 156) 0.33 s
+// of the CPU per AI in 5.5 game minutes - the cover look only for a candidate that would be chosen (else it scanned
+// 12 tiles round every enemy near every soldier).
+#define TC_EVERY 1000u
+#define TC_REACH 5.0f
+#define TC_SWITCH 1.3f
+#define TC_HOLD 3000u
+#define TC_RUNNER 3.0f
+#define TC_MEM 8192   // LIMIT: a hash by serial of the last look's target and distance; a collision only forgets a runner
+internal int g_tac_on = 1, g_v_tac = -1;
+internal struct { uint32_t t, log_t; unsigned fight, sent, better, runner, cover, kinds[3][3]; int64_t cost; } g_tac[PLAYER_SLOTS];   // cost: its looks' time, counter ticks
+internal struct { int uid, tid; float d; } g_tac_mem[TC_MEM];
+// for the log: 0 melee, 1 ranged, 2 cavalry (melee on a horse: armies.c ar_fast)
+internal int tc_kind(ee_unit *u) { return unit_range(u) >= 2.0f ? 1 : ar_fast(unit_get_type_data(u)) ? 2 : 0; }
+// seconds for a to kill t (its damage a shot against t, its reload; t's hit points left); 0: it can't hurt t
+internal float tc_kill_s(ee_unit *a, ee_unit *t) {
+    int sh = st_shot(a, t);
+    return sh > 0 ? (float)unit_get_hp(t) * st_reload_t(unit_get_type_data(a), unit_get_stats(a)) / (float)sh : 0.0f;
+}
+internal float tc_dps(ee_unit *a, ee_unit *t) {
+    int sh = st_shot(a, t);
+    return sh > 0 ? (float)sh / st_reload_t(unit_get_type_data(a), unit_get_stats(a)) : 0.0f;
+}
+// what t is worth to u as a target: t's damage a second against u over the seconds to get there and kill it
+internal float tc_worth(ee_unit *u, ee_unit *t, float d) {
+    float k = tc_kill_s(u, t);
+    if (k <= 0.0f) return 0.0f;
+    float sp = unit_speed(u), walk = d - unit_range(u);
+    float travel = walk > 0.0f && sp > 0.1f ? walk / sp : 0.0f;
+    return (tc_dps(t, u) + 0.1f) / (k + travel);   // + 0.1: one that can't hurt u is still worth killing
+}
+internal int tc_soldier(ee_unit_type *td) {
+    int ty = unit_type_get_id(td);
+    return tv_own_soldier(td) && !is_siege(ty) && !is_ram(ty) && unit_type_get_attack(td) > 0;
+}
+internal void tactics_tick(ee_player *pl, uint32_t now) {
+    unsigned idx = pslot(player_get_index(pl));
+    if (!PV(idx, g_v_tac, g_tac_on)) return;
+    if (now < g_tac[idx].t) memset(&g_tac[idx], 0, sizeof g_tac[idx]);   // a new game
+    if (g_tac[idx].t && now - g_tac[idx].t < TC_EVERY) return;
+    g_tac[idx].t = now ? now : 1;
+    LARGE_INTEGER t0, t1, fq;
+    os_perf_count(&t0);
+    FOR_PLAYER_UNITS(u, pl) {
+        ee_unit_type *td = unit_get_type_data(u);
+        if (!td || !unit_alive(u) || !unit_on_map(u) || !tc_soldier(td)) continue;
+        ivec2 at = unit_get_tile(u);
+        vec3 p = unit_get_pos(u);
+        float reach = unit_range(u) + TC_REACH;
+        int self_cov = -1, sid = unit_get_serial(u);
+        unsigned land = area_id(at, 2);
+        ee_goal *g = unit_get_goal(u);
+        ee_unit *cur = g && goal_is_attack(g) ? goal_get_target(g) : NULL, *best = NULL;
+        float best_w = 0.0f, cur_w = 0.0f;
+        int any = 0;
+        for (struct grid_it it = grid_it_box(at.x, at.y, (int)reach + 1, 1); grid_it_next(&it); ) {
+            ee_unit *e = it.u;
+            if (!tc_soldier(it.td) || !unit_alive(e) || !unit_on_map(e) || !is_enemy(pl, unit_get_owner(e))) continue;
+            vec3 q = unit_get_pos(e);
+            float dx = q.x - p.x, dy = q.y - p.y, d = sqrtf(dx * dx + dy * dy);
+            if (d > reach || !seen_by(e, pl) || area_id(unit_get_tile(e), 2) != land) continue;
+            float w = tc_worth(u, e, d);
+            if (w <= 0.0f) continue;
+            any = 1;
+            if ((e == cur || w > best_w) && cv_enemy_def(pl, unit_get_tile(e))) {   // only for one that counts: a cover look scans 12 tiles
+                if (self_cov < 0) self_cov = cv_enemy_def(pl, at);
+                if (!self_cov) { if (e == cur) g_tac[idx].cover++; continue; }
+            }
+            int slot = unit_get_serial(e) * 31 + sid;
+            slot &= TC_MEM - 1;
+            if (g_tac_mem[slot].uid == sid && g_tac_mem[slot].tid == unit_get_serial(e) && d > g_tac_mem[slot].d + 0.5f && d > unit_range(u) + 1.0f) {
+                w /= TC_RUNNER;   // running from it
+                if (e == cur) g_tac[idx].runner++;
+            }
+            g_tac_mem[slot].uid = sid; g_tac_mem[slot].tid = unit_get_serial(e); g_tac_mem[slot].d = d;
+            if (e == cur) cur_w = w;
+            if (w > best_w) { best_w = w; best = e; }
+        }
+        if (!any) continue;
+        g_tac[idx].fight++;
+        if (!best || best == cur || best_w < cur_w * TC_SWITCH) continue;
+        if (!cl_take(u, CLP_HOLD, CLW_TACTICS, TC_HOLD)) continue;
+        if (!unit_goal(u, goal_attack(u, best), 0, 0x1F40)) continue;
+        g_tac[idx].sent++;
+        if (cur_w > 0.0f) g_tac[idx].better++;
+        g_tac[idx].kinds[tc_kind(u)][tc_kind(best)]++;
+    }
+    os_perf_count(&t1);
+    g_tac[idx].cost += t1.QuadPart - t0.QuadPart;
+    if (g_log && now - g_tac[idx].log_t >= 60000) {
+        g_tac[idx].log_t = now;
+        const unsigned (*k)[3] = g_tac[idx].kinds;
+        os_perf_freq(&fq);
+        log_locked("# tactics: P%u at %.1f min: soldier looks in a fight %u, sent at a target %u (instead of a worse one %u) | dropped: a runner %u, under cover %u | melee at melee/ranged/cavalry %u/%u/%u, ranged at %u/%u/%u, cavalry at %u/%u/%u | its looks took %.0f ms so far\n",
+                   idx, now / 60000.0, g_tac[idx].fight, g_tac[idx].sent, g_tac[idx].better, g_tac[idx].runner, g_tac[idx].cover,
+                   k[0][0], k[0][1], k[0][2], k[1][0], k[1][1], k[1][2], k[2][0], k[2][1], k[2][2], fq.QuadPart ? (double)g_tac[idx].cost * 1000.0 / (double)fq.QuadPart : 0.0);
+    }
+}
+internal void tactics_install(const char *autotest_ini) {
+    if (autotest_ini) g_v_tac = ini_int("autotest", "v_tactics", -1, autotest_ini);
+}

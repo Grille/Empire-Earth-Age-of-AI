@@ -144,6 +144,7 @@ internal void wonders_new_game(void);
 internal void wonder_build_tick(ee_player *pl, uint32_t now);   // wonder_build.c: its own Wonders
 internal void wonder_build_new_game(void);
 internal void stations_tick(ee_player *pl, uint32_t now);   // stations.c: the force by territory
+internal void tactics_tick(ee_player *pl, uint32_t now);   // tactics.c: which enemy each soldier goes for in a fight
 internal void teleporter_tick(ee_player *pl, uint32_t now, int builds);   // teleporter.c: Art of Conquest's Teleporter built and used
 internal void stations_new_game(void);
 internal void news_tick(ee_player *pl, unsigned idx, uint32_t now);   // ai/news.c: what the force and the territories give its lines
@@ -353,6 +354,7 @@ internal void rm_tick(ee_resource_mgr *rm, uint32_t now, int game) {
     if (pl && !is_vanilla(pl) && !game) research_tick(pl, now);   // research.c: nor researches, nor reaches an epoch
     if (pl && !is_vanilla(pl) && !game) wall_posts_tick(pl, pslot(player_get_index(pl)), now);   // wallposts.c: behind its walls, before the stations send them out
     if (pl && !is_vanilla(pl) && !game) stations_tick(pl, now);   // stations.c: the soldiers by territory, in place of the one force
+    if (pl && !is_vanilla(pl) && !game) tactics_tick(pl, now);   // tactics.c: after the stations sent them, the targets in a fight
     if (pl && !is_vanilla(pl) && !game) teleporter_tick(pl, now, builds);   // teleporter.c: after the stations' look, whose marches it takes
     if (pl && !is_vanilla(pl)) news_tick(pl, pslot(player_get_index(pl)), now);   // news.c: its pushes and territories, for its lines
     if (pl && (game || is_vanilla(pl) || builds)) expand_tick(pl, now);
@@ -683,6 +685,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/explore.c"       // exploring what it hasn't explored: the food search, the base scout, the scouts' goals
 #include "ai/founding.c"      // the founding: no town, citizens aboard or on foot - the sea and the lands explored for a place before the town
 #include "ai/stations.c"      // the force by territory: stations by the shares, giving, pushes, scouts
+#include "ai/tactics.c"       // in the fight: which enemy each soldier goes for
 #include "ai/wallposts.c"     // its soldiers behind a wall, those that fire over it by it, while an enemy stands beyond
 #include "ai/crossing.c"      // the crossing: what a transport risks on its way over, and the way it takes
 #include "ai/ferry.c"         // the ferry service: soldiers and citizens to the lands across the water that want them
@@ -1130,6 +1133,7 @@ internal void install(HMODULE self) {
     territories_install(g_autotest ? g_ini : NULL);
     watch_install(g_autotest ? g_ini : NULL);
     stations_install(g_autotest ? g_ini : NULL);
+    tactics_install(g_autotest ? g_ini : NULL);
     airstrike_install(g_autotest ? g_ini : NULL);
     teleporter_install(g_autotest ? g_ini : NULL);
     build_install();
