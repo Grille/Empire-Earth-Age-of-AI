@@ -944,12 +944,19 @@ internal void navy_pick_done(ee_player *pl, unsigned idx, int pick, int asked, c
 #define FARM_EPOCH 2   // farms and granaries come with epoch 2, the Copper Age
 internal int current_epoch(ee_player *pl);
 internal int share_taken(ee_player *pl, int res, int amount, const void *ret);   // treaty.c INCOME SHARES
+// what each player gathered, humans too, before its income shares (test/ecolog.c GATHERERS' TIME)
+internal int g_gathered[PLAYER_SLOTS][7];
+internal void gathered_add(ee_player *pl, int res, int amount, const void *ret) {
+    if (res >= 2 && res < 7 && amount > 0 && stock_add_gathered(ret)) g_gathered[pslot(player_get_index(pl))][res] += amount;
+}
 // a human's stock add (EEPlayer's own; the computer players': hook_add_resource): what it gathered less its income
 // shares
 internal void __thiscall hook_stock_add(ee_player *pl, int res, int amount) {
+    gathered_add(pl, res, amount, __builtin_return_address(0));
     ee_player_stock_add(pl, res, share_taken(pl, res, amount, __builtin_return_address(0)));
 }
 internal void __thiscall hook_add_resource(ee_player *pl, int type, int amount) {
+    gathered_add(pl, type, amount, __builtin_return_address(0));
     amount = share_taken(pl, type, amount, __builtin_return_address(0));   // what it gathered less its income shares
     player_add_resource(pl, type, amount);
     unsigned idx = pslot(player_get_index(pl));

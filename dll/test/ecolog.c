@@ -39,10 +39,12 @@ internal unsigned g_eco_nids[PLAYER_SLOTS], g_eco_cur[PLAYER_SLOTS];
 internal struct eco_spend { unsigned tc, ts, tcF, tsF, tsX; } g_eco_sp[PLAYER_SLOTS];
 internal int g_eco_costs_logged;
 
+internal void gather_new_game(void);   // GATHERERS' TIME, below
 internal void ecolog_new_game(void) {
     memset(g_eco_dead, 0, sizeof g_eco_dead); memset(g_eco_t, 0, sizeof g_eco_t);
     memset(g_eco_ids, 0, sizeof g_eco_ids); memset(g_eco_nids, 0, sizeof g_eco_nids); memset(g_eco_sp, 0, sizeof g_eco_sp);
     g_eco_costs_logged = 0;
+    gather_new_game();
 }
 internal int eco_in(uint32_t *t, uint32_t id, int add) {   // 1 when id is in t (add: put it there)
     for (unsigned k = 0, h = (id * 2654435761u) % ECO_IDS; k < ECO_IDS; k++, h = (h + 1) % ECO_IDS) {
@@ -208,8 +210,156 @@ internal const char *eco_goal(ee_unit *u, int *res) {   // what a citizen does; 
     return "other";
 }
 
+// GATHERERS' TIME: what a citizen brings and where its minute goes, humans and computer players alike ("# gather:" every
+// GT_LOG a line per player and resource). Every GT_LOOK each citizen (and fishing boat) with a gather goal is one of:
+// work (at its resource, standing), out (on its way there again from the drop site), trip (on its way to a site it has
+// not worked at yet: sent there), back (carrying, on its way to the drop site), wait (standing with its goal's waiting
+// flag: no free place - the flag alone says nothing, the game sets it on whoever is over 6 tiles off and has its waiting
+// area to walk to first, 0x610BB6), held (carrying but standing: at the drop site, or stuck). n the gatherers on
+// average, dug a minute of one (its load's growth), rate the same of its working time alone, brought what arrived in the
+// stock a minute of one (the game's own bonus for citizens inside the Settlement, Town Center, Capitol or Granary in it),
+// bonus brought over dug, load the mean load delivered, dist the tiles from the resource to its nearest drop site.
+// "fish" are the fishing boats (their catch arrives as food: brought and bonus are the food line's, both together).
+// "# gather wait:" a line per player and resource with waiting ones: the share of the waiting looks at a site whose
+// places (table value 0x16) its own gatherers fill (full), others' and its own together (shared), with places left
+// (room - the citizen finds no way to them), at a field (field: one place); near those within 2 tiles of the site, far
+// beyond 6; long those waiting for over a minute, and one of them as an example.
+// "# gather sent:" the new sites given in that time: how many, the mean tiles to them, and by where the citizen came from
+// (number / mean tiles): alive (it worked at another site of the same resource that has some left), gone (that one is
+// used up), other (another resource's site), fresh (building, idle, just trained, sent home by its safety ...).
+#define GT_LOOK 500
+#define GT_LOG 300000
+#define GT_MEM 65536   // a hash by serial of the last look: GT_PROBE places tried, the longest unseen one given up
+#define GT_PROBE 16
+internal struct gt_unit { int id, amount, res; uint32_t wait_t, t; int site, worked; ivec2 at; float x, y; } g_gt_mem[GT_MEM];
+internal struct gt_sum { int looks, work, out, trip, sent[4], sent_d[4], back, wait, held, dug, loads, load_sum; float dist; int w_full, w_shared, w_room, w_field, w_near, w_far, w_long, w_n; char ex[96]; } g_gt[PLAYER_SLOTS][7];
+internal int g_gt_got[PLAYER_SLOTS][7];
+internal uint32_t g_gt_t, g_gt_log, g_gt_n;
+internal void gather_new_game(void) {
+    memset(g_gt_mem, 0, sizeof g_gt_mem); memset(g_gt, 0, sizeof g_gt);
+    memcpy(g_gt_got, g_gathered, sizeof g_gt_got);
+    g_gt_t = g_gt_log = g_gt_n = 0;
+}
+internal void gather_write(uint32_t now) {
+    static const char *nm[7] = { "", "fish", "food", "wood", "stone", "gold", "iron" };
+    float min = (float)(now - g_gt_log) / 60000.0f;
+    os_lock_enter(&g_lock);
+    for (int i = 1; i <= PLAYERS_MAX; i++) {
+        ee_player *pl = game_player(i);
+        for (int r = 1; pl && r < 7; r++) {
+            struct gt_sum *s = &g_gt[i][r];
+            int got = g_gathered[i][r] - g_gt_got[i][r];
+            if (!s->looks) continue;
+            float n = (float)s->looks / (float)(g_gt_n ? g_gt_n : 1), k = 100.0f / (float)s->looks, cm = n * min;
+            fprintf(g_log, "# gather: P%d %s at %.1f min: %s n=%.1f dug=%.1f rate=%.1f brought=%.1f bonus=%.2f work=%.0f out=%.0f trip=%.0f back=%.0f "
+                    "wait=%.0f held=%.0f load=%.1f dist=%.1f epoch=%d\n", i, player_is_human(pl) ? "human" : "computer", now / 60000.0, nm[r],
+                    (double)n, (double)((float)s->dug / cm), s->work ? (double)((float)s->dug / (cm * (float)s->work / (float)s->looks)) : 0.0,
+                    (double)((float)got / cm), s->load_sum ? (double)got / (double)s->load_sum : 0.0, (double)(k * (float)s->work),
+                    (double)(k * (float)s->out), (double)(k * (float)s->trip), (double)(k * (float)s->back), (double)(k * (float)s->wait), (double)(k * (float)s->held),
+                    s->loads ? (double)s->load_sum / (double)s->loads : 0.0, (double)(s->dist / (float)s->looks), current_epoch(pl));
+            int sn = s->sent[0] + s->sent[1] + s->sent[2] + s->sent[3], sd = s->sent_d[0] + s->sent_d[1] + s->sent_d[2] + s->sent_d[3];
+            if (sn) {
+                fprintf(g_log, "# gather sent: P%d %s at %.1f min: %s sent=%d tiles=%.1f", i, player_is_human(pl) ? "human" : "computer", now / 60000.0, nm[r], sn, (double)sd / sn);
+                static const char *from[4] = { "alive", "gone", "other", "fresh" };
+                for (int j = 0; j < 4; j++) fprintf(g_log, " %s=%d/%.1f", from[j], s->sent[j], s->sent[j] ? (double)s->sent_d[j] / s->sent[j] : 0.0);
+                fputc('\n', g_log);
+            }
+            if (!s->w_n) continue;
+            float wk = 100.0f / (float)s->w_n;
+            fprintf(g_log, "# gather wait: P%d %s at %.1f min: %s full=%.0f shared=%.0f room=%.0f field=%.0f near=%.0f far=%.0f long=%.0f | %s\n",
+                    i, player_is_human(pl) ? "human" : "computer", now / 60000.0, nm[r], (double)(wk * (float)s->w_full), (double)(wk * (float)s->w_shared),
+                    (double)(wk * (float)s->w_room), (double)(wk * (float)s->w_field), (double)(wk * (float)s->w_near), (double)(wk * (float)s->w_far),
+                    (double)(wk * (float)s->w_long), s->ex);
+        }
+    }
+    os_lock_leave(&g_lock);
+    memset(g_gt, 0, sizeof g_gt); memcpy(g_gt_got, g_gathered, sizeof g_gt_got);
+    g_gt_log = now; g_gt_n = 0;
+}
+internal struct gt_unit *gather_unit(int id) {
+    uint32_t h = (uint32_t)id * 2654435761u >> 16;
+    struct gt_unit *old = NULL;
+    for (uint32_t k = 0; k < GT_PROBE; k++) {
+        struct gt_unit *m = &g_gt_mem[(h + k) % GT_MEM];
+        if (m->id == id) return m;
+        if (!old || m->t < old->t) old = m;
+    }
+    return old;
+}
+internal void gather_look(uint32_t now) {
+    if (g_gt_t && now >= g_gt_t && now - g_gt_t < GT_LOOK) return;
+    if (!g_gt_t || now < g_gt_t) { gather_new_game(); g_gt_log = now; }
+    g_gt_t = now ? now : 1;
+    g_gt_n++;
+    static struct drop d[PLAYER_SLOTS][512];   // its own list: drops_cached would renew the AIs' at other times than they do
+    static int dn[PLAYER_SLOTS];
+    if (g_gt_n % 20 == 1) for (int i = 1; i <= PLAYERS_MAX; i++) dn[i] = game_player(i) ? drop_sites(game_player(i), d[i], 512) : 0;
+    for (struct grid_it it = grid_it_all(1); grid_it_next(&it); ) {
+        ee_unit *u = it.u;
+        int t = unit_type_get_id(it.td), pi = unit_owner_index(u);
+        if (pi < 1 || pi > PLAYERS_MAX || !unit_alive(u) || (!is_citizen_type(t) && !is_fishing_boat(t))) continue;
+        ee_goal *g = unit_get_goal(u);
+        if (!g || !goal_is_gather(g)) continue;
+        int id = unit_get_serial(u), amount = unit_get_amount(u);
+        struct gt_unit *m = gather_unit(id);
+        ee_unit *site = goal_get_site(g);
+        vec3 p = unit_get_pos(u);
+        int res = is_fishing_boat(t) ? 1 : site ? unit_get_resource(site) : m->id == id ? m->res : 0;
+        uint32_t wait_t = 0;
+        int sid = site ? unit_get_serial(site) : m->id == id ? m->site : 0, worked = m->id == id && m->site == sid && m->worked;
+        ivec2 at = site ? unit_get_tile(site) : m->at;
+        if (site && res >= 1 && res < 7 && now - g_gt_log > 2 * GT_LOOK && (m->id != id || m->site != sid)) {   // sent to a site
+            int why = m->id != id || now - m->t > 5000 ? 3 : m->res != res ? 2 : 1, d2 = ivec2_dist2(at, unit_get_tile(u));
+            if (why == 1) {
+                ee_map *map = game_map();
+                ee_unit *old = map ? unit_by_id(m->site) : NULL;
+                if (old && unit_alive(old) && unit_get_amount(old) > 0) why = 0;
+            }
+            g_gt[pi][res].sent[why]++; g_gt[pi][res].sent_d[why] += (int)(sqrtf((float)d2) + 0.5f);
+        }
+        if (res >= 1 && res < 7 && m->id == id && m->res == res) {
+            struct gt_sum *s = &g_gt[pi][res];
+            const eeug_gather *eg = (const eeug_gather *)g;
+            float dx = p.x - m->x, dy = p.y - m->y;
+            int moved = dx * dx + dy * dy > 0.0025f;
+            s->looks++;
+            if (eeug_gather_get_waiting(eg) && !moved) {
+                s->wait++;
+                wait_t = m->wait_t ? m->wait_t : now;
+                if (site) {
+                    int all = (int)site_gatherers(site), own = 0, cap = (int)table_value(0x16), st = unit_type_id(site);
+                    ivec2 sp = unit_get_tile(site), up = unit_get_tile(u);
+                    int d2 = ivec2_dist2(sp, up);
+                    for (struct grid_it b = grid_it_box(sp.x, sp.y, 8, 1); grid_it_next(&b); )   // its own at work there
+                        if (unit_owner_index(b.u) == pi && unit_get_goal(b.u) && goal_is_gather(unit_get_goal(b.u)) && goal_get_site(unit_get_goal(b.u)) == site
+                            && !eeug_gather_get_waiting((const eeug_gather *)unit_get_goal(b.u))) own++;
+                    s->w_n++;
+                    if (is_field_type(st)) s->w_field++;
+                    else if (own >= cap) s->w_full++;
+                    else if (all >= cap) s->w_shared++;
+                    else s->w_room++;
+                    if (d2 <= 4) s->w_near++;
+                    if (d2 > 36) s->w_far++;
+                    if (now - wait_t > 60000) s->w_long++;
+                    if ((s->w_n & 63) == 1) _snprintf(s->ex, sizeof s->ex - 1, "type %d at %d,%d: %d there, %d own; one at %d,%d since %u s", st, sp.x, sp.y, all, own, up.x, up.y, (now - wait_t) / 1000);
+                }
+            }
+            else if (eeug_gather_get_waiting(eg) || eeug_gather_get_gathering(eg)) { if (!moved) { s->work++; worked = 1; } else if (worked) s->out++; else s->trip++; }
+            else if (moved) s->back++;
+            else s->held++;
+            if (amount > m->amount) s->dug += amount - m->amount;
+            else if (amount < m->amount) { s->loads++; s->load_sum += m->amount; }
+            int d2 = 0x7FFFFFFF;
+            for (int k = 0; res > 1 && k < dn[pi]; k++) if (!d[pi][k].food || res == 2) { int q = ivec2_dist2(d[pi][k].p, at); if (q < d2) d2 = q; }
+            if (d2 < 40000) s->dist += sqrtf((float)d2);
+        }
+        *m = (struct gt_unit){ id, amount, res, wait_t, now, sid, worked, at, p.x, p.y };
+    }
+    if (now - g_gt_log >= GT_LOG) gather_write(now);
+}
 internal void ecolog_tick(ee_player *pl, uint32_t now) {
     if (!g_autotest || !g_log || !pl) return;
+    gather_look(now);
     unsigned idx = (unsigned)pidx(pl);
     if (now >= g_eco_t[idx] && now / 60000 == g_eco_t[idx] / 60000 && g_eco_t[idx]) return;
     g_eco_t[idx] = now ? now : 1;
