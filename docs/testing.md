@@ -1028,6 +1028,8 @@ warships to 0.1. The one pilot game that went long on Continental (game_seed 1, 
 in epochs, the population stuck at 150-195 of 300 from minute 100, citizens killed 50-80 every 20 minutes, collapse
 at 260-300 min.
 
+**Where a gatherer's minute goes** (2026-12-29, `dll/test/ecolog.c` GATHERERS' TIME; `scripts/results/gather_time.py first|all <logs>`): every test game logs per player - humans too - and resource what a citizen digs and brings a minute and its time at work, on the way out and back, on the trip to a newly given site, standing without a place ("# gather:", "# gather sent:", "# gather wait:", every 5 minutes; it only reads - 3 games with and without it the same). The player's citizens in 4 of their saves (they keep their work after the load) against the AIs: a citizen digs 7-11 a minute while it works and carries 15 - the 4-16 a minute of the "# needs:" line is what the engine gives, no fault. At gold and iron the player's work 97% of their time, the AIs' 80-90%: the difference is trips to new sites (4-6% in the saves, 11-13% in fresh games of 60 minutes, 12 games; 19-39 tiles each), hardly any wait for a place. The player's gold comes in at 11.9 a minute of a citizen, the AIs' at 9.4 (their epoch 4.5 against 3.8 on average, which gives part of it).
+
 ### The early game against the base AI (docs/economy.md)
 
 2026-10-19: towers first, the bait, the careful militia (`early_towers`, `tower_bait`, `early_militia`: A), the early
