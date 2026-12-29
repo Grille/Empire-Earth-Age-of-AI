@@ -94,6 +94,9 @@ class player
     /// how many minutes its own gathering needs for what it lacks most - of its next epoch's price when that is due, else of
     /// what it plans to buy: 0 when it lacks nothing (or is a human), 1000 when it gathers none of it
     float supply_wait;
+    /// of the citizens its needs want at the mines, the part that has found no place there for some minutes: 0 when every one
+    /// has one (or it is a human), 100% when it has no mine at all
+    float mines_short;
     /// its stock - another's too (the AI's spies): them.gold; a script sets it: p.gold = 500, p.food += 100
     [set]
     int food;
@@ -283,6 +286,14 @@ class player
     /// minutes (20 and 40 after refusals)
     [deed]
     extern bool ask_supplies(player b);
+    /// as a vassal I ask my lord B to let my citizens work one of its mines, one that none of B's works (my line ask_mine): I put a
+    /// Settlement beside it and nothing else, and leave as soon as citizens of B come. A computer player answers at once, by its
+    /// attitude.mining_rights; you get the request on the diplomacy screen and a flare at the mine, with 3 minutes to answer.
+    /// false: B is not my lord, my citizens have places enough at my own mines or I can still settle one, B has no such mine my
+    /// citizens could walk to (a computer player: none to spare), a proposal or a threat between us stands, or I asked lately (5
+    /// minutes after a yes, 10, 20 and 40 after refusals)
+    [deed]
+    extern bool ask_mine(player b);
     /// I offer B an alliance against `against`, at war or at peace with me (my line offer_alliance): a computer player answers
     /// at once, by its peace_will for me and 15% for the common enemy - at peace with `against` itself its attitude.join for
     /// them instead, 0 a no; you get the offer to accept on the diplomacy screen. false: allied already, `against` on my

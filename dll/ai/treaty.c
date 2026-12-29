@@ -67,7 +67,8 @@
 //   a threat's war on it (its alliance left): + its weight (A THREAT'S WEIGHT: how far the AI believes it, by the
 //     threatener's record, times what the war would cost it, by their strengths);
 //   a vassal decides no peace, alliance or war of its own (it asks its lord), fixed teams none at all.
-//   a vassal's request for supplies, of its lord: + its attitude.supplies (ai/supplies.c);
+//   a vassal's request for supplies, of its lord: + its attitude.supplies (ai/supplies.c); the right to work a mine of its
+//     lord's: + the lord's attitude.mining_rights, - 40 while it has none to spare (ai/mining.c);
 //   its annoyance by the proposer's refused offers (ai/haggle.c): less its points.
 // Refused for the score alone, the answer is a hint how far off it was, often with an offer of the AI's own
 // (ai/haggle.c HAGGLING). With [general] diplomacy_numbers it names the tribute that would tip it instead: the
@@ -83,7 +84,7 @@
 // 2 stays free: a tribute each minute for 10 minutes until 2026-12-14 (the player: "the 10 minutes thing is janky
 // anyways"; asked whether it should go off the screen: "yes, remove it") - a save's proposals waiting hold these
 // numbers, one of before reads as it was made (that item: not possible, treaty_check)
-enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_FREE, TI_PEACE_WITH, TI_KINDS };
+enum { TI_NONE, TI_TRIBUTE, TI_PEACE = 3, TI_ALLIANCE, TI_WAR, TI_VASSAL, TI_LEAVE, TI_SHARE, TI_FREE, TI_PEACE_WITH, TI_MINE, TI_KINDS };
 enum { TK_PROPOSAL, TK_GIFT, TK_DECLARATION, TK_THREAT };   // what an offer is (treaty_kind)
 enum { TR_PROPOSE, TR_ASK, TR_ACCEPT, TR_REJECT, TR_OFFER_ACCEPT, TR_OFFER_REJECT };
 struct treaty_item { uint8_t kind, by, res, third; int32_t amount; };   // by: the player who gives it; third: whom it is about (a tribute's: ai/mediate.c WHO PAYS); res 2..6 (food..iron)
@@ -264,6 +265,16 @@ internal float supply_score(const struct treaty *t, int ai);
 internal void supply_sent(const struct treaty *t);
 internal void supply_refused(const struct treaty *t, float points);
 internal void supply_new_game(void);
+internal int mr_asked(const struct treaty *t);   // ai/mining.c MINING RIGHTS: a vassal's request to work a mine of its lord's
+internal int mr_valid(int l, int v, int res, int amount);
+internal float mr_points(const struct treaty_item *it, int ai, int h);
+internal void mr_grant(int l, int v, int res, int amount);
+internal void mr_refused(const struct treaty *t, float points);
+internal void mining_new_game(void);
+internal int mr_open(unsigned v, ivec2 p);   // ... v's citizens may work its lord's mine at p now (work.c, build.c)
+internal int mr_shut(unsigned v, ivec2 p);   // ... no longer
+internal int mr_lent(unsigned l, ivec2 p);   // ... l has lent the mine at p to a vassal
+internal int mr_ground(unsigned v, ivec2 p, int open);   // ... the ground of v's Settlement by such a mine (build.c, territories.c, garrison.c)
 internal float haggle_weight(const struct treaty *t, int ai, float s);   // ai/haggle.c HAGGLING: the annoyance's part
 internal void haggle_refused(const struct treaty *t);
 internal void haggle_hint(const struct treaty *t, float s, char *out, int cap);
@@ -302,6 +313,7 @@ internal void treaty_item_text(const struct treaty_item *it, char *out, int cap)
     case TI_LEAVE: snprintf(out, (size_t)cap, "%s %s", word("ds_ti_leave_with"), px ? player_name(px) : "?"); break;
     case TI_SHARE: snprintf(out, (size_t)cap, "%s %d%%", word("ds_ti_share"), (int)it->amount); break;
     case TI_FREE: snprintf(out, (size_t)cap, "%s", word("ds_ti_free")); break;
+    case TI_MINE: snprintf(out, (size_t)cap, "%s (%s)", word("ds_ti_mine"), word(k_tr_res[it->res & 7])); break;
     default: snprintf(out, (size_t)cap, "?"); break;
     }
 }
@@ -451,6 +463,9 @@ internal const char *treaty_check(const struct treaty *t) {
             for (int q = 0; q < i; q++) if (t->item[q].kind == TI_PEACE_WITH) return "ds_tr_r_one_peace";
             break;
         }
+        case TI_MINE:   // by's mine (amount: its tile), worked by its vassal, the other side (ai/mining.c)
+            if (it->third || !mr_valid(by, other, it->res, it->amount)) return "ds_tr_r_mine";
+            break;
         default: return "ds_tr_r_empty";
         }
     }
@@ -686,6 +701,7 @@ internal float treaty_score(const struct treaty *t, int ai, const char **hard) {
             break;
         case TI_SHARE: s += share_score(ai, it->by, it->by == t->from ? t->to : t->from, it->amount); break;
         case TI_FREE: s += freedom_score(t, ai, tr_frees(t)); break;
+        case TI_MINE: s += mr_points(it, ai, h); break;
         case TI_LEAVE: {   // an alliance left: as a war on a third, milder (no fighting)
             int x = it->third, rx = relation_of(ai, x);
             float op = g_opinion[ai][x];
@@ -797,6 +813,7 @@ internal void treaty_carry_out(const struct treaty *t) {
             if (mod_ai(other)) lc_deal(other, it->by, it->res);   // (a claim on a mine of theirs rests: ai/landclaim.c)
             break;
         case TI_SHARE: share_set(it->by, other, it->amount); os_atomic_inc(&g_tr_pend_seq); break;
+        case TI_MINE: mr_grant(it->by, other, it->res, it->amount); break;
         case TI_FREE: {   // A VASSAL'S FREEDOM: allied on, as equals
             int paid = 0, share = g_tr_share.pct[other][it->by];
             for (int q = 0; q < t->n; q++) {
@@ -1042,7 +1059,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
     g_tr_pend[h][p].at = 0;
     haggle_off(h, p);
     os_atomic_inc(&g_tr_pend_seq);
-    int supplies = supply_asked(&pend);
+    int supplies = supply_asked(&pend), rights = mr_asked(&pend);
     if (mod_ai(p) && !counter && !supplies && tr_only_tributes(&pend)) trade_answered(p, h, t->op != TR_REJECT);
     treaty_text(&pend, what, sizeof what);
     char ev[900];
@@ -1063,6 +1080,9 @@ internal void treaty_answer_seen(const struct treaty *t) {
         } else if (mod_ai(p) && !counter && supplies) {
             supply_refused(&pend, -5);
             persona_say(pp, L_THEY_REFUSE_SUPPLIES, ph, NULL);
+        } else if (mod_ai(p) && !counter && rights) {
+            mr_refused(&pend, -3);
+            persona_say(pp, L_THEY_REFUSE_MINE, ph, NULL);
         } else if (mod_ai(p) && !counter && !tr_only_tributes(&pend) && !mediate_sold(&pend, h)) op_event(OP_REFUSED, p, h, -3, 0);   // (a trade refused costs nothing: ai/trade.c)
         if (g_log) fprintf(g_log, "# treaty: P%d rejects P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
         return;
@@ -1084,6 +1104,7 @@ internal void treaty_answer_seen(const struct treaty *t) {
     tr_answer(p, h, line, 1, 0);
     if (mod_ai(p) && tr_frees(&pend) == p) persona_say(pp, L_THEY_GRANT_FREEDOM, ph, NULL);
     if (supplies) supply_sent(&pend);   // (its thanks)
+    if (mod_ai(p) && rights) persona_say(pp, L_THEY_GRANT_MINE, ph, NULL);
     if (g_log) fprintf(g_log, "# treaty: P%d accepts P%d's at %.1f min: %s\n", h, p, now / 60000.0, what);
 }
 
@@ -1652,6 +1673,7 @@ internal void treaty_new_game(void) {
     memset(&g_tr_share, 0, sizeof g_tr_share);
     trade_new_game();
     supply_new_game();
+    mining_new_game();
     haggle_new_game();
     mediate_new_game();
     os_atomic_inc(&g_tr_game);

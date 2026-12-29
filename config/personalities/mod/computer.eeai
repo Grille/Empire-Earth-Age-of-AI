@@ -233,6 +233,10 @@ attitude = {
     // a quarter ... A vassal in a
     // later epoch gathers and fights more for me, and one I like I help further - both the less the greedier I am
     supplies => me.dislikes(them) ? 0 : (25% + max(0, me.opinion(them))) * (150% - greed),
+    // mining_rights: a vassal of mine (them) without places enough at mines of its own asks to work one of mine that nobody
+    // works - what that is worth to me, in points: above 0 I allow it. What it mines makes a stronger vassal and a bigger share
+    // for me, so only one I dislike gets a no; while I have no places to spare myself it is a no whatever this says
+    mining_rights => me.dislikes(them) ? 0 : (50% + max(0, me.opinion(them))) * (150% - greed),
     // mediate: they ask me to make peace with someone I am at war with - added to my peace_score for that enemy, in
     // points: a quarter of what I think of them. What they pay or threaten with it comes on top, and it is peace only
     // when that enemy agrees too
@@ -701,6 +705,31 @@ lines = {
         "We need it ourselves, {them}. You will have to wait.",
         "Not now, {them}. Our own stores come first.",
     ],
+    // ... and to work a mine on its land that nobody works: asked, granted, refused; then as the lord; and once the lord's own citizens come
+    ask_mine => [
+        "There is a mine on your land that nobody works, {them}. Let our people work it. When you need it, they leave.",
+        "You are our lord, {them}, and we have no mine left. May we work one of yours that lies idle?",
+    ],
+    they_grant_mine => [
+        "We thank you, {them}. Our people leave the mine when yours come.",
+        "Our people are on their way, {them}. This will not be forgotten.",
+    ],
+    they_refuse_mine => [
+        "So it lies idle, and we stay poor, {them}.",
+        "It is your mine, {them}. But we will remember the answer.",
+    ],
+    grant_mine => [
+        "Work it, {them}. When our people come, yours leave.",
+        "You may, {them}, as long as we don't need it ourselves.",
+    ],
+    refuse_mine => [
+        "We need our mines ourselves, {them}.",
+        "No, {them}. That mine stays ours alone.",
+    ],
+    leave_mine => [
+        "Your people have come to the mine, {them}. Ours leave it.",
+        "The mine is yours, {them}. We have called our people back.",
+    ],
     all_submitted => "Every player has submitted to you, {them}.",
     other_victory => lord == them ? [
         "Victory to our lord, {them}.",
@@ -731,7 +760,7 @@ by_attitude() {
             me.demand_freedom(lord, threat, chance(min(100%, me.attitude(lord, attitude.bluff))))
         } else if would_rebel(lord) {
             if me.opinion(lord) < -50% || !me.demand_freedom(lord, true) { me.declare_war(lord) }
-        } else if would_ask_supplies() {
+        } else if !(would_ask_mine() && me.ask_mine(lord)) && would_ask_supplies() {   // (a mine first: it lasts)
             me.ask_supplies(lord)
         }
         return
@@ -994,6 +1023,10 @@ would_ask_freedom(l) => ((me.vassal_minutes ?? 0) >= 10 && me.strength >= (150% 
 // what I lack takes my own mines too long, and nobody trades me for it: my chance a minute to ask my lord is that wait in
 // percent (20 minutes: 20%), less the prouder I am
 would_ask_supplies() => within_a_minute(me.supply_wait * 1% * (150% - pride))
+
+// some of my citizens find no place at a mine of mine: my chance a minute to ask my lord for the right to work one of its is half the part of
+// them - half when I have no mine at all -, less the prouder I am
+would_ask_mine() => within_a_minute(me.mines_short * 50% * (150% - pride))
 
 // attitude.rebel: my lord of 10 minutes, once I and those at war with it are strong enough together against its side -
 // as strong, and more so the more loyal and the less proud I am. Only those I could ally with count (ally_score as

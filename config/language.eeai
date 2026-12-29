@@ -2872,6 +2872,36 @@ ds_supplies_unanswered = {
     pl = "Prośba o zaopatrzenie pozostała bez odpowiedzi.",
     ru = "Просьба о припасах осталась без ответа.",
 }
+ds_ti_mine = {
+    en = "The right to work a mine",
+    de = "Das Recht, eine Mine zu nutzen",
+    fr = "Le droit d'exploiter une mine",
+    es = "El derecho a explotar una mina",
+    it = "Il diritto di sfruttare una miniera",
+    pt_br = "O direito de explorar uma mina",
+    pl = "Prawo do korzystania z kopalni",
+    ru = "Право на разработку рудника",
+}
+ds_tr_r_mine = {
+    en = "this mine can no longer be lent",
+    de = "diese Mine kann nicht mehr überlassen werden",
+    fr = "cette mine ne peut plus être prêtée",
+    es = "esta mina ya no se puede ceder",
+    it = "questa miniera non può più essere concessa",
+    pt_br = "esta mina já não pode ser cedida",
+    pl = "tej kopalni nie można już użyczyć",
+    ru = "этот рудник больше нельзя предоставить",
+}
+ds_mine_unanswered = {
+    en = "The request for a mine went unanswered.",
+    de = "Die Bitte um eine Mine blieb unbeantwortet.",
+    fr = "La demande d'une mine est restée sans réponse.",
+    es = "La petición de una mina quedó sin respuesta.",
+    it = "La richiesta di una miniera è rimasta senza risposta.",
+    pt_br = "O pedido de uma mina ficou sem resposta.",
+    pl = "Prośba o kopalnię pozostała bez odpowiedzi.",
+    ru = "Просьба о руднике осталась без ответа.",
+}
 ds_threat_unanswered = {
     en = "The threat went unanswered: refused.",
     de = "Die Drohung blieb unbeantwortet: abgelehnt.",

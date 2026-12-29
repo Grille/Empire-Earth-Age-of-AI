@@ -267,6 +267,30 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "No! That's MINE, {them}! Get your own!",
         "Ha! I need that myself, {them}! Every bit of it!",
     ],
+    ask_mine => [
+        "Hey, {them}! There's a mine of yours and NOBODY's in it! Can I? Can I?",
+        "You're not even using it, {them}! Let me dig there! Come on!",
+    ],
+    they_grant_mine => [
+        "YES! You're the best, {them}! Off we go!",
+        "Ha! Knew it! Thanks, {them}!",
+    ],
+    they_refuse_mine => [
+        "But you're not even USING it, {them}! That's so mean!",
+        "Fine! Then nobody has anything from it! Well done, {them}!",
+    ],
+    grant_mine => [
+        "All right, dig, {them}! But when I come, you're out!",
+        "Go on then, {them}! There's plenty in there!",
+    ],
+    refuse_mine => [
+        "Hands off my mine, {them}!",
+        "No, {them}! I need that! ALL of it!",
+    ],
+    leave_mine => [
+        "All right, all right, {them}! We're going!",
+        "Your lot's here, {them}? Fine, it's your mine! We're off!",
+    ],
     ask_freedom => [
         "Hey, {them}! I'm bigger than you now! Let me go and we're still mates, all right? Equals!",
         "I've thumped everybody you pointed at, {them}! Now let me off the leash! We stay friends, promise!",

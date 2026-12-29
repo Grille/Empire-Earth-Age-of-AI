@@ -50,7 +50,7 @@
 internal const float WK_SHARE[7] = { 0, 0, 0.36f, 0.30f, 0.06f, 0.14f, 0.14f };   // food, wood, stone, gold, iron
 #define WK_PATCH 6   // citizens at a food patch (a bush)
 #define WK_PATCH_BANK 600
-struct wk_cit { ee_unit *u; ee_unit *site; uint8_t res; short home, hk; };   // res 0: idle; home: its territory, hk: its entry in wk_st.home
+struct wk_cit { ee_unit *u; ee_unit *site; uint8_t res, off; short home, hk; };   // res 0: idle; off: at a mine it may no longer work (ai/mining.c); home: its territory, hk: its entry in wk_st.home
 struct wk_home { ee_unit *u; int id; short ter; };
 struct wk_site { ee_unit *u; uint16_t terr; uint8_t res, n, cost, cap; };   // n: its citizens there or on their way; cost: its territory's (wk_cost); cap: the food sites' places (a bush 3, a field 1)
 internal struct wk_st {
@@ -232,7 +232,14 @@ internal int wk_cost(struct tv_st *s, unsigned r) {
 }
 internal int wk_workable(unsigned idx, ivec2 p) { return wk_cost(&g_tv[pslot(idx)], ter_near(p.x, p.y)) > 0; }   // garrison.c: a place its citizens may go to
 // a site at p: its territory's wk_cost, 0 by an ally's town building (territories.c AN ALLY'S MINES)
-internal int wk_site_cost(struct tv_st *s, unsigned idx, ivec2 p) { return tv_ally_site(idx, p) ? 0 : wk_cost(s, ter_near(p.x, p.y)); }
+// - but a mine its lord lets it work (ai/mining.c) as one beside its land, while the lord's citizens aren't there; and 0 by one it lent itself
+internal int wk_site_cost(struct tv_st *s, unsigned idx, ivec2 p) {
+    if (mr_open(idx, p)) return 3;
+    return tv_ally_site(idx, p) || mr_shut(idx, p) || mr_lent(idx, p) ? 0 : wk_cost(s, ter_near(p.x, p.y));
+}
+internal void mr_look(ee_player *pl, int v, uint32_t now);   // ai/mining.c
+internal int mr_home(struct tv_st *s, ivec2 p);
+internal void mr_leave(unsigned v, ee_unit *u);
 internal int wk_beside(ivec2 a, ivec2 b) {   // garrison.c: the same territory, or two side by side
     unsigned ra = ter_near(a.x, a.y), rb = ter_near(b.x, b.y);
     if (ra == rb) return ra != TER_NONE;
@@ -956,6 +963,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
     ee_map *map = game_map();
     int size = map ? (int)map_get_size(map) : 0;
     if (!size) return;
+    mr_look(pl, (int)idx, now);
     memset(w->have, 0, sizeof w->have); memset(w->places, 0, sizeof w->places);
     w->idle = w->busy = 0;
     unsigned cap = table_value(0x16);
@@ -967,6 +975,11 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         unsigned tr = ter_near(x, y);
         int c = wk_site_cost(s, idx, iv2(x, y));
         ee_unit *u = c ? wk_tile_site(map, size, x, y, r) : NULL;
+        if (u && r >= 4 && mr_open(idx, iv2(x, y))) {   // its lord's mine: worked by the citizens of its own land nearest to it
+            int h = mr_home(s, iv2(x, y));
+            if (h < 0) continue;
+            tr = (unsigned)h;
+        }
         // nor one citizens_safety would send them back from (raiders seen or remembered there, its citizens hurt there,
         // enemy towers on the way from its drop site): sent there, sent back, sent there again
         if (!u || !explored_by(u, pl) || wk_danger(idx, iv2(x, y)) || site_danger_res(pl, u, r == 2, r)) continue;
@@ -1028,13 +1041,15 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         int r = field ? 2 : site && unit_get_amount(site) > 0 ? unit_get_resource(site) : 0;
         if (r < 2 || r > 6) { r = 0; site = NULL; }
         if (r == 2 && wk_crowd(site)) { r = 0; site = NULL; w->crowd++; }   // A CROWD ON ONE ANIMAL: one beyond its places is idle
+        int off = r >= 4 && site && mr_shut(idx, unit_get_tile(site));   // its lord's citizens are there, or the right is over
+        if (off) { r = 0; site = NULL; }
         if (site && wk_danger(idx, unit_get_tile(site))) { r = 0; site = NULL; w->pulled++; }   // its site under an enemy tower it has seen: to another
         // A BUSH THE SAME (sites.c): one beyond a bush's WK_PATCH is idle - a crowd the other searches made before they
         // counted those walking (8 on one patch in the player's game, 2026-11-29) goes off again
         for (int k = 0; r == 2 && site && k < nb; k++)
             if (bush[k].u == site) { if (bush[k].cap > 1 && bush[k].n >= bush[k].cap) { r = 0; site = NULL; w->crowd_bush++; } break; }
         if (!list_room(cit, nc + 1)) { w->busy++; continue; }
-        cit[nc].u = u; cit[nc].site = site; cit[nc].home = (short)home; cit[nc].hk = (short)hk; cit[nc++].res = (uint8_t)r;
+        cit[nc].u = u; cit[nc].site = site; cit[nc].home = (short)home; cit[nc].hk = (short)hk; cit[nc].off = (uint8_t)off; cit[nc++].res = (uint8_t)r;
         if (r) w->have[r]++; else w->idle++;
         for (int k = 0; r >= 4 && k < nm; k++) if (mine[k].u == site) { if (mine[k].n < 255) mine[k].n++; break; }
         for (int k = 0; r == 2 && k < nb; k++) if (bush[k].u == site) { if (bush[k].n < 255) bush[k].n++; break; }
@@ -1237,6 +1252,7 @@ internal void work_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                 done = 1;
             }
         }
+    for (int i = 0; i < nc; i++) if (cit[i].off && !cit[i].res) mr_leave(idx, cit[i].u);   // no other work: home
     {   // THE FERRY SERVICE: by land
         typeof(&g_wkl[0]) L = &g_wkl[idx];
         int most[WK_LANDS] = { 0 };

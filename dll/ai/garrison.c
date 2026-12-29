@@ -303,7 +303,7 @@ internal void garrison_tick(ee_player *pl, uint32_t now) {
         // the game's computer player off: only where the citizens work (work.c wk_cost: a territory it holds or one
         // beside it, quiet, no enemy building) - the fullest Settlement was any, one under an enemy's towers too, and
         // it sent five after five (139 times in the player's game of 2026-11-15)
-        if (!GAME_AI(idx) && !wk_workable(idx, unit_get_tile(u))) continue;
+        if (!GAME_AI(idx) && (!wk_workable(idx, unit_get_tile(u)) || mr_ground(idx, unit_get_tile(u), 0))) continue;   // (nor a Town Center made on its lord's ground: ai/mining.c)
         if (!best || (off ? score > best_score : (kind == 1) > (best_kind == 1) || ((kind == 1) == (best_kind == 1) && score > best_score))) { best = u; best_score = score; best_kind = kind; }
     }
     int gran = 0;

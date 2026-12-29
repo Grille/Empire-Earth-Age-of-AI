@@ -89,6 +89,13 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 - **For personalities:** `me.ask_supplies(lord)`, `me.supply_wait` (the minutes my own mines need for what I lack),
   `attitude.supplies` (what a vassal's request is worth to me as its lord), the rule `would_ask_supplies()`, the lines `ask_supplies`,
   `they_refuse_supplies`, `send_supplies` and `refuse_supplies`.
+- **Vassals ask to work your mines:** a computer player that became your vassal and has no mine left asks for one of yours
+  that none of your citizens works. You get the request on the diplomacy screen, a flare shows the mine, and you have 3
+  minutes to answer. If you allow it, it puts one Settlement beside that mine and nothing else on your land. Send citizens of
+  your own there and its people leave at once; if yours stay for a few minutes, it takes its Settlement down as well.
+  Computer players as lords lend a mine when they have places to spare and don't dislike their vassal.
+- **For personalities:** `me.ask_mine(lord)`, `me.mines_short`, `attitude.mining_rights`, the rule `would_ask_mine()`, the lines
+  `ask_mine`, `they_grant_mine`, `they_refuse_mine`, `leave_mine`, and the lord's `grant_mine` and `refuse_mine`.
 - **For personalities:** `me.unprotected` (how badly a vassal's lord protects it), `attitude.forgo_share` and
   `attitude.surrender_share`.
 - **For personalities:** the relation `me.hemmed_by(p)` (the share of the land round its own that p holds), the values

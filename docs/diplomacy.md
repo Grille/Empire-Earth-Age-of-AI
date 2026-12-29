@@ -80,6 +80,12 @@ peace or alliances. With the mod:
   leave you with less of it than it has. An AI lord promises what it can spare and pays it by and by, from a quarter of what
   it gathers: more to a vassal it likes, less the greedier it
   is. Supplies earn the vassal's goodwill; refused, it thinks less of its lord and waits longer before it asks again.
+- **A vassal asks for a mine:** a vassal whose citizens find no place at mines of its own asks its lord for the right to work
+  one of the lord's, one nobody works - one mine a request. You get it on the diplomacy screen, with a flare at the
+  mine and 3 minutes to answer. With your leave it sends its citizens and puts a Settlement beside the mine, no tower and
+  nothing else. As soon as you send a citizen to the mine its own leave; a minute after the last of yours is gone they come
+  back, and once yours have been there for 3 minutes the right is over and its Settlement is taken down. An AI lord agrees
+  while it has places at its mines to spare and doesn't dislike the vassal, and ends it when it is short of places itself.
 - **Peace between others:** the diplomacy screen's "Peace with" asks a player for peace with someone it is at war with, who
   isn't part of the deal. An AI weighs it as a peace that enemy offers itself, and adds a quarter of its opinion of you
   (`attitude.mediate`); a tribute or a threat in the same offer comes on top. The enemy has to agree too and is asked at

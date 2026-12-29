@@ -109,6 +109,7 @@ internal void x_member(const struct xctx *c, void *px, const struct xmember *m, 
     else if (!strcmp(n, "vassal_minutes")) { if (!x_lord(px)) return; r = (double)((game_time() - g_lord_since[x]) / 60000u); }
     else if (!strcmp(n, "unprotected")) r = unprotected(x);   // ai/vassals.c SERVED WELL OR ILL
     else if (!strcmp(n, "supply_wait")) r = supply_wait(x);   // ai/supplies.c
+    else if (!strcmp(n, "mines_short")) r = mines_short(x);   // ai/mining.c
     else if (!strcmp(n, "rank")) { r = 1; for (int j = 1; j < nplayers(); j++) r += j != x && x_alive(j) && g_ws.power[j] > g_ws.power[x]; }
     else if (!strcmp(n, "alive")) r = !is_out(px);
     else if (!strcmp(n, "unit_limit")) r = game_unit_limit(px);
@@ -482,7 +483,7 @@ internal void x_deed(struct xctx *c, void *pa, const char *name, const struct xv
         if (!pv) { x_host_fail(c, "warn_of(%.40s, ...): of whose army - a player", xtext_of(&a[0])); return; }
         vs = pidx(pv);
     }
-    int what = ask ? (more ? DEED_SELL_PEACE : DEED_ASK_PEACE) : warn ? DEED_WARN : !strcmp(name, "ask_supplies") ? DEED_SUPPLIES : !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE : !strcmp(name, "scheme") ? DEED_SCHEME
+    int what = ask ? (more ? DEED_SELL_PEACE : DEED_ASK_PEACE) : warn ? DEED_WARN : !strcmp(name, "ask_supplies") ? DEED_SUPPLIES : !strcmp(name, "ask_mine") ? DEED_MINE : !strcmp(name, "declare_war") ? DEED_WAR : !strcmp(name, "leave_alliance") ? DEED_LEAVE : !strcmp(name, "scheme") ? DEED_SCHEME
              : !strcmp(name, "offer_alliance") ? DEED_ALLY : !strcmp(name, "demand_vassalage") ? DEED_DEMAND
              : !strcmp(name, "offer_peace") ? DEED_PEACE : !strcmp(name, "offer_protection") ? DEED_PROTECT
              : strcmp(name, "demand_freedom") ? (more ? DEED_BLUFF : DEED_THREAT)

@@ -294,6 +294,30 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "The {treasury} is closed, {them}. Ask again when business is better.",
         "I see your need, {them}, but I don't see my profit. No.",
     ],
+    ask_mine => [
+        "You have a mine nobody works, {them}. That is dead {prehistoric ? "stock" : "capital"}. Let me work it, and your share of my income grows.",
+        "A proposal, {them}: your idle mine, my hands. It costs you nothing.",
+    ],
+    they_grant_mine => [
+        "A pleasure doing business, {them}. My people start at once.",
+        "Agreed, {them}. You will see it in your share.",
+    ],
+    they_refuse_mine => [
+        "You would sooner earn nothing than let me earn, {them}? Curious business.",
+        "A mine that nobody works, and a no. I don't understand your books, {them}.",
+    ],
+    grant_mine => [
+        "Work it, {them}, better than leaving it idle. I take it back when I need it.",
+        "Granted, {them}. I expect it to show in my share.",
+    ],
+    refuse_mine => [
+        "I need every place at my mines myself, {them}. No.",
+        "Not for lease, {them}.",
+    ],
+    leave_mine => [
+        "I see you want your mine back, {them}. My people are packing up.",
+        "Your people, your mine, {them}. We have closed up there.",
+    ],
     ask_freedom => [
         "Our {contract} has served us both, {them}, but I have outgrown the terms. Let us renegotiate: no lord, no vassal - partners.",
         "I propose a {prehistoric ? "new bargain" : "management buyout"}, {them}: my freedom, and you keep me as a partner. Good for {prehistoric ? "us both" : "both books"}.",

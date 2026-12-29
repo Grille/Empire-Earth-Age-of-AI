@@ -1700,6 +1700,7 @@ internal void sf_corner(const struct sfort *f, int k, int *x, int *y) {   // 0 (
     *x = f->x + (k == 1 || k == 2 ? SF_R : -SF_R);
     *y = f->y + (k >= 2 ? SF_R : -SF_R);
 }
+internal int mr_ground(unsigned v, ivec2 p, int open);   // mining.c
 internal int sf_pick(ee_player *pl, unsigned idx, uint32_t now) {   // a new fort's mine: 1 found
     void *cm = player_get_civ_mgr(pl);
     ee_resource_mgr *rm = cm ? civ_mgr_get_resource_mgr(cm) : NULL;
@@ -1723,7 +1724,7 @@ internal int sf_pick(ee_player *pl, unsigned idx, uint32_t now) {   // a new for
     }
     int best = -1, bscore = 0, bx = 0, by = 0, bsea = 0, bhurt = 0;
     for (int j = 0; j < nc; j++) {
-        if (c[j].n < SF_MIN) continue;
+        if (c[j].n < SF_MIN || mr_ground(idx, unit_get_tile(c[j].s), 0)) continue;   // (its lord's, worked by its leave: ai/mining.c)
         ee_unit_type *td = unit_get_type_data(c[j].s);
         int sz = td ? unit_type_get_size(td) : 0, x = unit_get_x(c[j].s) + (sz > 1 && sz < 8 ? sz / 2 : 0), y = unit_get_y(c[j].s) + (sz > 1 && sz < 8 ? sz / 2 : 0);
         int taken = ring_holds(idx, x, y);   // ONE PLAN: a ring holds it in

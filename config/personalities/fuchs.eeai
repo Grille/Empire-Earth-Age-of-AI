@@ -342,6 +342,30 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "Oh, {them}, I would love to. But then what would be left for me?",
         "Poor {them}. Not today. But do ask so prettily again.",
     ],
+    ask_mine => [
+        "{cap(dear)} {them}, that mine of yours looks so lonely. Might my people keep it company?",
+        "You are not using that mine, {them}, are you? It would be such a kindness to lend it to me.",
+    ],
+    they_grant_mine => [
+        "Oh, {them}, you are an angel. You will hardly notice us.",
+        "I knew I could count on you, {them}. We shall be as quiet as mice.",
+    ],
+    they_refuse_mine => [
+        "It just lies there, {them}. But if you would sooner look at it than share it ...",
+        "What a pity, {them}. And I had asked so nicely.",
+    ],
+    grant_mine => [
+        "Of course, {them}. Just run along when my own people come, won't you?",
+        "For you, {them}, I can spare it. For now.",
+    ],
+    refuse_mine => [
+        "Oh, not that one, {them}. I am rather fond of it.",
+        "I would, {them}, truly. But my own people would be so jealous.",
+    ],
+    leave_mine => [
+        "Oh, you are here yourself, {them}! We were just leaving.",
+        "All yours, {them}. We have left it tidy.",
+    ],
     ask_freedom => [
         "{cap(dear)} {them}, we have rather outgrown this arrangement, haven't we? Set me free, and I stay at your side - because I want to.",
         "You have been such a charming lord, {them}. You would make an even more charming ally. Let me go, and see.",

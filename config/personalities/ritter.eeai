@@ -283,6 +283,30 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "My own people need it now, {them}. I say so with regret.",
         "I cannot give what I do not have to spare, {them}. Bear it as I must.",
     ],
+    ask_mine => [
+        "{them}, there is a mine on your land that nobody works. I ask your leave to send my people there. When you need it, they go.",
+        "I would not dig on my {liege}'s ground without asking, {them}. Will you allow it?",
+    ],
+    they_grant_mine => [
+        "I thank you, {them}. My people will leave it the hour you need it.",
+        "You are a just {liege}, {them}. I will not forget it.",
+    ],
+    they_refuse_mine => [
+        "It is your ground and your word, {them}. I had hoped for another.",
+        "Then my people stay away from it, {them}, as you wish.",
+    ],
+    grant_mine => [
+        "You asked as a faithful vassal should, {them}. Work it, until I need it myself.",
+        "Send your people, {them}. They have my word that no one harms them there.",
+    ],
+    refuse_mine => [
+        "My own people depend on that mine, {them}. I must refuse.",
+        "I cannot allow it, {them}. I say so openly.",
+    ],
+    leave_mine => [
+        "Your people have come to the mine, {them}. Mine leave it, as I promised.",
+        "I keep my word, {them}: the mine is yours again.",
+    ],
     ask_freedom => [
         "I have kept my oath to you in every hour, {them}. My house has grown strong in it. I ask you in honour: release me, and take my hand as an ally's.",
         "My lord {them}, I swore, and I served. Release me from my vow, and I swear you friendship freely.",

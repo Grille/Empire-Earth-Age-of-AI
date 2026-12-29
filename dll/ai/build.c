@@ -706,7 +706,7 @@ internal int bd_spot_on(ee_player *pl, unsigned idx, int type, ivec2 p, int r0, 
             for (int ay = -r; ay <= r; ay++) {
                 ivec2 q = iv2(p.x + ax, p.y + ay);
                 if ((abs(ax) != r && abs(ay) != r) || (land && area_id(q, 2) != land) || !can_place_open(pl, type, q) || tv_unsafe(idx, q.x, q.y) || wk_danger(idx, q)) continue;
-                if (tv_ally_site(idx, q)) continue;   // territories.c AN ALLY'S MINES: not by an ally's town (an AI's farms 3 tiles from the ally's Capitol, a Settlement 7 off)
+                if (tv_ally_site(idx, q) && !(type == UT(B_SETTLEMENT) && mr_ground(idx, q, 1))) continue;   // territories.c AN ALLY'S MINES (but by a mine its lord lets it work: ai/mining.c): not by an ally's town (an AI's farms 3 tiles from the ally's Capitol, a Settlement 7 off)
                 if (tv_neighbours_at(idx, q)) continue;   // ... A NEIGHBOUR'S GROUND: not on a neighbour's at peace
                 if (is_tower_type(type) && tower_crowds(pl, q.x, q.y)) continue;   // defence.c ONE RING AN AREA: towers apart
                 if (!is_field_type(type) && bd_overlaps(pl, type, q)) continue;   // A FOUNDATION UNDER A BUILDING: none laid there
@@ -1046,7 +1046,7 @@ internal void bd_repairs(ee_player *pl, unsigned idx, const struct tv_st *s, uin
                         if ((abs(ax) == r || abs(ay) == r) && area_id(q, 2) && t != TER_NONE && !g_ter.t[t].water) { p = q; got = 1; }
                     }
         }
-        if (raiders_known(pl, p, 8) || wk_danger(idx, p) || !wk_cost((struct tv_st *)s, ter_near(p.x, p.y))) { z->danger++; continue; }
+        if (raiders_known(pl, p, 8) || wk_danger(idx, p) || (!wk_cost((struct tv_st *)s, ter_near(p.x, p.y)) && !mr_ground(idx, p, 1))) { z->danger++; continue; }
         int id = unit_get_serial(u), slot = (int)((unsigned)id % BD_REP_N), mine = z->tried[slot].u == u && z->tried[slot].id == id && now >= z->tried[slot].t;
         if (!has && mine && hp <= z->tried[slot].hp && now - z->tried[slot].t < BD_REP_AGAIN) { z->vain++; continue; }
         unsigned land = area_id(p, 2);
@@ -1185,7 +1185,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // across the water or at home, 236 citizens idle): a foundation where its citizens don't work (work.c wk_cost 0:
         // another's buildings there, a territory being lost or out of reach) no longer counts as going up. It stays laid,
         // built once the ground is workable again (the builders' care below keeps them off it meanwhile).
-        int going = !done && wk_cost(s, ter_near(p.x, p.y));
+        int going = !done && (wk_cost(s, ter_near(p.x, p.y)) || mr_ground(idx, p, 1));   // (a Settlement by its lord's mine: ai/mining.c)
         lost_ground += !done && !going;
         if (t == UT(B_DOCK)) list_add(dock, ndock, p);   // A FISHING DOCK: its docks, going up too
         float rng, att;
@@ -1646,7 +1646,7 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
                     for (int j = 0; j < g_bd_dmem[idx].n && !snear; j++) snear = ivec2_dist2(g_bd_dmem[idx].e[j].p, p) <= BD_DROP * BD_DROP;
                 }
             }
-            else if (!guard && score < tbest && !ring_holds(idx, p.x, p.y)) { tbest = score; tp = p; tfirst = 0; }   // defence.c ONE RING AN AREA: a laid ring holds it
+            else if (!guard && score < tbest && !mr_open(idx, p) && !ring_holds(idx, p.x, p.y)) { tbest = score; tp = p; tfirst = 0; }   // defence.c ONE RING AN AREA: a laid ring holds it
         }
         // THE FIRST TOWN (priority.c; the player 2026-12-05, a nomad start at sea): with no Town Center or Capitol, standing
         // or laid, nothing trains a citizen - the drop site is a Capitol then (first_town_type), as cheap as a Settlement in

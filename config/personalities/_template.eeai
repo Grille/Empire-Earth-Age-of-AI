@@ -308,6 +308,18 @@ merge lines = {   // its own lines first, mod/computer.eeai's for the rest
     send_supplies => [],
     // {them}, your vassal, lacks resources and asks you for them, and you refuse - heard by {them} only
     refuse_supplies => [],
+    // you are the vassal of {them} and have no mine left for your citizens; {them}, your lord, has one that nobody works: you ask to let your citizens work it, and promise to leave it when {them} needs it - heard by {them} only
+    ask_mine => [],
+    // you asked {them}, your lord, to let your citizens work a mine that lies idle on their land, and they allow it: you thank them - heard by {them} only
+    they_grant_mine => [],
+    // you asked {them}, your lord, to let your citizens work a mine that lies idle on their land, and they refuse - heard by {them} only
+    they_refuse_mine => [],
+    // {them}, your vassal, asks to work a mine on your land that nobody works, and you allow it until you need it yourself - heard by {them} only
+    grant_mine => [],
+    // {them}, your vassal, asks to work a mine on your land, and you refuse - heard by {them} only
+    refuse_mine => [],
+    // your lord {them} let your citizens work one of their mines, and now sends their own citizens there: yours leave it, as agreed - heard by {them} only
+    leave_mine => [],
 }
 
 // what the language model is told for this AI (ageofai.ini [llm]), instead of mod/prompt.eeai's text - every key and

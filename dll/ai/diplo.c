@@ -668,12 +668,16 @@ internal int lc_res(int ai, int j);                              // ... the reso
 internal int lc_minutes(int ai, int j, uint32_t now);             // ... how long it has claimed it, unsettled (-1)
 internal void deeds_tick(ee_player *pl, int ai, uint32_t now);   // ai/deeds.c: what it does of its own accord (its personality's on_second)
 enum { DEED_WAR = 1, DEED_THREAT, DEED_BLUFF, DEED_LEAVE, DEED_FREE, DEED_FREE_THREAT, DEED_FREE_BLUFF,   // ... its deeds (saved: new ones at the end)
-       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME, DEED_WARN, DEED_SUPPLIES };
+       DEED_ALLY, DEED_DEMAND, DEED_PEACE, DEED_PROTECT, DEED_ASK_PEACE, DEED_SELL_PEACE, DEED_SCHEME, DEED_WARN, DEED_SUPPLIES, DEED_MINE };
 internal int deed_ask(int ai, int what, int j, int vs);
 internal int freedom_due(int ai);   // ai/treaty.c A VASSAL'S FREEDOM
 internal int freedom_make(int ai, uint32_t now, int threat, int bluff, const char **why);
 internal int supply_make(int ai, uint32_t now, const char **why);   // ai/supplies.c A VASSAL ASKS FOR SUPPLIES
 internal void supply_begin(int v);
+internal int mr_make(int ai, int only, uint32_t now, const char **why);   // ai/mining.c MINING RIGHTS
+internal const char *mr_wont(int ai);
+internal int mr_cmd(char *out, const char *args);
+internal float mines_short(int ai);
 internal const char *deed_refused(int ai, int what, int j, int vs, uint32_t now);   // ... why it can't be done now (NULL: it can)
 internal void deeds_new_game(void);
 internal void deed_again(ee_player *pl, const int *arg, uint32_t now);   // ... done anew as its words are here (voice/say.h A DEED WAITS FOR ITS WORDS): arg what, j, vs
@@ -3077,6 +3081,7 @@ internal void cmd_diplo(char *out, const char *args) {
         REPLY("P%d %s P%d for its freedom: %s\n", a, threat ? "threatens" : "asks", l, !g_lord[pslot(a)] ? "set free" : mod_ai(l) ? "refused" : "waits for the answer");
         return;
     }
+    if (mr_cmd(out, args)) return;   // diplo mine V [RES]
     if (sscanf(args, "supplies %d", &a) == 1) {   // diplo supplies V: vassal V asks its lord for what it lacks, now, whatever its rules say
         const char *why = NULL;
         if (!supply_make(pslot(a), game_time(), &why)) { REPLY("P%d doesn't ask for supplies: %s\n", a, why ? why : "?"); return; }

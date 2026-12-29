@@ -355,6 +355,18 @@ prompt = {
     // in braces: {them}
     sit_refuse_supplies => "{them}, your vassal, lacks resources and asks you for them, and you refuse",
     // in braces: {them}
+    sit_ask_mine => "you are the vassal of {them} and have no mine left for your citizens; {them}, your lord, has one that nobody works: you ask to let your citizens work it, and promise to leave it when {them} needs it",
+    // in braces: {them}
+    sit_they_grant_mine => "you asked {them}, your lord, to let your citizens work a mine that lies idle on their land, and they allow it: you thank them",
+    // in braces: {them}
+    sit_they_refuse_mine => "you asked {them}, your lord, to let your citizens work a mine that lies idle on their land, and they refuse",
+    // in braces: {them}
+    sit_grant_mine => "{them}, your vassal, asks to work a mine on your land that nobody works, and you allow it until you need it yourself",
+    // in braces: {them}
+    sit_refuse_mine => "{them}, your vassal, asks to work a mine on your land, and you refuse",
+    // in braces: {them}
+    sit_leave_mine => "your lord {them} let your citizens work one of their mines, and now sends their own citizens there: yours leave it, as agreed",
+    // in braces: {them}
     sit_ask_freedom => "you are the vassal of {them} and have grown as strong as they are: you ask them to set you free and stay your ally, as equals",
     // in braces: {them}
     sit_demand_freedom => "you are the vassal of {them} and will not serve any longer: they set you free and stay your ally, or you go to war with them",
@@ -553,6 +565,18 @@ prompt = {
     pair_send_supplies => "{me} sends its vassal {them} the resources it asked for",
     // in braces: {me} {them}
     pair_refuse_supplies => "{me} refuses its vassal {them} the resources it asked for",
+    // in braces: {me} {them}
+    pair_ask_mine => "{me}, the vassal of {them}, has no mine left and asks its lord to let it work one that lies idle on the lord's land",
+    // in braces: {me} {them}
+    pair_they_grant_mine => "{them} lets its vassal {me} work a mine on its land, and {me} thanks its lord",
+    // in braces: {me} {them}
+    pair_they_refuse_mine => "{them} refuses to let its vassal {me} work a mine on its land",
+    // in braces: {me} {them}
+    pair_grant_mine => "{me} lets its vassal {them} work a mine on its land",
+    // in braces: {me} {them}
+    pair_refuse_mine => "{me} refuses to let its vassal {them} work a mine on its land",
+    // in braces: {me} {them}
+    pair_leave_mine => "{them} sends its own citizens to the mine it had let its vassal {me} work, and {me} takes its citizens away, as agreed",
     // in braces: {me} {them}
     pair_ask_freedom => "{me}, the vassal of {them}, has outgrown its lord and asks to be set free and stay an ally, as equals",
     // in braces: {me} {them}

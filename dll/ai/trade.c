@@ -407,6 +407,13 @@ internal void trade_tick(void) {
     for (int h = 1; h < PLAYER_SLOTS; h++)
         for (int p = 1; p < PLAYER_SLOTS; p++) {
             if (!g_tr_pend[h][p].at || !mod_ai(p) || now < g_tr_pend[h][p].at || now - g_tr_pend[h][p].at < TRADE_ANSWER_MS) continue;
+            if (mr_asked(&g_tr_pend[h][p].t)) {   // a vassal's request for a mine (ai/mining.c)
+                g_tr_pend[h][p].at = 0;
+                os_atomic_inc(&g_tr_pend_seq);
+                mr_refused(&g_tr_pend[h][p].t, -2);
+                talk_note_for(p, h, word("ds_mine_unanswered"));
+                continue;
+            }
             if (!tr_only_tributes(&g_tr_pend[h][p].t)) continue;
             g_tr_pend[h][p].at = 0;
             os_atomic_inc(&g_tr_pend_seq);

@@ -312,6 +312,30 @@ merge lines = {   // its own lines first, computer's where it has none (or nothi
         "{cap(khan)} takes what {he} needs, {them}. Go and do the same.",
         "The spoils belong to {khan}, {them}. Not a crumb.",
     ],
+    ask_mine => [
+        "There is a mine on your land, {them}, and nobody digs in it. Let {his} people dig, and {khan} {rides} the better for you.",
+        "{cap(khan)} sees a mine of yours lying idle, {them}. {cap(he)} asks before {he} takes. Remember that.",
+    ],
+    they_grant_mine => [
+        "Good, {them}. {cap(khan)} knows how to use what others leave lying.",
+        "{cap(his)} people are on their way, {them}. {cap(khan)} will remember this.",
+    ],
+    they_refuse_mine => [
+        "You would sooner let it lie than let {khan} have it, {them}. {cap(khan)} remembers.",
+        "So the wolf stays hungry beside a full pot, {them}.",
+    ],
+    grant_mine => [
+        "Dig, {them}. But when {khan} comes for it, you are gone.",
+        "{cap(khan)} does not need this hole today, {them}. Take what you can carry.",
+    ],
+    refuse_mine => [
+        "{cap(khan)}'s ground is {khan}'s ground, {them}. Dig somewhere else.",
+        "No, {them}. What lies there is {his}.",
+    ],
+    leave_mine => [
+        "Your people have come, {them}. {cap(khan)} takes {his} away.",
+        "It is your mine, {them}. {cap(khan)} is done with it.",
+    ],
     ask_freedom => "{cap(khan)} has {ridden} behind you long enough, {them}. Release {him} from {his} oath, and {he} {rides} beside you.",
     demand_freedom => [
         "{cap(khan)} serves no one who is weaker than {he} is, {them}. Release {him}, and {he} {rides} beside you. Refuse, and {he} {rides} over you.",

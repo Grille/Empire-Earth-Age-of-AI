@@ -70,6 +70,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_tr_free", 0xBF326CC1U },
     { "g_trade", 0x368865D8U },
     { "g_supply", 0xF36FF44AU },
+    { "g_mr", 0x7C312D38U },
     { "g_haggle", 0x7550CBAFU },
     { "g_mediate", 0xBDFB4C58U },
     { "g_lc", 0x5E823AB1U },
@@ -1018,6 +1019,16 @@ internal void persist_era16_g_supply(const uint8_t *p) {
     }
     free(o);
 }
+typedef typeof(g_mr[0]) persist_era16_g_mr_t[(16)];
+internal void persist_era16_g_mr(const uint8_t *p) {
+    persist_era16_g_mr_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o) / sizeof (*o)[0] && i0 < sizeof g_mr / sizeof g_mr[0]; i0++) {
+        memcpy(&g_mr[i0], &(*o)[i0], sizeof g_mr[i0]);
+    }
+    free(o);
+}
 typedef struct { typeof((g_haggle).v[0][0]) v[(16)][(16)]; typeof((g_haggle).at[0][0]) at[(16)][(16)]; typeof((g_haggle).last[0][0]) last[(16)][(16)]; typeof((g_haggle).shape[0][0]) shape[(16)][(16)]; typeof((g_haggle).miss[0][0]) miss[(16)][(16)]; typeof((g_haggle).asked[0][0]) asked[(16)][(16)]; typeof((g_haggle).asked_res[0][0]) asked_res[(16)][(16)]; typeof((g_haggle).better[0][0]) better[(16)][(16)]; typeof((g_haggle).counter[0][0]) counter[(16)][(16)]; } persist_era16_g_haggle_t;
 internal void persist_era16_g_haggle(const uint8_t *p) {
     persist_era16_g_haggle_t *o = malloc(sizeof *o);
@@ -1349,6 +1360,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_tr_free", 16, 0xE4471EF5U, sizeof(persist_era16_g_tr_free_t), persist_era16_g_tr_free },
     { "g_trade", 16, 0x3789BB9CU, sizeof(persist_era16_g_trade_t), persist_era16_g_trade },
     { "g_supply", 16, 0x8DF92442U, sizeof(persist_era16_g_supply_t), persist_era16_g_supply },
+    { "g_mr", 16, 0xC69BF0DCU, sizeof(persist_era16_g_mr_t), persist_era16_g_mr },
     { "g_haggle", 16, 0xBCB5F67BU, sizeof(persist_era16_g_haggle_t), persist_era16_g_haggle },
     { "g_mediate", 16, 0xDF455B34U, sizeof(persist_era16_g_mediate_t), persist_era16_g_mediate },
     { "g_lc", 16, 0xA439A7A5U, sizeof(persist_era16_g_lc_t), persist_era16_g_lc },

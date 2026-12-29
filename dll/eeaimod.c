@@ -671,6 +671,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "ai/clearing.c"      // clearing ground: buildings no longer of use taken down where a wanted one finds no spot (build.c)
 #include "ai/build.c"         // building by territory: fields, a Settlement and a tower by every mine - the same
 #include "ai/landclaim.c"     // THE CLAIM ON ANOTHER'S MINE: no mine left to settle, so it wants a neighbour's - said, traded for, demanded
+#include "ai/mining.c"        // MINING RIGHTS: a vassal asks to work a mine of its lord's, and leaves it when the lord's own citizens come
 #include "ai/friendly.c"      // FRIENDLY FIRE: losses to an ally, a lord, a vassal or one at peace protested against
 #include "ai/trespass.c"      // THE TRESPASSER TOLD: soldiers at peace on an AI's ground warned off, then an ultimatum
 #include "ai/scheme.c"        // THE SCHEME: a war on one at peace prepared in secret - army, towers, a Barracks by the border

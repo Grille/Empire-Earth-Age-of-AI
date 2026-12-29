@@ -121,6 +121,7 @@ enum { TVR_NONE, TVR_FRONT, TVR_BACK };
 // of its own is nearer, not a Settlement (g_tv_otown): a Settlement by a herd 11 tiles from the ally's Capitol made
 // the land between its and the AI's, and from there four Settlements, a tower, a granary and its fields went up 5 to 9
 // tiles from the Capitol (a tiny map of 6, seed 8). An ally's Settlement is a mine's: an own one nearer shares it.
+// A vassal's Settlement by a mine its lord lets it work (ai/mining.c) makes nothing its: the mines round it stay the lord's.
 // A NEIGHBOUR'S GROUND (the player 2026-12-25, diplo.c TRESPASS: soldiers and buildings of a player at peace on an
 // AI's ground are an aggressive act - so an AI keeps off a neighbour's ground itself): a neighbour at peace (neutral:
 // not allied, not at war) is an ally here - the mines round its Town Center, Capitol or Settlement are its (g_tv_adrop,
@@ -325,7 +326,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
             unsigned ro = o && player_get_index(o) > 0 ? ter_near(unit_get_x(u), unit_get_y(u)) : TER_NONE;
             if (o && o != pl && player_get_index(o) > 0 && !is_enemy(pl, o) && g_tv_adrop_n[idx] < TV_ADROP) {   // AN ALLY'S MINES: its town buildings, trusted or not - and a neighbour's at peace (A NEIGHBOUR'S GROUND)
                 int ot = unit_type_get_id(it.td);
-                if (ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL) || ot == UT(B_SETTLEMENT)) { g_tv_atown[idx][g_tv_adrop_n[idx]] = ot != UT(B_SETTLEMENT); g_tv_adrop[idx][g_tv_adrop_n[idx]++] = unit_get_tile(u); }
+                if (ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL) || (ot == UT(B_SETTLEMENT) && !mr_ground((unsigned)player_get_index(o), unit_get_tile(u), 0))) { g_tv_atown[idx][g_tv_adrop_n[idx]] = ot != UT(B_SETTLEMENT); g_tv_adrop[idx][g_tv_adrop_n[idx]++] = unit_get_tile(u); }
             }
             if (ro < (unsigned)s->n && o != pl && !is_enemy(pl, o) && !is_ally(pl, o) && tv_own_soldier(it.td) && unit_on_map(u) && s->t[ro].nsold < 0x7FFF) s->t[ro].nsold++;   // THE WATCH
             if (ro < (unsigned)s->n) {
@@ -356,7 +357,7 @@ internal void tv_tick(ee_player *pl, unsigned idx, uint32_t now) {
                 s->t[r].bld++; s->t[r].def += defence_stats(u, &rng, &att) != 0; s->t[r].hold = (short)(s->t[r].hold + tv_holder(u, it.td));
                 int ot = unit_type_get_id(it.td);
                 s->t[r].town = (short)(s->t[r].town + (ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL)));   // AN ALLY'S GROUND
-                if ((ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL) || ot == UT(B_SETTLEMENT)) && g_tv_odrop_n[idx] < TV_ADROP) { g_tv_otown[idx][g_tv_odrop_n[idx]] = ot != UT(B_SETTLEMENT); g_tv_odrop[idx][g_tv_odrop_n[idx]++] = unit_get_tile(u); }   // AN ALLY'S MINES
+                if ((ot == UT(B_TOWN_CENTER) || ot == UT(B_CAPITOL) || (ot == UT(B_SETTLEMENT) && !mr_ground(idx, unit_get_tile(u), 0))) && g_tv_odrop_n[idx] < TV_ADROP) { g_tv_otown[idx][g_tv_odrop_n[idx]] = ot != UT(B_SETTLEMENT); g_tv_odrop[idx][g_tv_odrop_n[idx]++] = unit_get_tile(u); }   // AN ALLY'S MINES
             }
             else if (tv_own_soldier(it.td)) s->t[r].sold++;
             else if (tv_warship(it.td)) s->t[r].ships++;

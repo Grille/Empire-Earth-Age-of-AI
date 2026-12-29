@@ -31,6 +31,9 @@ internal void (*g_foundation_laid)(ee_unit *b, int type);
 // NOT UNDER AN ENEMY'S GUNS (ai/creep.c lay_in_reach): a foundation of type at x, y for pl refused where a defence
 // of an enemy it knows takes it on by itself; NULL: none asked
 internal int (*g_lay_refused)(ee_player *pl, int type, int x, int y);
+// THE LORD'S PLACES COME FIRST (ai/mining.c mr_guest): player o's citizens work at site only by pl's leave, and go when
+// pl's own come - a click of pl's on it counts their places as free; NULL: none asked
+internal int (*g_site_guest)(ee_player *pl, int o, ee_unit *site);
 // a foundation of type laid out at x, y for pl when its AI may lay one (ai_may_lay) - every building the mod's AI lays
 // itself goes through here; NULL: none. An Airport only where its whole strip fits (game/api/player.c airport_fits:
 // the game's own placing tests its hangar alone, the player's preview every runway piece too - the player

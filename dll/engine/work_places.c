@@ -133,12 +133,14 @@ internal int wp_click(ee_player *pl, ee_unit *site, ee_msg *click, enum wp_kind 
     for (int k = 0; k < np; k++) id[k] = unit_get_serial(place[k]);
 
     // who has the order already: the others first (every player's - a mine is anyone's), then the selected ones, who
-    // keep it as far as there is room
-    for (int i = 1; i < PLAYER_SLOTS; i++)
+    // keep it as far as there is room. Not those there by this player's leave (a vassal's at a mine lent to it): they go
+    for (int i = 1; i < PLAYER_SLOTS; i++) {
+        if (kind == WP_SITE && g_site_guest && g_site_guest(pl, i, site)) continue;
         FOR_PLAYER_UNITS(u, game_player(i)) {
             int at = !is_citizen_type(unit_type_id(u)) || !unit_alive(u) ? -1 : kind != WP_POPULATE ? wp_order_at(u) : goal_garrison_awaits(hold, u) ? id[0] : -1;
             for (int k = 0; at != -1 && k < np; k++) if (id[k] == at && !wp_selected(grp, n, u)) room[k]--;
         }
+    }
     int kept = 0, sent = 0;
     for (int i = 0; i < nc; i++) {
         int at = kind != WP_POPULATE ? wp_order_at(cit[i]) : goal_garrison_awaits(hold, cit[i]) ? id[0] : -1;
@@ -296,6 +298,11 @@ internal ee_unit *wp_nearest(ee_player *pl, char what, ivec2 c) {
                  t == UT(B_GRANARY) || t == UT(B_GRANARY_IMPROVED)) && unit_alive(u) && (!best || d < bd)) { best = u; bd = d; }
         }
         return best;
+    }
+    ee_tile *tile = map_tile_at(c.x, c.y);   // the one on that very tile first: it may be in no zone's list
+    for (void *node = tile ? tile_get_objects(tile) : NULL; node; node = tilenode_get_next(node)) {
+        ee_unit *o = tilenode_get_object(node);
+        if (o && wp_site_room(o) > 1 && (unit_get_resource(o) == 2) == (what == 'p')) return o;
     }
     for (int i = 1; i < PLAYER_SLOTS; i++) {   // the mines are in no unit list: the zones' sites, every player's (a human's may be empty)
         ee_player *p = game_player(i);
