@@ -485,7 +485,7 @@ internal void army_plan_tick(ee_player *pl, unsigned idx, uint32_t now) {
                            idx, now / 60000.0, room, cap, unit_mgr_get_in_production(um), miss > 0 ? miss : 0, goal, unit_mgr_citizens(um), workforce(pl), landing_room_reserve(pl), navy_room_reserve(pl), free, ft);
                 char held[240];
                 prio_say(pl, S_MIL | (soldiers_first(pl, idx, now) ? S_RIVAL : 0), held, sizeof held);   // as its order is judged (econ.c train_budget)
-                log_locked("# army: P%u at %.1f min: for soldiers %d food, %d wood, %d gold, %d iron of %d, %d, %d, %d - gold/iron held back by:%s%s\n", idx, now / 60000.0, vis[2], vis[3], vis[5], vis[6],
+                log_locked("# army: P%u at %.1f min: for soldiers %d food, %d wood, %d gold, %d iron of %d, %d, %d, %d - wood/gold/iron held back by:%s%s\n", idx, now / 60000.0, vis[2], vis[3], vis[5], vis[6],
                            player_get_stock(pl, 2), player_get_stock(pl, 3), player_get_stock(pl, 5), player_get_stock(pl, 6), held[0] ? held : " nothing", recovering(pl) ? " | recovering: citizens first" : "");
                 log_locked("# army: P%u at %.1f min: where the fight is - trained for a push (its base over the water, where it gathers) %u, in a defended territory %u, in one short of its share %u\n", idx, now / 60000.0, g_fp_n[idx][0], g_fp_n[idx][1], g_fp_n[idx][2]);
             }

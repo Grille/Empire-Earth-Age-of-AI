@@ -750,6 +750,7 @@ internal ee_unit *__thiscall hook_citizen_next_resource(ee_unit_type *td, ee_uni
 }
 internal void work_install(void) {
     if (g_autotest) g_v_wk_wood_saved = ini_int("autotest", "v_wood_saved", -1, g_ini);   // THE WOOD SAVED FOR
+    if (g_autotest) g_v_arms = ini_int("autotest", "v_arms", -1, g_ini);   // priority.c ARMS BEFORE THE UNIVERSITY
     if (g_autotest) g_v_wk_burst = ini_int("autotest", "v_burst", -1, g_ini);   // METAL ONLY WHEN IT CAN BE SPENT
     int of = 0, ok = patch_citizen_next_resource(hook_citizen_next_resource, &of);
     if (g_log) fprintf(g_log, "# work: the hunters' next animal hook %d/%d\n", ok, of);

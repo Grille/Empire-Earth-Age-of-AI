@@ -62,11 +62,20 @@ internal const enum ut_name PR_KINDS[] = { UT_B_BARRACKS, UT_B_ARCHERY_RANGE, UT
 #define PR_NK ((int)(sizeof PR_KINDS / sizeof *PR_KINDS))
 internal struct pr_st {
     uint32_t t, log_t, more_t;
+    int range_up, shot;      // its Archery Range stands; it has had ARMS_FIRST_N shooters of it at once (for good: later losses don't hold the University up)
+    int uni_late;            // the stock did not pay the University at a look: it comes after the Barracks and the Range (build.c)
+    int range_due;           // THE RANGE is still to come: the University waits for it (build.c)
     int type, ter, first;    // what it asks build.c for: the building (0: nothing now), the territory; first: it has no production building yet
     ivec2 at;                // ... by this building of its there
     const char *why;
     int hubs, buildings, force, attack, over, shortn, claims, fed, nonstop, rate;   // fed: FED; its citizen producers' food a minute (for the citizens still wanted), the food coming in a minute   // the last look: territories with production, production buildings; its land soldiers; the share an attack takes, what the attacks ask beyond the whole force, the share missing where no neighbour gives (thousandths); territories whose claim reaches PR_LOCAL
 } g_pr[PLAYER_SLOTS];
+internal int navy_islands(unsigned idx);   // navy.c
+internal int arms_on(unsigned idx) { return PV(idx, g_v_arms, 1) && !navy_islands(idx); }   // where an enemy can come by land
+internal int pr_first_group(unsigned idx) {   // priority.c ARMS BEFORE THE UNIVERSITY
+    const struct pr_st *z = &g_pr[pslot(idx)];
+    return arms_on(idx) && (z->force < ARMS_FIRST_N || (z->range_up && !z->shot));
+}
 internal int pr_first_type(unsigned idx) { return g_pr[pslot(idx)].first ? g_pr[pslot(idx)].type : 0; }   // work.c ARMS FIRST: the first production building it asks for, 0 none
 // the shares of the last look, by territory (thousandths of the force): what it should have, what stands there
 internal uint16_t g_pr_share[PLAYER_SLOTS][PR_T], g_pr_has[PLAYER_SLOTS][PR_T];
@@ -89,11 +98,13 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
     int n = s->n < PR_T ? s->n : PR_T;
     if (!n || s->version != g_ter.version) return;
     memset(np, 0, sizeof np); memset(anc, 0, (size_t)n); memset(dist, 255, (size_t)n);
-    int granaries = 0, total = 0, done = 0;
+    int granaries = 0, total = 0, done = 0, shooters = 0;
+    z->range_up = 0;
     FOR_PLAYER_UNITS(u, pl) {   // its production buildings and a building to build by, territory by territory
         ee_unit_type *td = unit_get_type_data(u);
         if (!td || !unit_alive(u) || !unit_on_map(u)) continue;
         int t = unit_type_get_id(td), fam = unit_type_get_class_id(td);
+        if (!z->shot && land_soldier(t)) shooters += ap_producer(pl, t) == UT(B_ARCHERY_RANGE);
         if ((!class_is_building(fam)) || is_wall(t)) continue;
         ivec2 p = unit_get_tile(u);
         unsigned r = ter_near(p.x, p.y);
@@ -105,8 +116,9 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
         if (k < 0) continue;
         if (np[r][k] < 255) np[r][k]++;
         total++;
-        if (fin) { dist[r] = 0; done++; }
+        if (fin) { dist[r] = 0; done++; z->range_up |= t == UT(B_ARCHERY_RANGE) && prio_buildable(pl, t); }
     }
+    if (shooters >= ARMS_FIRST_N) z->shot = 1;
     for (int pass = 0, ch = 1; ch && pass < n; pass++) {   // the way to its nearest production, territory by territory
         ch = 0;
         for (int r = 0; r < n; r++) {
@@ -167,7 +179,7 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
             int g = fre[o] < sh[r] ? fre[o] : sh[r];
             fre[o] -= g; sh[r] -= g;
         }
-    int best = -1, bscore = 0, hub = -1, hwant = -1, first = -1, fscore = -1;
+    int best = -1, bscore = 0, hub = -1, hwant = -1, first = -1, fscore = -1, held = -1;
     for (int r = 0; r < n; r++) {   // SHORT: the claims
         struct tv_terr *t = &s->t[r];
         z->shortn += sh[r];
@@ -175,6 +187,7 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
         int any = 0;
         for (int k = 0; k < PR_NK; k++) any += np[r][k];
         if (any && t->state == TV_QUIET && want[r] > hwant) { hwant = want[r]; hub = r; }   // a quiet one: the hub that wants the most is the one under attack, and nothing was built while it was
+        if (t->state == TV_FOES && t->bld >= PR_BLD && (held < 0 || t->bld > s->t[held].bld)) held = r;   // under attack and holding: THE RANGE goes there with no quiet one
         // PRODUCTION WHERE THE FIGHT IS (stations.c, fight_production): a territory under attack that holds (TV_FOES: the
         // enemy's soldiers there beaten) and is short of its share claims its own at once, before the quiet ones
         int fought = t->state == TV_FOES && hard[r] > 0 && sh[r] > 0;
@@ -199,9 +212,21 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
     z->fed = fed; z->nonstop = (int)nonstop; z->rate = (int)g_rate[idx].rate[2];
     int ter = -1, type = 0;
     const char *why = NULL;
+    // THE RANGE (priority.c ARMS BEFORE THE UNIVERSITY): from the Copper Age its first Archery Range comes right after the
+    // Barracks and is saved for as that is - fed or not: neither it nor a Bowman costs food. Before, it was one of the
+    // kinds it has nowhere yet, behind the claims' and the research buildings, and stood at minute 49 to 59
+    int nrange = 0, range = g_ut[UT_B_ARCHERY_RANGE], kr = pr_kind(range);
+    for (int r = 0; r < n && kr >= 0; r++) nrange += np[r][kr];
+    int due = arms_on(idx) && kr >= 0 && !nrange && current_epoch(pl) >= FARM_EPOCH && ut_has(range) && prio_buildable(pl, range);
+    // ... in an established territory: the first Barracks often is a claim's, out where nothing else of its stands. No
+    // quiet one: where it is under attack and holds - an AI with one territory never asked for its Range while archers and
+    // horsemen came every 6 minutes
+    int rat = hub >= 0 && s->t[hub].bld >= PR_BLD ? hub : first >= 0 ? first : held >= 0 ? held : hub;
+    z->range_due = due && (!total || rat >= 0);   // no place for it: the University waits for nothing
     if (!total && first >= 0) { ter = first; why = "its first production"; }
+    else if (total && z->range_due) { ter = rat; type = range; why = "its first Archery Range"; }
     else if (best >= 0 && done && fed) { ter = best; why = "a territory builds its own: too far from the next production for what it misses"; }   // none while its first is still going up
-    if (ter >= 0)
+    if (ter >= 0 && !type)
         for (int k = 0; k < PR_NK && !type; k++) if (ut_has(g_ut[PR_KINDS[k]]) && prio_buildable(pl, g_ut[PR_KINDS[k]])) type = g_ut[PR_KINDS[k]];
     if (!type && total && fed && hub >= 0 && s->t[hub].state == TV_QUIET) {   // a kind it has nowhere: in the hub that wants the most
         for (int k = 0; k < PR_NK && !type; k++) {
@@ -215,7 +240,7 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
     }
     if (g_pr_more[idx] && (!z->more_t || now < z->more_t)) z->more_t = now ? now : 1;
     if (g_pr_more[idx] && now - z->more_t > 120000) { g_pr_more[idx] = 0; z->more_t = 0; }   // asked 2 minutes ago and not built: the army plan asks again when it still holds
-    if (type && ter >= 0) { z->type = type; z->ter = ter; z->at = anchor[ter]; z->why = why; z->first = !total; }
+    if (type && ter >= 0) { z->type = type; z->ter = ter; z->at = anchor[ter]; z->why = why; z->first = !total || (z->range_due && type == range); }
     if (g_log && (!z->log_t || now - z->log_t >= 60000)) {
         z->log_t = now ? now : 1;
         char buf[400] = "";

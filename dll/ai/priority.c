@@ -25,6 +25,7 @@
 #define S_RIVAL      16384u // a soldier while a rival's town stands at its base (econ.c A RIVAL AT HOME): every row but "air" and "laid" passed
 #define S_CLAIM      32768u // ... a claim's tower or Barracks (build.c A CLAIM, set by g_claim_ordering): the row "ring" passed
 #define S_MINES      65536u // ... one that opens a mine while its mines are short (build.c MINES SHORT, g_mines_ordering): the rows "research", "ring" and "towers" passed
+#define S_ARMS       131072u   // ... a soldier while its first group is to come (ARMS BEFORE THE UNIVERSITY)
 // THE SAVINGS (savings.c): each pool's one saving - the soldiers', the warships', the air force's (atomic.c: its
 // atomic bomber)
 enum { SV_ARMY, SV_NAVY, SV_AIR, SV_N };
@@ -67,6 +68,31 @@ internal int prio_air_type(unsigned idx, int type) {
 // (the first look: the University laid at 0.3 min came 8 minutes later, its wood gone into Settlements meanwhile).
 internal int g_rs_hold[PLAYER_SLOTS][7];      // research.c: the price of what ranks 1 and 2 could not buy at its last look
 internal int g_rs_want[PLAYER_SLOTS];         // build.c: the research building - or its first production building - it wants now and can't pay (its type + 1, 0 none)
+// ARMS BEFORE THE UNIVERSITY (the player 2026-12-29: "university is nice to have, but a barracks and early archery as well
+// as bowmen are higher priority"): from the Copper Age the Barracks and the Archery Range are laid before the University
+// (build.c THE RESEARCH BUILDINGS, produce.c THE RANGE), and the price of the University, the Temple or the Hospital is
+// not held from the soldiers while it has fewer than ARMS_FIRST_N of them, nor before its Range has had its first
+// ARMS_FIRST_N shooters - nor the wood of the rows "temples" and "savings", and of the navy where an enemy comes by land
+// (S_ARMS): with the Range standing the orders asked for a Bowman (40 wood) in most looks and might spend -196 wood of
+// 123 on average, the navy's 240 held in 94% of them; 1 Bowman to 32 infantry at minute 50.
+// The University is still laid out of the stock it starts with, before any wood is saved: with that wood kept for the
+// Barracks a mine's Settlement and tower took it in the first minute, its citizens mined too soon, and the Barracks stood
+// at minute 18 for 20 to 23 at 15 citizens of 130 less by minute 40 (the Barracks at once cost as much). While the
+// Barracks or the Range is saved for, a claim is a tower only (build.c A CLAIM): up to four claims' Barracks went before
+// the Range.
+// 2 AIs of 4 with it, 90 min, 20 games a map, against the University, Temple and Hospital first: its Range laid at minute
+// 41 for 66 (Continental large, from the Copper Age), 23 for 58 (Plains gigantic), 36 for 53 (Continental from the Middle
+// Ages); soldiers at minute 40 13.6 for 8.8 (se of the difference 1.4), 21.2 for 13.1 (2.5), 12.1 for 6.6 (1.7); Bowmen
+// trained by 60 12 for 1, 24 for 3, 12 for 1; citizens, food and what the fights came to the same, level at 90; on Plains
+// 0.85 territories (0.3) fewer of 5.6 at 40, 0.5 (0.5) of 9.8 at 60. On Small Islands no gain (42 kills (19) fewer, 770 metal
+// (770) less by 90): where no enemy comes by land the older order stays (produce.c arms_on).
+// Against massed archers with a horse screen (tests/scenarios/rush_screen.eeai, 30 seeds, one AI): the Range laid in all 30
+// games at minute 24 for 10 of 30 at 54, 2.8 soldiers (0.8) more at the fifth wave - the losses and the land the same.
+// [autotest] v_arms=0 plays without it, for the variant players.
+#define ARMS_FIRST_N 10   // LIMIT: the size of a first group, the soldiers work.c WK_BURST banks for
+internal int g_v_arms = -1;
+internal int arms_on(unsigned idx);           // produce.c: this AI plays it
+internal int pr_first_group(unsigned idx);    // ... its first soldiers or shooters are still to come
 internal int g_rs_econ_first[PLAYER_SLOTS];   // research.c: fewer citizens than min_workforce - no epoch is due or saved for (econ.c follow_held)
 // THE ROW "laid" (build.c LAID, NOT PAID): the price of the buildings its own building code has laid whose foundation
 // has not shown yet - taken when the builder gets there; nobody spends it meanwhile.
@@ -140,8 +166,8 @@ internal int prio_ring_any(unsigned idx) { uint32_t now = game_time(); return g_
 internal void prio_ring(ee_player *pl, unsigned s, int r[7]) { (void)s; if (prio_ring_any(PRIO_IDX)) for (int k = 2; k < 7; k++) r[k] += g_rg_hold[PRIO_IDX][k]; }
 internal void prio_towers(ee_player *pl, unsigned s, int r[7]) { (void)s; if (prio_towers_any(PRIO_IDX)) for (int k = 2; k < 7; k++) r[k] += g_tw_hold[PRIO_IDX][k]; }
 internal void prio_research(ee_player *pl, unsigned s, int r[7]) {
-    (void)s;
     int t = g_rs_want[PRIO_IDX] - 1;
+    if ((s & S_ARMS) && UT_IN(t, UT_B_UNIVERSITY, UT_B_TEMPLE, UT_B_HOSPITAL)) t = -1;   // ARMS BEFORE THE UNIVERSITY
     for (int k = 2; k < 7; k++) r[k] += g_rs_hold[PRIO_IDX][k] + (t >= 0 ? unit_cost(pl, t, k) : 0);
 }
 internal int prio_research_any(unsigned idx) {
@@ -174,7 +200,8 @@ internal void prio_outpost(ee_player *pl, unsigned s, int r[7]) {
 internal void prio_fortress(ee_player *pl, unsigned s, int r[7]) { (void)s; bunker_reserve(pl, r); }
 internal void prio_forest(ee_player *pl, unsigned s, int r[7]) { (void)s; wood_reserve(pl, r); }
 internal void prio_upgrades(ee_player *pl, unsigned s, int r[7]) { (void)s; upgrade_reserve(pl, r); }
-internal void prio_navy(ee_player *pl, unsigned s, int r[7]) { (void)s; navy_hold(pl, PRIO_IDX, r); }
+internal int navy_land(unsigned idx);   // navy.c
+internal void prio_navy(ee_player *pl, unsigned s, int r[7]) { if (!(s & S_ARMS) || !navy_land(PRIO_IDX)) navy_hold(pl, PRIO_IDX, r); }   // the first group first where an enemy comes by land
 internal void prio_special(ee_player *pl, unsigned s, int r[7]) { (void)s; special_reserve(pl, r); }
 
 internal const struct prio_row {
@@ -198,12 +225,15 @@ internal const struct prio_row {
     { "epoch",     prio_epoch,    S_BUILD | S_RIVAL,                             0,              1 },
     { "farms",     prio_farms,    S_TR_ECON | S_BUILD_ECON | S_RIVAL,            0,              0 },
     { "wants",     prio_wants,    S_TR_ECON | S_BUILD_ECON | S_WANTED | S_RIVAL, 0,              0 },
-    { "temples",   prio_temples,  S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL, 0,              0 },
+    { "temples",   prio_temples,  S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL | S_ARMS, 0,     0 },
     { "hero",      prio_hero,     S_ORDER | S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL, 0,    0 },
     { "scout",     prio_scout,    S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL | S_MINES, 0,  0 },
     { "wonder",    prio_wonder,   S_ORDER | S_TR_ECON | S_BUILD_ECON | S_RESEARCH | S_CIT | S_RIVAL | S_MINES, 0, 0 },
     { "landing",   prio_landing,  S_TR_ECON | S_BUILD | S_RIVAL,                 0,              0 },
-    { "outpost",   prio_outpost,  S_TR_ECON | S_PLAN | S_RIVAL,                  0,              0 },
+    // what "research" above it saves for and what opens a mine pass the ferry's ship and its dock, as they pass the rows
+    // below: each held the other's wood and both waited for the sum (Continental 2026-12-29: the Archery Range and the
+    // dock, one AI with every building refused from minute 5 to 29, three soldiers wanting to cross)
+    { "outpost",   prio_outpost,  S_TR_ECON | S_PLAN | S_RIVAL | S_RESEARCH | S_MINES, 0,        0 },
     { "fortress",  prio_fortress, S_TR_ECON | S_BUILD | S_RIVAL,                 0,              0 },
     // the rows "research" and "temples" stand above the ring and the towers: what they save for passes those two (a Hospital
     // or Temple in the bank was refused for minutes while the ring held every stone, seeds 1-3 of 2026-12-02). A claim
@@ -220,10 +250,11 @@ internal const struct prio_row {
     { "special",   prio_special,  S_REQ | S_ORDER | S_BUILD | S_RIVAL,           S_MIL,          1 },
     // a soldier's or warship's order leaves its pool's saving alone (savings.c; apart: the warships that see the stock past
     // the rows see it too)
-    { "savings",   sv_hold,       S_REQ | S_ORDER | S_BUILD | S_RIVAL,           S_MIL | S_SHIP, 1 },
+    { "savings",   sv_hold,       S_REQ | S_ORDER | S_BUILD | S_RIVAL | S_ARMS,  S_MIL | S_SHIP, 1 },
 };
 #define PRIO_N ((int)(sizeof g_prio / sizeof g_prio[0]))
 
+internal unsigned prio_arms(unsigned idx, unsigned s) { return (s & (S_MIL | S_PLAN)) && !(s & S_SHIP) && pr_first_group(idx) ? s | S_ARMS : s; }
 internal int prio_applies(unsigned idx, int row, unsigned s) {
     const struct prio_row *w = &g_prio[row];
     if (s & S_AIR) return 0;   // anti-air under a real threat waits for nothing
@@ -231,18 +262,20 @@ internal int prio_applies(unsigned idx, int row, unsigned s) {
 }
 // what the rows ask this spender to leave alone, added up in reserve (the rows marked apart in apart instead, if given)
 internal void prio_hold(ee_player *pl, unsigned spender, int reserve[7], int apart[7]) {
+    spender = prio_arms(PRIO_IDX, spender);
     for (int n = 0; n < PRIO_N; n++)
         if (prio_applies(PRIO_IDX, n, spender)) g_prio[n].hold(pl, spender, g_prio[n].apart && apart ? apart : reserve);
 }
-// (the log) which rows hold how much gold and iron from this spender: " epoch 725/725 upgrades 300/0"
+// (the log) which rows hold how much wood, gold and iron from this spender: " epoch 0/725/725 upgrades 0/300/0"
 internal void prio_say(ee_player *pl, unsigned spender, char *out, size_t n) {
     size_t l = 0;
     out[0] = 0;
+    spender = prio_arms(PRIO_IDX, spender);
     for (int k = 0; k < PRIO_N; k++) {
         int r[7] = { 0 };
         if (!prio_applies(PRIO_IDX, k, spender)) continue;
         g_prio[k].hold(pl, spender, r);
-        if ((r[5] > 0 || r[6] > 0) && l + 40 < n) l += (size_t)snprintf(out + l, n - l, " %s %d/%d", g_prio[k].name, r[5], r[6]);
+        if ((r[3] > 0 || r[5] > 0 || r[6] > 0) && l + 40 < n) l += (size_t)snprintf(out + l, n - l, " %s %d/%d/%d", g_prio[k].name, r[3], r[5], r[6]);
     }
 }
 // what every row that is on holds, whoever spends, added up in reserve: all the AI's plans want kept of each resource

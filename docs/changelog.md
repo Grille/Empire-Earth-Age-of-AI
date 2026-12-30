@@ -112,6 +112,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   horses, everyone at the wounded. They no longer chase archers that step back, nor follow a target into the reach of
   enemy towers. Against massed Bowmen behind a screen of Horsemen, together with the Barracks in time (below), a
   computer player lost a quarter fewer units for as many kills.
+- **Barracks, Archery Range and Bowmen first:** from the Copper Age a computer player now builds its first Archery Range
+  right after its first Barracks, before a Temple, a Hospital or a University it has to save for, and its first
+  soldiers and Bowmen no longer wait for the wood of those. The Range stands 15 to 35 minutes sooner, there are
+  about half as many soldiers again at minute 40, and it trains Bowmen early where it had next to none - at the
+  same growth. It also builds the Range while its town is under attack and holds. On maps of islands the order is
+  the same as before.
 - **Wood for its first buildings, metal when it can be spent:** from the Copper Age a computer player moved its wood cutters to the
   gold and iron mines once it had 40 citizens, even while its University and first Barracks waited for wood - the metal lay
   unused and the first soldiers came late. Now it cuts the wood for its first military building first, and the gold and iron it

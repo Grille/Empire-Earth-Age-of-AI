@@ -32,7 +32,9 @@
 //                 after the research buildings, before the mines' (one it can't pay yet waits, the mines' go on).
 //                 Its very first production building comes right after the University and is saved for as a
 //                 research building is (the first look: behind the Hospital and the Temple it stood at minute 17
-//                 to 25, no soldier until then; the player 2026-11-08: one production building until 2 farms).
+//                 to 25, no soldier until then; the player 2026-11-08: one production building until 2 farms). From the
+//                 Copper Age it and the first Archery Range come before a University that has to be saved for, and
+//                 before the Temple and the Hospital (priority.c ARMS BEFORE THE UNIVERSITY).
 //   A MINE'S SETTLEMENT - every mine of a worked territory, and of a territory beside one (the cheapest by work.c's
 //                 cost first, then the nearest to the base: so the home's mines, then the fronts', then the
 //                 neighbours' - that is how it takes ground) with no drop site of its within BD_DROP tiles gets a
@@ -1565,9 +1567,14 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
             else { b->no_spot++; bd_noroom_add(idx, fp, now); }
         }
     }
-    for (int k = 0; k < 4 && !type && !placed && !saving; k++) {   // THE RESEARCH BUILDINGS - and, after the University, its first production building
+    int arms = arms_on(idx) && current_epoch(pl) >= FARM_EPOCH;   // ARMS BEFORE THE UNIVERSITY (priority.c)
+    int uni_now = arms && !g_pr[idx].uni_late;   // the University out of the stock it starts with: first while no look found the stock short of it
+    if (uni_now && !type && !placed && !saving && !wait[3] && !bd_pays(pl, rb[0], com)) uni_now = 0, g_pr[idx].uni_late = 1;
+    for (int o = 0; o < 4 && !type && !placed && !saving; o++) {   // THE RESEARCH BUILDINGS - and its first production buildings, before the University from the Copper Age, after it earlier
+        int k = arms && !uni_now && o < 2 ? 1 - o : o;
         if (k == 1) {
-            if (!g_pr[idx].type || !g_pr[idx].first || wait[4] || open_prod) continue;
+            if (wait[4] || open_prod) { saving = arms && g_pr[idx].range_due; continue; }   // the Barracks going up: the Archery Range is next
+            if (!g_pr[idx].type || !g_pr[idx].first) { saving = arms && g_pr[idx].range_due; continue; }   // no place for the first one yet: the University waits all the same
             if (!bd_pays(pl, g_pr[idx].type, com)) { g_rs_want[idx] = g_pr[idx].type + 1; saving = 1; continue; }
             if (bd_spot(pl, idx, g_pr[idx].type, g_pr[idx].at, 3, 10, &at)) { type = g_pr[idx].type; what = g_pr[idx].why; } else { b->no_spot++; cg_want(idx, g_pr[idx].type, g_pr[idx].at, 3, 10, 0, 1, now); }
             continue;
@@ -1831,8 +1838,9 @@ internal void build_tick(ee_player *pl, ee_resource_mgr *rm, uint32_t now) {
         // production building every minute, and each one's BD_WAIT held the claim's Barracks back as the next of its
         // kind. A claim has its own pace (claim_every, claim_open); the price laid but not shown yet is in com. So the
         // wood that piles up claims ground first, the sink takes what is left.
+        int arms_wait = arms && g_pr[idx].type && g_pr[idx].first;   // its first Barracks or Archery Range is saved for: a claim's Barracks (225 wood, up to four of them came before the Range) waits, its tower doesn't
         int ctype = !wait[2] && ttype && can_build(pl, ttype) && bd_pays(pl, ttype, com) ? ttype :
-                    ut_has(UT(B_BARRACKS)) && can_build(pl, UT(B_BARRACKS)) && bd_pays(pl, UT(B_BARRACKS), com) ? UT(B_BARRACKS) : 0;
+                    !arms_wait && ut_has(UT(B_BARRACKS)) && can_build(pl, UT(B_BARRACKS)) && bd_pays(pl, UT(B_BARRACKS), com) ? UT(B_BARRACKS) : 0;
         // CLAIMS GOING UP: not every tower going up anywhere (a mine's, a watch tower - the rich test games: 50 of 70
         // looks held back so), only its own claims laid within BD_CLAIM_LONE whose territory it doesn't hold yet,
         // BD_CLAIM_OPEN of them at most
