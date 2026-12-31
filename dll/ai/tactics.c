@@ -8,34 +8,38 @@
 // for its defence and its pushes alike.
 // Every TC_EVERY per AI, each land soldier of its on the map (no siege weapon or ram: they go for buildings) with an
 // enemy land soldier it can hurt within its range + TC_REACH:
-// - THE TARGET: of those within that reach that it sees (attack.c seen_by), on its land, and not under an enemy
-//   defence's cover (cover.c cv_enemy_def) unless it stands under one itself, the one whose damage a second against it
-//   is largest for the time it takes to get there and kill it (stats.c st_shot, the reload; its hit points left) - so
-//   Macemen and Horsemen go for the archers, Spearmen for the horses, everyone for the wounded, and none for what it
-//   can't hurt. One running from it - further off than at the last look and beyond its reach + 1 - counts a third
-//   (Bowmen stepping back from a Maceman are never caught: the next one is).
-// - THE SWITCH: it is sent at that target when it isn't on it already and it is worth TC_SWITCH times its current one
-//   (its attack goal's target; one out of the reach, or under cover, is worth nothing) - no back and forth between
-//   two alike. Claimed at CLP_HOLD for TC_HOLD (claims.c CLW_TACTICS): the managers' moves wait meanwhile, survival
-//   (FALL BACK TO COVER, healing) and repair go first.
-// - THE SCREEN (bit 2, off: [autotest] v_tactics=3 for the variant players; the player's own way with archers and
-//   horses, dll/test/landop.c): an archer (range 2 or more) with a threat - a melee unit that kills it sooner than it
-//   kills that, or one it can't hurt - within TC_KITE that no melee unit of its own stands within TC_HELD of, steps
-//   back to TC_BEHIND behind its nearest melee within TC_SCREEN_R (seen from the threat), else TC_STEP away when it is
-//   the faster (a Bowman is no faster than a Maceman: kiting it, it never shoots). Its melee count an enemy within
-//   TC_GUARD_R of one of its archers TC_GUARD times. MEASURED 2026-12-29: in fresh test games nothing to do - the AIs
-//   fought with Barracks soldiers alone (one production building until minute 30-45, none an Archery Range); on the
-//   player's save zz_drip (minute 150 to 171, ~280 soldiers a side, the screen's AI P2 and P3 in turn, 12 games each):
-//   2738 steps back and 2222 melee sent at one by its archers in a game, B - A soldiers +22.0 (se 19.5), kills -3.8
-//   (34.9), losses +0.9 (27.3). Off until it shows a gain.
+// - THE SCREEN (bit 2; the player's own way with archers and horses, dll/test/landop.c): an archer (range 2 or more)
+//   with a threat - a melee unit that kills it sooner than it kills that, or one it can't hurt - within TC_KITE that no
+//   melee unit of its own stands within TC_HELD of, steps back to TC_BEHIND behind its nearest melee within TC_SCREEN_R
+//   (seen from the threat), else TC_STEP away when it is the faster (a Bowman is no faster than a Maceman: kiting it,
+//   it never shoots). Its melee count an enemy within TC_GUARD_R of one of its archers TC_GUARD times.
+// - LEFT TO ITS FIGHT: one with an enemy it can hurt in its reach gets no order, whatever stands further off: each order
+//   breaks off the blow it is at (until 2026-12-31 it was sent at a better one at once - about every 3 s: in the same
+//   places, at the same enemies, the army did about a fifth less damage). So an archer is never sent at a target.
+// - LET THEM COME: melee with none in reach goes to an archer (they stay off) or to one that is at its own already
+//   (within TC_JOIN of one of them); who else comes is met by all at once where they stand.
+// - THE TARGET: of those, that it sees (attack.c seen_by), on its land, and not under an enemy defence's cover (cover.c
+//   cv_enemy_def) unless it stands under one itself, the one whose damage a second against it is largest for the time
+//   it takes to get there and kill it (stats.c st_shot, the reload; its hit points left). One running from it - further
+//   off than at the last look and beyond its reach + 1 - counts a third (Bowmen stepping back are never caught).
+// - THE SWITCH: sent there when it isn't on it already and it is worth TC_SWITCH times its current one (its attack
+//   goal's target; one that is none of those is worth nothing). Claimed at CLP_HOLD for TC_HOLD (claims.c CLW_TACTICS):
+//   the managers' moves wait meanwhile, survival (FALL BACK TO COVER, healing) and repair go first.
 // "# tactics:" a minute per AI: soldiers in a fight, sent at a target - a better one, a runner dropped, one under cover
-// dropped - and what they were sent at by kind (melee at ranged, at cavalry ...). [autotest] v_tactics=0 for the variant
-// players: without it.
-// MEASURED 2026-12-29: against the screen (rush_screen.eeai, game_seed 1-20, at its 9th wave) the AI lost 81 (se 7) for
-// 77 destroyed, without 98 (12) for 75; with work.c ARMS FIRST, seeds 1-40: 70 (4) for 74 against 93 (8) for 74.
-// Between AIs level (h2h late, Continental, 4 AIs, mirrored; B without it): from the Copper Age, 90 min, 24 games,
-// B - A kills -4.1 (se 14.1), losses +2.5 (10.3); from epoch 5, 60 min, 12 games, kills -5.2 (15.2), losses +2.7
-// (12.4) - two AIs sending everything at each other gain little by the choice, a screened army costs it dear. On.
+// dropped - and what they were sent at by kind (melee at ranged, at cavalry ...). [autotest] v_tactics for the variant
+// players: 0 without it, 1 without the screen.
+// MEASURED 2026-12-31, the fight alone (scripts/test/mixed_fight.sh: 10 Bowmen with 6 Horsemen, 12 Macemen or 12
+// Spearmen before their town against five attackers of the same price, ~1420): what is left of its own less what is
+// left of the attackers', against no tactics at all, a fight - 24 seeds none of it was tuned on: +66 (se 17), without
+// the screen +18 (16), the rule before -112 (20) - that one lost 300 to 450 to Macemen with infantry beside the
+// Bowmen and won only against archers; 24 more seeds: +55 (15), without the screen +25 (14). Tried and dropped there: melee kept by its archers until something comes close
+// (+6 (16) over the rule before), an order only for one worth three times as much (level with none).
+// In whole games against the rule before: archers with a horse screen (rush_screen.eeai, game_seed 1-60) level - the AI
+// lost 57.5 soldiers, +0.6 (2.5), destroyed 84.9, -4.4 (4.1), and had 25.2, -4.3 (2.0), at the end, the last 30 seeds
+// alone -1.6 (2.7); between AIs, 60 min, mirrored, B - A losses -4.5 (4.6) and -0.1 (1.3) from the Copper Age (Continental,
+// Plains, 20 games each), +4.5 (4.5) from the Middle Ages (60).
+// Earlier, 2026-12-29, the rule before against none: 81 (se 7) lost against 98 (12) at rush_screen's 9th wave, level
+// between AIs.
 // Its cost (the log's "its looks took"): on the player's save zz_drip (~280 soldiers a side, minute 150 to 156) 0.33 s
 // of the CPU per AI in 5.5 game minutes - the cover look only for a candidate that would be chosen (else it scanned
 // 12 tiles round every enemy near every soldier).
@@ -51,8 +55,9 @@
 #define TC_STEP 3.0f      // ... else this far away, when it is the faster
 #define TC_GUARD_R 3.0f   // melee: an enemy this near one of its own archers
 #define TC_GUARD 2.0f     // ... counts this many times
+#define TC_JOIN 2.0f      // LET THEM COME: an enemy this near one of its own is in the fight already
 #define TC_MEM 8192   // LIMIT: a hash by serial of the last look's target and distance; a collision only forgets a runner
-internal int g_tac_on = 1, g_v_tac = -1;   // bits: 1 THE TARGET, 2 THE SCREEN
+internal int g_tac_on = 3, g_v_tac = -1;   // bits: 1 THE TARGET, 2 THE SCREEN
 internal struct { uint32_t t, log_t; unsigned fight, sent, better, runner, cover, kites, guards, kinds[3][3]; int64_t cost; } g_tac[PLAYER_SLOTS];   // cost: its looks' time, counter ticks
 internal struct { int uid, tid; float d; } g_tac_mem[TC_MEM];
 // for the log: 0 melee, 1 ranged, 2 cavalry (melee on a horse: armies.c ar_fast)
@@ -111,8 +116,8 @@ internal void tactics_tick(ee_player *pl, uint32_t now) {
             vec2 q = vec3_xy(unit_get_pos(e));
             float d = sqrtf(vec2_dist2(p, q));
             if (d > reach) continue;
-            if (unit_get_owner(e) == pl) {   // its own near it, for THE SCREEN
-                if (bits & 2) { if (unit_range(e) >= 2.0f) list_add(own_r, nr, q); else list_add(own_m, nm, q); }
+            if (unit_get_owner(e) == pl) {   // its own near it, for THE SCREEN and LET THEM COME
+                if (unit_range(e) >= 2.0f) list_add(own_r, nr, q); else list_add(own_m, nm, q);
                 continue;
             }
             if (!is_enemy(pl, unit_get_owner(e)) || !seen_by(e, pl) || area_id(unit_get_tile(e), 2) != land) continue;
@@ -149,7 +154,12 @@ internal void tactics_tick(ee_player *pl, uint32_t now) {
                 if (go && cl_take(u, CLP_HOLD, CLW_TACTICS, TC_HOLD) && unit_goal(u, goal_move(to.x, to.y), 0, 0x1F40)) { g_tac[idx].kites++; continue; }
             }
         }
-        if (!(bits & 1)) continue;
+        if (!(bits & 1) || ranged) continue;
+        // LEFT TO ITS FIGHT
+        float in = unit_range(u) + 1.0f;
+        int busy = 0;
+        for (int k = 0; k < nc && !busy; k++) busy = cand[k].w > 0.0f && cand[k].d <= in;
+        if (busy) continue;
         // THE TARGET
         ee_goal *g = unit_get_goal(u);
         ee_unit *cur = g && goal_is_attack(g) ? goal_get_target(g) : NULL, *best = NULL;
@@ -159,8 +169,12 @@ internal void tactics_tick(ee_player *pl, uint32_t now) {
             ee_unit *e = cand[k].e;
             float w = cand[k].w, d = cand[k].d;
             if (w <= 0.0f) continue;
+            int go = unit_range(e) >= 2.0f;   // LET THEM COME
+            for (int m = 0; m < nm && !go; m++) go = vec2_dist2(own_m[m], cand[k].q) <= TC_JOIN * TC_JOIN;
+            for (int m = 0; m < nr && !go; m++) go = vec2_dist2(own_r[m], cand[k].q) <= TC_JOIN * TC_JOIN;
+            if (!go) continue;
             int gd = 0;   // THE SCREEN: melee at one by an archer of its own
-            if ((bits & 2) && !ranged) for (int r = 0; r < nr && !gd; r++) gd = vec2_dist2(own_r[r], cand[k].q) <= TC_GUARD_R * TC_GUARD_R;
+            if (bits & 2) for (int r = 0; r < nr && !gd; r++) gd = vec2_dist2(own_r[r], cand[k].q) <= TC_GUARD_R * TC_GUARD_R;
             if (gd) w *= TC_GUARD;
             if ((e == cur || w > best_w) && cv_enemy_def(pl, unit_get_tile(e))) {   // only for one that counts: a cover look scans 12 tiles
                 if (self_cov < 0) self_cov = cv_enemy_def(pl, at);

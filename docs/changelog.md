@@ -107,11 +107,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Computer players
 
-- **Soldiers pick their fights:** a computer player's soldiers in a fight now go for the enemy that hurts them most
-  for the time it takes to reach and kill it, instead of the nearest: Macemen and Horsemen at the archers, Spearmen at the
-  horses, everyone at the wounded. They no longer chase archers that step back, nor follow a target into the reach of
-  enemy towers. Against massed Bowmen behind a screen of Horsemen, together with the Barracks in time (below), a
-  computer player lost a quarter fewer units for as many kills.
+- **Soldiers pick their fights:** a computer player's archers step back behind their own infantry or horsemen when a
+  Maceman or Horseman gets close, and its melee turns on whoever is at its archers. Melee with nobody in reach goes for
+  the enemy's archers or joins a fight that is on, whichever enemy it beats best, instead of running out one by one to
+  meet attackers who come anyway; it no longer chases archers that step back, nor follows a target into the reach of
+  enemy towers. Soldiers that have an enemy in reach are left to fight it. A mixed army before its town keeps more of
+  its soldiers and leaves fewer of the attackers.
 - **Barracks, Archery Range and Bowmen first:** from the Copper Age a computer player now builds its first Archery Range
   right after its first Barracks, before a Temple, a Hospital or a University it has to save for, and its first
   soldiers and Bowmen no longer wait for the wood of those. The Range stands 15 to 35 minutes sooner, there are
