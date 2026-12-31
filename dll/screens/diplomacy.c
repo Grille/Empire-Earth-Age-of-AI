@@ -715,6 +715,10 @@ internal void ds_detail_wrap(int j, int me, float width) {
     int end = (int)strlen(s);
     if (tail[0]) snprintf(s + end, sizeof s - (size_t)end, "  \x96  %s", tail);
     ds_dl_add(s, 0, o, end, rgb, width);
+    if (ideology_of(j)) {   // what it judges what you do to others by (ai/ideology.c)
+        snprintf(s, sizeof s, "%s: %s", word("ds_ideology"), ideology_word(j));
+        ds_dl_add(s, 0, 0, 0, NULL, width);
+    }
     mem_why_sep(why, sizeof why, j, me, OP_KINDS + 1, g_set.diplomacy_numbers, "\n");
     for (const char *r = why; *r;) {   // its reasons, the largest first: "* Alliance +++", the signs (the number) in their colour
         const char *e = strchr(r, '\n');

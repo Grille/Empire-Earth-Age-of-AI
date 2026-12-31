@@ -29,6 +29,9 @@ merge personality = {
     character => "A laughing sea raider who sings before a fight: fearless, mocking, generous with plunder, quick to forgive a good fighter.",
 }
 
+// a longship follows no king it did not choose
+override ideology => ideologies.freedom
+
 // her weapon
 override club => future ? "plasma axe" : "axe"
 // six minutes at peace are enough

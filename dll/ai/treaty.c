@@ -827,6 +827,7 @@ internal void treaty_carry_out(const struct treaty *t) {
             if (share) share_set(other, it->by, 0);
             os_atomic_inc(&g_tr_pend_seq);
             if (mod_ai(other)) op_event(OP_FREED, other, it->by, treaty_kind(t) == TK_THREAT ? 10 : paid ? 15 : 30, 0);
+            if (treaty_kind(t) != TK_THREAT) ideology_deed(DEED_FREES_VASSAL, it->by, other);
             if (g_log) fprintf(g_log, "# treaty: P%d sets its vassal P%d free at %.1f min%s - allied on, power %.0f vs its vassal's %.0f\n", it->by, other,
                                now / 60000.0, treaty_kind(t) == TK_THREAT ? " under its threat" : paid ? ", paid for it" : "", power_of(it->by), power_of(other));
             break;
@@ -839,6 +840,9 @@ internal void treaty_carry_out(const struct treaty *t) {
         int a = s ? t->to : t->from, b = s ? t->from : t->to;
         if (mod_ai(a)) op_event(OP_DEAL, a, b, 5, 0);
     }
+    int gives[2] = { 0, 0 };   // resources both ways: a trade, for the others to see (ai/ideology.c)
+    for (int i = 0; i < t->n; i++) if (t->item[i].kind == TI_TRIBUTE && !t->item[i].third) gives[t->item[i].by == t->to] = 1;
+    if (gives[0] && gives[1] && treaty_kind(t) == TK_PROPOSAL) ideology_deed(DEED_TRADES, t->from, t->to), ideology_deed(DEED_TRADES, t->to, t->from);
 }
 
 // A WAR DECLARED (a declaration, every PC): one-sided, no answer - at war both ways, begun by a (game/neutral.c; one
@@ -871,6 +875,7 @@ internal void treaty_given(const struct treaty *t, int kind, const char *what) {
     }
     treaty_carry_out(t);
     diplo_tribute(player_at(t->to), player_at(t->from), amount);
+    if (kind == TK_GIFT) ideology_gift(t->from, t->to, amount);
     if (tr_frees(t) == t->to && mod_ai(t->to)) persona_say(player_at(t->to), L_THEY_GRANT_FREEDOM, player_at(t->from), NULL);
     g_tr_n[1]++;
     if (kind == TK_GIFT) {
@@ -1324,6 +1329,7 @@ internal void treaty_proposed(const struct treaty *t) {
     if (kind == TK_GIFT || kind == TK_DECLARATION) { treaty_given(t, kind, what); return; }
     haggle_off(mod_ai(t->to) ? t->from : t->to, mod_ai(t->to) ? t->to : t->from);   // a new offer between the two: an AI's counter-offer to the last is off
     if (kind == TK_THREAT && mod_ai(t->to)) op_event(OP_THREATENED, t->to, t->from, -5, 0);   // (memory.c)
+    if (kind == TK_THREAT && tr_against_kind(t) == TI_WAR && g_lord[t->from] != t->to) ideology_deed(DEED_THREATENS, t->from, t->to);   // (a vassal's for its freedom is none)
     if (!mod_ai(t->to)) {   // a human answers himself: it waits for him
         g_tr_pend[t->to][t->from].t = *t;
         g_tr_pend[t->to][t->from].at = game_time() ? game_time() : 1;

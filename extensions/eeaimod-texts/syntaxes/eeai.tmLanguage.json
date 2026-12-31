@@ -823,7 +823,7 @@
           "match": "\\b(?:and|or|not)\\b"
         },
         {
-          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:scheme_off_minutes|alliance_minutes|demand_vassalage|offer_protection|gave_in_minutes|wins_by_wonders|scheme_minutes|attack_minutes|leave_alliance|demand_freedom|offer_alliance|peace_minutes|side_strength|claim_minutes|fights_others|common_cause|income_share|ask_supplies|war_minutes|declare_war|offer_peace|peace_will|settle_war|same_side|hemmed_by|betrayals|dislikes|attitude|refusals|fighting|threaten|ask_mine|opinion|hostile|ignored|tribute|in_town|warn_of|at_war|allied|scheme|count|units|trust|claim|kills|quiet|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
+          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:scheme_off_minutes|alliance_minutes|demand_vassalage|offer_protection|gave_in_minutes|wins_by_wonders|scheme_minutes|attack_minutes|leave_alliance|demand_freedom|offer_alliance|peace_minutes|side_strength|claim_minutes|fights_others|common_cause|income_share|ask_supplies|war_minutes|declare_war|offer_peace|peace_will|settle_war|same_side|hemmed_by|betrayals|dislikes|attitude|refusals|fighting|threaten|ask_mine|opinion|hostile|ignored|tribute|in_town|warn_of|at_war|allied|ideals|scheme|count|units|trust|claim|kills|quiet|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
           "captures": {
             "1": {
               "name": "variable.language.game-value.eeaimod"
@@ -846,7 +846,7 @@
         },
         {
           "name": "variable.language.game-value.eeaimod",
-          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|unprotected|supply_wait|mines_short|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|gender|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
+          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|unprotected|supply_wait|mines_short|population|aggression|unit_limit|buildings|soldiers|citizens|strength|ideology|centers|vassals|enemies|loyalty|caution|gender|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
         },
         {
           "name": "invalid.illegal.unknown-member.eeaimod",
@@ -1136,7 +1136,7 @@
           "match": "\\b(?:and|or|not)\\b"
         },
         {
-          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:scheme_off_minutes|alliance_minutes|demand_vassalage|offer_protection|gave_in_minutes|wins_by_wonders|scheme_minutes|attack_minutes|leave_alliance|demand_freedom|offer_alliance|peace_minutes|side_strength|claim_minutes|fights_others|common_cause|income_share|ask_supplies|war_minutes|declare_war|offer_peace|peace_will|settle_war|same_side|hemmed_by|betrayals|dislikes|attitude|refusals|fighting|threaten|ask_mine|opinion|hostile|ignored|tribute|in_town|warn_of|at_war|allied|scheme|count|units|trust|claim|kills|quiet|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
+          "match": "(?:(\\b(?:me|them|enemy|lord)(?:\\.lord)*|\\b[A-Za-z_]\\w*)(\\.))?(\\b(?:scheme_off_minutes|alliance_minutes|demand_vassalage|offer_protection|gave_in_minutes|wins_by_wonders|scheme_minutes|attack_minutes|leave_alliance|demand_freedom|offer_alliance|peace_minutes|side_strength|claim_minutes|fights_others|common_cause|income_share|ask_supplies|war_minutes|declare_war|offer_peace|peace_will|settle_war|same_side|hemmed_by|betrayals|dislikes|attitude|refusals|fighting|threaten|ask_mine|opinion|hostile|ignored|tribute|in_town|warn_of|at_war|allied|ideals|scheme|count|units|trust|claim|kills|quiet|flare|spawn|role|near|lose|ally|win|war)\\b)(?=\\s*\\()",
           "captures": {
             "1": {
               "name": "variable.language.game-value.eeaimod"
@@ -1159,7 +1159,7 @@
         },
         {
           "name": "variable.language.game-value.eeaimod",
-          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|unprotected|supply_wait|mines_short|population|aggression|unit_limit|buildings|soldiers|citizens|strength|centers|vassals|enemies|loyalty|caution|gender|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
+          "match": "\\b(?:me|them|enemy|lord)(?:\\.lord)*\\.\\b(?:civilization_en|vassal_minutes|civilization|map_revealed|territories|forgiveness|unprotected|supply_wait|mines_short|population|aggression|unit_limit|buildings|soldiers|citizens|strength|ideology|centers|vassals|enemies|loyalty|caution|gender|towers|allies|title|walls|epoch|color|alive|human|pride|greed|stone|stock|name|rank|talk|lord|food|wood|gold|iron)\\b(?![.\\w(])"
         },
         {
           "name": "invalid.illegal.unknown-member.eeaimod",

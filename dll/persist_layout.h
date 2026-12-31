@@ -11,6 +11,7 @@ internal const struct { const char *tag; uint32_t hash; } k_layout[] = {
     { "g_offer_last", 0xD83A1719U },
     { "g_opinion", 0x180FD522U },
     { "g_mem", 0x214D92ECU },
+    { "g_ido", 0x8763618DU },
     { "g_regard", 0x37BBF723U },
     { "g_cause_last", 0x722556FCU },
     { "g_war_betrayal", 0x86FDFDC6U },
@@ -230,6 +231,42 @@ internal void persist_era16_g_mem(const uint8_t *p) {
     for (size_t i0 = 0; i0 < sizeof (*o).lseen / sizeof (*o).lseen[0] && i0 < sizeof g_mem.lseen / sizeof g_mem.lseen[0]; i0++) {
         for (size_t i1 = 0; i1 < sizeof (*o).lseen[i0] / sizeof (*o).lseen[i0][0] && i1 < sizeof g_mem.lseen[i0] / sizeof g_mem.lseen[i0][0]; i1++) {
             memcpy(&g_mem.lseen[i0][i1], &(*o).lseen[i0][i1], sizeof g_mem.lseen[i0][i1]);
+        }
+    }
+    free(o);
+}
+typedef struct { typeof((g_ido).of[0]) of[(16)]; typeof((g_ido).seen) seen; typeof((g_ido).lord[0]) lord[(16)]; typeof((g_ido).wonders[0]) wonders[(16)]; typeof((g_ido).rel[0][0]) rel[(16)][(16)]; typeof((g_ido).serve_t[0]) serve_t[(16)]; typeof((g_ido).kills_t) kills_t; typeof((g_ido).kills[0][0][0]) kills[(16)][(16)][2]; typeof((g_ido).at[0][0][0]) at[(16)][(16)][IDEED_N]; } persist_era16_g_ido_t;
+internal void persist_era16_g_ido(const uint8_t *p) {
+    persist_era16_g_ido_t *o = malloc(sizeof *o);
+    if (!o) return;
+    memcpy(o, p, sizeof *o);
+    for (size_t i0 = 0; i0 < sizeof (*o).of / sizeof (*o).of[0] && i0 < sizeof g_ido.of / sizeof g_ido.of[0]; i0++) {
+        memcpy(&g_ido.of[i0], &(*o).of[i0], sizeof g_ido.of[i0]);
+    }
+    memcpy(&g_ido.seen, &(*o).seen, sizeof g_ido.seen);
+    for (size_t i0 = 0; i0 < sizeof (*o).lord / sizeof (*o).lord[0] && i0 < sizeof g_ido.lord / sizeof g_ido.lord[0]; i0++) {
+        memcpy(&g_ido.lord[i0], &(*o).lord[i0], sizeof g_ido.lord[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).wonders / sizeof (*o).wonders[0] && i0 < sizeof g_ido.wonders / sizeof g_ido.wonders[0]; i0++) {
+        memcpy(&g_ido.wonders[i0], &(*o).wonders[i0], sizeof g_ido.wonders[i0]);
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).rel / sizeof (*o).rel[0] && i0 < sizeof g_ido.rel / sizeof g_ido.rel[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).rel[i0] / sizeof (*o).rel[i0][0] && i1 < sizeof g_ido.rel[i0] / sizeof g_ido.rel[i0][0]; i1++) {
+            memcpy(&g_ido.rel[i0][i1], &(*o).rel[i0][i1], sizeof g_ido.rel[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).serve_t / sizeof (*o).serve_t[0] && i0 < sizeof g_ido.serve_t / sizeof g_ido.serve_t[0]; i0++) {
+        memcpy(&g_ido.serve_t[i0], &(*o).serve_t[i0], sizeof g_ido.serve_t[i0]);
+    }
+    memcpy(&g_ido.kills_t, &(*o).kills_t, sizeof g_ido.kills_t);
+    for (size_t i0 = 0; i0 < sizeof (*o).kills / sizeof (*o).kills[0] && i0 < sizeof g_ido.kills / sizeof g_ido.kills[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).kills[i0] / sizeof (*o).kills[i0][0] && i1 < sizeof g_ido.kills[i0] / sizeof g_ido.kills[i0][0]; i1++) {
+            memcpy(&g_ido.kills[i0][i1], &(*o).kills[i0][i1], sizeof g_ido.kills[i0][i1]);
+        }
+    }
+    for (size_t i0 = 0; i0 < sizeof (*o).at / sizeof (*o).at[0] && i0 < sizeof g_ido.at / sizeof g_ido.at[0]; i0++) {
+        for (size_t i1 = 0; i1 < sizeof (*o).at[i0] / sizeof (*o).at[i0][0] && i1 < sizeof g_ido.at[i0] / sizeof g_ido.at[i0][0]; i1++) {
+            memcpy(&g_ido.at[i0][i1], &(*o).at[i0][i1], sizeof g_ido.at[i0][i1]);
         }
     }
     free(o);
@@ -1308,6 +1345,7 @@ internal const struct { const char *tag; int slots; uint32_t hash; uint32_t size
     { "g_offer_last", 16, 0x6705630DU, sizeof(persist_era16_g_offer_last_t), persist_era16_g_offer_last },
     { "g_opinion", 16, 0x8FA1093EU, sizeof(persist_era16_g_opinion_t), persist_era16_g_opinion },
     { "g_mem", 16, 0xF42D03CCU, sizeof(persist_era16_g_mem_t), persist_era16_g_mem },
+    { "g_ido", 16, 0x13E05619U, sizeof(persist_era16_g_ido_t), persist_era16_g_ido },
     { "g_regard", 16, 0x07A8F0F7U, sizeof(persist_era16_g_regard_t), persist_era16_g_regard },
     { "g_cause_last", 16, 0x862805E0U, sizeof(persist_era16_g_cause_last_t), persist_era16_g_cause_last },
     { "g_war_betrayal", 16, 0x18E49AE2U, sizeof(persist_era16_g_war_betrayal_t), persist_era16_g_war_betrayal },

@@ -639,6 +639,7 @@ internal char __thiscall hook_game_start(ee_game_state *state, ee_setup *setup, 
 #include "voice/persona_set.c"   // the personalities in a saved game, and read again from their files
 #include "ai/memory.c"   // the AIs' memory: their opinions of the players, made of events
 #include "ai/diplo.c"
+#include "ai/ideology.c" // IDEOLOGIES: what players do to others, as each AI judges it by its own
 #include "ai/regard.c"   // how each AI sees each player: protector, threat, prey ... (strength, opinion, trust)
 #include "ai/treaty.c"
 #include "ai/trade.c"

@@ -27,6 +27,9 @@ merge personality = {
     character => "A sultan of the desert, risen from {by_age("hunter", "slave soldier", "common soldier", "common soldier")} to ruler, commander of {riders}: shrewd, imperious, generous to those who kneel and merciless to those who do not.",
 }
 
+// who rose from the ranks believes in ranks
+override ideology => ideologies.order
+
 // the family's words: a sultan, his mamluks, the desert
 override const rank = "Sultan"
 override const high_rank = "Great Sultan"

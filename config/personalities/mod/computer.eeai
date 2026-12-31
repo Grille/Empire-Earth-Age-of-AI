@@ -108,6 +108,48 @@ memory = {
     // each minute, at peace with me, their soldiers and buildings going up on ground I hold: a tenth of a point a
     // soldier, three tenths a building, three points at most
     trespass = { weight => 50% + pride, fade => 20 * (150% - forgiveness), cap = 30 },
+    // what they did to others, by my ideology: the numbers of judge, below. Its cap: under what makes a friend by itself
+    // (regard.liked), over what makes me dislike them (regard.disliked) - who goes on against all I believe in earns that
+    ideals = { weight = 100%, fade = 45, cap = 20 },
+}
+
+// WHAT I BELIEVE IN (ai/ideology.c; the diplomacy screen shows it): by it I judge what players do to each other, as
+// far as I have met both - what they do to me is the memory's own. Nobody gets anything for believing what I do: only deeds count
+ideologies = { none = "", order = "order", freedom = "freedom", faith = "faith", progress = "progress" }
+ideology => ideologies.none   // a personality gives its own: override ideology => ideologies.order
+// ... a deed of theirs (them: who did it) in points of my opinion, by my ideology: judge.<deed>_<ideology>. The same deed
+// to the same player counts once in 10 minutes. A personality changes some with merge judge = { trades_order = 2% }
+judge = {
+    // someone became their vassal. An AI of order respects a strong lord - one about its equal that gathers vassals wants to
+    // lead in its place
+    takes_vassal_order => them == me.lord || them.strength >= me.strength * 150% ? 6% : them.strength > me.strength * 67% ? -4% : 3%,
+    takes_vassal_freedom = -8%, takes_vassal_faith = 0, takes_vassal_progress = 0,
+    // they set a vassal free (not under its threat)
+    frees_vassal_order = 0, frees_vassal_freedom = 10%, frees_vassal_faith = 5%, frees_vassal_progress = 0,
+    // they serve their lord: each quarter of an hour
+    serves_lord_order = 3%, serves_lord_freedom = 0, serves_lord_faith = 0, serves_lord_progress = 0,
+    // they rose against their lord
+    rebels_order = -8%, rebels_freedom = 6%, rebels_faith = 0, rebels_progress = 0,
+    // they made war on an ally (on top of memory.betrayed_other)
+    breaks_alliance_order = -8%, breaks_alliance_freedom = 0, breaks_alliance_faith = -10%, breaks_alliance_progress = 0,
+    // they began a war on one they were at peace with
+    breaks_peace_order = 0, breaks_peace_freedom = 0, breaks_peace_faith = -3%, breaks_peace_progress = -6%,
+    // ... beside an ally that was at war with them already
+    stands_by_ally_order = 5%, stands_by_ally_freedom = 0, stands_by_ally_faith = 5%, stands_by_ally_progress = 0,
+    // they demanded something of another, or else war
+    threatens_order = 0, threatens_freedom = -5%, threatens_faith = 0, threatens_progress = -2%,
+    // they gave a weaker one, not their vassal, a gift worth a tenth of what they had
+    helps_weaker_order = 0, helps_weaker_freedom = 6%, helps_weaker_faith = 5%, helps_weaker_progress = 0,
+    // they traded resources with another: once in 10 minutes, whoever with
+    trades_order = 0, trades_freedom = 0, trades_faith = 0, trades_progress = 1%,
+    // they made the peace between two others
+    makes_peace_order = 0, makes_peace_freedom = 0, makes_peace_faith = 5%, makes_peace_progress = 8%,
+    // they made peace with an enemy they were beating, half as strong again as it is, and didn't make it a vassal
+    shows_mercy_order = 0, shows_mercy_freedom = 3%, shows_mercy_faith = 6%, shows_mercy_progress = 0,
+    // within five minutes they killed more of a player's citizens than of its soldiers, and a tenth of them
+    kills_citizens_order = 0, kills_citizens_freedom = 0, kills_citizens_faith = -6%, kills_citizens_progress = 0,
+    // they finished a Wonder
+    builds_wonder_order = 0, builds_wonder_freedom = 0, builds_wonder_faith = 8%, builds_wonder_progress = 0,
 }
 
 // HOW I SEE THEM (ai/regard.c; the diplomacy screen shows it): their strength against mine
@@ -164,7 +206,8 @@ attitude = {
     vassal_protector = 0, vassal_threat = 0, vassal_danger = 0,
     vassal_friend = 10%, vassal_rival = 0, vassal_enemy = -10%,
     vassal_ward = 20%, vassal_nobody = 0, vassal_prey = -10%,
-    demand_vassal = 300%,
+    // One that believes in freedom demands nobody's
+    demand_vassal => me.ideology == ideologies.freedom ? 0 : 300%,
     // demand_share: with that demand I ask a share of what they gather from then on - 25%, 50% or 75% (0: none). Both in
     // one offer: who doesn't want to pay it doesn't become my vassal
     demand_share = 25%,
@@ -184,9 +227,9 @@ attitude = {
     // between us in the last 10, no soldiers at each other's base. Added to my peace_score for them when they
     // propose peace; above 0 I offer it myself when the sum is above 0 (my line offer_peace; to the same player
     // every 10 minutes at most, 20 and 40 after refusals). 0: no peace for the quiet's sake with one I see so. With a rival or
-    // a stronger one I want something of (hunger, at the end) less, to nothing: I had rather keep the war
-    quiet_protector = 40%, quiet_threat => 30% - 25% * hunger(them), quiet_danger = 0,
-    quiet_friend = 40%, quiet_rival => 10% - 25% * hunger(them), quiet_enemy = 0,
+    // a stronger one I have a quarrel with (at the end) less, to nothing: I had rather keep the war
+    quiet_protector = 40%, quiet_threat => 30% - 25% * quarrel(them), quiet_danger = 0,
+    quiet_friend = 40%, quiet_rival => 10% - 25% * quarrel(them), quiet_enemy = 0,
     quiet_ward = 40%, quiet_nobody = 0, quiet_prey = 0,
     // war: ending a peace - with one I am at peace with, not allied: 10 minutes of peace at least, no ally in
     // common, not while they pay me for it (a share of their income, or they gave in to my
@@ -195,19 +238,22 @@ attitude = {
     war_protector = 0, war_threat = 0, war_danger = 0,
     war_friend = 0, war_rival = 0, war_enemy = 100%,
     war_ward = 0, war_nobody = 50%, war_prey = 200%,
-    // land: ending a peace over land, on top of war and under its conditions - my hunger for theirs (at the end), less when
+    // land: ending a peace over land or over what they did to others - my quarrel with them (at the end) -, on top of war and under its conditions, less when
     // their side outweighs mine (odds). A war for land is no breach of faith: times aggression / 4 a minute, whatever my
     // loyalty - which still says how I begin it (scheme, below; else a demand first: threaten). One stronger than I am
     // only once my side is as strong as theirs - with a partner (join) -, and then soon: partners don't wait
-    land_protector = 0, land_threat => odds(them) >= 1 ? 300% * hunger(them) : 0, land_danger => odds(them) >= 1 ? 300% * hunger(them) : 0,
-    land_friend = 0, land_rival => hunger(them) * odds(them), land_enemy => hunger(them) * odds(them),
-    land_ward = 0, land_nobody => hunger(them) * odds(them), land_prey => hunger(them) * odds(them),
+    land_protector = 0, land_threat => odds(them) >= 1 ? 300% * quarrel(them) : 0, land_danger => odds(them) >= 1 ? 300% * quarrel(them) : 0,
+    land_friend = 0, land_rival => quarrel(them) * odds(them), land_enemy => quarrel(them) * odds(them),
+    land_ward = 0, land_nobody => quarrel(them) * odds(them), land_prey => quarrel(them) * odds(them),
+    // shared_ideals: another asks me for an alliance against someone we both resent for what they did to others (judge): this
+    // many times what the milder of the two of us holds against them comes on top of my will for the alliance
+    shared_ideals = 300%,
     // join: siding against one (them) I am at peace with. Another asks me for an alliance against them: this comes on top of
     // my will for peace with the one who asks, in place of the 15% for a common enemy; an ally of mine fights them: my
     // chance a minute to go to war beside it is half my loyalty, when this is above 0 (join_wars). 0: never against one I see so
-    join_protector = 0, join_threat => 20% + 25% * hunger(them), join_danger = 40%,
-    join_friend = 0, join_rival => 50% * hunger(them), join_enemy = 30%,
-    join_ward = 0, join_nobody => 50% * hunger(them), join_prey = 30%,
+    join_protector = 0, join_threat => 20% + 25% * quarrel(them), join_danger = 40%,
+    join_friend = 0, join_rival => 50% * quarrel(them), join_enemy = 30%,
+    join_ward = 0, join_nobody => 50% * quarrel(them), join_prey = 30%,
     // rebel: as a vassal, turning on my lord (served 10 minutes; I and those already at war with them together 1 +
     // (loyalty + 100% - pride) times as strong as their side) - times my chance a minute, (100% - loyalty) x pride /
     // 5; 0: never a lord I see so. A lord has my trust, so it is a protector, a friend or a ward to me until I
@@ -776,11 +822,11 @@ by_attitude() {
         }
     }
     // an ally's war joined; one offer or demand a minute: an alliance against my strongest enemy, else a partner against
-    // one too strong for me whose land I want, else vassalage of the beaten, else peace
+    // one too strong for me whose land I want, else a fellow against one we both resent, else vassalage of the beaten, else peace
     // where nobody fights, else my protection, else peace between two others
     if minutes == last_offer { return }
     if join_wars() { return }
-    if seek_ally() || seek_partner() || demand_submission() || offer_quiet_peace() || protect_weaker() || make_peace_between() { last_offer = minutes }
+    if seek_ally() || seek_partner() || seek_fellow() || demand_submission() || offer_quiet_peace() || protect_weaker() || make_peace_between() { last_offer = minutes }
 }
 // true about as often within a minute as x says, whenever it is asked each second
 within_a_minute(x) => x > 0 && chance(min(100%, x), 1min)
@@ -800,14 +846,20 @@ fighting_anyone() {
 // hunger: how much I want p's land - the share of the land round my own that is theirs, free land counted, so it grows as
 // that runs out (me.hemmed_by), the more the more aggressive I am. Nothing while another war takes my soldiers
 hunger(p) => me.fights_others(p) ? 0 : me.hemmed_by(p) * (50% + aggression)
+// what I hold against p by my ideology: what it did to others (judge) - and what q and I both hold against it. Those who
+// resent the same player find each other
+grievance(p) => max(0, -me.ideals(p))
+shared_grievance(q, p) => min(grievance(p), max(0, -q.ideals(p)))
+// all I would fight p for: its land, and what it did
+quarrel(p) => hunger(p) + (me.fights_others(p) ? 0 : 200% * grievance(p))
 // my side's strength against theirs, 100% at most
 odds(p) => min(100%, me.side_strength(p) / max(1, p.side_strength(me)))
-// one too strong for me alone whose land I want: my allies wait with me for the day
+// one too strong for me alone that I have a quarrel with: my allies wait with me for the day
 eyeing(p) => (me.peace_minutes(p) != null && !me.same_side(p) && p.strength > me.strength
-    && (me.role(p) == roles.threat || me.role(p) == roles.danger) && hunger(p) > 0)
+    && (me.role(p) == roles.threat || me.role(p) == roles.danger) && quarrel(p) > 0)
 
 // a partner sought against one I am eyeing, my side the weaker one: of those on neither side, asked in the order of
-// ally_score. The hungrier I am, the sooner. One who outweighs us all is a reason more to stand together: the war for their
+// ally_score and of what both of us hold against it. The bigger my quarrel, the sooner. One who outweighs us all is a reason more to stand together: the war for their
 // land still waits for even odds (land_threat)
 seek_partner() {
     if second_front() { return false }
@@ -819,9 +871,30 @@ seek_partner() {
             if q == me || q == v || !q.alive || me.same_side(q) || q.same_side(v) || (q.lord != null && q.lord.alive) { continue }
             if q.in_town(me) || ally_score(q) <= -20% { continue }
             ps = [ps, q]
-            ss = [ss, ally_score(q)]
+            ss = [ss, ally_score(q) + shared_grievance(q, v)]
         }
-        if !within_a_minute(hunger(v) / 5) { continue }
+        if !within_a_minute(quarrel(v) / 5) { continue }
+        for q in by_score(ps, ss) {
+            if me.offer_alliance(q, v) { return true }
+        }
+    }
+    return false
+}
+// a fellow sought against one I resent for what it did to others (grievance), as strong as it may be: another who resents it
+// too, whoever it is to me otherwise. The more I hold against it, the sooner
+seek_fellow() {
+    for v in players {
+        if v == me || !v.alive || me.same_side(v) || grievance(v) <= 0 { continue }
+        let ps = []
+        let ss = []
+        for q in players {
+            if q == me || q == v || !q.alive || me.same_side(q) || q.same_side(v) || (q.lord != null && q.lord.alive) { continue }
+            let score = ally_score(q) + me.attitude(q, attitude.shared_ideals) * shared_grievance(q, v)
+            if q.in_town(me) || shared_grievance(q, v) <= 0 || score <= 0 { continue }
+            ps = [ps, q]
+            ss = [ss, score]
+        }
+        if !within_a_minute(grievance(v)) { continue }
         for q in by_score(ps, ss) {
             if me.offer_alliance(q, v) { return true }
         }
@@ -849,13 +922,13 @@ would_betray(p) => ((me.alliance_minutes(p) ?? 0) >= 10 && p.income_share(me) ==
     && within_a_minute(faithless * me.attitude(p, attitude.betray)))
 
 // attitude.leave: an ally of 10 minutes I dislike, or have no common enemy with any more - unless it is my vassal, pays
-// me, or fights someone beside me who is no weaker than I am, or I need it against one I am eyeing
+// me, or fights someone beside me who is no weaker than I am, or I need it against one I am eyeing or we both resent
 would_leave(p) {
     if (me.alliance_minutes(p) ?? 0) < 10 || p.lord == me || p.income_share(me) > 0 { return false }
     if me.common_cause(p) && !me.dislikes(p) { return false }
     for e in players {
         if e != me && e != p && e.alive && me.at_war(e) && p.at_war(e) && e.strength >= max(1, me.strength) { return false }
-        if e != me && e != p && e.alive && !p.same_side(e) && !me.dislikes(p) && eyeing(e) { return false }
+        if e != me && e != p && e.alive && !p.same_side(e) && !me.dislikes(p) && (eyeing(e) || shared_grievance(p, e) > 0) { return false }
     }
     return within_a_minute((100% - loyalty) / 10 * me.attitude(p, attitude.leave))
 }
@@ -905,7 +978,7 @@ seek_ally() {
         if p == me || p == enemy || !p.alive || !me.hostile(p) || !p.hostile(enemy) || p.in_town(me) || me.same_side(p) { continue }
         if ally_score(p) > -20% {
             ps = [ps, p]
-            ss = [ss, ally_score(p)]
+            ss = [ss, ally_score(p) + shared_grievance(p, enemy)]
         }
     }
     for p in by_score(ps, ss) {

@@ -26,5 +26,8 @@ merge personality = {
     character => "{prehistoric ? "A builder of ditches and fences who measures everything in paces and spear throws" : "A siege engineer who measures everything in angles and fields of fire"}: dry, exact, confident in his forts, and patient as a siege.",
 }
 
+// reason, measure and works that serve
+override ideology => ideologies.progress
+
 // his forts hold: help asked only against an enemy half again his strength
 override const ally_at = 150%

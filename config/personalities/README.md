@@ -715,6 +715,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `X.color` | its colour: the name in a text (in the game's language), 1 (blue) .. 17 as a number - compare it with color.red etc. |
 | `X.civilization` | its civilization's name, as the game shows it (Karthago in a German game; an AI's personality may give it another: civilization=) - nothing when none is chosen; in a decision the English name, alike on every PC |
 | `X.civilization_en` | its civilization in the game's database, in English in every language (Carthage) - for conditions: them.civilization_en == "Carthage" |
+| `X.ideology` | an AI's ideology, by which it judges what players do to each other (its personality's ideology): "order", "freedom", "faith" or "progress" - "" without one (a human) |
 | `X.alive` | 1 while it is still in the game |
 | `X.human` | 1 for the human player at this PC - in a decision 1 for any player a human plays, alike on every PC |
 | `X.vassals` | how many have capitulated to it |
@@ -743,6 +744,7 @@ Shortcuts: my own `epoch`, traits, `allies` and `enemies` without `me.` (`aggres
 | `A.trust(B)` | whether AI A trusts B: 1 - allied, its trust earned (the alliance has held long enough, by A's caution); -1 - B betrayed A once, or another so lately that it still counts (by A's forgiveness); 0 neither - nothing for a human A |
 | `A.role(B)` | how AI A sees B, by B's strength against A's own and A's opinion and trust (the personality's regard record): "protector", "friend", "ward", "threat", "rival", "nobody", "danger", "enemy" or "prey" - nothing for a human A or before A's first look (a minute into the game) |
 | `A.claim(B)` | the resource - "gold", "iron" or "stone" - AI A claims a mine of B's for: it is short of it, has no mine of its own left to settle, and B holds one beside its land or across the water - "" without a claim |
+| `A.ideals(B)` | what AI A holds for or against B by its ideology (the memory kind ideals: what B did to others) - a part of its opinion of B; 0 for a human A |
 | `A.war_minutes(B)` | how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't end it; in accept_peace: the war just ended) - nothing without a war |
 | `A.alliance_minutes(B)` | how long A and B have been allied - nothing when they are not |
 | `A.peace_minutes(B)` | how long A and B have been at peace: neither at war nor allied (one of them an AI) - nothing when they are not |
@@ -1059,7 +1061,37 @@ so, lines `protest_friendly_fire`, `protest_killed_citizens`, `protest_destroyed
 the vassal it fought too), `servitude` (it serves them as their vassal), `freed` (they, its lord, set it free),
 `service` (they serve it as its vassal), `trespass` (at peace with it, their soldiers and their buildings going up on
 ground it holds, each minute: it warns them, line `warn_trespass`, and once this kind has cost them two
-thirds of its cap and they stay, it demands they leave within three minutes or it is war, line `threaten_over_trespass`).
+thirds of its cap and they stay, it demands they leave within three minutes or it is war, line `threaten_over_trespass`),
+`ideals` (what they did to others, by the AI's ideology).
+
+## ideology: how the AI judges what players do to each other
+
+The memory above holds what a player did to the AI itself. What it did to others the AI judges by its ideology:
+`override ideology => ideologies.freedom` in a personality, one of `order`, `freedom`, `faith`, `progress` or `none` (it judges
+nothing); `me.ideology` reads it. Each deed has a number per ideology in the record `judge` of `mod/computer.eeai`,
+`<deed>_<ideology>`, in points of the opinion, worked out with the doer as `them`; it counts as the memory kind `ideals`,
+with its weight, fade and cap. An AI judges only between players it has met, and the same deed to the same player once in 10
+minutes. A personality changes some and keeps the rest:
+
+```
+override ideology => ideologies.freedom
+merge judge = {
+    // respects a loyal vassal all the same
+    serves_lord_freedom = 2%,
+}
+```
+
+The deeds: `takes_vassal` (someone became their vassal), `frees_vassal`, `serves_lord` (each quarter of an hour as a
+vassal), `rebels` (against their lord), `breaks_alliance` (war on an ally), `breaks_peace` (war on one at peace),
+`stands_by_ally` (war beside an ally that was at war already), `threatens` (a demand, or else war), `helps_weaker` (a gift worth a
+tenth of what they had to a weaker player, not their own vassal), `trades`, `makes_peace` (between two others),
+`shows_mercy` (peace with an enemy they were beating, not made a vassal), `kills_citizens` (more of a player's citizens
+than of its soldiers within five minutes, and a tenth of them), `builds_wonder`.
+
+What it holds against a player (`grievance(p)`: `me.ideals(p)` below 0) is also a reason for war and for an alliance: it counts in
+`quarrel(p)`, beside the land it wants, and it looks for allies among those who hold something against the same player
+(`shared_grievance(q, p)`, the rule `seek_fellow()`). The one asked adds `attitude.shared_ideals` (eeaimod's 300%) times what the
+milder of the two holds against that player to its will for the alliance.
 
 ## regard: how the AI sees a player
 
@@ -1200,8 +1232,8 @@ What a role means for what the AI does is the `attitude` record: a number per de
   AI answers as to a demand, but counts 40 points for the protection while it is at war with someone no weaker
   than itself whom the offerer is not allied with (`accept_vassalage`, or no line); you get a card, and refusing
   costs nothing. eeaimod's: `quiet_protector = 40%`, `quiet_friend = 40%`, `quiet_ward = 40%`, `quiet_threat =>
-  30% - 25% * hunger(them)`, `quiet_rival => 10% - 25% * hunger(them)`, the others 0 (no peace for the quiet's sake with
-  one it means to fight). `hunger(p)` is how much it wants their land: the share of the land round its own that they
+  30% - 25% * quarrel(them)`, `quiet_rival => 10% - 25% * quarrel(them)`, the others 0 (no peace for the quiet's sake with
+  one it means to fight). `quarrel(p)` is what it would fight them for: twice what it holds against them by its ideology (`grievance(p)`) and `hunger(p)`, how much it wants their land: the share of the land round its own that they
   hold, free land counted (`me.hemmed_by(p)`), times 50% + aggression - nothing while it fights someone else.
 - `attack` - whose land the AI's soldiers go at: a building of an enemy counts times the role's number. The AI
   shares out its force along its borders by the enemy buildings it knows beside each territory, and a push goes
@@ -1222,16 +1254,16 @@ What a role means for what the AI does is the `attitude` record: a number per de
 - `land` - ending a peace over land, on top of `war` and under the same conditions: the role's number times aggression /
   4 a minute, whatever its loyalty (a war for land is no breach of faith - but a loyal one demands first, where a
   disloyal one gathers its army in secret: `scheme`, `threaten`). eeaimod's: `land_rival`, `land_enemy`, `land_nobody` and
-  `land_prey` `=> hunger(them) * odds(them)` (`odds(p)`: its side's strength against theirs, 100% at most); `land_threat`
-  and `land_danger` `=> 300% * hunger(them)` once its side is as strong as theirs, else 0; the liked roles 0.
+  `land_prey` `=> quarrel(them) * odds(them)` (`odds(p)`: its side's strength against theirs, 100% at most); `land_threat`
+  and `land_danger` `=> 300% * quarrel(them)` once its side is as strong as theirs, else 0; the liked roles 0.
 - `join` - siding against one it is at peace with. Another player asks it for an alliance against them: the role's
   number comes on top of its will for peace with the one who asks (in place of the 15 points for a common enemy), 0 is
   always no. And when an ally of its fights them, it goes to war beside that ally, at half its loyalty as the chance a
   minute, while the number is above 0. The AI asks others itself (line `offer_alliance`) against one that is too strong
   for it, whose land it wants, and that its side and those it could ask are a match for together - you too: the offer is
   a card on the diplomacy screen, and the third learns nothing of it. eeaimod's: `join_threat => 20% + 25% *
-  hunger(them)`, `join_danger = 40%`, `join_enemy = 30%`, `join_prey = 30%`, `join_rival` and `join_nobody` `=> 50% *
-  hunger(them)`, the liked roles 0.
+  quarrel(them)`, `join_danger = 40%`, `join_enemy = 30%`, `join_prey = 30%`, `join_rival` and `join_nobody` `=> 50% *
+  quarrel(them)`, the liked roles 0.
 - `leave` - ending an alliance without a war: an AI allied with a player for 10 minutes leaves by the role's number
   times its chance a minute ((100% - loyalty) / 10), 0 never - the two are at peace from then on, with its line
   `end_alliance`; the one left thinks worse of it (`memory.left_alliance`). Not its lord or its vassal, not one
@@ -1438,7 +1470,7 @@ override on_second() {
   meant for the minute: 10% of the minutes, whenever in them.
 - **A field remembers**: what it did, whom it warned, since when (`warned = dict<player, int>()`, `warned[p] = minutes`).
 - `by_attitude()` is eeaimod's rules whole; its parts are functions of their own - `would_betray(p)`, `would_leave(p)`,
-  `would_rebel(l)`, `would_ask_freedom(l)`, `would_ask_supplies()`, `would_ask_mine()`, `end_peace(p)`, `hunger(p)`, `odds(p)`, `join_wars()`, `seek_partner()`, `second_front()`, `seek_ally()` with `need_ally()` and
+  `would_rebel(l)`, `would_ask_freedom(l)`, `would_ask_supplies()`, `would_ask_mine()`, `end_peace(p)`, `hunger(p)`, `grievance(p)`, `shared_grievance(q, p)`, `quarrel(p)`, `seek_fellow()`, `odds(p)`, `join_wars()`, `seek_partner()`, `second_front()`, `seek_ally()` with `need_ally()` and
   `ally_score(p)`, `demand_submission()` with `may_demand(p)`, `offer_quiet_peace()` with `quiet_peace_score(p)` (above 0:
   peace offered - by its name in a quiet war, but an override may offer it in any war), `protect_weaker()`,
   `make_peace_between()`,

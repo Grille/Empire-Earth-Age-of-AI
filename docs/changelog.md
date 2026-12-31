@@ -96,6 +96,16 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   Computer players as lords lend a mine when they have places to spare and don't dislike their vassal.
 - **For personalities:** `me.ask_mine(lord)`, `me.mines_short`, `attitude.mining_rights`, the rule `would_ask_mine()`, the lines
   `ask_mine`, `they_grant_mine`, `they_refuse_mine`, `leave_mine`, and the lord's `grant_mine` and `refuse_mine`.
+- **Ideologies:** each computer player believes in something - order, freedom, faith or progress - and judges by it what players do
+  to each other, not only what they do to it. Take a vassal, and those who believe in order may respect you for it, while
+  those of freedom hold it against you; faith resents betrayal and slaughtered citizens and admires mercy and Wonders; progress
+  likes trade and brokered peace and dislikes whoever breaks one. Computer players that resent the same player look for each other
+  as allies and may go to war over it. It counts for you and for the computer players alike, as
+  far as they have met both sides. No points for believing the same: only deeds count, they fade, and a war or a betrayal weighs
+  more. Click how a computer player sees you on the diplomacy screen to read its ideology and the deed that counts most. One that
+  believes in freedom demands no vassals itself. A game saved before this needs `> persona reload` in the chat once.
+- **For personalities:** `ideology`, `ideologies`, the record `judge` (what a deed is worth by ideology), the `memory` kind `ideals`,
+  `me.ideology`, `me.ideals(p)`, and the rules `grievance(p)`, `shared_grievance(q, p)` and `quarrel(p)`.
 - **For personalities:** `me.unprotected` (how badly a vassal's lord protects it), `attitude.forgo_share` and
   `attitude.surrender_share`.
 - **For personalities:** the relation `me.hemmed_by(p)` (the share of the land round its own that p holds), the values

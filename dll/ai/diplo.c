@@ -1383,7 +1383,10 @@ internal float alliance_answer(int asked, int by, int vs, uint32_t now) {
     ee_player *pa = player_at(asked);
     double join = 0.15;
     if (!stance_of(pa, vs) && (!regard_attitude(pa, asked, vs, "join", &join) || join <= 0)) return -1000;
-    return peace_score(pa, asked, by, now) + (float)(join * 100);
+    float shared = ideology_shared(asked, by, vs);   // (IDEOLOGIES: both resent what the third did to others)
+    double w = 0;
+    if (shared > 0) persona_number(pa, "attitude.shared_ideals", &w);
+    return peace_score(pa, asked, by, now) + (float)(join * 100) + shared * (float)w;
 }
 // AI ai offers player best an alliance against lead (its rules; tests: diplo offer)
 internal void offer_alliance(int ai, int best, int lead, uint32_t now) {
@@ -1399,8 +1402,8 @@ internal void offer_alliance(int ai, int best, int lead, uint32_t now) {
         if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (AI, the model decides) an alliance against P%d\n", ai, best, lead);
     } else if (mod_ai(best)) {   // an AI decides at once (its turn of peace_offer)
         float s = alliance_answer(best, ai, lead, now);
-        if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (AI) an alliance against P%d: score %.0f (P%d its %s, P%d its %s %+.0f)\n", ai, best, lead, s,
-                           best, regard_role_key(ai, best), ai, regard_role_key(best, ai), regard_ally(pj, best, ai));
+        if (g_log) fprintf(g_log, "# diplomacy: P%d offers P%d (AI) an alliance against P%d: score %.0f (P%d its %s, P%d its %s %+.0f; both hold %.0f against it by their ideologies)\n", ai, best, lead, s,
+                           best, regard_role_key(ai, best), ai, regard_role_key(best, ai), regard_ally(pj, best, ai), ideology_shared(ai, best, lead));
         if (s > 0) {
             make_peace(ai, best, now, REL_ALLIED);
             make_peace(best, ai, now, REL_ALLIED);
@@ -1524,9 +1527,9 @@ internal void peace_break_again(ee_player *pl, const int *arg, uint32_t now) {  
 }
 internal void peace_break(ee_player *pl, int ai, int j, uint32_t now, int kept) {
     if (say_first(pl, L_BREAK_PEACE, player_at(j), NULL, peace_break_again, j, kept, 0)) return;
-    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min %s P%d (at peace since %.1f min, its %s, opinion %.0f, power %.0f vs %.0f)%s\n",
+    if (g_log) fprintf(g_log, "# diplomacy: P%d at %.1f min %s P%d (at peace since %.1f min, its %s, opinion %.0f, %.0f of it by its ideology, power %.0f vs %.0f)%s\n",
                        ai, now / 60000.0, kept ? "keeps its threat: war on" : "breaks its peace with", j, g_peace_since[ai][j] / 60000.0,
-                       regard_role_key(ai, j), g_opinion[ai][j], power_of(ai), power_of(j), lc_res(ai, j) ? " - it claims a mine of theirs" : "");
+                       regard_role_key(ai, j), g_opinion[ai][j], g_mem.part[ai][j][OP_IDEALS], power_of(ai), power_of(j), lc_res(ai, j) ? " - it claims a mine of theirs" : "");
     declare_war(ai, j, now);
     g_peace_since[ai][j] = 0;
 }
@@ -2492,6 +2495,8 @@ internal void diplo_tick(ee_player *pl, unsigned ai, uint32_t now) {
     contact_pass();    // FIRST CONTACT: who has met by now, before anyone is read
     x_errors_show();   // strict parsing: a mistake in the texts at once
     hist_scan(now);    // the history up to date before anything is said (a betrayal: them.betrayals(me))
+    ideology_read(pl, (int)ai, now);
+    ideology_pass(now);   // (before the reputation: it uses g_justified up)
     reputation_pass(now);
     if (player_get_out(pl)) {   // defeated: last words once
         if (!g_sit.said_defeat[ai]) { g_sit.said_defeat[ai] = 1; persona_say(pl, L_DEFEATED, NULL, NULL); }
@@ -2698,6 +2703,7 @@ internal void diplo_new_game(void) {
     memset(g_offer_ignored, 0, sizeof g_offer_ignored);
     memset(g_betrayal_t, 0, sizeof g_betrayal_t);
     mem_reset();
+    ideology_new_game();
     contact_new_game();
     regard_reset();
     memset(g_kills, 0, sizeof g_kills);
@@ -2768,6 +2774,7 @@ internal void __thiscall hook_tribute(ee_tribute_msg *msg) {
     tribute_msg_execute(msg);
     if (from && to) hist_tribute(pidx(from), pidx(to), total);
     diplo_tribute(to, from, amount);
+    if (from && to) ideology_gift(pidx(from), pidx(to), amount);
 }
 
 // VICTORY OVER VASSALS: the game ends only when everyone still in is allied with everyone else (0x531913 every step:
@@ -3185,6 +3192,9 @@ internal void cmd_diplo(char *out, const char *args) {
               g_promise[a][5], g_promise[a][6], g_lord[a] == b ? " - accepted" : "");
         return;
     }
+    if (!strcmp(args, "ideology")) { ideology_dump(out); return; }   // diplo ideology: each AI's, and what it holds against whom by it (ai/ideology.c)
+    char deed[32];
+    if (sscanf(args, "deed %31s %d %d", deed, &a, &b) == 3) { ideology_cmd(out, deed, a, b); return; }   // diplo deed D X Y: X has done D to Y, for the AIs' ideologies
     if (!strcmp(args, "roles")) { regard_roles(out); return; }   // diplo roles: how each AI sees each player (ai/regard.c)
     if (sscanf(args, "targets %d", &a) == 1) { tv_targets_dump(out, a); return; }   // diplo targets A: whose land AI A's soldiers go at (territories.c)
     if (sscanf(args, "why %d %d", &a, &b) == 2) {   // diplo why A B: AI A's opinion of B by kind, its role, the pair's last events

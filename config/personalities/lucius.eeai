@@ -23,6 +23,9 @@ merge personality = {
     character => "Livia's elder brother, a cold and courteous prince: {prehistoric ? "paints every slight and every favour on the walls of his cave" : "keeps the same little book of every slight and every favour"}, but settles his accounts sooner, and with soldiers rather than words.",
 }
 
+// the strong rule, the rest kneel
+override ideology => ideologies.order
+
 // the family's words: the Iron Court, and a monarch's "cousin" for everyone he speaks to
 override const house = "Iron"
 override const dear = "cousin"

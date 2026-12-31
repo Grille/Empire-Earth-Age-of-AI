@@ -26,6 +26,9 @@ merge personality = {
     character => "A queen of the steppe's {by_age("hunters", "horse archers", riders, riders)}: few words, cold courtesy, contempt for the soft, and a vengeance that never forgets a warrior lost.",
 }
 
+// her people wear nobody's yoke - and she lays none on others
+override ideology => ideologies.freedom
+
 // the family's words: a queen, the Saka
 override const rank = "Queen"
 override const high_rank = "Queen of Queens"
@@ -33,3 +36,7 @@ override const house = "Saka"
 override const khan = "the Queen"
 // her dead: one who has destroyed more of hers than a skirmish costs gets neither peace nor an alliance
 override blood_feud(p) => p.kills(me, units) > many_dead
+// ... and so she demands no vassals, where her family does
+merge attitude = {
+    demand_vassal = 0,
+}

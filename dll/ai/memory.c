@@ -56,6 +56,7 @@ enum {
     OP_MEDIATED,        // it made the peace between the AI and another (n: whom; ai/mediate.c)
     OP_BROKE_MEDIATED,  // it broke a peace the AI had made between it and another (n: whom)
     OP_TRESPASS,        // each minute: at peace, its soldiers and its buildings going up on the AI's ground (n: soldiers + 3 a building; diplo.c TRESPASS)
+    OP_IDEALS,          // what it did to others, judged by the AI's ideology (n: the deed << 8 | to whom; ai/ideology.c)
     OP_KINDS
 };
 internal const char *const k_op_word[OP_KINDS] = {
@@ -64,16 +65,32 @@ internal const char *const k_op_word[OP_KINDS] = {
     "mem_threatened", "mem_gave_in", "mem_empty_threat", "mem_help", "mem_lost_soldiers",
     "mem_lost_citizens", "mem_lost_buildings", "mem_ally_of_enemy",
     "mem_spoils", "mem_idle_ally", "mem_servitude", "mem_freed", "mem_service",
-    "mem_mediated", "mem_broke_mediated", "mem_trespass"
+    "mem_mediated", "mem_broke_mediated", "mem_trespass", "mem_ideals"
 };
 // the memory record's members (mod/computer.eeai memory = { ... })
 internal const char *const k_op_key[OP_KINDS] = {
     "first_impression", "peace", "alliance", "war", "betrayal", "tribute", "treaty", "refused", "spared", "surrender",
     "betrayed_other", "lord_betrayed", "left_alliance", "attacked_ally", "threatened", "gave_in", "empty_threat", "help",
     "lost_soldiers", "lost_citizens", "lost_buildings", "ally_of_enemy", "spoils", "idle_ally", "servitude", "freed", "service",
-    "mediated", "broke_mediated", "trespass"
+    "mediated", "broke_mediated", "trespass", "ideals"
 };
 #define MEM_N 1024
+// IDEOLOGIES (ai/ideology.c, after diplo.c): what a player does to another, as the AIs that know both judge it
+enum ideology_deed {
+    DEED_TAKES_VASSAL, DEED_FREES_VASSAL, DEED_SERVES_LORD, DEED_REBELS, DEED_BREAKS_ALLIANCE, DEED_BREAKS_PEACE,
+    DEED_STANDS_BY_ALLY, DEED_THREATENS, DEED_HELPS_WEAKER, DEED_TRADES, DEED_MAKES_PEACE, DEED_SHOWS_MERCY,
+    DEED_KILLS_CITIZENS, DEED_BUILDS_WONDER, IDEED_N
+};
+internal void ideology_deed(enum ideology_deed deed, int x, int y);   // player x has done it to y
+internal void ideology_gift(int from, int to, const int *amount);     // a gift: help, when it is one
+internal void ideology_pass(uint32_t now);
+internal void ideology_read(ee_player *pl, int ai, uint32_t now);
+internal void ideology_new_game(void);
+internal int ideology_of(int ai);
+internal float ideology_shared(int a, int b, int vs);   // what AIs a and b both hold against vs, in points
+internal void ideology_reason(char *out, int cap, int ai, int j, float v);
+internal void ideology_dump(char *out);
+internal void ideology_cmd(char *out, const char *name, int x, int y);
 // saved with the game (a save from before it, or of another set of kinds: its opinions go on as "earlier",
 // mem_loaded)
 // what an AI loses to another, by class (kills_by_class, diplo.c)
@@ -107,6 +124,7 @@ internal void mem_params(int ai) {
     for (int k = 0; k < OP_KINDS; k++) {
         double w = 1, fade = 30, cap = 100;
         char e[64];
+        if (k == OP_IDEALS && !ideology_of(ai)) { g_mem_par[ai].cap[k] = 20, g_mem_par[ai].w[k] = 1, g_mem_par[ai].keep[k] = 0.985f; continue; }   // (a save from before the ideologies has no such member)
         if (pl) {
             snprintf(e, sizeof e, "memory.%s.weight", k_op_key[k]);
             persona_number(pl, e, &w);
@@ -228,6 +246,8 @@ internal void mem_why_sep(char *out, int cap, int ai, int j, int max, int number
         if (best < 0 || o >= cap - 8) break;
         used[best] = 1;
         const char *name = word(best == OP_KINDS ? "mem_earlier" : k_op_word[best]);
+        char ideals[160];
+        if (best == OP_IDEALS) ideology_reason(ideals, sizeof ideals, ai, j, bv), name = ideals;
         if (numbers) o += snprintf(out + o, (size_t)(cap - o), "%s%s %+d", o ? sep : "", name, (int)(bv < 0 ? bv - 0.5f : bv + 0.5f));
         else o += snprintf(out + o, (size_t)(cap - o), "%s%s %.*s", o ? sep : "", name, fabsf(bv) >= 16 ? 3 : fabsf(bv) >= 6 ? 2 : 1, bv < 0 ? "---" : "+++");
     }

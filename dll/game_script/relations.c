@@ -83,6 +83,7 @@ internal void x_member(const struct xctx *c, void *px, const struct xmember *m, 
     if (!strcmp(n, "stock")) { xnum(v, r); return; }
     if (!strcmp(n, "name")) { xstr(v, player_name(px)); return; }
     if (!strcmp(n, "title")) { const char *s = persona_title(x); if (s) xstr(v, s); return; }   // voice/persona.c THE SHOWN NAME
+    if (!strcmp(n, "ideology")) { xstr(v, ideology_key(x)); return; }   // ai/ideology.c
     if (!strcmp(n, "gender")) { int g = persona_gender(x); xdual(v, g, g == 1 ? "female" : g == 2 ? "male" : ""); return; }
     if (!strcmp(n, "epoch")) {   // its text as the colour's: the game's localized one, the English one in a decision
         char ep[96];
@@ -155,6 +156,7 @@ internal void x_relation(void *pa, void *pb, const struct xmember *m, double win
         xstr(v, res >= 2 && res <= 6 ? k_resource_const[res - 2] : "");
         return;
     }
+    else if (!strcmp(n, "ideals")) { xnum(v, g_players[a] ? g_mem.part[a][b][OP_IDEALS] / 100.0 : 0); return; }   // ai/ideology.c
     else if (!strcmp(n, "at_war")) r = war;
     else if (!strcmp(n, "allied")) r = ally;
     else if (!strcmp(n, "hostile")) r = stance_of(pa, b) != 0;

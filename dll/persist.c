@@ -30,7 +30,7 @@ internal int g_persist = 1;   // ageofai.ini [general] save_state
 internal const struct { const char *tag; void *p; size_t n; } k_blocks[] = {
 #define B(x) { #x, &x, sizeof x }
     B(g_diplo_seen), B(g_diplo_prev), B(g_diplo_due), B(g_war_since), B(g_ally_since), B(g_peace_due),
-    B(g_peace_refused), B(g_offer_t), B(g_offer_last), B(g_opinion), B(g_mem), B(g_regard), B(g_cause_last), B(g_war_betrayal), B(g_diplo_answers),
+    B(g_peace_refused), B(g_offer_t), B(g_offer_last), B(g_opinion), B(g_mem), B(g_ido), B(g_regard), B(g_cause_last), B(g_war_betrayal), B(g_diplo_answers),
     B(g_lc_hem),   // ai/landclaim.c HEMMED IN: whose land lies round each AI's
     B(g_vs_serve),   // ai/vassals.c SERVED WELL OR ILL: what each vassal lost lately under its lord
     B(g_pressure), B(g_offer_kind), B(g_truce), B(g_promise), B(g_capit_last), B(g_demand_last), B(g_peace_since), B(g_ally_strain), B(g_ally_idle), B(g_lord), B(g_own_prev), B(g_ws), B(g_sit),

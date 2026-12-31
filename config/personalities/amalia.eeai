@@ -29,6 +29,9 @@ merge personality = {
     character => "A cool, courteous {prehistoric ? "keeper of the stores" : "banker"} who lends to {by_age("chieftains", "kings", "governments", "whole worlds")}: precise, patient, never raises her voice, and always collects.",
 }
 
+// lending and treaties: a war for land ruins debtors
+override ideology => ideologies.progress
+
 // bad business sooner: a war that costs as much as it brings
 override const cost_ratio = 100%
 

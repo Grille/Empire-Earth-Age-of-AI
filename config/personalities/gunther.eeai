@@ -13,3 +13,6 @@ merge personality = {
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character => "An honourable {by_age("warrior", "knight", "officer of the old school", "commander of the old school")} bound by his word, leader of {knights}: formal, solemn, courteous even to enemies, never breaks an oath.",
 }
+
+// an oath is sworn before God
+override ideology => ideologies.faith

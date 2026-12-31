@@ -21,6 +21,17 @@ peace or alliances. With the mod:
   10 minutes and is far stronger than (its `demand_vassal`), and would have as a vassal, it may offer its
   protection: you become its vassal for the share of your income it asks. Both are offers on the diplomacy
   screen, withdrawn after 5 minutes without an answer; refusing the protection costs nothing.
+- **Ideologies:** every personality believes in something - order, freedom, faith or progress (`ideology` in its file) - and
+  judges by it what players do to each other. Order respects strong lords and loyal vassals and despises rebels and
+  broken alliances (an equal who gathers vassals is a rival to it); freedom likes whoever sets a vassal free or helps
+  the weak, and resents vassals taken and threats; faith honours allies who stand by each other, mercy, gifts and
+  Wonders, and resents betrayal and slaughtered citizens; progress likes trade and brokered peace and resents a broken
+  one. You and the computer players are judged alike, by every AI that has met both sides; the numbers are the record `judge` in
+  `mod/computer.eeai`. It is one part of its opinion of you, capped and fading, and never
+  outweighs a betrayal. What an AI holds against someone by it is a reason for war like land it wants, and it looks for
+  its partners first among those who hold the same against that player. Having the same ideology gives nothing by
+  itself. The diplomacy screen's relationship shows an AI's ideology and the deed that weighs most ("Freedom: took a
+  vassal --"). One of freedom demands no vassals. Not in scenarios or with locked teams (dll/ai/ideology.c).
 - **A mine it wants:** an AI that is short of gold, iron or stone and has no mine of it left to settle claims one a
   neighbour holds, beside its land or across the water. The
   diplomacy screen shows it beside how it sees you: "Wants a mine of yours: Iron". It is no part of its opinion of

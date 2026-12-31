@@ -57,6 +57,9 @@ class player
     /// its civilization in the game's database, in English in every language (Carthage) - for conditions:
     /// them.civilization_en == "Carthage"
     text? civilization_en;
+    /// an AI's ideology, by which it judges what players do to each other (its personality's ideology): "order", "freedom",
+    /// "faith" or "progress" - "" without one (a human)
+    text ideology;
     /// 1 while it is still in the game
     bool alive;
     /// 1 for the human player at this PC - in a decision 1 for any player a human plays, alike on every PC
@@ -144,6 +147,10 @@ class player
     /// own left to settle, and B holds one beside its land or across the water - "" without a claim
     [relation]
     public extern text claim(player b);
+    /// what AI A holds for or against B by its ideology (the memory kind ideals: what B did to others) - a part of its
+    /// opinion of B; 0 for a human A
+    [relation]
+    public extern float ideals(player b);
     /// how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't
     /// end it; in accept_peace: the war just ended) - nothing without a war
     [relation]

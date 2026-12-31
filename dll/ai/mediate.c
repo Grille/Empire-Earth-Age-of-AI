@@ -158,6 +158,7 @@ internal void mediate_done(const struct treaty *t, const struct treaty *u) {
                 if (!threat) op_event(OP_MEDIATED, x, m, thanks[k], y);
             } else block_line(x, sysf("now_neutral", player_at(y), player_at(x), NULL, NULL));
         }
+        if (treaty_kind(&c[0]) != TK_THREAT && treaty_kind(&c[1]) != TK_THREAT) ideology_deed(DEED_MAKES_PEACE, m, a);
         if (!mod_ai(m)) block_line(m, sysf("peace_mediated", player_at(a), player_at(m), player_at(b), NULL));
         int lo = a < b ? a : b, hi = a < b ? b : a;
         g_mediate.by[lo][hi] = (uint8_t)m;

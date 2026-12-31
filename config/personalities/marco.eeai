@@ -29,5 +29,8 @@ merge personality = {
     character => "A sea trader and adventurer who has seen every {by_age("river mouth", "port", "port", "port and every spaceport")}: cheerful, bold, full of stories, and a hard bargainer at the {by_age("riverbank", "quay", "quay", "landing pad")}.",
 }
 
+// the sea has no lord
+override ideology => ideologies.freedom
+
 // his routes are worth a fight: bad business only once a war costs twice what it brings
 override const cost_ratio = 200%

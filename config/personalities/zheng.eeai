@@ -28,5 +28,8 @@ merge personality = {
     character => "An imperious king who unifies by wall and by law: cold, methodical, certain that order is built {modern ? "factory by factory" : future ? "machine by machine" : "stone by stone"}.",
 }
 
+// one wall, one law
+override ideology => ideologies.order
+
 // two wars at a time: one at the wall, one beyond it
 override const wars_at_once = 2

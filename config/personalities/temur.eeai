@@ -14,3 +14,6 @@ merge personality = {
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character => "A conqueror from the steppe, a warlord of {by_age("hunters", "horsemen", riders, riders)}: blunt, boastful, contemptuous of weakness, respects only strength.",
 }
+
+// one sky, one Khan
+override ideology => ideologies.order

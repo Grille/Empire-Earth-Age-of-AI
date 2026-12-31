@@ -22,6 +22,7 @@ internal const struct xmember k_xmembers[] = {
     { "color", XM_PLAYER, "its colour: the name in a text (in the game's language), 1 (blue) .. 17 as a number - compare it with color.red etc.", XT_COLOR, -1, -1, 0, 0 },
     { "civilization", XM_PLAYER, "its civilization's name, as the game shows it (Karthago in a German game; an AI's personality may give it another: civilization=) - nothing when none is chosen; in a decision the English name, alike on every PC", XT_TEXT | X_NULLABLE, -1, -1, 0, 0 },
     { "civilization_en", XM_PLAYER, "its civilization in the game's database, in English in every language (Carthage) - for conditions: them.civilization_en == \"Carthage\"", XT_TEXT | X_NULLABLE, -1, -1, 0, 0 },
+    { "ideology", XM_PLAYER, "an AI's ideology, by which it judges what players do to each other (its personality's ideology): \"order\", \"freedom\", \"faith\" or \"progress\" - \"\" without one (a human)", XT_TEXT, -1, -1, 0, 0 },
     { "alive", XM_PLAYER, "1 while it is still in the game", XT_BOOL, -1, -1, 0, 0 },
     { "human", XM_PLAYER, "1 for the human player at this PC - in a decision 1 for any player a human plays, alike on every PC", XT_BOOL, -1, -1, 0, 0 },
     { "vassals", XM_PLAYER, "how many have capitulated to it", XT_INT, -1, -1, 0, 0 },
@@ -54,6 +55,7 @@ internal const struct xmember k_xmembers[] = {
     { "trust", XM_REL, "whether AI A trusts B: 1 - allied, its trust earned (the alliance has held long enough, by A's caution); -1 - B betrayed A once, or another so lately that it still counts (by A's forgiveness); 0 neither - nothing for a human A", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
     { "role", XM_REL, "how AI A sees B, by B's strength against A's own and A's opinion and trust (the personality's regard record): \"protector\", \"friend\", \"ward\", \"threat\", \"rival\", \"nobody\", \"danger\", \"enemy\" or \"prey\" - nothing for a human A or before A's first look (a minute into the game)", XT_TEXT | X_NULLABLE, 1, 1, 0, 0 },
     { "claim", XM_REL, "the resource - \"gold\", \"iron\" or \"stone\" - AI A claims a mine of B's for: it is short of it, has no mine of its own left to settle, and B holds one beside its land or across the water - \"\" without a claim", XT_TEXT, 1, 1, 0, 0 },
+    { "ideals", XM_REL, "what AI A holds for or against B by its ideology (the memory kind ideals: what B did to others) - a part of its opinion of B; 0 for a human A", XT_FLOAT, 1, 1, 0, 0 },
     { "war_minutes", XM_REL, "how long the war of A and B has lasted: from both enemies until both are allied again (a peace offer doesn't end it; in accept_peace: the war just ended) - nothing without a war", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
     { "alliance_minutes", XM_REL, "how long A and B have been allied - nothing when they are not", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
     { "peace_minutes", XM_REL, "how long A and B have been at peace: neither at war nor allied (one of them an AI) - nothing when they are not", XT_INT | X_NULLABLE, 1, 1, 0, 0 },
@@ -102,7 +104,7 @@ internal const struct xmember k_xmembers[] = {
     { "spawn", XM_DO, "a script's: p.spawn(unit.inf10_doughboy, vec(40, 40), 10) - new units of one type at a place (2 tiles apart, in a square), as a scenario's Create makes them, at the game's next step: returned at once, the script goes on and holds only when it first uses one of them or asks the map (p.units(), game.unit(id)); a trigger's are there at once", X_LIST_OF + XK_UNIT, 2, 3, 0, 0 },
 };
 #define N_XMEMBERS (int)(sizeof k_xmembers / sizeof *k_xmembers)
-enum { XMI_NAME, XMI_TITLE, XMI_GENDER, XMI_SOLDIERS, XMI_CITIZENS, XMI_POPULATION, XMI_BUILDINGS, XMI_TOWERS, XMI_WALLS, XMI_COUNT, XMI_UNITS, XMI_CENTERS, XMI_TERRITORIES, XMI_STRENGTH, XMI_RANK, XMI_EPOCH, XMI_COLOR, XMI_CIVILIZATION, XMI_CIVILIZATION_EN, XMI_ALIVE, XMI_HUMAN, XMI_VASSALS, XMI_ALLIES, XMI_ENEMIES, XMI_AGGRESSION, XMI_LOYALTY, XMI_PRIDE, XMI_GREED, XMI_FORGIVENESS, XMI_CAUTION, XMI_TALK, XMI_LORD, XMI_VASSAL_MINUTES, XMI_UNPROTECTED, XMI_SUPPLY_WAIT, XMI_MINES_SHORT, XMI_FOOD, XMI_WOOD, XMI_STONE, XMI_GOLD, XMI_IRON, XMI_STOCK, XMI_UNIT_LIMIT, XMI_MAP_REVEALED, XMI_OPINION, XMI_AT_WAR, XMI_ALLIED, XMI_HOSTILE, XMI_TRUST, XMI_ROLE, XMI_CLAIM, XMI_WAR_MINUTES, XMI_ALLIANCE_MINUTES, XMI_PEACE_MINUTES, XMI_SAME_SIDE, XMI_SIDE_STRENGTH, XMI_DISLIKES, XMI_COMMON_CAUSE, XMI_INCOME_SHARE, XMI_GAVE_IN_MINUTES, XMI_CLAIM_MINUTES, XMI_HEMMED_BY, XMI_SCHEME_MINUTES, XMI_SCHEME_OFF_MINUTES, XMI_ATTITUDE, XMI_BETRAYALS, XMI_REFUSALS, XMI_IGNORED, XMI_TRIBUTE, XMI_NEAR, XMI_IN_TOWN, XMI_ATTACK_MINUTES, XMI_KILLS, XMI_FIGHTING, XMI_FIGHTS_OTHERS, XMI_QUIET, XMI_PEACE_WILL, XMI_WINS_BY_WONDERS, XMI_DECLARE_WAR, XMI_THREATEN, XMI_SCHEME, XMI_WARN_OF, XMI_LEAVE_ALLIANCE, XMI_DEMAND_FREEDOM, XMI_ASK_SUPPLIES, XMI_ASK_MINE, XMI_OFFER_ALLIANCE, XMI_DEMAND_VASSALAGE, XMI_OFFER_PEACE, XMI_OFFER_PROTECTION, XMI_SETTLE_WAR, XMI_WIN, XMI_LOSE, XMI_WAR, XMI_ALLY, XMI_FLARE, XMI_SPAWN };
+enum { XMI_NAME, XMI_TITLE, XMI_GENDER, XMI_SOLDIERS, XMI_CITIZENS, XMI_POPULATION, XMI_BUILDINGS, XMI_TOWERS, XMI_WALLS, XMI_COUNT, XMI_UNITS, XMI_CENTERS, XMI_TERRITORIES, XMI_STRENGTH, XMI_RANK, XMI_EPOCH, XMI_COLOR, XMI_CIVILIZATION, XMI_CIVILIZATION_EN, XMI_IDEOLOGY, XMI_ALIVE, XMI_HUMAN, XMI_VASSALS, XMI_ALLIES, XMI_ENEMIES, XMI_AGGRESSION, XMI_LOYALTY, XMI_PRIDE, XMI_GREED, XMI_FORGIVENESS, XMI_CAUTION, XMI_TALK, XMI_LORD, XMI_VASSAL_MINUTES, XMI_UNPROTECTED, XMI_SUPPLY_WAIT, XMI_MINES_SHORT, XMI_FOOD, XMI_WOOD, XMI_STONE, XMI_GOLD, XMI_IRON, XMI_STOCK, XMI_UNIT_LIMIT, XMI_MAP_REVEALED, XMI_OPINION, XMI_AT_WAR, XMI_ALLIED, XMI_HOSTILE, XMI_TRUST, XMI_ROLE, XMI_CLAIM, XMI_IDEALS, XMI_WAR_MINUTES, XMI_ALLIANCE_MINUTES, XMI_PEACE_MINUTES, XMI_SAME_SIDE, XMI_SIDE_STRENGTH, XMI_DISLIKES, XMI_COMMON_CAUSE, XMI_INCOME_SHARE, XMI_GAVE_IN_MINUTES, XMI_CLAIM_MINUTES, XMI_HEMMED_BY, XMI_SCHEME_MINUTES, XMI_SCHEME_OFF_MINUTES, XMI_ATTITUDE, XMI_BETRAYALS, XMI_REFUSALS, XMI_IGNORED, XMI_TRIBUTE, XMI_NEAR, XMI_IN_TOWN, XMI_ATTACK_MINUTES, XMI_KILLS, XMI_FIGHTING, XMI_FIGHTS_OTHERS, XMI_QUIET, XMI_PEACE_WILL, XMI_WINS_BY_WONDERS, XMI_DECLARE_WAR, XMI_THREATEN, XMI_SCHEME, XMI_WARN_OF, XMI_LEAVE_ALLIANCE, XMI_DEMAND_FREEDOM, XMI_ASK_SUPPLIES, XMI_ASK_MINE, XMI_OFFER_ALLIANCE, XMI_DEMAND_VASSALAGE, XMI_OFFER_PEACE, XMI_OFFER_PROTECTION, XMI_SETTLE_WAR, XMI_WIN, XMI_LOSE, XMI_WAR, XMI_ALLY, XMI_FLARE, XMI_SPAWN };
 enum { XUI_ID, XUI_ALIVE, XUI_TYPE, XUI_OWNER, XUI_POS, XUI_HP, XUI_MAX_HP, XUI_AMMO, XUI_POWER, XUI_STANCE, XUI_KILL, XUI_REMOVE };
 internal const struct xmember k_xglobals[] = {
     { "me", XM_PLAYER, "the AI that speaks - its name in a text; me.soldiers ...", XK_PLAYER, -1, -1, 0, 0 },
@@ -140,6 +142,7 @@ internal const struct x_kmember k_xk_player[] = {
     { "color", -1, -1, XT_COLOR, 0 },
     { "civilization", -1, -1, XT_TEXT | X_NULLABLE, 0 },
     { "civilization_en", -1, -1, XT_TEXT | X_NULLABLE, 0 },
+    { "ideology", -1, -1, XT_TEXT, 0 },
     { "alive", -1, -1, XT_BOOL, 0 },
     { "human", -1, -1, XT_BOOL, 0 },
     { "vassals", -1, -1, XT_INT, 0 },
@@ -172,6 +175,7 @@ internal const struct x_kmember k_xk_player[] = {
     { "trust", 1, 1, XT_INT | X_NULLABLE, 0 },
     { "role", 1, 1, XT_TEXT | X_NULLABLE, 0 },
     { "claim", 1, 1, XT_TEXT, 0 },
+    { "ideals", 1, 1, XT_FLOAT, 0 },
     { "war_minutes", 1, 1, XT_INT | X_NULLABLE, 0 },
     { "alliance_minutes", 1, 1, XT_INT | X_NULLABLE, 0 },
     { "peace_minutes", 1, 1, XT_INT | X_NULLABLE, 0 },

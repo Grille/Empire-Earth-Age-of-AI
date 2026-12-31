@@ -3539,6 +3539,206 @@ mem_trespass = {
     pl = "wtargnął na jego ziemie",
     ru = "вторжение на его земли",
 }
+mem_ideals = {
+    en = "ideology",
+    de = "Ideologie",
+    fr = "idéologie",
+    es = "ideología",
+    it = "ideologia",
+    pt_br = "ideologia",
+    pl = "ideologia",
+    ru = "идеология",
+}
+ds_ideology = {
+    en = "Ideology",
+    de = "Ideologie",
+    fr = "Idéologie",
+    es = "Ideología",
+    it = "Ideologia",
+    pt_br = "Ideologia",
+    pl = "Ideologia",
+    ru = "Идеология",
+}
+ido_order = {
+    en = "Order",
+    de = "Ordnung",
+    fr = "Ordre",
+    es = "Orden",
+    it = "Ordine",
+    pt_br = "Ordem",
+    pl = "Porządek",
+    ru = "Порядок",
+}
+ido_freedom = {
+    en = "Freedom",
+    de = "Freiheit",
+    fr = "Liberté",
+    es = "Libertad",
+    it = "Libertà",
+    pt_br = "Liberdade",
+    pl = "Wolność",
+    ru = "Свобода",
+}
+ido_faith = {
+    en = "Faith",
+    de = "Glaube",
+    fr = "Foi",
+    es = "Fe",
+    it = "Fede",
+    pt_br = "Fé",
+    pl = "Wiara",
+    ru = "Вера",
+}
+ido_progress = {
+    en = "Progress",
+    de = "Fortschritt",
+    fr = "Progrès",
+    es = "Progreso",
+    it = "Progresso",
+    pt_br = "Progresso",
+    pl = "Postęp",
+    ru = "Прогресс",
+}
+ido_takes_vassal = {
+    en = "took a vassal",
+    de = "nahm einen Vasallen",
+    fr = "a pris un vassal",
+    es = "tomó un vasallo",
+    it = "ha preso un vassallo",
+    pt_br = "tomou um vassalo",
+    pl = "wziął wasala",
+    ru = "взял вассала",
+}
+ido_frees_vassal = {
+    en = "set a vassal free",
+    de = "ließ einen Vasallen frei",
+    fr = "a libéré un vassal",
+    es = "liberó a un vasallo",
+    it = "ha liberato un vassallo",
+    pt_br = "libertou um vassalo",
+    pl = "uwolnił wasala",
+    ru = "освободил вассала",
+}
+ido_serves_lord = {
+    en = "serves a lord loyally",
+    de = "dient einem Herrn treu",
+    fr = "sert loyalement un seigneur",
+    es = "sirve lealmente a un señor",
+    it = "serve lealmente un signore",
+    pt_br = "serve lealmente a um senhor",
+    pl = "wiernie służy panu",
+    ru = "верно служит сюзерену",
+}
+ido_rebels = {
+    en = "rebelled against a lord",
+    de = "rebellierte gegen einen Herrn",
+    fr = "s'est rebellé contre un seigneur",
+    es = "se rebeló contra un señor",
+    it = "si è ribellato a un signore",
+    pt_br = "rebelou-se contra um senhor",
+    pl = "zbuntował się przeciw panu",
+    ru = "восстал против сюзерена",
+}
+ido_breaks_alliance = {
+    en = "betrayed an ally",
+    de = "verriet einen Verbündeten",
+    fr = "a trahi un allié",
+    es = "traicionó a un aliado",
+    it = "ha tradito un alleato",
+    pt_br = "traiu um aliado",
+    pl = "zdradził sojusznika",
+    ru = "предал союзника",
+}
+ido_breaks_peace = {
+    en = "broke a peace",
+    de = "brach einen Frieden",
+    fr = "a rompu une paix",
+    es = "rompió una paz",
+    it = "ha rotto una pace",
+    pt_br = "rompeu uma paz",
+    pl = "zerwał pokój",
+    ru = "нарушил мир",
+}
+ido_stands_by_ally = {
+    en = "stood by an ally",
+    de = "stand einem Verbündeten bei",
+    fr = "a soutenu un allié",
+    es = "apoyó a un aliado",
+    it = "ha sostenuto un alleato",
+    pt_br = "apoiou um aliado",
+    pl = "wsparł sojusznika",
+    ru = "поддержал союзника",
+}
+ido_threatens = {
+    en = "threatened another",
+    de = "bedrohte einen anderen",
+    fr = "a menacé un autre",
+    es = "amenazó a otro",
+    it = "ha minacciato un altro",
+    pt_br = "ameaçou outro",
+    pl = "groził innemu",
+    ru = "угрожал другому",
+}
+ido_helps_weaker = {
+    en = "helped a weaker one",
+    de = "half einem Schwächeren",
+    fr = "a aidé un plus faible",
+    es = "ayudó a uno más débil",
+    it = "ha aiutato uno più debole",
+    pt_br = "ajudou um mais fraco",
+    pl = "pomógł słabszemu",
+    ru = "помог слабому",
+}
+ido_trades = {
+    en = "trades with others",
+    de = "handelt mit anderen",
+    fr = "commerce avec d'autres",
+    es = "comercia con otros",
+    it = "commercia con altri",
+    pt_br = "negocia com outros",
+    pl = "handluje z innymi",
+    ru = "торгует с другими",
+}
+ido_makes_peace = {
+    en = "made peace between others",
+    de = "stiftete Frieden unter anderen",
+    fr = "a fait la paix entre d'autres",
+    es = "puso paz entre otros",
+    it = "ha portato pace tra altri",
+    pt_br = "fez a paz entre outros",
+    pl = "pogodził innych",
+    ru = "помирил других",
+}
+ido_shows_mercy = {
+    en = "showed a beaten enemy mercy",
+    de = "verschonte einen geschlagenen Feind",
+    fr = "a épargné un ennemi vaincu",
+    es = "perdonó a un enemigo vencido",
+    it = "ha risparmiato un nemico battuto",
+    pt_br = "poupou um inimigo derrotado",
+    pl = "oszczędził pokonanego wroga",
+    ru = "пощадил побеждённого врага",
+}
+ido_kills_citizens = {
+    en = "slaughtered citizens",
+    de = "metzelte Bürger nieder",
+    fr = "a massacré des citoyens",
+    es = "masacró ciudadanos",
+    it = "ha massacrato cittadini",
+    pt_br = "massacrou cidadãos",
+    pl = "wymordował obywateli",
+    ru = "истреблял жителей",
+}
+ido_builds_wonder = {
+    en = "built a Wonder",
+    de = "baute ein Weltwunder",
+    fr = "a bâti une merveille",
+    es = "construyó una maravilla",
+    it = "ha costruito una meraviglia",
+    pt_br = "construiu uma maravilha",
+    pl = "zbudował cud świata",
+    ru = "построил чудо света",
+}
 mem_service = {
     en = "loyal service",
     de = "treue Dienste",

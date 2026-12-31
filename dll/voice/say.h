@@ -71,6 +71,8 @@ internal int persona_number(ee_player *pl, const char *expr, double *out);
 // ... worked out with them as them (NULL: none) - a number into *num, or (num NULL) a text into text (cap bytes): 1 a
 // number, 2 a text, 0 none (a mistake: told)
 internal int persona_value(ee_player *pl, ee_player *them, const char *expr, double *num, char *text, int cap);
+// whether AI pl's personality (its bases, too) has a name at all: a save plays its own, one made before the name hasn't
+internal int persona_knows(ee_player *pl, const char *name);
 internal const char *player_name(ee_player *pl);
 internal int trait(ee_player *pl, enum trait t);
 internal float capit_share(ee_player *pl);

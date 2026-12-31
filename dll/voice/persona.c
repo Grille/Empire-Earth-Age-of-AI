@@ -1089,6 +1089,11 @@ internal int persona_value(ee_player *pl, ee_player *them, const char *expr, dou
     return 2;
 }
 internal int persona_number(ee_player *pl, const char *expr, double *out) { return persona_value(pl, NULL, expr, out, NULL, 0); }
+internal int persona_knows(ee_player *pl, const char *name) {
+    const struct persona *p = persona_of(pl);
+    if (!p && g_has_computer) p = &g_computer;
+    return p && xvars_find(&p->vars, name) >= 0;
+}
 internal uint32_t text_hash(const char *s) { uint32_t h = 2166136261u; while (*s) h = (h ^ (uint8_t)*s++) * 16777619u; return h | 1; }
 // p's line for situation k, worked out now (out, cap bytes): its value - one of a list's items, what holds of its
 // conditions; not the text said last time (`last`, a hash) when it can be another (up to 3 tries). Returns how many

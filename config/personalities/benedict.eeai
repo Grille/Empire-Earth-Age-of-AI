@@ -14,3 +14,6 @@ merge personality = {
     // for the AI voice ([llm] in ageofai.ini): who this is, in a few words
     character => "A {by_age("trader of furs and flint", "merchant prince", "tycoon", "tycoon")} who sees everything as a deal: friendly, chatty, always counting, talks of {prehistoric ? "furs, debts and fair bargains" : "profit, prices and interest"}.",
 }
+
+// trade makes everyone rich, him first
+override ideology => ideologies.progress
