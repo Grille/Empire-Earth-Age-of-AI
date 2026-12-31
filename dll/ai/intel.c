@@ -32,6 +32,8 @@
 // kind 0 building, 1 soldier, 2 ship, 3 aircraft, 4 other; id the unit's serial (0 with no unit). EVERY TABLE HERE GOES
 // BY THE SERIAL, never by the address alone (lockstep: an address is the PC's allocator's - a new unit at a dead one's
 // address took over its record, or was remembered, on one PC and not on another; a serial is never another unit's)
+// x < 0: moved on from where it was seen last, that place INTEL_MOVED(x), y (-1: from before 2026-12-31, not known)
+#define INTEL_MOVED(x) (-2 - (x))
 struct intel_rec { ee_unit *u; int id, owner, type, kind, x, y, hp; float att; uint32_t t; };
 #define INTEL_REVEAL 512
 // serials (open addressing, cap a power of two, a quarter full at most), each with a number of its own
@@ -444,7 +446,7 @@ internal void intel_tick(ee_player *pl, uint32_t now) {
             }
             else if (!live && now - e->t <= 6000) keep = 0;   // seen until the last look and gone now: died in sight
             else {
-                if (looked) { e->x = -1; in->moved++; }   // not there any more: somewhere
+                if (looked) { e->x = INTEL_MOVED(e->x); in->moved++; }   // not there any more: somewhere
                 if (now - e->t > 600000) keep = 0;
             }
         }

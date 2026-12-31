@@ -1572,7 +1572,7 @@ internal int sn_in_time(ivec2 p, ivec2 aim, unsigned land, float v) {
 // THE WHOLE TERRITORY: g_sgs_foe the enemy pl knows of in territory into (its defences, its soldiers), the defences
 // whose reach takes aim in, the soldiers within SG_FOE of aim or coming in time (sn_in_time); g_sn_def_n, g_sn_reach_n
 // how many of them are defences, coming in time
-internal void sn_terr_foe(ee_player *pl, int into, ivec2 aim) {
+internal void sn_terr_foe(ee_player *pl, int into, ivec2 aim, int moved) {   // moved: those that moved on from there too (DEFEND TOGETHER)
     unsigned land = area_id(aim, 2);
     int nd = 0, nr = 0;
     st_side_clear(&g_sgs_foe);
@@ -1602,11 +1602,11 @@ internal void sn_terr_foe(ee_player *pl, int into, ivec2 aim) {
     struct intel *in = &g_intel[pslot(player_get_index(pl))];
     for (int k = 0; g_honest_vision && k < in->n; k++) {   // remembered soldiers, as cv_foe_mem: not those seen at its last look (above)
         struct intel_rec *e = &in->r[k];
-        if (e->kind != 1 || e->x < 0 || e->t == in->last || in->now - e->t > CV_MEMORY || e->owner <= 0) continue;
+        if (e->kind != 1 || (e->x < 0 && (!moved || e->x == -1)) || e->t == in->last || in->now - e->t > CV_MEMORY || e->owner <= 0) continue;
         void *o = game_player(e->owner);
         ee_unit_type *td = type_data(e->type);
         if (!o || !td || class_is_building(unit_type_get_class_id(td)) || !is_enemy(pl, o) || !cv_mil(td)) continue;
-        ivec2 p = iv2(e->x, e->y);
+        ivec2 p = iv2(e->x < 0 ? INTEL_MOVED(e->x) : e->x, e->y);
         int coming = 0;
         if (ter_near(p.x, p.y) != (unsigned)into && ivec2_dist2(p, aim) > SG_FOE * SG_FOE) {
             ee_unit_stats *st = st_rec(o, e->type);
@@ -1709,7 +1709,7 @@ internal float sn_judge(ee_player *pl, ee_unit *const *u, int n, int across, ive
     if (across && skip >= n) return 0.0f;
     st_side_clear(&g_sn_own);
     for (int k = skip; k < n; k++) st_side_add(&g_sn_own, u[k]);
-    if (into >= 0) sn_terr_foe(pl, into, aim);
+    if (into >= 0) sn_terr_foe(pl, into, aim, 0);
     else { stage_foe(pl, aim); g_sn_reach_n = g_sn_def_n = 0; }
     float r = st_ratio(&g_sn_own, &g_sgs_foe);
     if (across && ivec2_dist2(aim, beach) > SG_FOE * SG_FOE) {
@@ -2568,13 +2568,22 @@ internal void stations_step(ee_player *pl, uint32_t now) {
 // each it loses, before 0.84. Food put by for the soldiers while the land is overrun, on top: +5.4 (3.9), -8.5 (7.0), -7.8
 // (7.6), no more of them trained (-0.9, 4.7) - left out; without this it trained 19 more, who died as the others did.
 // AI against AI, 10 games a map: soldiers, kills, losses, epochs and workers level; so is zz_drip played on to minute 180.
+// THE SIEGE REMEMBERED (2026-12-31): it went out 134 times in 30 of those games and was back within the minute 128 times -
+// it saw 12 of them as it went, the siege had been 43: a remembered soldier no longer on the spot he was last seen on
+// counted nowhere (intel.c INTEL_MOVED), and a besieger's archers move about all the time. Here he counts at that spot for
+// CV_MEMORY after he was seen. With armies.c SAVED FOR, rush_screen.eeai to minute 90, 36 seeds (101-112, 201-224),
+// with - without: mistaken sallies 5.3 a game, -2.6; at minute 58 lost 80.1, -18.2 (6.5), destroyed 68.3, +2.0 (6.7),
+// soldiers left 53.9, +5.0 (3.7); won by minute 90 26 games against 21 (10 of 12 against 6 on the first seeds, 16 of 24
+// against 15 on the others: no more wins shown). A bar of 120 with it: the same. AI against AI, 10 mirrored games on each of three maps: level.
+// What it lacks to break the siege is size (tests/scenarios/screen_fight.eeai: at the same price most armies win, at two
+// thirds none does). [autotest] v_siege_mem 0: without it.
 // [autotest] v_defend: the bar in percent, 0 without it.
 #define DT_BAR 150           // percent: they go out this much stronger (st_ratio)
 #define DT_BACK 2 / 3        // held back under this much of the bar
 #define DT_KEEP 30000u
 #define DT_NEAR 8            // defences this near each other cover one place
 #define DT_LEASH 5
-internal int g_v_defend = -1;
+internal int g_v_defend = -1, g_v_siege_mem = -1;
 internal struct { int on; uint32_t foe_t, log_t, low_t; ivec2 at; unsigned land; float ratio; int own, foe; unsigned held, out, moved; } g_dt[PLAYER_SLOTS];
 internal ivec2 dt_place(unsigned idx, unsigned land, ivec2 aim) {   // the middle of its closest group of defences on land, a step to its base's side
     struct cv_pl *c = &g_cv[idx];
@@ -2602,7 +2611,7 @@ internal void dt_look(ee_player *pl, unsigned idx, struct sn_st *z, int nn, stru
         ivec2 aim = iv2(fx[rw] / fn[rw], fy[rw] / fn[rw]);
         unsigned land = g_ter.t[rw].c.x >= 0 ? area_id(g_ter.t[rw].c, 2) : 0;
         g_dt[idx].foe_t = now ? now : 1;
-        sn_terr_foe(pl, rw, aim);
+        sn_terr_foe(pl, rw, aim, PV(idx, g_v_siege_mem, 1));
         st_side_clear(&g_sn_own);
         int no = 0;
         for (int i = 0; i < nn; i++) {
@@ -4175,6 +4184,7 @@ internal int dt_held(unsigned idx, ee_unit *u, unsigned land, ivec2 *at) {
 }
 internal void stations_install(const char *autotest_ini) {
     if (autotest_ini) g_v_defend = ini_int("autotest", "v_defend", -1, autotest_ini);   // DEFEND TOGETHER
+    if (autotest_ini) g_v_siege_mem = ini_int("autotest", "v_siege_mem", -1, autotest_ini);
     if (autotest_ini) g_v_sn_bu = ini_int("autotest", "v_push_buildup", -1, autotest_ini);   // BUILD-UP
     if (autotest_ini) g_v_sn_whole = ini_int("autotest", "v_push_territory", -1, autotest_ini);   // THE WHOLE TERRITORY
     if (autotest_ini) g_v_sn_wc = ini_int("autotest", "v_push_wait_call", -1, autotest_ini);   // HOLD AND CALL

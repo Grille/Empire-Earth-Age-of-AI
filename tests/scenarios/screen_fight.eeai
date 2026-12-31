@@ -1,0 +1,100 @@
+// WHICH SOLDIERS BEAT ARCHERS WITH A HORSE SCREEN (scripts/test/screen_fight.sh plays and scores it): the player's early
+// army - 20 Simple Bowmen and 8 Horsemen, 2360 resources, played by the scripted opponent "screen" (dll/test/landop.c) -
+// against armies of the same price the AI could train, sent at it (attack-move at its archers' middle every 10 s, as to
+// break a siege) with the AI's own tactics (dll/ai/tactics.c). Continental seed 101 (tiny, 2 AIs, start_epoch=2), 30 and
+// 44 tiles before its town; to the end or 90 s, then the price of what is left of both (by hit points), all removed.
+// Every army twice, the second time from the other place and in the opposite order. THE GROUND DECIDES as much as the
+// army: 9 and 23 tiles from the town the same army twice ended 1926 to 861 for the nearer one, whoever it was, here 1467
+// to 1353 (2026-12-31, no tactics) - so never the one place only.
+using aoai.game
+
+let BOW = unit.arch03_simple_bowman
+let SLING = unit.arch02_slinger
+let HORSE = unit.cav03_horseman
+let MACE = unit.inf03_maceman
+let SPEAR = unit.inf02_spearman
+let BRONZE = unit.cav04_bronze_spear_cavalry
+let CAT = unit.gun_siege04_catapult
+let STONE = unit.gun_spear04_stone_thrower
+let kinds: list<unit_type> = [BOW, SLING, HORSE, MACE, SPEAR, BRONZE, CAT, STONE]
+let prices: list<int> = [70, 60, 120, 60, 60, 120, 300, 320]
+let sides: list<list<unit>> = [list<unit>(), list<unit>()]
+army(i: int, at: vec2, counts: list<int>) {
+    sides[i].clear()
+    for k in 1..8 { if counts[k] > 0 { for u in player(3 - i).spawn(kinds[k], at, counts[k]) { sides[i].add(u) } } }
+}
+left(i: int): int {
+    let v = 0
+    for u in sides[i] {
+        if u.alive { for k in 1..8 { if u.type == kinds[k] { v += round(prices[k] * u.hp / u.max_hp) } } }
+    }
+    return v
+}
+// the AI's army goes at the archers where they are now (their middle; the horses' without archers)
+strike(from: vec2) {
+    let x = 0
+    let y = 0
+    let n = 0
+    for u in sides[2] {
+        if u.alive && (u.type == BOW || left_bows() == 0) {
+            x += round(u.pos.x)
+            y += round(u.pos.y)
+            n += 1
+        }
+    }
+    if n > 0 { cmd("move 2 {from.x} {from.y} 60 {round(x / n)} {round(y / n)} attack") }
+}
+left_bows(): int {
+    let n = 0
+    for u in sides[2] { if u.alive && u.type == BOW { n += 1 } }
+    return n
+}
+//                            bow sling horse mace spear bronze cat stone
+let mixes: list<list<int>> = [[34, 0, 0, 0, 0, 0, 0, 0],    // 1 bowmen
+                              [0, 39, 0, 0, 0, 0, 0, 0],    // 2 slingers
+                              [0, 0, 20, 0, 0, 0, 0, 0],    // 3 horsemen
+                              [0, 0, 0, 39, 0, 0, 0, 0],    // 4 macemen
+                              [0, 0, 0, 0, 39, 0, 0, 0],    // 5 spearmen
+                              [20, 0, 8, 0, 0, 0, 0, 0],    // 6 its own army
+                              [17, 0, 0, 20, 0, 0, 0, 0],   // 7 bowmen + macemen
+                              [0, 0, 10, 20, 0, 0, 0, 0],   // 8 horsemen + macemen
+                              [0, 0, 0, 0, 0, 20, 0, 0],    // 9 bronze cavalry
+                              [0, 0, 0, 19, 0, 0, 4, 0],    // 10 catapults + macemen
+                              [0, 0, 0, 18, 0, 0, 0, 4]]    // 11 stone throwers + macemen
+let foe_mix: list<int> = [20, 0, 8, 0, 0, 0, 0, 0]
+wait_until(5s)
+cmd("diplo meet 1 2")
+diplo(1, 2, 1)
+diplo(2, 1, 1)
+let town = player(2).units(unit.citizen)[1].pos
+let mid = vec(60, 31)
+let far = distance(town, mid)
+let dir = vec((mid.x - town.x) / far, (mid.y - town.y) / far)
+let places: list<vec2> = [vec(round(town.x + dir.x * 30), round(town.y + dir.y * 30)), vec(round(town.x + dir.x * 44), round(town.y + dir.y * 44))]
+ping("town {town} places {places[1]} {places[2]}")
+wait_until(1min)
+for r in 1..2 {
+    let own = places[r]
+    let foe = places[3 - r]
+    for j in 1..11 {
+        let m = r == 1 ? j : 12 - j
+        army(1, own, mixes[m])
+        army(2, foe, foe_mix)
+        cmd("screen 1 2")
+        let t = 0
+        let go = 0
+        while t < 90 && left(1) > 0 && left(2) > 0 {
+            if t >= go {
+                strike(own)
+                go += 10
+            }
+            wait(2s)
+            t += 2
+        }
+        ping("fight {r} {m}: P2 {left(1)} P1 {left(2)} s {t}")
+        cmd("screen off")
+        for i in 1..2 { for u in sides[i] { if u.alive { u.remove() } } }
+        wait(3s)
+    }
+}
+ping("fights done")

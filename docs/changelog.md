@@ -122,7 +122,10 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
   they are clearly the stronger; they used to walk one by one into the middle of the enemy, straight from the Barracks.
   Against a large early army of archers and horsemen it has about three quarters more soldiers left after an hour, and kills somewhat fewer.
 - **Saving up for soldiers:** a computer player too short of food for any soldier now saves up for one; it used to order
-  none at all.
+  none at all. It saves for the one that does best against the soldiers its enemy fields: no more Spearmen against archers
+  when a Maceman costs the same.
+- **Remembering a siege:** a computer player holding out behind its towers keeps count of the besiegers it lost sight of. It
+  used to go out against the dozen it could see and meet all of them.
 - **Soldiers pick their fights:** a computer player's archers step back behind their own infantry or horsemen when a
   Maceman or Horseman gets close, and its melee turns on whoever is at its archers. Melee with nobody in reach goes for
   the enemy's archers or joins a fight that is on, whichever enemy it beats best, instead of running out one by one to

@@ -2435,7 +2435,14 @@ internal int ar_queued(ee_player *pl, int role) {
     return n;
 }
 #define AR_SIEGE_CAP(idx) PV(idx, g_v_ar_siege_cap, g_ar_siege_cap)
-internal struct { unsigned looks, same, other, none; } g_ar_need[PLAYER_SLOTS];
+// SAVED FOR (2026-12-31): only a type it could pay at that look was judged - under the player's early archers and horsemen 5
+// picks in 32 looks of one game -, the rest FILL's own (the families evened out): as many Spearmen as Macemen, for the same price,
+// and Spearmen are the second worst answer to them (tests/scenarios/screen_fight.eeai: -738 against +294). Now, with the
+// game's computer player off, each idle building's best type is judged paid or not: one that can be paid is trained,
+// else the one worth the most is what FILL saves for. Measured with stations.c THE SIEGE REMEMBERED. [autotest] v_need_save 0:
+// without it.
+internal int g_v_need_save = -1;
+internal struct { unsigned looks, same, other, none, save; } g_ar_need[PLAYER_SLOTS];
 // the pick (0: none - nothing known of the enemy, nothing payable); vis: what may be spent (NULL: anything)
 internal int sn_need_at(unsigned idx, ivec2 *at);   // stations.c
 // its side of the comparison: the force's members; the game's computer player off (no force) every land soldier of its
@@ -2498,17 +2505,20 @@ internal int ar_need_pick(ee_player *pl, unsigned idx, const int *vis, int fille
     }
     for (int g = 0; cap && g < g_sgs_foe.ng; g++) { int c = unit_type_get_class_id(g_sgs_foe.g[g].td); blds += class_is_building(c); }
     if (cap == 2) { qr = ar_queued(pl, UTR_RAM); qs = ar_queued(pl, UTR_SIEGE); rams += qr; siege += qs; }   // ORDERED COUNT TOO
-    int best = 0, nbest = 0; float bg = 0, gfill = 0, rbest = r0;
+    int best = 0, nbest = 0, save = off && PV(idx, g_v_need_save, 1); float bg = 0, gfill = 0, rbest = r0;
+    struct { int b, ty, n, pays; float g, r; } mk[16] = { 0 };   // LIMIT: the kinds of building that train land units
+    int nm = 0;
     for (int ty = 0; ty < G_TYPES_N; ty++) {
         ee_unit_type *td = type_data(ty);
         if (!td || unit_type_get_id(td) != ty || unit_type_get_class_id(td) != CLS_LAND || unit_type_get_attack(td) <= 0) continue;
-        if (ut_role(ty, UTR_CITIZEN) || ty == UT(PRIEST) || ty == UT(PROPHET) || !can_build(pl, ty)) continue;
+        if (ut_role(ty, UTR_CITIZEN) || ty == UT(PRIEST) || ty == UT(PROPHET) || !(save ? prio_buildable(pl, ty) : can_build(pl, ty))) continue;
+        if (save && !ap_mix_ok(ty) && !ut_role(ty, UTR_SIEGE | UTR_RAM)) continue;   // a soldier: no Diplomat was ever worth saving for
         if (off && !ap_trains_now(pl, ty)) continue;
         if (cap && ut_role(ty, UTR_RAM) && (!blds || (rams + 1) * AR_RAM_PER > others)) continue;   // SIEGE WITH A PURPOSE: rams few
         if (cap == 2 && ut_role(ty, UTR_SIEGE) && !ut_role(ty, UTR_RAM) && (siege + 1) * AR_SIEGE_PER > others) continue;   // SIEGE WITH SOLDIERS
         int cost = 0, pays = 1;
         for (int r = 2; r < 7; r++) { int c = unit_cost(pl, ty, r); cost += c; if (vis && vis[r] < c) pays = 0; }
-        if (cost <= 0 || (!pays && ty != filled)) continue;
+        if (cost <= 0 || (!pays && !save && ty != filled)) continue;
         int n = 1000 / cost > 1 ? 1000 / cost : 1;
         if (n > 40) n = 40;
         ar_need_own(pl, a, off);
@@ -2517,13 +2527,22 @@ internal int ar_need_pick(ee_player *pl, unsigned idx, const int *vis, int fille
         for (int k = 0; k < n; k++) st_side_put(&g_ar_own, NULL, td, st, (int)idx, hp, home.x, home.y);
         float r = st_ratio(&g_ar_own, &g_sgs_foe), g = (r - r0) * 1000.0f / (float)(n * cost);
         if (ty == filled) gfill = g;
-        if (pays && (!best || g > bg)) { best = ty; bg = g; nbest = n; rbest = r; }
+        if (save) {   // each building's best, paid or not
+            int b = ap_producer(pl, ty), k = 0;
+            while (k < nm && mk[k].b != b) k++;
+            if (k == nm && nm < 16) mk[nm++].b = b;   // LIMIT: as mk
+            if (k < 16 && (!mk[k].ty || g > mk[k].g)) { mk[k].ty = ty; mk[k].g = g; mk[k].r = r; mk[k].n = n; mk[k].pays = pays; }
+        } else if (pays && (!best || g > bg)) { best = ty; bg = g; nbest = n; rbest = r; }
     }
+    int bp = 0;
+    for (int k = 0; k < nm; k++)   // one that can be paid, else the one worth the most: saved for
+        if (!best || mk[k].pays > bp || (mk[k].pays == bp && mk[k].g > bg)) { best = mk[k].ty; bg = mk[k].g; nbest = mk[k].n; rbest = mk[k].r; bp = mk[k].pays; }
+    if (log && best && save && !bp) g_ar_need[idx].save++;
     if (!best || !log) return best;
     if (best == filled) g_ar_need[idx].same++; else g_ar_need[idx].other++;
-    ar_log(idx, now, "by need: FILL's own pick %s (%d, %+.3f a 1000), the need %s (%d, %+.3f a 1000: %d of them %.2f -> %.2f) against %d known%s at %d,%d; looks %u, the same %u, other %u, no enemy known %u%s; soldiers %d, rams %d (%d ordered), siege %d (%d ordered)",
+    ar_log(idx, now, "by need: FILL's own pick %s (%d, %+.3f a 1000), the need %s (%d, %+.3f a 1000: %d of them %.2f -> %.2f) against %d known%s at %d,%d; looks %u, the same %u, other %u, saved for %u, no enemy known %u%s; soldiers %d, rams %d (%d ordered), siege %d (%d ordered)",
            filled ? unit_ident(filled) : "none", filled, gfill, unit_ident(best), best, bg, nbest, r0, rbest, g_sgs_foe.n, tg ? " (the next target's and its land's armies)" : " (its land's armies)", at.x, at.y,
-           g_ar_need[idx].looks, g_ar_need[idx].same, g_ar_need[idx].other, g_ar_need[idx].none, " - trained", others, rams, qr, siege, qs);
+           g_ar_need[idx].looks, g_ar_need[idx].same, g_ar_need[idx].other, g_ar_need[idx].save, g_ar_need[idx].none, " - trained", others, rams, qr, siege, qs);
     return best;
 }
 // FILL's type (army.c): the need's when train_by_need is on and it has one, else FILL's own; once a game minute in tests the
@@ -2556,6 +2575,7 @@ internal void armies_install(const char *autotest_ini) {
         g_v_fln = ini_int("autotest", "v_fleet_by_need", -1, autotest_ini);
         g_v_aa_strong = ini_int("autotest", "v_aa_strong", -1, autotest_ini);
         g_v_ar_siege_cap = ini_int("autotest", "v_siege_cap", -1, autotest_ini);
+        g_v_need_save = ini_int("autotest", "v_need_save", -1, autotest_ini);
         g_v_ar_raid_band = ini_int("autotest", "v_ar_raid_band", -1, autotest_ini);
         g_v_ar_press = ini_int("autotest", "v_ar_press", -1, autotest_ini);
         g_v_ar_fort = ini_int("autotest", "v_ar_fort", -1, autotest_ini);
