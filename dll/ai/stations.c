@@ -2545,6 +2545,96 @@ internal void stations_step(ee_player *pl, uint32_t now) {
     if (!z->n || !z->t || now < z->t || now - z->t > 3 * SN_EVERY) return;
     sn_scouts_step(pl, z, idx, now);
 }
+// DEFEND TOGETHER (2026-12-31; the player of his own early army: "i mass them up, and than use them tacticly"): a push
+// is weighed before it goes, the defence was not - a soldier stationed in a territory with enemy soldiers went at their
+// middle, however many they were, as it came out of the Barracks. Against the player's archers and horsemen
+// (tests/scenarios/rush_screen.eeai) 95% of the AI's soldiers died with twice their number of enemies about them, nine in
+// ten with four times it, half of them out of its towers' reach.
+// At every look its soldiers on the land of the territory with the most enemy soldiers (no push's, no scout, no
+// anti-air), with the towers that reach the enemy's middle, are weighed against what it knows of the enemy there
+// (sn_terr_foe). Under DT_BACK of the bar they are held back: all of them on that land gather at the middle of its closest
+// group of defences (dt_place), and fight there what comes. Once no look for DT_KEEP was under the bar (a part of the
+// enemy in sight for a moment is not all of them: they went out at 7 of 45 and back again), they go out, all at once; nobody seen
+// for DT_KEEP: back to the stations.
+// THE LEASH (tactics.c): held back, none goes for an enemy further than DT_LEASH from the place, and one drawn out
+// further comes back unless a melee unit is at it: without it half of those lost died 6 to 12 tiles off, out after
+// Bowmen, three in four of them out of the towers' reach.
+// MEASURED (rush_screen.eeai, 60 min, with - without, both with food put by for the soldiers): seeds 17-46, no leash, soldiers left
+// 29.2, +15.0 (se 3.8), lost 97.8, -16.3 (6.3), destroyed 78.8, -5.9 (5.6), citizens and buildings level; a bar of 100
+// +5.9 (3.7), -15.3 (6.5). Seeds 47-66, the leash - none: soldiers left 34.0, +16.6 (5.1), lost 89.0, -20.2 (7.5),
+// destroyed +0.3 (7.8); of 8 tiles +7.2 (4.9), -16.3 (8.4).
+// Seeds 67-96, as it is (with army.c ap_mix_type's fix): soldiers left 28.6, +22.3 (3.8), lost 92.6, -30.6 (8.7), citizens
+// 124.5, +8.6 (6.8), buildings and income level - and destroyed 78.0, -15.4 (4.3): held back it kills fewer, about one for
+// each it loses, before 0.84. Food put by for the soldiers while the land is overrun, on top: +5.4 (3.9), -8.5 (7.0), -7.8
+// (7.6), no more of them trained (-0.9, 4.7) - left out; without this it trained 19 more, who died as the others did.
+// AI against AI, 10 games a map: soldiers, kills, losses, epochs and workers level; so is zz_drip played on to minute 180.
+// [autotest] v_defend: the bar in percent, 0 without it.
+#define DT_BAR 150           // percent: they go out this much stronger (st_ratio)
+#define DT_BACK 2 / 3        // held back under this much of the bar
+#define DT_KEEP 30000u
+#define DT_NEAR 8            // defences this near each other cover one place
+#define DT_LEASH 5
+internal int g_v_defend = -1;
+internal struct { int on; uint32_t foe_t, log_t, low_t; ivec2 at; unsigned land; float ratio; int own, foe; unsigned held, out, moved; } g_dt[PLAYER_SLOTS];
+internal ivec2 dt_place(unsigned idx, unsigned land, ivec2 aim) {   // the middle of its closest group of defences on land, a step to its base's side
+    struct cv_pl *c = &g_cv[idx];
+    int best = -1, bn = 0, bd = 0;
+    for (int k = 0; k < c->ncv; k++) {
+        ivec2 q = c->cv[k];
+        if (area_id(q, 2) != land) continue;
+        int cnt = 0, d = c->base ? ivec2_dist2(q, c->b) : ivec2_dist2(q, aim);
+        for (int j = 0; j < c->ncv; j++) cnt += ivec2_dist2(c->cv[j], q) <= DT_NEAR * DT_NEAR;
+        if (best < 0 || cnt > bn || (cnt == bn && d < bd)) { best = k; bn = cnt; bd = d; }
+    }
+    if (best < 0) return c->base && area_id(c->b, 2) == land ? c->b : iv2(-1, -1);
+    ivec2 q = c->cv[best];
+    float dx = (float)(c->b.x - q.x), dy = (float)(c->b.y - q.y), l = sqrtf(dx * dx + dy * dy);
+    ivec2 t = c->base && l >= 3.0f ? iv2(q.x + (int)lroundf(2.0f * dx / l), q.y + (int)lroundf(2.0f * dy / l)) : iv2(q.x, q.y + 2);
+    return area_id(t, 2) == land ? t : q;
+}
+internal void dt_look(ee_player *pl, unsigned idx, struct sn_st *z, int nn, struct tv_st *s, const int *fn, const int *fx, const int *fy, int n, uint32_t now) {
+    int bar = PV(idx, g_v_defend, DT_BAR), rw = -1, was = g_dt[idx].on;
+    for (int r = 0; r < n; r++) if (fn[r] > 0 && s->t[r].role != TVR_NONE && !g_ter.t[r].water && (rw < 0 || fn[r] > fn[rw])) rw = r;
+    if (bar <= 0) return;
+    if (rw < 0) {
+        if (was && now - g_dt[idx].foe_t >= DT_KEEP) g_dt[idx].on = 0;
+    } else {
+        ivec2 aim = iv2(fx[rw] / fn[rw], fy[rw] / fn[rw]);
+        unsigned land = g_ter.t[rw].c.x >= 0 ? area_id(g_ter.t[rw].c, 2) : 0;
+        g_dt[idx].foe_t = now ? now : 1;
+        sn_terr_foe(pl, rw, aim);
+        st_side_clear(&g_sn_own);
+        int no = 0;
+        for (int i = 0; i < nn; i++) {
+            struct sn_unit *m = &z->m[i];
+            if (m->scout || m->pool == SNP_AA || area_id(unit_get_tile(m->u), 2) != land) continue;
+            int push = 0;
+            for (int k = 0; k < SN_PUSHES; k++) push |= z->push[k].on && z->push[k].from == m->ter;
+            if (!push) no += st_side_add(&g_sn_own, m->u);
+        }
+        for (struct grid_it it = grid_it_box(aim.x, aim.y, 14, 1); grid_it_next(&it); ) {
+            float rg, at;
+            if (unit_get_owner(it.u) == pl && unit_alive(it.u) && class_is_building(unit_type_get_class_id(it.td)) && unit_is_built(it.u) && defence_stats(it.u, &rg, &at) && at > 0 &&
+                (float)ivec2_dist2(unit_get_tile(it.u), aim) <= (rg + 1.0f) * (rg + 1.0f)) st_side_add(&g_sn_own, it.u);
+        }
+        float r = no ? st_ratio(&g_sn_own, &g_sgs_foe) : 0.0f;
+        g_dt[idx].ratio = r; g_dt[idx].own = no; g_dt[idx].foe = g_sgs_foe.n;
+        if (!was && no && r * 100.0f < (float)(bar * DT_BACK)) { g_dt[idx].on = 1; g_dt[idx].held++; g_dt[idx].land = land; g_dt[idx].at = dt_place(idx, land, aim); }
+        if (r * 100.0f < (float)bar) g_dt[idx].low_t = now;
+        else if (was && now - g_dt[idx].low_t >= DT_KEEP) { g_dt[idx].on = 0; g_dt[idx].out++; }   // a part of them in sight for a moment is not all of them
+        if (g_dt[idx].on) {
+            int stands = 0;
+            for (int k = 0; k < g_cv[idx].ncv; k++) stands |= ivec2_dist2(g_cv[idx].cv[k], g_dt[idx].at) <= 4 * 4;
+            if (!stands) g_dt[idx].at = dt_place(idx, g_dt[idx].land, aim);
+            if (g_dt[idx].at.x < 0) g_dt[idx].on = 0;
+        }
+    }
+    if (g_log && (was != g_dt[idx].on || (g_dt[idx].on && now - g_dt[idx].log_t >= 60000))) {
+        g_dt[idx].log_t = now;
+        log_locked("# defend: P%u at %.1f min: %s - %d soldiers against %d, %.2f of the bar %d%% | gather at %d,%d | so far held back %u times, went out %u\n", idx, now / 60000.0,
+                   g_dt[idx].on ? was ? "still held back" : "held back" : rw < 0 ? "nobody there any more" : "out together", g_dt[idx].own, g_dt[idx].foe, (double)g_dt[idx].ratio, bar, g_dt[idx].at.x, g_dt[idx].at.y, g_dt[idx].held, g_dt[idx].out);
+    }
+}
 internal void stations_tick(ee_player *pl, uint32_t now) {
     static struct sn_unit *old; static int old_cap;
     static int tc[PR_T], ac[PR_T], tcs[PR_T], acs[PR_T], fx[PR_T], fy[PR_T], fn[PR_T], wx[PR_T], wy[PR_T], wn[PR_T];
@@ -3716,6 +3806,7 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
     static short ag_in[SN_AG_MAX], ag_no[SN_AG_MAX], ag_k[PR_T]; static ivec2 ag_at[SN_AG_MAX];   // THE ANTI-AIR'S GROUPS: the called; a territory's units numbered
     int nag = sn_ag_calls(idx, z, n, ag_in, ag_at, ag_no, now);
     memset(ag_k, 0, (size_t)n * sizeof *ag_k);
+    dt_look(pl, idx, z, nn, s, fn, fx, fy, n, now);   // DEFEND TOGETHER
     static struct { short r; uint8_t hold; int i; } *fm;   // A STANDING FORMATION: the idle at rest on their patch (hold: THE HOLD IN FORMATION's, r the territory held)
     int nf = 0;
     static struct { short r, cur; uint8_t fight, urgent, away; ivec2 d; int n; long sx, sy; uint32_t oldest; uint32_t ids[SN_GROUP_MAX]; int mi[SN_GROUP_MAX]; } grp[SN_GROUPS];
@@ -3760,6 +3851,13 @@ internal void stations_tick(ee_player *pl, uint32_t now) {
             if (dn[r] < SN_DEMO && ar_idle(m->u)) {
                 if (sn_attack_piece(pl, m->u, demo[r])) { m->order_t = now ? now : 1; m->to = unit_get_tile(demo[r]); m->wait_t = 0; dn[r]++; z->orders++; z->demos++; continue; }
             }
+        }
+        if (g_dt[idx].on && !pu && (m->pool == SNP_MAIN || m->pool == SNP_SIEGE) && area_id(p, 2) == g_dt[idx].land) {   // DEFEND TOGETHER: held back
+            ivec2 at = g_dt[idx].at;
+            m->wait_t = 0;
+            if (ivec2_dist2(p, at) <= 4 * 4) continue;   // there: it fights what comes
+            if (!m->order_t || ivec2_dist2(m->to, at) > 2 * 2 || (now - m->order_t > 8000 && !goal_near(m->u, (float)at.x + 0.5f, (float)at.y + 0.5f, 3.0f))) { sn_order(z, m, i, at, 0, now); g_dt[idx].moved++; }
+            continue;
         }
         {   // COAST BATTERIES: THE POST - its siege at rest stands its ground there; leaving it, its stance back
             ivec2 cp;
@@ -4063,7 +4161,20 @@ internal int sn_situation(ee_unit *u) {
     }
     return 0;
 }
+// DEFEND TOGETHER for tactics.c: u, on land, is held back at *at - the tiles it may go from there, 0 it is not
+internal int dt_held(unsigned idx, ee_unit *u, unsigned land, ivec2 *at) {
+    idx = pslot(idx);
+    struct sn_st *z = &g_sn[idx];
+    if (!g_dt[idx].on || g_dt[idx].land != land || !z->n) return 0;
+    struct sn_unit key = { .id = unit_get_serial(u) };
+    struct sn_unit *m = sim_bsearch(&key, z->m, (size_t)z->n, sizeof *z->m, sn_cmp);
+    if (!m || m->scout || m->pool == SNP_AA) return 0;
+    for (int k = 0; k < SN_PUSHES; k++) if (z->push[k].on && z->push[k].from == m->ter) return 0;
+    *at = g_dt[idx].at;
+    return DT_LEASH;
+}
 internal void stations_install(const char *autotest_ini) {
+    if (autotest_ini) g_v_defend = ini_int("autotest", "v_defend", -1, autotest_ini);   // DEFEND TOGETHER
     if (autotest_ini) g_v_sn_bu = ini_int("autotest", "v_push_buildup", -1, autotest_ini);   // BUILD-UP
     if (autotest_ini) g_v_sn_whole = ini_int("autotest", "v_push_territory", -1, autotest_ini);   // THE WHOLE TERRITORY
     if (autotest_ini) g_v_sn_wc = ini_int("autotest", "v_push_wait_call", -1, autotest_ini);   // HOLD AND CALL
@@ -4077,4 +4188,4 @@ internal void stations_install(const char *autotest_ini) {
     if (autotest_ini) g_v_cl = ini_int("autotest", "v_claims", -1, autotest_ini);   // claims.c ORDERS BY PRIORITY
     if (autotest_ini) g_v_fight_first = ini_int("autotest", "v_fight_first", -1, autotest_ini);   // claims.c A FIGHT FIRST
 }
-internal void stations_new_game(void) { memset(g_sn_aids, 0, sizeof g_sn_aids); memset(g_sn_aided, 0, sizeof g_sn_aided); memset(g_sns, 0, sizeof g_sns); memset(g_sn_rt, 0, sizeof g_sn_rt); memset(g_snc, 0, sizeof g_snc); memset(g_snw, 0, sizeof g_snw); memset(g_sn, 0, sizeof g_sn); memset(g_sn_seen, 0, sizeof g_sn_seen); memset(g_sn_look, 0, sizeof g_sn_look); memset(g_sn_dark_t, 0, sizeof g_sn_dark_t); memset(g_sn_sx, 0, sizeof g_sn_sx); memset(g_sn_rest, 0, sizeof g_sn_rest); }
+internal void stations_new_game(void) { memset(g_dt, 0, sizeof g_dt); memset(g_sn_aids, 0, sizeof g_sn_aids); memset(g_sn_aided, 0, sizeof g_sn_aided); memset(g_sns, 0, sizeof g_sns); memset(g_sn_rt, 0, sizeof g_sn_rt); memset(g_snc, 0, sizeof g_snc); memset(g_snw, 0, sizeof g_snw); memset(g_sn, 0, sizeof g_sn); memset(g_sn_seen, 0, sizeof g_sn_seen); memset(g_sn_look, 0, sizeof g_sn_look); memset(g_sn_dark_t, 0, sizeof g_sn_dark_t); memset(g_sn_sx, 0, sizeof g_sn_sx); memset(g_sn_rest, 0, sizeof g_sn_rest); }

@@ -117,6 +117,12 @@ each release ships this file as `ageofai\changelog.md`. The day-to-day detail is
 
 ### Computer players
 
+- **Defending together:** a computer player weighs an attack on its land before it goes out to meet it. Against an army
+  that would beat it, its soldiers gather among its towers, fight there whoever comes, and go out all together once
+  they are clearly the stronger; they used to walk one by one into the middle of the enemy, straight from the Barracks.
+  Against a large early army of archers and horsemen it has about three quarters more soldiers left after an hour, and kills somewhat fewer.
+- **Saving up for soldiers:** a computer player too short of food for any soldier now saves up for one; it used to order
+  none at all.
 - **Soldiers pick their fights:** a computer player's archers step back behind their own infantry or horsemen when a
   Maceman or Horseman gets close, and its melee turns on whoever is at its archers. Melee with nobody in reach goes for
   the enemy's archers or joins a fight that is on, whichever enemy it beats best, instead of running out one by one to

@@ -259,7 +259,10 @@ internal int ap_mix_type(ee_player *pl, unsigned idx, const int *vis, int idle) 
     const int *fn = ap_family_counts(pl, idx);
     int best = 0;
     for (int t = 0; t < G_TYPES_N; t++) {
-        if (!ap_mix_ok(t) || !can_build(pl, t)) continue;
+        // offered, not can_build: that asks for the price too, and under 30 food no soldier was found at all - nothing
+        // ordered, so nothing saved for (ap_idle_type), though the caller asked what it lacks: against the player's early
+        // attack (tests/scenarios/rush_screen.eeai) the army never saved once in 18 of 28 games of 60 minutes (2026-12-31)
+        if (!ap_mix_ok(t) || !prio_buildable(pl, t)) continue;
         int pays = 1, paid = 0;
         for (int r = 2; r < 7; r++) { int c = unit_cost(pl, t, r); paid |= c > 0; if (vis && vis[r] < c) pays = 0; }
         if (!pays || !paid || (idle && !ap_trains_now(pl, t)) || !ap_mix_better(pl, idx, fn, t, best)) continue;
