@@ -228,6 +228,12 @@ internal void produce_look(ee_player *pl, unsigned idx, uint32_t now) {
     else if (best >= 0 && done && fed) { ter = best; why = "a territory builds its own: too far from the next production for what it misses"; }   // none while its first is still going up
     if (ter >= 0 && !type)
         for (int k = 0; k < PR_NK && !type; k++) if (ut_has(g_ut[PR_KINDS[k]]) && prio_buildable(pl, g_ut[PR_KINDS[k]])) type = g_ut[PR_KINDS[k]];
+    // TRIED UNDER SIEGE, NOT KEPT (2027-01-01, tests/scenarios/rush_screen.eeai, 60 minutes, 12 seeds each): besieged it
+    // has no quiet hub, so a third building is asked for late and laid at minute 59. Asked for where it holds too (TV_FOES),
+    // its wood put by while its production is busy beside a bank that pays more soldiers, one more of the bank's kind
+    // before a kind it has nowhere (a Stable asked for with gold 3, food 1000, iron 400): laid 1 to 4 minutes sooner,
+    // no more soldiers at any time (-3 to -6 (5) at minute 58), production at minute 60 level. Until minute 40 its one
+    // Barracks is idle for food more often than busy; after it wood and gold were short beside the food (three games read)
     if (!type && total && fed && hub >= 0 && s->t[hub].state == TV_QUIET) {   // a kind it has nowhere: in the hub that wants the most
         for (int k = 0; k < PR_NK && !type; k++) {
             int all = 0;

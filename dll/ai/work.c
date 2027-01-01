@@ -295,6 +295,9 @@ internal int wk_food_places(ee_player *pl, ee_resource_mgr *rm);   // IN A STALE
 // level. Head-to-head (12 games each, seeds 841-846, seats swapped): soldiers level (-2 (13), -2 (11), large +9 (11)),
 // kills +6 (24), +48 (16), +57 (38), buildings razed +12 (13), +19 (16), +23 (21)
 #define WK_EVEN 120000
+// TRIED, NOT KEPT (2027-01-01, rush_screen.eeai, 12 seeds, 60 minutes): no citizens at gold and iron while minutes of
+// them lie in the bank and food or wood is short. Besieged it had 500 metal unspent at minute 30, food and wood at 50 -
+// but the metal is what its soldiers of minute 45 on are paid with: 10 (3) fewer at minute 58, income 12% down
 internal struct { uint32_t t; float v[7]; } g_wkeven[PLAYER_SLOTS];
 internal void wk_even(unsigned idx, uint32_t now, float cits[7]) {
     uint32_t t = g_wkeven[idx].t;
